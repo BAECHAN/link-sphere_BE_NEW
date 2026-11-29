@@ -91,9 +91,13 @@ class CommentPostProcessService(
         }
 
         val meta = urlMetadataExtractor.extract(url)
-        comment.linkTitle = meta.title
-        comment.linkDescription = meta.description
-        comment.linkOgImage = meta.ogImage
-        commentRepository.save(comment)
+
+        // 읽어 둔 comment를 고쳐 save하지 않는다 - 크롤링하는 동안 커밋된 본문 수정·삭제를 옛값으로 덮는다.
+        // 링크 세 칸만, 링크가 크롤링한 주소 그대로일 때만 쓴다(CommentRepository.updateLinkPreviewIfLinkUrl)
+        val updated = commentRepository.updateLinkPreviewIfLinkUrl(comment.id, url, meta.title, meta.description, meta.ogImage)
+
+        if (updated == 0) {
+            logger.info("[Comment PostProcess] 크롤링하는 동안 링크가 바뀌었거나 댓글이 지워져 결과를 버림 - commentId: ${comment.id}")
+        }
     }
 }
