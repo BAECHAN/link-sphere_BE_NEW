@@ -2,6 +2,7 @@ package com.example.linksphere.domain.comment
 
 import org.springframework.data.domain.Limit
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
 import java.time.LocalDateTime
@@ -99,4 +100,21 @@ interface CommentRepository : JpaRepository<TableComment, UUID> {
             "WHERE c.postId <> :postId AND c.content LIKE :pattern ESCAPE '!'",
     )
     fun existsCommentOutsidePostContaining(@Param("pattern") pattern: String, @Param("postId") postId: UUID): Boolean
+
+    // 후처리 뒷일이 크롤링 결과를 적는다(CommentPostProcessService). 읽어 둔 엔티티를 고쳐 save하면 갱신 가능한 컬럼이 전부 SET에
+    // 들어가, 크롤링하는 동안 커밋된 본문 수정·삭제를 옛값으로 덮는다. 그래서 링크 세 칸만 쓰고, link_url이 크롤링한 주소와 같을
+    // 때만 쓴다. 바뀐 행 수를 돌려준다 - 0이면 그 사이 링크가 바뀌었거나 댓글이 지워졌다(PostRepository.updateOgImageThumbnailIfOgImage
+    // 선례, 재현은 CommentPostProcessConcurrencyIntegrationTest)
+    @Modifying
+    @Query(
+        "UPDATE TableComment c SET c.linkTitle = :title, c.linkDescription = :description, c.linkOgImage = :ogImage " +
+            "WHERE c.id = :id AND c.linkUrl = :linkUrl",
+    )
+    fun updateLinkPreviewIfLinkUrl(
+        @Param("id") id: UUID,
+        @Param("linkUrl") linkUrl: String,
+        @Param("title") title: String,
+        @Param("description") description: String?,
+        @Param("ogImage") ogImage: String?,
+    ): Int
 }

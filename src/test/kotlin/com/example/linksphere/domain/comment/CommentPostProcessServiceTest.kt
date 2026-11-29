@@ -8,7 +8,6 @@ import com.example.linksphere.domain.post.PostRepository
 import com.example.linksphere.domain.post.TablePost
 import com.example.linksphere.global.job.JobPublisher
 import com.example.linksphere.infra.fcm.FcmNotificationService
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -18,6 +17,7 @@ import org.mockito.Mockito.doThrow
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoInteractions
+import org.mockito.Mockito.verifyNoMoreInteractions
 import org.mockito.Mockito.`when`
 import org.mockito.junit.jupiter.MockitoExtension
 import java.util.Optional
@@ -77,14 +77,15 @@ class CommentPostProcessServiceTest {
             .`when`(fcmNotificationService)
             .sendCommentNotification(postAuthorId, postId, commentId)
         `when`(urlMetadataExtractor.extract(articleUrl)).thenReturn(meta)
-        `when`(commentRepository.save(comment)).thenReturn(comment)
+        `when`(commentRepository.updateLinkPreviewIfLinkUrl(commentId, articleUrl, "Article", "desc", "img")).thenReturn(1)
 
         // 예외를 던지지 않고 정상 종료해야 한다 - FCM 전송 실패가 링크 프리뷰 갱신까지 막으면 안 된다.
         commentPostProcessService.processCommentJob(CommentPostProcessEvent(commentId = commentId, notify = true))
 
-        assertEquals("Article", comment.linkTitle)
-        assertEquals("desc", comment.linkDescription)
-        assertEquals("img", comment.linkOgImage)
+        // 읽어 둔 엔티티를 고쳐 save하지 않고 링크 세 칸만 쓴다(CommentPostProcessConcurrencyIntegrationTest가 실제 DB로 본다)
+        verify(commentRepository).updateLinkPreviewIfLinkUrl(commentId, articleUrl, "Article", "desc", "img")
+        verify(commentRepository, never()).save(comment)
+        assertNull(comment.linkTitle)
     }
 
     @Test
@@ -131,7 +132,9 @@ class CommentPostProcessServiceTest {
         commentPostProcessService.processCommentJob(CommentPostProcessEvent(commentId = commentId, notify = false))
 
         verifyNoInteractions(urlMetadataExtractor)
-        verify(commentRepository, never()).save(comment)
+        // 댓글을 읽은 것 말고는 저장소를 건드리지 않는다
+        verify(commentRepository).findById(commentId)
+        verifyNoMoreInteractions(commentRepository)
         assertNull(comment.linkTitle)
     }
 }

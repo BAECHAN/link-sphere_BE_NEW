@@ -282,6 +282,13 @@
 
 ### Fixed
 
+- `comment` 링크 카드를 채우는 뒷일이 그 사이의 댓글 수정·삭제를 되돌리던 문제
+  <details><summary>배경·구현</summary>
+
+  댓글 후처리 뒷일은 댓글을 읽은 뒤 링크를 크롤링하는 동안 트랜잭션을 열어 두고, 끝나면 읽어 둔 엔티티에 제목·설명·썸네일을 적어 `save`했다. Hibernate의 기본 UPDATE는 갱신 가능한 컬럼을 모두 SET에 넣어, 크롤링하는 사이에 커밋된 변경을 읽어 둔 옛값으로 덮었다. 2026-11-29 실제 Postgres 테스트로 네 경우를 재현했다. 본문 수정이 옛 본문으로 돌아갔고, 답글이 달린 댓글의 삭제(톰스톤)가 되살아났고, 링크를 바꾼 수정이 옛 링크로 돌아갔고, 댓글이 완전히 지워진 경우에는 뒷일이 `ObjectOptimisticLockingFailureException`으로 끝났다. 운영에서 일어난 적이 있는지는 확인하지 않았다. 이제 뒷일은 엔티티를 고치지 않고 링크 세 칸(`link_title`·`link_description`·`link_og_image`)만, `link_url`이 크롤링한 주소와 같을 때만 쓰는 UPDATE 한 문장을 쓴다. 그 사이 링크가 바뀌었거나 댓글 행이 지워졌으면(답글이 없는 댓글의 삭제) 바뀌는 행이 없고 크롤링 결과를 버린다. 톰스톤이 된 댓글은 링크 주소가 그대로라 링크 세 칸이 저장되지만, 삭제된 댓글의 응답에는 링크 카드를 싣지 않는다. API 계약은 그대로다. (`CommentRepository.updateLinkPreviewIfLinkUrl`, `CommentPostProcessService.kt`, `CommentPostProcessConcurrencyIntegrationTest.kt`(신규), `CommentPostProcessServiceTest.kt`, 계획 `docs/plans/2026-11-29-comment-link-preview-pending.md`, [PR #233](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/233))
+
+  </details>
+
 - `post` 공백이 든 검색어가 한 단어로 처리돼 검색 결과가 적게 나오던 문제
   <details><summary>배경·구현</summary>
 
