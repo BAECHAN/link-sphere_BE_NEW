@@ -50,6 +50,12 @@ private val LIKE_SPECIAL_CHARS = Regex("[!%_]")
 // (운영 3쌍 중 5초 간격 1쌍만 잡고 32·44분 간격은 두었다, 2026-11-04 사용자 결정, docs/plans/2026-11-04-idempotent-create.md).
 private val DUPLICATE_COMMENT_WINDOW = Duration.ofMinutes(1)
 
+// 외부 링크 카드를 "크롤링 중"(LinkMetadata.isPending)으로 표시해 두는 창. 뒷일이 유실되면 제목 칸이 영영 비어 있어, 마지막으로 쓴 지
+// 이 시간이 지나면 표시를 내린다 - 표시를 보고 댓글 목록을 다시 받는 화면이 끝없이 묻지 않게 하려는 상한이다. CommentPostProcessService
+// 주석이 적은 "크롤링 최대 ~30초"에 여유를 둔 값이고 실제 크롤링 시간은 재지 않았다(2026-11-29 사용자 결정,
+// docs/plans/2026-11-29-comment-link-preview-pending.md).
+private val LINK_PREVIEW_PENDING_WINDOW = Duration.ofMinutes(1)
+
 @Service
 class CommentService(
     private val commentRepository: CommentRepository,
@@ -428,13 +434,20 @@ class CommentService(
         val previousImageUrls = extractManagedImageUrls(comment.content)
 
         val finalContent = buildFinalContent(content, images)
+        val linkUrl = extractFirstNonImageUrl(finalContent)
+        // 링크가 그대로이고 크롤링으로 얻은 저장값이 있으면 지우지도 다시 크롤링하지도 않는다 - 본문만 고쳐도 썸네일이 사라졌다 다시 뜨고,
+        // 다시 한 크롤링이 실패하면 좋은 값이 주소 대체값으로 덮인다
+        val keepsLinkPreview = linkUrl == comment.linkUrl && hasCrawledLinkPreview(comment)
 
         comment.content = finalContent
-        comment.linkUrl = extractFirstNonImageUrl(finalContent)
-        // 링크가 바뀌었을 수 있으니 이전 프리뷰는 비우고, 후처리 job이 다시 채운다.
-        comment.linkTitle = null
-        comment.linkDescription = null
-        comment.linkOgImage = null
+
+        if (!keepsLinkPreview) {
+            comment.linkUrl = linkUrl
+            comment.linkTitle = null
+            comment.linkDescription = null
+            comment.linkOgImage = null
+        }
+
         comment.updatedAt = LocalDateTime.now()
         val updated = commentRepository.save(comment)
 
@@ -448,10 +461,22 @@ class CommentService(
             TransactionCallbacks.afterCommit { supabaseStorageService.deleteObjectsByPublicUrls(removedImageUrls) }
         }
 
-        // 알림은 보내지 않는다(수정은 알림 대상 아님) - 링크 프리뷰만 커밋 후 별도 Lambda에서 갱신.
-        eventPublisher.publishEvent(CommentPostProcessEvent(commentId = updated.id, notify = false))
+        // 수정은 알림 대상이 아니라 뒷일이 할 일은 크롤링뿐이다. 크롤링할 외부 링크가 있을 때만 맡긴다 - 링크가 없거나, 지킨 저장값이
+        // 있거나, 우리 글 주소(뒷일이 크롤링하지 않는다)면 맡기지 않는다.
+        if (linkUrl != null && !keepsLinkPreview && postLinkParser.postIdOf(linkUrl) == null) {
+            eventPublisher.publishEvent(CommentPostProcessEvent(commentId = updated.id, notify = false))
+        }
 
         return toCommentResponse(updated, memberService.getProfile(userId))
+    }
+
+    // 수정 때 지킬 링크 카드 저장값이 있나. 크롤링이 실패해도 제목 칸은 주소 앞 100자로 채워지므로(UrlMetadataExtractor의 대체값)
+    // 제목이 그 대체값이고 설명·썸네일이 없으면 얻은 게 없는 것으로 본다 - 그런 값까지 지키면 수정으로 되던 재시도가 사라진다
+    private fun hasCrawledLinkPreview(comment: TableComment): Boolean {
+        val title = comment.linkTitle ?: return false
+        val isFallbackOnly = title == comment.linkUrl?.take(100) && comment.linkDescription == null && comment.linkOgImage == null
+
+        return !isFallbackOnly
     }
 
     private fun buildFinalContent(content: String?, images: List<String>?): String {
@@ -511,16 +536,30 @@ class CommentService(
 
     // 우리 글 주소면 크롤링 저장값을 쓰지 않고 지금의 글에서 읽은 값을 싣는다 - 글을 고치거나 비공개로 바꾸면 바로 따라간다.
     // 볼 수 없는 글(남의 비공개·삭제)이면 카드를 싣지 않아 글이 있다는 사실도 드러내지 않는다(PostVisibility와 같은 방향).
-    // 그 밖의 주소는 후처리 잡이 크롤링해 저장한 값이고, 아직 크롤링 전이면 제목 자리에 주소가 나간다
+    // 그 밖의 주소는 후처리 잡이 크롤링해 저장한 값이고, 아직 크롤링 전이면 제목 자리에 주소가 나가고 isPending이 켜진다.
+    // 우리 글 주소는 크롤링하지 않으므로 isPending이 늘 꺼져 있다
     private fun toLinkMetadata(comment: TableComment, url: String, linkedPosts: Map<UUID, PostLinkPreview>): LinkMetadata? {
         val linkedPostId = postLinkParser.postIdOf(url)
 
         if (linkedPostId != null) {
-            return linkedPosts[linkedPostId]?.let { LinkMetadata(url = url, title = it.title, description = it.description, ogImage = it.ogImage) }
+            return linkedPosts[linkedPostId]?.let {
+                LinkMetadata(url = url, title = it.title, description = it.description, ogImage = it.ogImage, isPending = false)
+            }
         }
 
-        return LinkMetadata(url = url, title = comment.linkTitle ?: url, description = comment.linkDescription, ogImage = comment.linkOgImage)
+        return LinkMetadata(
+            url = url,
+            title = comment.linkTitle ?: url,
+            description = comment.linkDescription,
+            ogImage = comment.linkOgImage,
+            isPending = isLinkPreviewPending(comment),
+        )
     }
+
+    // 외부 링크의 크롤링이 아직 안 끝났나. 뒷일이 끝나면 크롤링이 실패해도 제목 칸이 채워지므로 제목이 비어 있으면 진행 중이다.
+    // 뒷일이 유실된 댓글이 영영 진행 중으로 남지 않게, 마지막으로 쓴 지 LINK_PREVIEW_PENDING_WINDOW 안일 때만 그렇게 본다.
+    // updatedAt과 지금 시각은 둘 다 앱이 쓴 값이다(TableComment.updatedAt)
+    private fun isLinkPreviewPending(comment: TableComment): Boolean = comment.linkTitle == null && comment.updatedAt.isAfter(LocalDateTime.now().minus(LINK_PREVIEW_PENDING_WINDOW))
 
     // 목록·단건이 함께 쓰는 변환. 삭제된(톰스톤) 댓글은 본문을 안내 문구로 바꾸고 좋아요·링크 미리보기를 싣지 않는다 - 삭제와
     // 좋아요가 동시에 일어난 경쟁 상황의 잔여값이 표현 계층까지 새지 않도록 여기서도 명시적으로 0/false로 고정한다.

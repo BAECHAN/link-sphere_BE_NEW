@@ -112,7 +112,7 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── CommentController.kt         # 댓글·답글 CRUD (이미지 포함)
 │   │   ├── CommentDTO.kt
 │   │   ├── CommentRepository.kt
-│   │   ├── CommentService.kt            # 댓글·답글 CRUD (알림·외부 링크 프리뷰는 CommentPostProcessService가 커밋 후 별도 처리, 우리 글 링크 카드는 응답 때 post에 물음)
+│   │   ├── CommentService.kt            # 댓글·답글 CRUD (알림·외부 링크 프리뷰는 CommentPostProcessService가 커밋 후 별도 처리하고 크롤링 전에는 링크 카드에 isPending을 실음, 링크가 그대로이고 크롤링으로 얻은 저장값이 있는 수정은 그 값을 유지, 우리 글 링크 카드는 응답 때 post에 물음)
 │   │   ├── CommentLimits.kt             # 댓글 이미지 5장·본문 6,000바이트(서비스 검사, 스펙에도 실림)
 │   │   ├── CommentPostProcessService.kt # 커밋 뒤 뒷일(잡): FCM 알림·링크 프리뷰
 │   │   ├── CommentPostProcessJobHandler.kt # comment-postprocess 잡 처리기
