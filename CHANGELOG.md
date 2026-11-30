@@ -11,6 +11,13 @@
 
 ### Added
 
+- `comment` 댓글 링크 카드 응답에 크롤링 중 표시 `isPending`을 실음
+  <details><summary>배경·구현</summary>
+
+  외부 링크가 든 댓글은 등록 응답이 크롤링 전 값(제목 자리에 주소, 썸네일 없음)으로 나가고, 크롤링은 커밋 뒤 뒷일이 한다. 화면은 그 결과가 언제 들어오는지 알 길이 없어 새로고침해야 썸네일이 보였다(2026-11-29 사용자 보고). `CommentResponse.linkMetadata.isPending`(boolean, 필수)을 더해, 화면이 이 값이 true인 동안만 댓글 목록을 다시 받을 수 있게 했다. 외부 링크이고 저장된 제목이 없으며 마지막으로 쓴 지 1분 안이면 true다. 뒷일이 끝나면 크롤링이 실패해도 제목 칸이 채워져 false가 되고, 뒷일이 유실돼도 1분이 지나면 false가 된다. 우리 글 링크는 크롤링하지 않으므로 늘 false다. DB 컬럼은 더하지 않고 이미 읽은 행으로 계산한다. 옛 FE는 이 필드를 읽지 않아 그대로 동작한다. (`CommentDTO.LinkMetadata`, `CommentService.toLinkMetadata`·`isLinkPreviewPending`, `CommentLinkPendingIntegrationTest.kt`(신규), 계획 `docs/plans/2026-11-29-comment-link-preview-pending.md`, [PR #234](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/234))
+
+  </details>
+
 - `post` 피드 카드용 og 이미지 사본을 글을 쓸 때 만들어 응답 `ogImageThumbnail`로 냄
   <details><summary>배경·구현</summary>
 
@@ -281,6 +288,13 @@
   </details>
 
 ### Fixed
+
+- `comment` 링크를 그대로 둔 댓글 수정에서 링크 카드의 제목·썸네일이 사라지던 문제
+  <details><summary>배경·구현</summary>
+
+  수정은 링크가 그대로여도 저장된 제목·설명·썸네일을 비우고 다시 크롤링을 맡겼다. 그래서 본문만 고친 수정 응답의 카드가 제목 자리에 주소만 남았다(고치기 전 테스트로 확인). 다시 한 크롤링이 실패하면 좋은 값이 주소 대체값으로 덮이게 돼 있었다(코드로 확인, 운영에서 일어났는지는 보지 않았다). 이제 링크 주소가 그대로이고 크롤링으로 얻은 저장값이 있으면 지우지도 다시 크롤링하지도 않는다. 제목이 주소 대체값(주소 앞 100자)이고 설명·썸네일이 없는 저장값은 얻은 게 없는 것으로 보고 지금처럼 비우고 다시 크롤링한다(수정으로 되던 재시도를 남긴다). 뒷일은 다시 크롤링할 외부 링크가 있을 때만 맡긴다. 링크가 없거나 우리 글 링크인 수정은 맡기지 않는다. (`CommentService.updateComment`·`hasCrawledLinkPreview`, `CommentDTO.kt`, `README.md`, `docs/BE-ARCHITECTURE.md`, [PR #234](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/234))
+
+  </details>
 
 - `comment` 링크 카드를 채우는 뒷일이 그 사이의 댓글 수정·삭제를 되돌리던 문제
   <details><summary>배경·구현</summary>

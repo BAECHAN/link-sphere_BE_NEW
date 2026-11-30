@@ -15,6 +15,7 @@ import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.TestPropertySource
 import org.springframework.test.context.bean.override.mockito.MockitoBean
+import java.time.LocalDateTime
 import java.util.UUID
 
 /**
@@ -63,7 +64,7 @@ class CommentLinkedPostIntegrationTest {
         val comment = insertComment(linkUrl = url)
 
         assertEquals(
-            LinkMetadata(url = url, title = "공개 글", description = "공개 글 설명", ogImage = "https://img.example.com/public.png"),
+            LinkMetadata(url = url, title = "공개 글", description = "공개 글 설명", ogImage = "https://img.example.com/public.png", isPending = false),
             linkMetadataOf(comment, viewer = me),
         )
     }
@@ -75,7 +76,7 @@ class CommentLinkedPostIntegrationTest {
         val comment = insertComment(linkUrl = url, linkTitle = "Link Sphere")
 
         assertEquals(
-            LinkMetadata(url = url, title = "공개 글", description = "공개 글 설명", ogImage = "https://img.example.com/public.png"),
+            LinkMetadata(url = url, title = "공개 글", description = "공개 글 설명", ogImage = "https://img.example.com/public.png", isPending = false),
             linkMetadataOf(comment, viewer = me),
         )
     }
@@ -136,10 +137,14 @@ class CommentLinkedPostIntegrationTest {
         val pending = insertComment(linkUrl = pendingUrl)
 
         assertEquals(
-            LinkMetadata(url = crawledUrl, title = "Article", description = "desc", ogImage = "https://img.example.com/a.png"),
+            LinkMetadata(url = crawledUrl, title = "Article", description = "desc", ogImage = "https://img.example.com/a.png", isPending = false),
             linkMetadataOf(crawled, viewer = me),
         )
-        assertEquals(LinkMetadata(url = pendingUrl, title = pendingUrl, description = null, ogImage = null), linkMetadataOf(pending, viewer = me))
+        // 방금 쓴 댓글이고 저장된 제목이 없으니 크롤링 중이다(자세한 판정은 CommentLinkPendingIntegrationTest)
+        assertEquals(
+            LinkMetadata(url = pendingUrl, title = pendingUrl, description = null, ogImage = null, isPending = true),
+            linkMetadataOf(pending, viewer = me),
+        )
     }
 
     @Test
@@ -182,6 +187,8 @@ class CommentLinkedPostIntegrationTest {
         )
     }
 
+    // 시각은 서비스가 댓글을 쓸 때처럼 앱 시계로 넣는다 - 크롤링 중 판정이 updated_at을 앱의 지금 시각과 비교하므로, DB 기본값
+    // (CURRENT_TIMESTAMP)에 맡기면 앱과 DB 두 시계의 차이에 기대게 된다
     private fun insertComment(
         linkUrl: String,
         linkTitle: String? = null,
@@ -191,9 +198,11 @@ class CommentLinkedPostIntegrationTest {
         parent: UUID? = null,
     ): UUID {
         val id = UUID.randomUUID()
+        val now = LocalDateTime.now()
         jdbc.update(
-            "INSERT INTO comments (id, post_id, user_id, parent_id, content, is_deleted, link_url, link_title, link_description, link_og_image) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO comments " +
+                "(id, post_id, user_id, parent_id, content, is_deleted, link_url, link_title, link_description, link_og_image, created_at, updated_at) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             id,
             thread,
             me,
@@ -204,6 +213,8 @@ class CommentLinkedPostIntegrationTest {
             linkTitle,
             linkDescription,
             linkOgImage,
+            now,
+            now,
         )
 
         return id
