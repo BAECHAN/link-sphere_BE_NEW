@@ -1,0 +1,70 @@
+package com.example.linksphere.domain.upload
+
+import com.example.linksphere.global.exception.InvalidImageException
+import com.example.linksphere.global.exception.UploadedImageNotFoundException
+import com.example.linksphere.global.storage.ImageStorage
+import org.springframework.stereotype.Service
+import java.time.Instant
+import java.util.UUID
+
+// S3를 부르는 동안 DB 연결을 붙잡지 않도록 여기에는 @Transactional을 걸지 않는다. 쓰기는 각각 한 문장이다.
+@Service
+class ImageUploadService(
+    private val uploadedImageRepository: UploadedImageRepository,
+    private val imageStorage: ImageStorage,
+) {
+    companion object {
+        const val MAX_BYTES = 10L * 1024 * 1024
+
+        // 여기서 거르는 것은 안내를 빨리 하려는 것이다. 보안 판정은 검사 함수가 파일 내용으로 한다.
+        private val CONTENT_TYPES = setOf("image/jpeg", "image/png", "image/webp", "image/gif", "image/avif")
+    }
+
+    fun createUpload(memberId: UUID, request: ImageUploadRequest): ImageUploadResponse {
+        if (request.contentType !in CONTENT_TYPES) {
+            throw InvalidImageException("NOT_IMAGE")
+        }
+
+        if (request.size < 1) {
+            throw InvalidImageException("NOT_IMAGE")
+        }
+
+        if (request.size > MAX_BYTES) {
+            throw InvalidImageException("TOO_LARGE")
+        }
+
+        val image = uploadedImageRepository.save(TableUploadedImage(memberId = memberId))
+        return ImageUploadResponse(image.id, imageStorage.createUploadUrl(image.id, request.contentType, request.size))
+    }
+
+    fun complete(memberId: UUID, uploadId: UUID): ImageUploadStatusResponse {
+        val image = uploadedImageRepository.findByIdAndMemberId(uploadId, memberId) ?: throw UploadedImageNotFoundException()
+
+        if (image.status == UploadedImageStatus.READY) {
+            return ready(uploadId)
+        }
+
+        if (image.status == UploadedImageStatus.REJECTED) {
+            throw InvalidImageException(image.reason.orEmpty())
+        }
+
+        val result = imageStorage.findCheckResult(uploadId) ?: return ImageUploadStatusResponse("PROCESSING", publicUrl = null)
+
+        if (result.rejectedReason != null) {
+            return finish(memberId, uploadId, UploadedImageStatus.REJECTED, result.rejectedReason)
+        }
+
+        // 복사가 실패하면 PENDING으로 남아 다음 확인 때 다시 복사한다.
+        imageStorage.publish(uploadId)
+        return finish(memberId, uploadId, UploadedImageStatus.READY, reason = null)
+    }
+
+    // 확인 요청이 겹치는 사이 검사 결과가 다시 쓰일 수 있다(업로드 주소는 10분 동안 다시 쓸 수 있다). 먼저 기록한 요청의 결과로 답해야
+    // 화면이 받은 답과 기록이 어긋나지 않으므로, 기록한 뒤 남은 값을 다시 읽어 답한다. 이때는 PENDING이 아니라 되풀이되지 않는다.
+    private fun finish(memberId: UUID, uploadId: UUID, status: UploadedImageStatus, reason: String?): ImageUploadStatusResponse {
+        uploadedImageRepository.completeIfPending(uploadId, status, reason, Instant.now())
+        return complete(memberId, uploadId)
+    }
+
+    private fun ready(uploadId: UUID) = ImageUploadStatusResponse("READY", imageStorage.publicUrlOf(uploadId))
+}
