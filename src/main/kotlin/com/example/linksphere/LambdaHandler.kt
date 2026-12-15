@@ -101,6 +101,8 @@ class LambdaHandler : RequestStreamHandler {
             // 피드 카드용 og 이미지 사본도 Lambda에서만 S3(FE 버킷의 og-thumbnails/)에 올린다. 기본값(application.yml)은 사본을 만들지
             // 않는 로컬·테스트용이다(global/storage/ThumbnailStorage). Lambda 환경변수를 바꾸지 않고 배포만으로 켜진다
             System.setProperty("app.og-thumbnail.storage", "s3")
+            // 사용자가 올린 이미지도 Lambda에서만 S3로 받는다. 기본값(application.yml)은 올리기를 막는 로컬·테스트용이다
+            System.setProperty("app.image-upload.storage", "s3")
 
             // 기본값이 Tomcat·예전 경로와 다른 설정만 바꾼다(core 2.1.7 ContainerConfig.defaultConfig):
             // - rawPath의 /api를 떼고 요청의 context-path를 /api로 보여 준다. 보안 필터의 requestMatchers("/auth/login")가

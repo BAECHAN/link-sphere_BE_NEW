@@ -7,7 +7,7 @@
 > **읽고 나면**: 요청이 어느 코드를 거치는지, 레이어끼리 무엇을 참조하고 어떤 타입을 주고받는지(§3) 따라갈 수 있고, 자동 검사(§2)와 선례 패턴(§7)에 맞춰 새 코드를 쓸 수 있다.
 > 지금 코드가 규칙과 어긋나는 곳은 §9에 모아 두었다 — 그쪽을 본떠 쓰지 않는다.
 >
-> **마지막 검토**: 2026-11-30 (§1 잡 표의 `comment-postprocess` 맡기는 조건만 고침 — 댓글 수정은 다시 크롤링할 외부 링크가 있을 때만 뒷일을 맡김). 이전 2026-11-25 (§1 그림·잡 표·패키지 역할·그래프, §7-5·§7-7·§7-11만 고침 — og 이미지 사본 잡 두 개와 사본 저장 인터페이스 `global/storage`를 더함). 이전 2026-11-23 (§4 code 표의 `LoginRequiredException` 행, §5 공개 GET 항목, §7-8 id 집합 필터 문장만 고침 — 토큰 없이 보낸 로그인 전용 `filter`를 401로 거절함). 이전 2026-11-19 (§2 반환 규칙 행과 §4 성공 응답의 HTML 예외만 고침 — 메신저 미리보기 봇용 OG HTML 엔드포인트를 더함). 같은 날 앞서 (§7-8·§7-10의 `PostLookupService` 항목만 고침 — 댓글의 우리 글 링크 카드를 글에서 직접 읽게 함). 이전 2026-11-18 (§7-8의 id 집합 필터 항목만 고침 — `filter=isLiked`가 최근 좋아요 10,000개만 넘기게 함). 같은 날 앞서 (§4 실패 표의 `BOOKMARK_LIMIT_EXCEEDED` 행과 §7 상수 항목의 `BookmarkLimits`만 고침 — 회원당 북마크 저장 한도를 더함). 이전 2026-11-17 (§2 검사 표와 §3의 다른 도메인 금지 항목만 고침 — `@Query` 문자열에 적은 다른 패키지의 엔티티·테이블 이름 검사를 더함). 이전 2026-11-16 (§2·§3의 위반 수, §5 역할·권한 흐름, §6 메서드 이름만 고침 — auth가 회원 테이블을 조인하지 않고 역할을 member에 묻게 함). 같은 날 앞서 (§1 그래프, §2·§3의 위반 수, §3 접미사 표, §7-5만 고침 — 탈퇴 로직을 member로 옮기고 다른 패키지의 데이터는 동기 이벤트를 듣는 쪽이 지우게 함). 같은 날 앞서 (§1 패키지 역할·그래프, §2 검사 표, §3 global → domain 예외, §9 순환 간선만 고침 — `ErrorResponse`를 `global/exception`으로 옮기고 `SecurityConfig`가 auth 필터의 구체 타입을 모르게 함). 같은 날 앞서 (§1 잡 표·패키지 역할·그래프, §3 접미사 표, §7-5, §9 순환 간선만 고침 — 뒷일 전달을 `global/job`으로 옮김). 이전 2026-11-15 (§1 패키지 그래프, §8 순수 함수 테스트 예시 경로, "남은 것"의 linkpreview 항목만 고침. 같은 날 §11 도구 선택 표의 Detekt 행도 고침). 이전 2026-11-12 (§4 실패 표의 `page=-1` 예, §7-8 N+1의 `countQuery` 예, §7-9 페이징의 `page` 서술만 고침, 같은 날 `page` 400 코드 제거를 반영). 이전 2026-11-11 (§3 컨트롤러·Service에 두는 한도와 §7-3 조회 기록만 고침). 이전 2026-11-10 (§1 요청 파이프라인의 서빙 경로만 고침), 2026-11-07
+> **마지막 검토**: 2026-12-15 (§1 패키지 역할·그래프의 `global/storage`, §4 code 표의 이미지 업로드 세 행만 고침 — 내용으로 검사하는 이미지 업로드 API를 더함). 이전 2026-11-30 (§1 잡 표의 `comment-postprocess` 맡기는 조건만 고침 — 댓글 수정은 다시 크롤링할 외부 링크가 있을 때만 뒷일을 맡김). 이전 2026-11-25 (§1 그림·잡 표·패키지 역할·그래프, §7-5·§7-7·§7-11만 고침 — og 이미지 사본 잡 두 개와 사본 저장 인터페이스 `global/storage`를 더함). 이전 2026-11-23 (§4 code 표의 `LoginRequiredException` 행, §5 공개 GET 항목, §7-8 id 집합 필터 문장만 고침 — 토큰 없이 보낸 로그인 전용 `filter`를 401로 거절함). 이전 2026-11-19 (§2 반환 규칙 행과 §4 성공 응답의 HTML 예외만 고침 — 메신저 미리보기 봇용 OG HTML 엔드포인트를 더함). 같은 날 앞서 (§7-8·§7-10의 `PostLookupService` 항목만 고침 — 댓글의 우리 글 링크 카드를 글에서 직접 읽게 함). 이전 2026-11-18 (§7-8의 id 집합 필터 항목만 고침 — `filter=isLiked`가 최근 좋아요 10,000개만 넘기게 함). 같은 날 앞서 (§4 실패 표의 `BOOKMARK_LIMIT_EXCEEDED` 행과 §7 상수 항목의 `BookmarkLimits`만 고침 — 회원당 북마크 저장 한도를 더함). 이전 2026-11-17 (§2 검사 표와 §3의 다른 도메인 금지 항목만 고침 — `@Query` 문자열에 적은 다른 패키지의 엔티티·테이블 이름 검사를 더함). 이전 2026-11-16 (§2·§3의 위반 수, §5 역할·권한 흐름, §6 메서드 이름만 고침 — auth가 회원 테이블을 조인하지 않고 역할을 member에 묻게 함). 같은 날 앞서 (§1 그래프, §2·§3의 위반 수, §3 접미사 표, §7-5만 고침 — 탈퇴 로직을 member로 옮기고 다른 패키지의 데이터는 동기 이벤트를 듣는 쪽이 지우게 함). 같은 날 앞서 (§1 패키지 역할·그래프, §2 검사 표, §3 global → domain 예외, §9 순환 간선만 고침 — `ErrorResponse`를 `global/exception`으로 옮기고 `SecurityConfig`가 auth 필터의 구체 타입을 모르게 함). 같은 날 앞서 (§1 잡 표·패키지 역할·그래프, §3 접미사 표, §7-5, §9 순환 간선만 고침 — 뒷일 전달을 `global/job`으로 옮김). 이전 2026-11-15 (§1 패키지 그래프, §8 순수 함수 테스트 예시 경로, "남은 것"의 linkpreview 항목만 고침. 같은 날 §11 도구 선택 표의 Detekt 행도 고침). 이전 2026-11-12 (§4 실패 표의 `page=-1` 예, §7-8 N+1의 `countQuery` 예, §7-9 페이징의 `page` 서술만 고침, 같은 날 `page` 400 코드 제거를 반영). 이전 2026-11-11 (§3 컨트롤러·Service에 두는 한도와 §7-3 조회 기록만 고침). 이전 2026-11-10 (§1 요청 파이프라인의 서빙 경로만 고침), 2026-11-07
 
 시스템 전체(CloudFront·S3·Lambda·배포 파이프라인)는 FE 레포
 [`docs/SYSTEM-ARCHITECTURE.md`](https://github.com/BAECHAN/link-sphere_FE_NEW/blob/main/docs/SYSTEM-ARCHITECTURE.md)가,
@@ -75,9 +75,9 @@ flowchart TD
 | `global/ratelimit/` | 범용 고정 윈도 레이트리밋 `RateLimitService`와 그 저장소 `RateLimitRepository`·`TableRateLimit`(테이블 이름은 옛 이름 `auth_rate_limits` 그대로) | 위와 같음 |
 | `global/config/` | Security·Swagger·Async 설정. `security/RequestAuthenticationFilter`는 `SecurityConfig`가 받는 요청 인증 필터 타입이고 구현은 auth에 있다(§3) | 위와 같음 |
 | `global/job/` | 뒷일 전달의 인터페이스 `JobPublisher`(맡긴다)·`JobHandler`(처리한다), 이름으로 처리기를 찾는 `JobRunner`, 개발 환경용 `InProcessJobPublisher`, 도구용 `SkippingJobPublisher` | 위와 같음 |
-| `global/storage/` | og 이미지 사본 저장의 인터페이스 `ThumbnailStorage`, 로컬·테스트용 `SkippingThumbnailStorage`(`app.og-thumbnail.storage=skip`) | 위와 같음 |
+| `global/storage/` | og 이미지 사본 저장의 인터페이스 `ThumbnailStorage`, 로컬·테스트용 `SkippingThumbnailStorage`(`app.og-thumbnail.storage=skip`). 사용자가 올린 이미지 저장의 인터페이스 `ImageStorage`, 로컬·테스트용 `DisabledImageStorage`(`app.image-upload.storage=off`) | 위와 같음 |
 | `global/exception/` | 커스텀 예외 전부 + `GlobalExceptionHandler` + 오류 응답 봉투 `ErrorResponse` | — |
-| `infra/<기술>/` | 외부 연동(Gemini·YouTube·SES·FCM·Lambda self-invoke·S3 사본 저장) | `global`만 — `domain`을 참조하지 않는다 |
+| `infra/<기술>/` | 외부 연동(Gemini·YouTube·SES·FCM·Lambda self-invoke·S3 사본 저장·S3 이미지 업로드) | `global`만 — `domain`을 참조하지 않는다 |
 | `tools/` | 로컬 1회성 CLI | 전부 |
 
 도메인 안에는 서브패키지를 만들지 않는다(`infra/<기술>/dto/`만 예외). 도메인·`global` 하위는 단수 소문자
@@ -155,6 +155,7 @@ flowchart LR
   domain_upload --> global_common
   domain_upload --> global_job
   domain_upload --> global_ratelimit
+  domain_upload --> global_storage
   infra_aws --> global_job
   infra_aws --> global_storage
   infra_fcm --> domain_auth
@@ -400,10 +401,12 @@ return ApiResponse(HttpStatus.OK.value(), "Link preview", postService.previewLin
 | `InvalidTokenException` | 401 | `INVALID_REFRESH_TOKEN` |
 | `InvalidActionTokenException` | 401 | `INVALID_ACTION_TOKEN` |
 | `LoginRequiredException` | 401 | `NOT_LOGGED_IN`(공개 엔드포인트가 로그인이 필요한 요청을 비로그인으로 받음 — 보안 진입점의 "토큰 없음"과 같은 code·메시지, §5) |
-| `RateLimitExceededException` | 429 | `RATE_LIMIT_EXCEEDED` (+ `Retry-After`) |
+| `RateLimitExceededException` | 429 | `RATE_LIMIT_EXCEEDED`, 이미지 업로드는 `UPLOAD_LIMIT_PER_MINUTE` / `UPLOAD_LIMIT_PER_HOUR` (`e.code`, 모두 + `Retry-After`) |
 | `InvalidInputException` | 400 | `INVALID_INPUT` |
 | `InvalidUrlException` | 400 | `INVALID_URL` / `URL_UNRESOLVABLE` / `URL_NOT_ALLOWED` (`e.code`) |
 | `UnsupportedImageTypeException` | 400 | `UNSUPPORTED_IMAGE_TYPE` |
+| `InvalidImageException` | 400 | `INVALID_IMAGE` / `IMAGE_TOO_LARGE` / `IMAGE_TOO_COMPLEX` / `IMAGE_TOO_MANY_FRAMES` (`e.code`, 거절 이유로 정한다. 이유는 업로드를 시작할 때 BE가, 올린 뒤에는 검사 함수가 낸다) |
+| `UploadedImageNotFoundException` | 404 | `UPLOADED_IMAGE_NOT_FOUND`(남의 업로드도 같다) |
 | `IllegalArgumentException`(라이브러리발만) | 400 | `INVALID_INPUT` |
 | Spring `MissingRequestCookieException` | 401 | `MISSING_REFRESH_TOKEN` |
 | Jakarta `ConstraintViolationException` · Spring `MethodArgumentNotValidException` | 400 | `INVALID_INPUT` |

@@ -67,6 +67,16 @@ class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response)
     }
 
+    @ExceptionHandler(InvalidImageException::class)
+    fun handleInvalidImageException(e: InvalidImageException): ResponseEntity<ErrorResponse> = ResponseEntity.badRequest().body(
+        ErrorResponse(status = HttpStatus.BAD_REQUEST.value(), code = e.code, message = e.message.orEmpty()),
+    )
+
+    @ExceptionHandler(UploadedImageNotFoundException::class)
+    fun handleUploadedImageNotFoundException(e: UploadedImageNotFoundException): ResponseEntity<ErrorResponse> = ResponseEntity.status(HttpStatus.NOT_FOUND).body(
+        ErrorResponse(status = HttpStatus.NOT_FOUND.value(), code = "UPLOADED_IMAGE_NOT_FOUND", message = e.message.orEmpty()),
+    )
+
     @ExceptionHandler(ForbiddenException::class)
     fun handleForbiddenException(e: ForbiddenException): ResponseEntity<ErrorResponse> {
         val response =
@@ -274,7 +284,7 @@ class GlobalExceptionHandler {
         val response =
             ErrorResponse(
                 status = HttpStatus.TOO_MANY_REQUESTS.value(),
-                code = "RATE_LIMIT_EXCEEDED",
+                code = e.code,
                 message = e.message ?: "Too many requests",
             )
         val builder = ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)

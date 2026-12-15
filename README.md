@@ -157,8 +157,12 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── FeedUrlNormalizer.kt         # 중복 판정용 URL 정규화 (dedupe 키 전용)
 │   │   ├── FeedSourceRepository.kt / FeedItemRepository.kt
 │   │   └── TableFeedSource.kt / TableFeedItem.kt
-│   └── upload/                          # 이미지 업로드용 서명 URL 발급
-│       ├── UploadController.kt
+│   └── upload/                          # 이미지 업로드
+│       ├── ImageUploadController.kt     # 새 방식 — 격리 버킷에 받고 검사를 통과한 것만 공개
+│       ├── ImageUploadService.kt
+│       ├── ImageUploadDTO.kt
+│       ├── UploadedImageRepository.kt / TableUploadedImage.kt
+│       ├── UploadController.kt          # 옛 방식 — Supabase 서명 URL 발급
 │       ├── UploadDTO.kt
 │       ├── UploadService.kt
 │       ├── OrphanImageGcService.kt      # 어디서도 참조하지 않는 스토리지 이미지 회수(EventBridge 잡)
@@ -180,7 +184,9 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── RateLimitService.kt          # bucketKey·limit·window 기반 범용 고정윈도 카운터
 │   │   ├── RateLimitRepository.kt
 │   │   └── TableRateLimit.kt            # 카운터 행(인증·요청 한도와 조회수 집계가 함께 씀, 테이블 auth_rate_limits)
-│   ├── storage/                         # og 이미지 사본 저장 인터페이스(구현은 infra/aws)
+│   ├── storage/                         # og 이미지 사본·업로드 이미지 저장 인터페이스(구현은 infra/aws)
+│   │   ├── ImageStorage.kt
+│   │   ├── DisabledImageStorage.kt      # 로컬·테스트용 — 업로드를 받지 않음(app.image-upload.storage=off)
 │   │   ├── ThumbnailStorage.kt
 │   │   └── SkippingThumbnailStorage.kt  # 로컬·테스트용 — 저장하지 않음(app.og-thumbnail.storage=skip)
 │   ├── job/                             # 뒷일 전달(docs/BE-ARCHITECTURE.md §7-5)
@@ -207,9 +213,10 @@ src/main/kotlin/com/example/linksphere/
     ├── ai/
     │   ├── GeminiService.kt             # Gemini AI 콘텐츠 분석·임베딩 생성 (폴백 모델 포함)
     │   └── dto/GeminiDtos.kt
-    ├── aws/                             # 운영용 뒷일 전달(Lambda self-invoke)과 og 이미지 사본 저장(S3)
+    ├── aws/                             # 운영용 뒷일 전달(Lambda self-invoke)과 og 이미지 사본·업로드 이미지 저장(S3)
     │   ├── LambdaJobPublisher.kt        # JobPublisher 구현(app.job.publisher=lambda)
     │   ├── LambdaSelfInvoker.kt
+    │   ├── S3ImageStorage.kt            # ImageStorage 구현(app.image-upload.storage=s3) — 격리 버킷과 FE 버킷 uploads/
     │   └── S3ThumbnailStorage.kt        # ThumbnailStorage 구현(app.og-thumbnail.storage=s3) — FE 버킷 og-thumbnails/
     ├── mail/
     │   └── MailService.kt               # AWS SES 메일 발송(실패해도 로그만, fail-open)
@@ -349,6 +356,8 @@ Bookmark Folder 섹션 참고.
 
 | Method | Endpoint              | 설명                                                     | 인증 |
 | ------ | ---------------------- | -------------------------------------------------------- | ---- |
+| `POST` | `/upload/image`        | 이미지 업로드 시작. 격리 버킷에 올릴 주소를 준다            | ✅   |
+| `POST` | `/upload/image/{uploadId}/complete` | 검사 결과 확인. `READY`가 될 때까지 부른다 | ✅   |
 | `POST` | `/upload/signed-url`   | Supabase Storage 이미지 업로드용 서명 URL 발급 (실제 업로드는 클라이언트가 직접) | ✅   |
 
 ### 📚 Swagger UI

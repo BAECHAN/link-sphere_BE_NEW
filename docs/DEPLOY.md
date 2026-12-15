@@ -1180,6 +1180,34 @@ docker rm -f bk-rehearsal
   이때는 사용자가 `UPDATE posts SET og_image_thumbnail = NULL;`을 실행해 모든 카드를 원본으로 돌린다. 남은 사본은 아무 글도 가리키지
   않는 파일일 뿐이다.
 
+### 15. 이미지 업로드 검사 (표 추가 + 격리 버킷)
+
+사용자가 올린 파일을 비공개 격리 버킷에 받고, 검사 함수가 파일 내용으로 판정해 새로 그린 것만 FE 버킷의 `uploads/`로 옮긴다.
+계획은 FE `docs/plans/2026-12-15-image-upload-main.md`다. 이 장은 운영에 들이는 순서만 적는다.
+
+```mermaid
+flowchart LR
+  F["브라우저"] -->|"1. POST /upload/image"| B["BE"]
+  F -->|"2. PUT"| Q[("격리 버킷")]
+  Q -->|"3. S3 알림"| P["검사 함수"]
+  P -->|"4. 사본 3개와 result.json"| Q
+  F -->|"5. POST …/complete 반복"| B
+  B -->|"6. 통과하면 복사"| S[("FE 버킷 uploads/")]
+```
+
+- **권한·버킷·검사 함수는 infra 저장소에 있다**(`lib/image-upload.ts`). 이 코드보다 먼저 배포한다.
+- **Lambda 환경변수는 바꾸지 않는다**: `LambdaHandler`가 init에서 `app.image-upload.storage=s3`를 넣고, 나머지는 `application.yml`의
+  `app.image-upload`에 있다. 로컬·테스트 기본값은 `off`라 업로드 시작이 500으로 끝난다. 로컬에서 운영 버킷에 올리지 않게 한 것이다.
+  이때도 연결된 DB에는 `PENDING` 행이 하나 남는다.
+
+적용 순서(`CHANGELOG.md` `[Unreleased] > Migration` 참고):
+
+1. infra PR이 운영에 적용됐는지 확인한다.
+2. `sql/create_uploaded_images.sql`을 코드 배포 **전에** 실행한다. 표 없이 나가면 `/upload/image`만 500이고 다른 API는 그대로다.
+3. 배포 뒤 로그인한 채 작은 이미지를 하나 올려 `uploaded_images`에 `READY` 행이 생기는지 12장 계정으로 본다.
+
+**되돌릴 때:** FE가 새 방식을 쓰고 있으면 FE를 먼저 되돌린다. 표는 다른 표가 가리키지 않아 `DROP TABLE uploaded_images;`로 지울 수 있다.
+
 ---
 
 ## GitHub 설정

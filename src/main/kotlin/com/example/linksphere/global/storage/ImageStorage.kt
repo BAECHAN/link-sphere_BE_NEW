@@ -1,0 +1,23 @@
+package com.example.linksphere.global.storage
+
+import java.util.UUID
+
+/**
+ * 사용자가 올린 이미지를 비공개 저장소에 받고, 검사를 통과한 결과만 공개 저장소로 옮기는 곳. 검사는 infra 저장소의
+ * `functions/image-processor`가 한다 - S3 알림을 받아 파일 내용을 보고 webp로 다시 그린다.
+ */
+interface ImageStorage {
+    /** 브라우저가 파일을 직접 올릴 주소. 형식과 크기를 서명에 묶어 다른 파일을 올리면 저장소가 거절한다. */
+    fun createUploadUrl(id: UUID, contentType: String, size: Long): String
+
+    /** 검사가 아직 안 끝났으면 null. */
+    fun findCheckResult(id: UUID): ImageCheckResult?
+
+    /** 검사를 통과한 사본 3개를 공개 저장소로 복사한다. 여러 번 불러도 결과가 같다. */
+    fun publish(id: UUID)
+
+    fun publicUrlOf(id: UUID): String
+}
+
+/** [rejectedReason]이 null이면 통과다. */
+data class ImageCheckResult(val rejectedReason: String?)

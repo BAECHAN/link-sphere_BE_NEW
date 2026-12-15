@@ -1,0 +1,203 @@
+package com.example.linksphere.domain.upload
+
+import com.example.linksphere.global.exception.InvalidImageException
+import com.example.linksphere.global.exception.RateLimitExceededException
+import com.example.linksphere.global.exception.UploadedImageNotFoundException
+import com.example.linksphere.global.ratelimit.RateLimitRepository
+import com.example.linksphere.global.ratelimit.RateLimitService
+import com.example.linksphere.infra.aws.ImageBucket
+import com.example.linksphere.infra.aws.S3ImageStorage
+import com.example.linksphere.support.PostgresIntegrationTest
+import com.fasterxml.jackson.databind.ObjectMapper
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.Assertions.assertArrayEquals
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.security.authentication.TestingAuthenticationToken
+import org.testcontainers.containers.GenericContainer
+import software.amazon.awssdk.auth.credentials.AwsBasicCredentials
+import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider
+import software.amazon.awssdk.core.sync.RequestBody
+import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient
+import software.amazon.awssdk.regions.Region
+import software.amazon.awssdk.services.s3.S3Client
+import software.amazon.awssdk.services.s3.S3Configuration
+import software.amazon.awssdk.services.s3.presigner.S3Presigner
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.time.Instant
+import java.util.UUID
+
+// 업로드 기록(실제 Postgres)과 두 버킷(S3 호환 서버)을 함께 본다. 검사 함수가 할 일은 결과 파일을 직접 써서 대신한다.
+@PostgresIntegrationTest
+class ImageUploadIntegrationTest {
+
+    companion object {
+        private const val QUARANTINE = "quarantine"
+        private const val SITE = "site"
+
+        private val s3Server = GenericContainer("versity/versitygw:v1.12.0")
+            .withExposedPorts(7070)
+            .withEnv(mapOf("ROOT_ACCESS_KEY" to "test", "ROOT_SECRET_KEY" to "testtest"))
+            .withCreateContainerCmdModifier { it.withEntrypoint("sh") }
+            .withCommand("-c", "mkdir -p /tmp/gw/$QUARANTINE /tmp/gw/$SITE && versitygw --port :7070 posix /tmp/gw")
+
+        private val credentials = StaticCredentialsProvider.create(AwsBasicCredentials.create("test", "testtest"))
+        private lateinit var s3: S3Client
+        private lateinit var presigner: S3Presigner
+
+        @JvmStatic
+        @BeforeAll
+        fun startS3() {
+            s3Server.start()
+            val endpoint = URI.create("http://${s3Server.host}:${s3Server.getMappedPort(7070)}")
+            s3 = S3Client.builder().endpointOverride(endpoint).region(Region.US_EAST_1).credentialsProvider(credentials)
+                .httpClientBuilder(UrlConnectionHttpClient.builder()).forcePathStyle(true).build()
+            presigner = S3Presigner.builder().endpointOverride(endpoint).region(Region.US_EAST_1).credentialsProvider(credentials)
+                .serviceConfiguration(S3Configuration.builder().pathStyleAccessEnabled(true).build()).build()
+        }
+
+        @JvmStatic
+        @AfterAll
+        fun stopS3() = s3Server.stop()
+    }
+
+    @Autowired private lateinit var jdbc: JdbcTemplate
+
+    @Autowired private lateinit var repository: UploadedImageRepository
+
+    @Autowired private lateinit var rateLimitRepository: RateLimitRepository
+
+    private lateinit var service: ImageUploadService
+    private val member = UUID.randomUUID()
+    private val png = "png-bytes".toByteArray()
+
+    @BeforeEach
+    fun setUp() {
+        jdbc.update("INSERT INTO members (id) VALUES (?)", member)
+        val storage = S3ImageStorage(
+            ImageBucket(QUARANTINE) { s3 },
+            ImageBucket(SITE) { s3 },
+            "uploads/",
+            "https://linksphere.click/uploads/",
+            ObjectMapper(),
+            { presigner },
+        )
+        service = ImageUploadService(repository, storage)
+    }
+
+    @Test
+    fun `검사를 통과하면 사본 3개를 공개 버킷에 옮기고 READY로 남긴다`() {
+        val upload = service.createUpload(member, ImageUploadRequest("image/png", png.size.toLong()))
+        repository.flush()
+
+        assertEquals(200, put(upload.uploadUrl, png, "image/png"))
+        assertEquals(ImageUploadStatusResponse("PROCESSING", null), service.complete(member, upload.uploadId))
+        assertEquals("PENDING", row(upload.uploadId)["status"])
+
+        listOf("", "_800", "_160").forEach { write("processed/${upload.uploadId}/image$it.webp", "webp$it") }
+        write("processed/${upload.uploadId}/result.json", """{"status":"READY","source":{"format":"png","width":1,"height":1,"frames":1}}""")
+
+        val ready = ImageUploadStatusResponse("READY", "https://linksphere.click/uploads/${upload.uploadId}.webp")
+        assertEquals(ready, service.complete(member, upload.uploadId))
+        assertEquals("READY", row(upload.uploadId)["status"])
+        assertNotNull(row(upload.uploadId)["completed_at"])
+        listOf("", "_800", "_160").forEach { suffix ->
+            val copied = s3.getObjectAsBytes { it.bucket(SITE).key("uploads/${upload.uploadId}$suffix.webp") }
+            assertArrayEquals("webp$suffix".toByteArray(), copied.asByteArray())
+            assertEquals("image/webp", copied.response().contentType())
+            assertEquals("public, s-maxage=86400, max-age=31536000", copied.response().cacheControl())
+        }
+
+        val firstCompletedAt = row(upload.uploadId)["completed_at"]
+        assertEquals(ready, service.complete(member, upload.uploadId))
+        assertEquals(firstCompletedAt, row(upload.uploadId)["completed_at"])
+    }
+
+    @Test
+    fun `거절되면 이유를 남기고 공개 버킷에는 아무것도 옮기지 않는다`() {
+        val upload = service.createUpload(member, ImageUploadRequest("image/png", png.size.toLong()))
+        repository.flush()
+        write("processed/${upload.uploadId}/result.json", """{"status":"REJECTED","reason":"NOT_IMAGE"}""")
+
+        repeat(2) {
+            assertEquals("NOT_IMAGE", assertThrows(InvalidImageException::class.java) { service.complete(member, upload.uploadId) }.reason)
+        }
+
+        assertEquals("REJECTED", row(upload.uploadId)["status"])
+        assertEquals("NOT_IMAGE", row(upload.uploadId)["reason"])
+        assertEquals(0, s3.listObjectsV2 { it.bucket(SITE).prefix("uploads/${upload.uploadId}") }.keyCount())
+    }
+
+    @Test
+    fun `서명한 형식이나 크기와 다른 파일은 저장소가 거절한다`() {
+        val url = service.createUpload(member, ImageUploadRequest("image/png", png.size.toLong())).uploadUrl
+
+        assertEquals(403, put(url, png, "text/html"))
+        assertEquals(403, put(url, png + 1, "image/png"))
+        assertEquals(200, put(url, png, "image/png"))
+    }
+
+    @Test
+    fun `1분에 10장까지 받고 막힌 시도는 한 시간 몫을 쓰지 않는다`() {
+        val controller = ImageUploadController(service, RateLimitService(rateLimitRepository))
+        val authentication = TestingAuthenticationToken(member.toString(), null)
+        val request = ImageUploadRequest("image/png", 1)
+
+        // 창이 바뀌는 순간에 걸치면 횟수가 둘로 나뉜다. 다음 분이 5초 안이면 넘긴 뒤 시작한다.
+        val secondsLeft = 60 - Instant.now().epochSecond % 60
+        if (secondsLeft <= 5) {
+            Thread.sleep(secondsLeft * 1000)
+        }
+
+        repeat(10) { controller.createUpload(request, authentication) }
+        repeat(2) {
+            val blocked = assertThrows(RateLimitExceededException::class.java) { controller.createUpload(request, authentication) }
+            assertEquals("UPLOAD_LIMIT_PER_MINUTE", blocked.code)
+            assertTrue(blocked.retryAfterSeconds!! in 1..60)
+        }
+
+        assertEquals(10, jdbc.queryForObject("SELECT hit_count FROM auth_rate_limits WHERE bucket_key = ?", Int::class.java, "upload:member:$member"))
+        assertEquals(10, jdbc.queryForObject("SELECT count(*) FROM uploaded_images WHERE member_id = ?", Int::class.java, member))
+    }
+
+    @Test
+    fun `남의 업로드는 없는 것으로 답한다`() {
+        val upload = service.createUpload(member, ImageUploadRequest("image/png", 1))
+        repository.flush()
+
+        assertThrows(UploadedImageNotFoundException::class.java) { service.complete(UUID.randomUUID(), upload.uploadId) }
+    }
+
+    @Test
+    fun `회원을 지우면 기록도 지워지고 표를 지워도 다른 표는 그대로다`() {
+        val upload = service.createUpload(member, ImageUploadRequest("image/png", 1))
+        repository.flush()
+        assertNull(row(upload.uploadId)["completed_at"])
+
+        jdbc.update("DELETE FROM members WHERE id = ?", member)
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM uploaded_images WHERE id = ?", Int::class.java, upload.uploadId))
+
+        // 되돌리기 SQL이다. 이 표를 가리키는 것이 있으면 CASCADE 없이는 실패한다. 테스트가 끝나면 롤백된다.
+        jdbc.execute("DROP TABLE uploaded_images")
+    }
+
+    private fun row(id: UUID): Map<String, Any?> = jdbc.queryForMap("SELECT status, reason, completed_at FROM uploaded_images WHERE id = ?", id)
+
+    private fun write(key: String, body: String) = s3.putObject({ it.bucket(QUARANTINE).key(key) }, RequestBody.fromString(body))
+
+    private fun put(url: String, body: ByteArray, contentType: String): Int {
+        val request = HttpRequest.newBuilder(URI.create(url)).header("Content-Type", contentType).PUT(HttpRequest.BodyPublishers.ofByteArray(body)).build()
+        return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.discarding()).statusCode()
+    }
+}

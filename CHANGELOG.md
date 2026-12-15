@@ -11,6 +11,24 @@
 
 ### Added
 
+- `upload` 올린 파일을 내용으로 검사한 뒤 공개하는 이미지 업로드 API 추가
+  <details><summary>배경·구현</summary>
+
+  지금 업로드는 파일 이름의 확장자만 봐서, 이름만 `.png`로 바꾼 HTML도 그대로 공개된다. 새 API는 파일을 비공개 격리 버킷에 받고,
+  infra 저장소의 검사 함수가 내용을 보고 webp로 새로 그린 것만 FE 버킷 `uploads/`로 옮긴다. `POST /upload/image`가 10분짜리
+  업로드 주소를 주고, 브라우저가 올린 뒤 `POST /upload/image/{uploadId}/complete`를 `READY`가 될 때까지 부른다. 올린 사람과 결과는
+  `uploaded_images`에 남는다. 거절은 이유마다 다른 code(`INVALID_IMAGE`·`IMAGE_TOO_LARGE`·`IMAGE_TOO_COMPLEX`·
+  `IMAGE_TOO_MANY_FRAMES`)의 400이다. 한도는 회원당 1분 10장(`UPLOAD_LIMIT_PER_MINUTE`)과 한 시간 30장
+  (`UPLOAD_LIMIT_PER_HOUR`)이고 둘 다 `Retry-After`를 싣는다. 한 시간 한도는 옛 API와 같은 버킷을 쓴다. 지운 이미지가 주소로 열리는
+  기간을 하루로 묶으려고 CloudFront 보관만 하루(`s-maxage=86400`)로 한다. 옛 API `/upload/signed-url`은 FE가 옮겨 갈 때까지 그대로
+  둔다. 계획은 FE `docs/plans/2026-12-15-image-upload-main.md` PR 3.
+  (`ImageUploadController.kt`(신규), `ImageUploadService.kt`(신규), `TableUploadedImage.kt`(신규), `UploadedImageRepository.kt`(신규),
+  `ImageStorage.kt`(신규), `DisabledImageStorage.kt`(신규), `S3ImageStorage.kt`(신규), `InvalidImageException.kt`(신규),
+  `UploadedImageNotFoundException.kt`(신규), `RateLimitExceededException.kt`, `GlobalExceptionHandler.kt`, `LambdaHandler.kt`,
+  `create_uploaded_images.sql`(신규))
+
+  </details>
+
 - `comment` 댓글 링크 카드 응답에 크롤링 중 표시 `isPending`을 실음
   <details><summary>배경·구현</summary>
 
@@ -358,6 +376,9 @@
 
 ### Migration
 
+- DB 먼저: 이 버전을 배포하기 **전에** `sql/create_uploaded_images.sql`을 실행한다(2026-12-15 사용자가 실행함). `uploaded_images` 표 하나를 더하고 기존 표는
+  바꾸지 않는다. 표 없이 나가면 새 API `/upload/image`만 500이고 나머지는 그대로다. infra의 격리 버킷과 검사 함수도 먼저 배포돼 있어야
+  한다(`docs/DEPLOY.md` 15장). FE 의존 없음: 새 API를 부르는 FE는 이 배포 뒤에 나간다.
 - DB 먼저: 이 버전을 배포하기 **전에** `sql/add_posts_og_image_thumbnail.sql`을 세션 풀러(5432)로 실행한다(BE 배포 전 실행,
   2026-11-25 사용자가 Supabase SQL Editor로 실행함). `posts.og_image_thumbnail` 컬럼 하나를 더한다. 컬럼 없이 나가면 글을 읽는 요청이 전부 500이다. 배포 뒤 기존 글은
   `docs/DEPLOY.md` 14장의 소급(`og-thumbnail-backfill`)으로 채운다. FE 의존 없음: 새 응답 필드는 null 허용이라 옛 FE는 무시하고 원본을
