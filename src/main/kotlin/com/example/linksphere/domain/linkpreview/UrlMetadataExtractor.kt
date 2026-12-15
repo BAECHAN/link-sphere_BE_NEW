@@ -8,7 +8,6 @@ import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
-import java.io.UncheckedIOException
 import java.net.URI
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -330,14 +329,9 @@ class UrlMetadataExtractor(
                     .execute()
             }
 
-        try {
-            response.bufferUp()
-        } catch (e: UncheckedIOException) {
-            // Jsoup은 본문을 읽다 난 IOException(시간 초과 포함)을 UncheckedIOException으로 감싼다
-            throw e.cause ?: e
-        }
-
-        return response
+        // 본문을 여기서 미리 읽는다 - 나중에 bodyAsBytes()로 처음 읽으면 Jsoup이 IOException(시간 초과 포함)을
+        // UncheckedIOException으로 감싸, 호출하는 쪽이 원인을 나누지 못한다. readFully()는 감싸지 않고 던진다
+        return response.readFully()
     }
 
     /**

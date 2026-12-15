@@ -195,18 +195,18 @@ dependencies {
     testImplementation("org.testcontainers:postgresql")
 
     // SpringDoc OpenAPI (Swagger) 라이브러리 추가 — UI 에셋 제외한 API 스펙만 포함
-    implementation("org.springdoc:springdoc-openapi-starter-webmvc-api:2.10.0")
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-api:2.10.1")
 
     // Swagger UI 는 로컬 bootRun 전용이다. developmentOnly 는 shadowJar 가 쓰는
     // productionRuntimeClasspath 에 들어가지 않으므로 Lambda 아티팩트는 그대로다.
     // 로컬: http://localhost:8080/api/swagger-ui/index.html
-    developmentOnly("org.springdoc:springdoc-openapi-starter-webmvc-ui:2.10.0")
+    developmentOnly("org.springdoc:springdoc-openapi-starter-webmvc-ui:2.10.1")
 
     // Jsoup
-    implementation("org.jsoup:jsoup:1.23.2")
+    implementation("org.jsoup:jsoup:1.24.1")
 
     // Firebase Admin SDK (FCM 푸시 알림) — FCM만 사용하므로 불필요한 GCP 모듈 제외
-    implementation("com.google.firebase:firebase-admin:9.11.0") {
+    implementation("com.google.firebase:firebase-admin:9.12.0") {
         exclude(group = "com.google.cloud", module = "google-cloud-firestore")
         exclude(group = "com.google.cloud", module = "google-cloud-storage")
         exclude(group = "com.google.cloud", module = "google-cloud-bigquery")
@@ -228,7 +228,7 @@ dependencies {
     // AI 분석을 별도 Lambda 호출로 위임(self-invoke)하기 위한 클라이언트.
     // url-connection-client는 커넥션 풀을 유지하지 않아(요청마다 새로 열고 닫음) SnapStart
     // 체크포인트 시점에 열린 소켓이 남지 않는다 — Apache/Netty 클라이언트는 풀링 때문에 위험하다.
-    implementation(platform("software.amazon.awssdk:bom:2.57.4"))
+    implementation(platform("software.amazon.awssdk:bom:2.59.11"))
     implementation("software.amazon.awssdk:lambda") {
         exclude(group = "software.amazon.awssdk", module = "netty-nio-client")
         exclude(group = "software.amazon.awssdk", module = "apache-client")
