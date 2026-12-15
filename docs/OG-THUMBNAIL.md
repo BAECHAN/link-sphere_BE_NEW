@@ -8,7 +8,7 @@
 > **읽고 나면**: 사본이 언제 생기고 지워지는지 말할 수 있고, 크기·상한 값을 바꾸거나 사본이 없는 글의 이유를 로그로 찾고, 기존 글
 > 소급을 다시 돌릴 수 있다(§8).
 >
-> **마지막 검토**: 2026-11-26 (원본보다 작을 때만 사본을 두는 규칙, 2026-11-25 운영 소급 결과)
+> **마지막 검토**: 2026-12-15 (§10 본문 미리 읽기 설명과 §8의 `UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-11-26 (원본보다 작을 때만 사본을 두는 규칙, 2026-11-25 운영 소급 결과)
 
 ## 1. 쉬운 설명
 
@@ -201,7 +201,7 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
 | 커밋 뒤 옛 사본 지우기·잡 맡기기 | `domain/post/OgThumbnailService.kt:68`(`handleOgImageChanged`) | 예 |
 | 잡 처리기 | `domain/post/OgThumbnailJobHandler.kt` | 예 |
 | 받기·줄이기·크기 비교·저장·조건부 UPDATE | `domain/post/OgThumbnailService.kt:82`(`createThumbnail`), `:113`(크기 비교), `:135`(`fetch`) | 예 |
-| 안전 연결(이미지용) | `domain/linkpreview/UrlMetadataExtractor.kt:318`(`safeConnectImage`), `:347`(리다이렉트 검증 루프) | 예 |
+| 안전 연결(이미지용) | `domain/linkpreview/UrlMetadataExtractor.kt:317`(`safeConnectImage`), `:341`(리다이렉트 검증 루프) | 예 |
 | 줄이기·형식 | `domain/post/OgThumbnailResizer.kt:44`(`resize`) | 예 |
 | 저장 | `global/storage/ThumbnailStorage.kt`, `infra/aws/S3ThumbnailStorage.kt` | 예 |
 | 조회·갱신 쿼리 | `domain/post/PostRepository.kt:103-123` | 예 |
@@ -254,7 +254,8 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
   끝났다(`SafeConnectTest`). 끝없이 붙잡히지는 않지만 한도보다 늦을 수 있다. 소급 마감(90초)과 Lambda 타임아웃(120초) 사이의 여유는
   이 점을 안고 있다(§11).
 - **본문을 읽다 난 입출력 오류는 감싸져 나온다**: Jsoup은 응답 본문을 읽는 중 난 `IOException`을 `UncheckedIOException`으로 감싼다.
-  `safeConnectImage`가 본문을 미리 읽고(`bufferUp`) 감싼 것을 벗겨 던져야 `timeout`·`fetch-error`로 나눌 수 있다.
+  그러면 `timeout`·`fetch-error`로 나눌 수 없어, `safeConnectImage`가 감싸지 않고 던지는 `readFully()`로 본문을 미리 읽는다. 처음에는
+  `bufferUp()`으로 읽고 감싼 것을 벗겼는데, Jsoup 1.24.1이 그 메서드를 없애 바꿨다(#236).
 - **JPEG 쓰기는 알파 채널을 받지 않는다**: 투명하지 않은 ARGB 그림을 그대로 JPEG로 쓰면 실패하거나 색이 틀어진다. 그래서 형식을 정한
   뒤 늘 RGB(또는 ARGB) 새 그림에 다시 그린다.
 - **WBMP 읽기가 아무 바이트나 받는다**: `00 00 10 10 …`처럼 0으로 시작하는 바이트를 넣으면 ImageIO가 WBMP 읽기를 내준다(로컬 JDK 17로
