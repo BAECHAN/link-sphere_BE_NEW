@@ -8,6 +8,7 @@ import com.example.linksphere.domain.post.PostLookupService
 import com.example.linksphere.global.common.AdvisoryLock
 import com.example.linksphere.global.common.SupabaseStorageService
 import com.example.linksphere.global.job.JobPublisher
+import com.example.linksphere.global.storage.UploadedImageUrls
 import com.example.linksphere.infra.fcm.FcmNotificationService
 import com.example.linksphere.support.PostgresIntegrationTest
 import org.junit.jupiter.api.AfterEach
@@ -32,7 +33,7 @@ import java.util.UUID
 // (CommentPostProcessService.handleCommentPostProcess) 테스트 트랜잭션 밖에서 돌고 끝나면 지운다
 // (CommentIdempotencyIntegrationTest와 같은 방식).
 @PostgresIntegrationTest
-@Import(CommentService::class, CommentPostProcessService::class, AdvisoryLock::class, MemberService::class, PostLookupService::class, PostLinkParser::class)
+@Import(CommentService::class, CommentPostProcessService::class, AdvisoryLock::class, MemberService::class, PostLookupService::class, PostLinkParser::class, UploadedImageUrls::class)
 @TestPropertySource(properties = ["app.frontend.url=https://linksphere.click"])
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class CommentLinkPendingIntegrationTest {

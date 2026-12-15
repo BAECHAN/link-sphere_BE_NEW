@@ -3,6 +3,7 @@ package com.example.linksphere.domain.upload
 import com.example.linksphere.global.exception.InvalidImageException
 import com.example.linksphere.global.exception.UploadedImageNotFoundException
 import com.example.linksphere.global.storage.ImageStorage
+import com.example.linksphere.global.storage.UploadedImageUrls
 import org.springframework.stereotype.Service
 import java.time.Instant
 import java.util.UUID
@@ -12,6 +13,7 @@ import java.util.UUID
 class ImageUploadService(
     private val uploadedImageRepository: UploadedImageRepository,
     private val imageStorage: ImageStorage,
+    private val uploadedImageUrls: UploadedImageUrls,
 ) {
     companion object {
         const val MAX_BYTES = 10L * 1024 * 1024
@@ -66,5 +68,5 @@ class ImageUploadService(
         return complete(memberId, uploadId)
     }
 
-    private fun ready(uploadId: UUID) = ImageUploadStatusResponse("READY", imageStorage.publicUrlOf(uploadId))
+    private fun ready(uploadId: UUID) = ImageUploadStatusResponse("READY", uploadedImageUrls.urlOf(uploadId))
 }

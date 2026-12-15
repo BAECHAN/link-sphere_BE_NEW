@@ -5,6 +5,7 @@ import com.example.linksphere.global.exception.RateLimitExceededException
 import com.example.linksphere.global.exception.UploadedImageNotFoundException
 import com.example.linksphere.global.ratelimit.RateLimitRepository
 import com.example.linksphere.global.ratelimit.RateLimitService
+import com.example.linksphere.global.storage.UploadedImageUrls
 import com.example.linksphere.infra.aws.ImageBucket
 import com.example.linksphere.infra.aws.S3ImageStorage
 import com.example.linksphere.support.PostgresIntegrationTest
@@ -78,6 +79,7 @@ class ImageUploadIntegrationTest {
 
     @Autowired private lateinit var rateLimitRepository: RateLimitRepository
 
+    private lateinit var storage: S3ImageStorage
     private lateinit var service: ImageUploadService
     private val member = UUID.randomUUID()
     private val png = "png-bytes".toByteArray()
@@ -85,15 +87,14 @@ class ImageUploadIntegrationTest {
     @BeforeEach
     fun setUp() {
         jdbc.update("INSERT INTO members (id) VALUES (?)", member)
-        val storage = S3ImageStorage(
+        storage = S3ImageStorage(
             ImageBucket(QUARANTINE) { s3 },
             ImageBucket(SITE) { s3 },
             "uploads/",
-            "https://linksphere.click/uploads/",
             ObjectMapper(),
             { presigner },
         )
-        service = ImageUploadService(repository, storage)
+        service = ImageUploadService(repository, storage, UploadedImageUrls("https://linksphere.click/uploads/"))
     }
 
     @Test
@@ -190,6 +191,19 @@ class ImageUploadIntegrationTest {
 
         // 되돌리기 SQL이다. 이 표를 가리키는 것이 있으면 CASCADE 없이는 실패한다. 테스트가 끝나면 롤백된다.
         jdbc.execute("DROP TABLE uploaded_images")
+    }
+
+    @Test
+    fun `지우면 그 이미지의 사본만 사라지고 이미 없는 사본이 섞여도 실패하지 않는다`() {
+        val (removed, kept, neverPublished) = List(3) { UUID.randomUUID() }
+        listOf(removed, kept).forEach { id ->
+            listOf("", "_800", "_160").forEach { suffix -> s3.putObject({ it.bucket(SITE).key("uploads/$id$suffix.webp") }, RequestBody.fromString("webp")) }
+        }
+
+        storage.delete(listOf(removed, neverPublished))
+
+        assertEquals(0, s3.listObjectsV2 { it.bucket(SITE).prefix("uploads/$removed") }.keyCount())
+        assertEquals(3, s3.listObjectsV2 { it.bucket(SITE).prefix("uploads/$kept") }.keyCount())
     }
 
     private fun row(id: UUID): Map<String, Any?> = jdbc.queryForMap("SELECT status, reason, completed_at FROM uploaded_images WHERE id = ?", id)

@@ -8,6 +8,7 @@ import com.example.linksphere.domain.post.PostLookupService
 import com.example.linksphere.global.common.AdvisoryLock
 import com.example.linksphere.global.common.SupabaseStorageService
 import com.example.linksphere.global.job.JobPublisher
+import com.example.linksphere.global.storage.UploadedImageUrls
 import com.example.linksphere.infra.fcm.FcmNotificationService
 import com.example.linksphere.support.PostgresIntegrationTest
 import org.junit.jupiter.api.AfterEach
@@ -33,7 +34,7 @@ import java.util.UUID
 // Phase 1). "크롤링 도중"은 크롤러 대역이 불리는 순간 새 트랜잭션(REQUIRES_NEW)으로 수정·삭제를 커밋해 만든다
 // (BookmarkFolderRepositoryIntegrationTest와 같은 방식). 두 커밋이 실제로 겹쳐야 하므로 테스트 트랜잭션 밖에서 돌고 끝나면 지운다.
 @PostgresIntegrationTest
-@Import(CommentService::class, CommentPostProcessService::class, AdvisoryLock::class, MemberService::class, PostLookupService::class, PostLinkParser::class)
+@Import(CommentService::class, CommentPostProcessService::class, AdvisoryLock::class, MemberService::class, PostLookupService::class, PostLinkParser::class, UploadedImageUrls::class)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class CommentPostProcessConcurrencyIntegrationTest {
 

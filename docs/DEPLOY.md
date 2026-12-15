@@ -775,7 +775,8 @@ aws events put-targets \
 `OrphanImageGcService`가 아무도 쓰지 않는 업로드 이미지(버킷 객체 중 댓글 본문·회원 아바타
 어디에도 없는 것)를 업로드 24시간 뒤부터 지운다. 업로드는 클라이언트가 Supabase에 직접 하므로,
 업로드는 성공했는데 저장이 실패하거나 커밋 후 스토리지 삭제가 실패한 파일은 이 정리가 최종적으로
-회수한다. Supabase Storage에는 현재 객체를 자동 만료하는 규칙이 없어 직접 정리한다(근거·대안
+회수한다. 검사를 거친 새 이미지(15장)는 버킷 대신 `uploaded_images` 기록에서 찾아, 24시간이 지났는데 아무 데도 없으면 공개 사본과
+기록을 함께 지운다. 올리다 만 기록과 거절된 기록도 이때 지운다. 요약 로그의 `전체`는 버킷 객체와 24시간이 지난 기록을 더한 수다. Supabase Storage에는 현재 객체를 자동 만료하는 규칙이 없어 직접 정리한다(근거·대안
 비교는 `docs/plans/2026-10-05-image-upload-lifecycle.md`). 10장과 같은 이유로 새 룰 없이
 `link-sphere-feed-crawl` 룰(4일마다)에 타겟만 추가한다 - 권한도 그대로 재사용된다.
 
@@ -786,7 +787,7 @@ aws events put-targets \
 | `MIN_AGE` | 24시간 | 업로드는 제출 직전에 일어나고 서명 업로드 URL은 2시간 유효 - 진행 중인 제출을 건드리지 않는다 |
 | `MAX_DELETE_PER_RUN` | 500 | 판정 버그가 있어도 한 번에 지우는 양을 제한한다 |
 | 마감 | 90초 | `AccountPurgeService`와 같다. 남은 후보는 다음 실행으로 미룬다 |
-| 안전 중단 | 참조 0건인데 후보가 있으면 삭제 안 함 | DB 조회 이상이 대량 삭제로 번지는 것을 막는다 |
+| 안전 중단 | 참조 0건인데 후보가 있으면 삭제 안 함. 예전 이미지와 새 이미지를 따로 본다 | DB 조회 이상이 대량 삭제로 번지는 것을 막는다 |
 
 적용 순서:
 
@@ -820,9 +821,10 @@ aws events put-targets \
    `aws events list-targets-by-rule --rule link-sphere-feed-crawl --region ap-northeast-1`로
    `feed-crawl`·`account-purge`·`orphan-image-gc` 세 타겟이 다 남아있는지 확인한다.
 
-- 스토리지 삭제 실패는 `SupabaseStorageService.deleteObjectsByPublicUrls`가 로그만 남기므로,
+- 스토리지 삭제 실패는 `SupabaseStorageService.deleteObjectsByPublicUrls`와 `UploadedImageCleaner.delete`가 로그만 남기므로,
   다음 실행에서 같은 파일이 다시 후보로 잡혀 재시도된다(별도 재처리 코드 없음).
-- 로컬에서 같은 판정을 미리 보려면 `tools/OrphanImageCleanupRunner.kt` 머리말의 명령을 쓴다.
+- 로컬에서 예전 이미지(Supabase)의 판정을 미리 보려면 `tools/OrphanImageCleanupRunner.kt` 머리말의 명령을 쓴다. 로컬은 새 이미지 저장소가
+  꺼져 있어 `uploaded_images`는 보지 않는다. 새 이미지의 후보는 위 2번의 운영 dry-run으로 본다.
 
 ### 12. 운영 DB 임시 조회 전용 읽기 계정 (Supabase) — 적용 완료 (2026-10-20)
 
@@ -926,6 +928,7 @@ flowchart TD
 | --- | --- | --- |
 | DB public 스키마 전체(구조 + 데이터). 단 `member_sessions`·`member_action_tokens`·`auth_rate_limits`는 구조만 | `s3://link-sphere-db-backup/db/<UTC 날짜>.dump`(pg_dump custom 형식) | 30일. 버전 관리라 지운 뒤에도 이전 버전으로 30일 더 남는다 |
 | Storage `comments` 버킷 중 댓글 본문·회원 아바타가 참조하는 이미지 | `s3://link-sphere-db-backup/storage/comments/<파일>` | 무기한 — GC가 원본을 지워도 남는다 |
+| 검사를 거친 새 이미지(FE 버킷 `uploads/`, 15장) 중 참조하는 것의 원본. 크기별 사본(`_800`·`_160`)은 뺀다 | `s3://link-sphere-db-backup/storage/uploads/<id>.webp` | 위와 같다 |
 
 - **보존 설정이 빠져 있었다(2026-11-05 발견·적용)**: 아래 ③의 네 줄 중 버전 관리와 수명 주기 두 줄이 실제로는 적용돼 있지 않았다. CloudTrail에는 11-02의
   `CreateBucket`·`PutBucketPublicAccessBlock`만 남아 있어 앞 두 줄만 실행된 것으로 보인다(추정). CDK 편입 때 문서와 대조하다 찾았고 그날 적용했다. 이제 이 설정이 사라지면 매일 검사가 잡는다.
@@ -1072,6 +1075,8 @@ aws s3 ls s3://link-sphere-db-backup/ --recursive
    Storage). 그다음 DB 안 URL의 프로젝트 주소를 바꾼다:
    `update comments set content = replace(content, 'https://<옛 ref>.supabase.co', 'https://<새 ref>.supabase.co');`,
    `update members set image = replace(image, 'https://<옛 ref>.supabase.co', 'https://<새 ref>.supabase.co');`
+   검사를 거친 새 이미지를 잃었으면 `storage/uploads/`의 파일을 FE 버킷 `uploads/`에 `image/webp`로 되돌린다. 주소는 바꾸지 않는다. 사본은
+   백업에 없으므로 같은 원본을 `<id>_800.webp`·`<id>_160.webp` 이름으로도 올린다(크기만 크고 화면은 나온다).
 6. **앱 전환** — Lambda 콘솔 → Configuration → Environment variables에서 `SPRING_DATASOURCE_URL`·`USERNAME`·`PASSWORD`
    (프로젝트가 바뀌었으면 `SUPABASE_URL`·`SUPABASE_KEY`도, 4장 표)를 바꾼다. 설정은 버전에 묶이므로 새 버전을 발행해
    `prod`를 옮긴다(`docs/LAMBDA-CONFIG-ROLLBACK.md` "롤백 커맨드" 2번 주석과 같은 이유). CloudShell에서 실행한다:
@@ -1118,7 +1123,7 @@ docker rm -f bk-rehearsal
 | 덤프 | 시크릿 값(비밀번호·`backup_reader.<ref>`·5432), Supabase 상태. `permission denied`면 그 테이블을 `postgres`가 아닌 역할이 만들어 기본 권한이 안 붙은 것 — `grant select on <테이블> to backup_reader;` |
 | 복원 검증 | 운영에 새 의존(다른 확장·스키마)이 생겼다 — 13-3 리허설로 재현하고 워크플로의 사전 준비 SQL에 더한다 |
 | 덤프 업로드 | 버킷·정책 이름 — 13-1 ⑤의 `simulate-principal-policy` |
-| Storage 이미지 백업 | 레포 Variable `SUPABASE_URL`·`SUPABASE_BUCKET`이 없거나 틀렸다(13-1 ②). 아니면 DB가 참조하는 이미지가 Storage에 없다(깨진 이미지) — 실패 개수만 로그에 있다 |
+| Storage 이미지 백업 | 레포 Variable `SUPABASE_URL`·`SUPABASE_BUCKET`이 없거나 틀렸다(13-1 ②). 아니면 DB가 참조하는 이미지가 Storage나 FE 버킷 `uploads/`에 없다(깨진 이미지) — 실패 개수만 로그에 있다 |
 
 - **덤프 이미지 바꾸기**: 워크플로의 `PG_IMAGE`는 다이제스트로 고정돼 있다(DB 접속 문자열을 받는 컨테이너라 태그가 바뀌어도
   모르게 다른 이미지가 돌지 않게). 올릴 때는 `docker buildx imagetools inspect pgvector/pgvector:pg17`의 `Digest` 값으로
@@ -1203,10 +1208,15 @@ flowchart LR
 적용 순서(`CHANGELOG.md` `[Unreleased] > Migration` 참고):
 
 1. infra PR이 운영에 적용됐는지 확인한다.
-2. `sql/create_uploaded_images.sql`을 코드 배포 **전에** 실행한다. 표 없이 나가면 `/upload/image`만 500이고 다른 API는 그대로다.
+2. `sql/create_uploaded_images.sql`을 코드 배포 **전에** 실행한다. 표 없이 나가면 `/upload/image`가 500이고
+   11장의 고아 이미지 정리 전체가 실패한다. 다른 API는 그대로다.
 3. 배포 뒤 로그인한 채 작은 이미지를 하나 올려 `uploaded_images`에 `READY` 행이 생기는지 12장 계정으로 본다.
 
-**되돌릴 때:** FE가 새 방식을 쓰고 있으면 FE를 먼저 되돌린다. 표는 다른 표가 가리키지 않아 `DROP TABLE uploaded_images;`로 지울 수 있다.
+**지울 때:** 댓글을 지우거나 고치면 커밋 뒤에 사본 3개와 기록을 함께 지운다(`UploadedImageCleaner`). 실패하거나 프로필 사진을 바꿔 남은
+것은 11장의 정리가 지운다. 지운 이미지도 CloudFront에는 최대 하루 남는다. 매일 백업(13장)은 원본만 챙긴다.
+
+**되돌릴 때:** FE가 새 방식을 쓰고 있으면 FE를 먼저, 그다음 BE를 되돌린다. 표는 두어도 된다. 지우면(`DROP TABLE uploaded_images;`) 이미 공개된
+파일의 목록이 사라져 정리 잡이 그 파일을 찾지 못하므로, BE를 되돌린 뒤 남은 이미지가 없을 때만 지운다.
 
 ---
 

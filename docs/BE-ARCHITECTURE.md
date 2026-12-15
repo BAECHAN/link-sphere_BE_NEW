@@ -75,7 +75,7 @@ flowchart TD
 | `global/ratelimit/` | 범용 고정 윈도 레이트리밋 `RateLimitService`와 그 저장소 `RateLimitRepository`·`TableRateLimit`(테이블 이름은 옛 이름 `auth_rate_limits` 그대로) | 위와 같음 |
 | `global/config/` | Security·Swagger·Async 설정. `security/RequestAuthenticationFilter`는 `SecurityConfig`가 받는 요청 인증 필터 타입이고 구현은 auth에 있다(§3) | 위와 같음 |
 | `global/job/` | 뒷일 전달의 인터페이스 `JobPublisher`(맡긴다)·`JobHandler`(처리한다), 이름으로 처리기를 찾는 `JobRunner`, 개발 환경용 `InProcessJobPublisher`, 도구용 `SkippingJobPublisher` | 위와 같음 |
-| `global/storage/` | og 이미지 사본 저장의 인터페이스 `ThumbnailStorage`, 로컬·테스트용 `SkippingThumbnailStorage`(`app.og-thumbnail.storage=skip`). 사용자가 올린 이미지 저장의 인터페이스 `ImageStorage`, 로컬·테스트용 `DisabledImageStorage`(`app.image-upload.storage=off`) | 위와 같음 |
+| `global/storage/` | og 이미지 사본 저장의 인터페이스 `ThumbnailStorage`, 로컬·테스트용 `SkippingThumbnailStorage`(`app.og-thumbnail.storage=skip`). 사용자가 올린 이미지 저장의 인터페이스 `ImageStorage`, 로컬·테스트용 `DisabledImageStorage`(`app.image-upload.storage=off`), 그 공개 주소와 id를 바꾸는 `UploadedImageUrls` | 위와 같음 |
 | `global/exception/` | 커스텀 예외 전부 + `GlobalExceptionHandler` + 오류 응답 봉투 `ErrorResponse` | — |
 | `infra/<기술>/` | 외부 연동(Gemini·YouTube·SES·FCM·Lambda self-invoke·S3 사본 저장·S3 이미지 업로드) | `global`만 — `domain`을 참조하지 않는다 |
 | `tools/` | 로컬 1회성 CLI | 전부 |
@@ -131,6 +131,7 @@ flowchart LR
   domain_comment --> domain_post
   domain_comment --> global_common
   domain_comment --> global_job
+  domain_comment --> global_storage
   domain_comment --> infra_fcm
   domain_feed --> domain_linkpreview
   domain_feed --> domain_member
@@ -528,7 +529,8 @@ fun getPosts(authentication: Authentication?, ...): ApiResponse<PostPageResponse
   이 `flush()`를 빼고 실제 Postgres 테스트를 돌렸을 때는 통과했다(`PostInteractionPortIntegrationTest`) — 원인은 추적하지 않았고
   명시적 `flush()`는 그대로 둔다. 호출 순서는 `PostServiceTest`가 본다.
 - **REQUIRES_NEW** — 호출부가 바로 예외를 던져 롤백돼도 남아야 하는 기록(로그인 실패 카운트, 재사용 탐지 시 계열 폐기)만
-  쓴다(`RateLimitService` KDoc). 같은 행에 쓰기 락을 쥔 채 부르면 교착하니 그 경로는 읽기만 한다.
+  쓴다(`RateLimitService` KDoc). 커밋 뒤의 이벤트에서 DB를 고칠 때도 쓴다(`UploadedImageRepository.deleteByIds`) — 끝난 트랜잭션에는
+  합류할 수 없다. 같은 행에 쓰기 락을 쥔 채 부르면 교착하니 그 경로는 읽기만 한다.
 - **AFTER_COMMIT 리스너의 예외는 삼켜진다** — spring-tx 6.2.14 `TransactionSynchronizationUtils.invokeAfterCompletion`이
   `catch (Throwable)` 후 error 로그만 남긴다(2026-10-25 업스트림 v6.2.14 소스로 확인). 그래서 self-invoke 발사가 실패하면
   요청은 성공하고 잡만 사라진다 — 복구 경로는 [`AI-ASYNC-PROCESSING.md`](AI-ASYNC-PROCESSING.md) §5.2.
@@ -639,6 +641,8 @@ if (memberActionTokenRepository.consumeIfActive(token.id, Instant.now()) == 0) {
 - **정석**: `TransactionCallbacks.afterCommit { … }`(`global/common`) — `CommentService.deleteComment`의 이미지 삭제,
   `AuthService.sendVerificationEmail`·`PasswordResetService.requestReset`의 메일. 트랜잭션 밖에서 부르면 예외다.
 - 삭제 실패는 로그만 남긴다 — 남은 파일은 고아 이미지 GC(§7-7)가 회수한다.
+- 파일을 가진 패키지가 부르는 쪽을 이미 참조하고 있으면 이벤트로 넘긴다 — 댓글은 `CommentImagesRemovedEvent`만 내고,
+  `upload`의 `UploadedImageCleaner`가 AFTER_COMMIT에 듣고 사본과 기록을 지운다(파일 먼저, 기록 나중).
 - **안티패턴**: 트랜잭션 안에서 바로 외부 삭제(롤백돼도 파일은 이미 없다), `TransactionSynchronizationManager.registerSynchronization`
   직접 호출(`afterCommitGoesThroughTransactionCallbacks`가 막는다 — 2026-10-26 전에는 같은 블록이 5곳에 복사돼 있었다).
 

@@ -12,6 +12,7 @@ import com.example.linksphere.domain.member.MemberService
 import com.example.linksphere.global.common.AdvisoryLock
 import com.example.linksphere.global.common.SupabaseStorageService
 import com.example.linksphere.global.ratelimit.RateLimitService
+import com.example.linksphere.global.storage.UploadedImageUrls
 import com.example.linksphere.infra.ai.GeminiService
 import com.example.linksphere.support.PostgresIntegrationTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -32,7 +33,7 @@ import java.util.UUID
  * id 집합만 넘긴다 - 두 문장으로 나뉘어도 결과(대소문자 무시 부분 일치, 탈퇴 신청 중인 회원 제외, 쪽 경계)가 같은지 확인한다.
  */
 @PostgresIntegrationTest
-@Import(PostService::class, PostSearchFlow::class, PostResponseAssembler::class, PostInteractionAdapter::class, CommentService::class, CommentCountAdapter::class, CommentPostEventListener::class, PostLookupService::class, PostLinkParser::class, CategoryService::class, MemberService::class)
+@Import(PostService::class, PostSearchFlow::class, PostResponseAssembler::class, PostInteractionAdapter::class, CommentService::class, CommentCountAdapter::class, CommentPostEventListener::class, PostLookupService::class, PostLinkParser::class, UploadedImageUrls::class, CategoryService::class, MemberService::class)
 class PostAuthorFilterIntegrationTest {
 
     @Autowired private lateinit var postService: PostService

@@ -29,6 +29,22 @@
 
   </details>
 
+- `upload` 검사를 거친 새 이미지도 댓글과 함께 지우고, 쓰지 않는 것은 정리하고, 매일 백업함
+  <details><summary>배경·구현</summary>
+
+  새 이미지(`https://linksphere.click/uploads/<id>.webp`)는 Supabase 주소가 아니라서, 그대로면 댓글을 지워도 파일이 남고 이미지
+  주소가 링크 카드로 크롤링된다. `CommentService`가 새 주소도 우리 이미지로 보고, 지우거나 고칠 때 아무도 안 쓰게 된 이미지를
+  `CommentImagesRemovedEvent`로 넘긴다. `upload`의 `UploadedImageCleaner`가 커밋 뒤에 사본 3개와 `uploaded_images` 기록을 지운다.
+  파일을 먼저 지워, 실패하면 남은 기록으로 4일마다 도는 `orphan-image-gc`가 다시 지운다. 이 잡은 하루 지난 기록 중 댓글·아바타가 쓰지
+  않는 것(올리다 만 것, 거절된 것 포함)도 지우고, 한 번에 500개 한도는 예전 이미지와 합쳐 센다. 참조가 0건일 때 멈추는 안전장치는 두
+  저장소를 따로 본다. 다른 댓글이나 아바타가 크기별 사본(`_800`)의 주소로 쓰는 이미지도 쓰이는 것으로 본다. 매일 백업은 새 이미지의 원본만
+  `storage/uploads/`에 담는다. 계획은 FE `docs/plans/2026-12-15-image-upload-main.md` PR 4.
+  (`UploadedImageCleaner.kt`(신규), `UploadedImageUrls.kt`(신규), `CommentService.kt`, `CommentDTO.kt`, `OrphanImageGcService.kt`,
+  `MemberRepository.kt`, `MemberService.kt`, `UploadedImageRepository.kt`, `ImageUploadService.kt`, `ImageStorage.kt`, `DisabledImageStorage.kt`, `S3ImageStorage.kt`,
+  `.github/workflows/db-backup.yml`)
+
+  </details>
+
 - `comment` 댓글 링크 카드 응답에 크롤링 중 표시 `isPending`을 실음
   <details><summary>배경·구현</summary>
 
@@ -377,7 +393,7 @@
 ### Migration
 
 - DB 먼저: 이 버전을 배포하기 **전에** `sql/create_uploaded_images.sql`을 실행한다(2026-12-15 사용자가 실행함). `uploaded_images` 표 하나를 더하고 기존 표는
-  바꾸지 않는다. 표 없이 나가면 새 API `/upload/image`만 500이고 나머지는 그대로다. infra의 격리 버킷과 검사 함수도 먼저 배포돼 있어야
+  바꾸지 않는다. 표 없이 나가면 새 API `/upload/image`가 500이고 고아 이미지 정리 잡이 실패한다. 나머지는 그대로다. infra의 격리 버킷과 검사 함수도 먼저 배포돼 있어야
   한다(`docs/DEPLOY.md` 15장). FE 의존 없음: 새 API를 부르는 FE는 이 배포 뒤에 나간다.
 - DB 먼저: 이 버전을 배포하기 **전에** `sql/add_posts_og_image_thumbnail.sql`을 세션 풀러(5432)로 실행한다(BE 배포 전 실행,
   2026-11-25 사용자가 Supabase SQL Editor로 실행함). `posts.og_image_thumbnail` 컬럼 하나를 더한다. 컬럼 없이 나가면 글을 읽는 요청이 전부 500이다. 배포 뒤 기존 글은
