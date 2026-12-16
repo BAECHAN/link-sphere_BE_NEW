@@ -14,9 +14,9 @@
 - `infra` DB 구조를 바꾸는 SQL을 배포할 때 승인받아 실행하고, 성공해야 코드를 배포함
   <details><summary>배경·구현</summary>
 
-  SQL을 사람이 먼저 실행하지 않고 코드를 배포하면 로그인까지 실패할 수 있었고, 이를 막는 장치가 없었다. 배포를 `test`, `migrate`,
-  `deploy` 세 작업으로 나눴다. `test`가 운영의 실행 기록을 읽어 실행할 SQL을 요약에 보여 주고, 사용자가 승인하면 `migrate`가 실행한다.
-  실패하거나 거절하면 코드도 배포하지 않는다. SQL이 없는 배포는 지금처럼 승인 없이 끝난다. 배포는 한 번에 하나만 돈다. 운영에서 실패한
+  SQL을 먼저 실행하고 코드를 배포하는 순서를 사람이 지켜야 했다. 잊으면 배포 중의 연속 호출 검증이 읽지 않는 표(북마크 폴더 등)의 API는
+  운영에서 실패할 수 있었다. 배포를 `test`, `migrate`, `deploy` 세 작업으로 나눴다. `test`가 운영의 실행 기록을 읽어
+  실행할 SQL을 요약에 보여 주고, 사용자가 승인하면 `migrate`가 실행한다. 실패하거나 거절하면 코드도 배포하지 않는다. SQL이 없는 배포는 지금처럼 승인 없이 끝난다. 배포는 한 번에 하나만 돈다. 운영에서 실패한
   파일은 `migration-not-applied` 라벨을 붙인 PR로 고칠 수 있다. 첫 실행으로 `members.role` 열에 설명을 단다(데이터와 동작은 그대로다).
   쓰는 법과 멈췄을 때 할 일은 `docs/DEPLOY.md` 16장, 계획은 `docs/plans/2026-12-16-schema-migrations.md`.
   (`deploy.yml`, `ci.yml`, `scripts/db/pending-migrations.sh`(신규), `scripts/db/flyway.sh`, `scripts/check-migrations.sh`,
