@@ -11,6 +11,8 @@ import org.springframework.stereotype.Component
  * 이 도구는 그 전에 결과를 미리 보거나, 정기 실행을 기다리지 않고 한 번 돌릴 때 쓴다. 이 코드베이스에
  * admin/role 개념이 없어 REST 엔드포인트로 노출하면 로그인한 아무나 버킷을 지울 수 있게 되므로 그
  * 형태는 쓰지 않는다.
+ * 로컬은 새 이미지 저장소가 꺼져 있어(application.yml app.image-upload.storage) 예전 이미지(Supabase)만 본다. 새 이미지의 후보는 운영
+ * 잡의 dry-run으로 본다(docs/DEPLOY.md 11장).
  *
  * @Profile 가드가 운영 Lambda에서 이 도구가 도는 것을 막는 유일한 장치다 - LambdaHandler도
  * SpringApplication.run()으로 기동하고, run()은 등록된 CommandLineRunner를 모두 실행한다(Spring Boot

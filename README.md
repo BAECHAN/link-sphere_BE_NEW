@@ -162,6 +162,7 @@ src/main/kotlin/com/example/linksphere/
 │       ├── ImageUploadService.kt
 │       ├── ImageUploadDTO.kt
 │       ├── UploadedImageRepository.kt / TableUploadedImage.kt
+│       ├── UploadedImageCleaner.kt      # 쓰지 않게 된 이미지의 사본과 기록 삭제(댓글 삭제 이벤트·정리 잡)
 │       ├── UploadController.kt          # 옛 방식 — Supabase 서명 URL 발급
 │       ├── UploadDTO.kt
 │       ├── UploadService.kt
@@ -186,6 +187,7 @@ src/main/kotlin/com/example/linksphere/
 │   │   └── TableRateLimit.kt            # 카운터 행(인증·요청 한도와 조회수 집계가 함께 씀, 테이블 auth_rate_limits)
 │   ├── storage/                         # og 이미지 사본·업로드 이미지 저장 인터페이스(구현은 infra/aws)
 │   │   ├── ImageStorage.kt
+│   │   ├── UploadedImageUrls.kt         # 공개 주소 ↔ 이미지 id
 │   │   ├── DisabledImageStorage.kt      # 로컬·테스트용 — 업로드를 받지 않음(app.image-upload.storage=off)
 │   │   ├── ThumbnailStorage.kt
 │   │   └── SkippingThumbnailStorage.kt  # 로컬·테스트용 — 저장하지 않음(app.og-thumbnail.storage=skip)

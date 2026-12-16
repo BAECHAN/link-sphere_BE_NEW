@@ -3,6 +3,7 @@ package com.example.linksphere.domain.upload
 import com.example.linksphere.global.exception.InvalidImageException
 import com.example.linksphere.global.storage.ImageCheckResult
 import com.example.linksphere.global.storage.ImageStorage
+import com.example.linksphere.global.storage.UploadedImageUrls
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -18,7 +19,7 @@ class ImageUploadServiceTest {
 
     private val repository = mock(UploadedImageRepository::class.java)
     private val storage = mock(ImageStorage::class.java)
-    private val service = ImageUploadService(repository, storage)
+    private val service = ImageUploadService(repository, storage, UploadedImageUrls("https://linksphere.click/uploads/"))
 
     @ParameterizedTest
     @CsvSource("0, NOT_IMAGE", "-1, NOT_IMAGE", "10485761, TOO_LARGE")
@@ -57,8 +58,7 @@ class ImageUploadServiceTest {
         val ready = TableUploadedImage(pending.id, member, UploadedImageStatus.READY)
         `when`(repository.findByIdAndMemberId(pending.id, member)).thenReturn(pending, ready)
         `when`(storage.findCheckResult(pending.id)).thenReturn(ImageCheckResult("TOO_SLOW"))
-        `when`(storage.publicUrlOf(pending.id)).thenReturn("https://linksphere.click/uploads/a.webp")
 
-        assertEquals(ImageUploadStatusResponse("READY", "https://linksphere.click/uploads/a.webp"), service.complete(member, pending.id))
+        assertEquals(ImageUploadStatusResponse("READY", "https://linksphere.click/uploads/${pending.id}.webp"), service.complete(member, pending.id))
     }
 }

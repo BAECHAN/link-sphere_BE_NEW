@@ -14,6 +14,7 @@ import software.amazon.awssdk.services.s3.model.CopyObjectRequest
 import software.amazon.awssdk.services.s3.model.GetObjectRequest
 import software.amazon.awssdk.services.s3.model.MetadataDirective
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException
+import software.amazon.awssdk.services.s3.model.ObjectIdentifier
 import software.amazon.awssdk.services.s3.model.PutObjectRequest
 import software.amazon.awssdk.services.s3.presigner.S3Presigner
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest
@@ -34,7 +35,6 @@ class S3ImageStorage internal constructor(
     private val quarantine: ImageBucket,
     private val site: ImageBucket,
     private val keyPrefix: String,
-    private val publicBaseUrl: String,
     private val objectMapper: ObjectMapper,
     presignerFactory: () -> S3Presigner,
 ) : ImageStorage {
@@ -46,16 +46,16 @@ class S3ImageStorage internal constructor(
         @Value("\${app.image-upload.bucket}") bucket: String,
         @Value("\${app.image-upload.region}") region: String,
         @Value("\${app.image-upload.key-prefix}") keyPrefix: String,
-        @Value("\${app.image-upload.public-base-url}") publicBaseUrl: String,
         objectMapper: ObjectMapper,
     ) : this(
         ImageBucket(quarantineBucket) { clientIn(quarantineRegion) },
         ImageBucket(bucket) { clientIn(region) },
         keyPrefix,
-        publicBaseUrl,
         objectMapper,
         { S3Presigner.builder().region(Region.of(quarantineRegion)).build() },
     )
+
+    override val enabled = true
 
     // 실제 클라이언트는 복원 뒤 첫 호출에서 만든다(S3ThumbnailStorage와 같다)
     private val quarantineClient by lazy(quarantine.client)
@@ -102,7 +102,14 @@ class S3ImageStorage internal constructor(
         }
     }
 
-    override fun publicUrlOf(id: UUID): String = "$publicBaseUrl$id.webp"
+    override fun delete(ids: List<UUID>) {
+        // 한 번에 1,000개까지 지울 수 있다(https://docs.aws.amazon.com/AmazonS3/latest/API/API_DeleteObjects.html). 정리 작업은 100장(300개)씩 부른다.
+        val keys = ids.flatMap { id -> SIZES.map { suffix -> ObjectIdentifier.builder().key("$keyPrefix$id$suffix.webp").build() } }
+        val response = siteClient.deleteObjects { it.bucket(site.name).delete { delete -> delete.objects(keys).quiet(true) } }
+
+        // 일부만 실패해도 응답은 200이고 실패한 이름이 본문에 온다.
+        check(!response.hasErrors()) { "failed to delete: ${response.errors().map { "${it.key()} ${it.code()}" }}" }
+    }
 
     companion object {
         private val UPLOAD_URL_TTL = Duration.ofMinutes(10)

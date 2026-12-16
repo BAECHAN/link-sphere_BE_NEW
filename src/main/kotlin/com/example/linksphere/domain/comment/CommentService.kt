@@ -16,6 +16,7 @@ import com.example.linksphere.global.exception.CommentNotFoundException
 import com.example.linksphere.global.exception.DuplicateCommentException
 import com.example.linksphere.global.exception.ForbiddenException
 import com.example.linksphere.global.exception.InvalidInputException
+import com.example.linksphere.global.storage.UploadedImageUrls
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.data.domain.Limit
 import org.springframework.data.repository.findByIdOrNull
@@ -64,6 +65,7 @@ class CommentService(
     private val memberService: MemberService,
     private val commentReactionRepository: CommentReactionRepository,
     private val supabaseStorageService: SupabaseStorageService,
+    private val uploadedImageUrls: UploadedImageUrls,
     private val eventPublisher: ApplicationEventPublisher,
     private val advisoryLock: AdvisoryLock,
 ) {
@@ -367,7 +369,7 @@ class CommentService(
         // 이미지 삭제는 반드시 커밋 이후에 실행한다 - updateComment와 동일한 이유: 위 DB 작업이
         // 실패해 트랜잭션이 롤백되면 댓글은 DB에 그대로 남았는데 파일만 사라진 상태가 된다.
         if (imageUrls.isNotEmpty()) {
-            TransactionCallbacks.afterCommit { supabaseStorageService.deleteObjectsByPublicUrls(imageUrls) }
+            deleteImagesAfterCommit(imageUrls)
         }
     }
 
@@ -386,7 +388,7 @@ class CommentService(
             .distinct()
             .filterNot { isReferencedOutsidePost(it, postId) }
         if (imageUrls.isNotEmpty()) {
-            TransactionCallbacks.afterCommit { supabaseStorageService.deleteObjectsByPublicUrls(imageUrls) }
+            deleteImagesAfterCommit(imageUrls)
         }
     }
 
@@ -396,16 +398,38 @@ class CommentService(
 
     private fun extractManagedImageUrls(content: String): List<String> = URL_REGEX.findAll(content)
         .map { it.value }
-        .filter { supabaseStorageService.isManagedUrl(it) }
+        .filter { isManagedImage(it) }
         .toList()
+
+    // 검사를 거친 새 이미지(FE 버킷 uploads/)와 그 전에 올린 이미지(Supabase)가 함께 있다.
+    private fun isManagedImage(url: String): Boolean = supabaseStorageService.isManagedUrl(url) || uploadedImageUrls.idOf(url) != null
+
+    private fun deleteImagesAfterCommit(urls: List<String>) {
+        val (uploaded, supabase) = urls.partition { uploadedImageUrls.idOf(it) != null }
+
+        if (supabase.isNotEmpty()) {
+            TransactionCallbacks.afterCommit { supabaseStorageService.deleteObjectsByPublicUrls(supabase) }
+        }
+
+        if (uploaded.isNotEmpty()) {
+            eventPublisher.publishEvent(CommentImagesRemovedEvent(uploaded.mapNotNull(uploadedImageUrls::idOf).distinct()))
+        }
+    }
 
     // 삭제 경로는 본문에 든 우리 버킷 URL을 지우지만, 그 파일을 누가 올렸는지는 모른다. 그래서 남의
     // 이미지 URL을 내 댓글에 붙여넣고 그 댓글을 지우거나 고치면 원래 주인의 파일까지 지워졌다. 다른
-    // 댓글 본문이나 회원 아바타가 아직 쓰는 URL은 지우지 않는다(남은 파일은 OrphanImageCleanupRunner
-    // 같은 참조 스캔이 아무도 안 쓰게 됐을 때 회수한다).
-    private fun isReferencedOutsideComment(url: String, commentId: UUID): Boolean = commentRepository.existsOtherCommentContaining(containsPattern(url), commentId) || memberService.isImageInUse(url)
+    // 댓글 본문이나 회원 아바타가 아직 쓰는 URL은 지우지 않는다(남은 파일은 OrphanImageGcService의
+    // 참조 스캔이 아무도 안 쓰게 됐을 때 회수한다).
+    private fun isReferencedOutsideComment(url: String, commentId: UUID): Boolean = referenceKey(url).let {
+        commentRepository.existsOtherCommentContaining(containsPattern(it), commentId) || memberService.isImageInUse(it)
+    }
 
-    private fun isReferencedOutsidePost(url: String, postId: UUID): Boolean = commentRepository.existsCommentOutsidePostContaining(containsPattern(url), postId) || memberService.isImageInUse(url)
+    private fun isReferencedOutsidePost(url: String, postId: UUID): Boolean = referenceKey(url).let {
+        commentRepository.existsCommentOutsidePostContaining(containsPattern(it), postId) || memberService.isImageInUse(it)
+    }
+
+    // 새 이미지는 크기별 사본(`<id>_800.webp`)까지 함께 지우므로 사본의 주소로 쓰는 곳도 찾게 확장자를 뗀다. 화면의 "이미지 주소 복사"가 사본의 주소를 준다.
+    private fun referenceKey(url: String): String = if (uploadedImageUrls.idOf(url) != null) url.removeSuffix(".webp") else url
 
     // LIKE 와일드카드(%, _)와 이스케이프 문자(!)를 리터럴로 바꾼다 - 저장소 쿼리의 ESCAPE '!'와 짝이다.
     private fun containsPattern(url: String): String = "%" + url.replace(LIKE_SPECIAL_CHARS) { "!${it.value}" } + "%"
@@ -455,10 +479,10 @@ class CommentService(
         // 트랜잭션이 롤백되는데, 여기서 바로 지우면 DB엔 옛 URL이 남고 파일은 이미 사라진
         // 상태가 되어 깨진 이미지가 된다. 본문 텍스트에 직접 써둔 URL은 새 content에도
         // 남으므로 차집합에서 빠져 보존된다.
-        val removedImageUrls = (previousImageUrls - extractManagedImageUrls(finalContent).toSet())
-            .filterNot { isReferencedOutsideComment(it, commentId) }
+        val removedImageUrls = previousImageUrls
+            .filterNot { referenceKey(it) in finalContent || isReferencedOutsideComment(it, commentId) }
         if (removedImageUrls.isNotEmpty()) {
-            TransactionCallbacks.afterCommit { supabaseStorageService.deleteObjectsByPublicUrls(removedImageUrls) }
+            deleteImagesAfterCommit(removedImageUrls)
         }
 
         // 수정은 알림 대상이 아니라 뒷일이 할 일은 크롤링뿐이다. 크롤링할 외부 링크가 있을 때만 맡긴다 - 링크가 없거나, 지킨 저장값이
@@ -492,12 +516,12 @@ class CommentService(
     /**
      * content에서 첫 번째 "이미지 아닌" URL을 찾는다. buildFinalContent가 업로드된 이미지 URL을
      * content 뒤에 이어붙이므로, 이걸 걸러내지 않으면 텍스트에 링크가 없는 이미지 댓글이
-     * 자기 자신의 Supabase 이미지 URL을 크롤링 대상으로 잡는다. 메타데이터 크롤링 자체는
+     * 자기 자신의 이미지 URL을 크롤링 대상으로 잡는다. 메타데이터 크롤링 자체는
      * 커밋 후 별도 Lambda(CommentPostProcessService)에서 수행한다.
      */
     private fun extractFirstNonImageUrl(content: String): String? = URL_REGEX.findAll(content)
         .map { it.value }
-        .firstOrNull { !supabaseStorageService.isManagedUrl(it) }
+        .firstOrNull { !isManagedImage(it) }
 
     // 등록·답글·수정 세 경로가 같은 입력 규칙을 쓴다
     private fun validateContent(content: String?, images: List<String>?) {

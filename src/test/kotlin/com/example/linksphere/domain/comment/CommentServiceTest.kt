@@ -18,6 +18,7 @@ import com.example.linksphere.global.exception.EmailNotVerifiedException
 import com.example.linksphere.global.exception.ForbiddenException
 import com.example.linksphere.global.exception.InvalidInputException
 import com.example.linksphere.global.exception.PostNotFoundException
+import com.example.linksphere.global.storage.UploadedImageUrls
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -33,6 +34,7 @@ import org.mockito.Mockito.doThrow
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoInteractions
+import org.mockito.Mockito.verifyNoMoreInteractions
 import org.mockito.Mockito.`when`
 import org.mockito.junit.jupiter.MockitoExtension
 import org.springframework.context.ApplicationEventPublisher
@@ -74,6 +76,7 @@ class CommentServiceTest {
                 memberService,
                 commentReactionRepository,
                 supabaseStorageService,
+                UploadedImageUrls("https://linksphere.click/uploads/"),
                 eventPublisher,
                 advisoryLock,
             )
@@ -474,6 +477,50 @@ class CommentServiceTest {
         val captor = ArgumentCaptor.forClass(Collection::class.java) as ArgumentCaptor<Collection<String>>
         verify(supabaseStorageService).deleteObjectsByPublicUrls(captureValue(captor))
         assertEquals(listOf(ownUrl), captor.value.toList())
+    }
+
+    @Test
+    fun `deleteComment 는 검사를 거친 이미지를 이벤트로 넘기고 예전 이미지만 직접 지운다`() {
+        val userId = UUID.randomUUID()
+        val commentId = UUID.randomUUID()
+        val (oldUrl) = imageUrls(1)
+        val uploadedId = UUID.randomUUID()
+        val content = "내용\n\n$oldUrl\nhttps://linksphere.click/uploads/$uploadedId.webp"
+        val comment = TableComment(id = commentId, postId = UUID.randomUUID(), userId = userId, content = content)
+
+        `when`(commentRepository.findById(commentId)).thenReturn(Optional.of(comment))
+        `when`(commentRepository.existsByParentId(commentId)).thenReturn(false)
+        `when`(supabaseStorageService.isManagedUrl(oldUrl)).thenReturn(true)
+
+        TransactionSynchronizationManager.initSynchronization()
+        try {
+            commentService.deleteComment(commentId, userId)
+            TransactionSynchronizationManager.getSynchronizations().forEach { it.afterCommit() }
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization()
+        }
+
+        verify(supabaseStorageService).deleteObjectsByPublicUrls(listOf(oldUrl))
+        verify(eventPublisher).publishEvent(CommentImagesRemovedEvent(listOf(uploadedId)))
+    }
+
+    @Test
+    fun `updateComment 는 남긴 이미지는 두고 뺀 이미지만 넘기며 이미지를 링크로 크롤링하지 않는다`() {
+        val userId = UUID.randomUUID()
+        val commentId = UUID.randomUUID()
+        val (kept, removed) = List(2) { UUID.randomUUID() }
+        val url = { id: UUID -> "https://linksphere.click/uploads/$id.webp" }
+        val comment = TableComment(id = commentId, postId = UUID.randomUUID(), userId = userId, content = "내용\n\n${url(kept)}\n${url(removed)}")
+
+        `when`(commentRepository.findById(commentId)).thenReturn(Optional.of(comment))
+        `when`(commentRepository.save(comment)).thenReturn(comment)
+        `when`(memberService.getProfile(userId)).thenReturn(MemberProfile.from(TableMember(id = userId, email = "a@a.com", password = "pw", nickname = "tester", emailVerified = true)))
+
+        commentService.updateComment(commentId, userId, "내용", listOf(url(kept)))
+
+        assertNull(comment.linkUrl)
+        verify(eventPublisher).publishEvent(CommentImagesRemovedEvent(listOf(removed)))
+        verifyNoMoreInteractions(eventPublisher)
     }
 
     @Test

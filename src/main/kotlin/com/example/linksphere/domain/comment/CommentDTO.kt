@@ -85,3 +85,7 @@ data class CommentPostProcessEvent(
     val commentId: UUID,
     val notify: Boolean,
 )
+
+// 댓글을 지우거나 고쳐 아무도 쓰지 않게 된 업로드 이미지. 파일과 기록은 upload가 커밋 뒤에 지운다(UploadedImageCleaner) - upload가
+// comment를 참조하고 있어 거꾸로 부르면 순환이 된다.
+data class CommentImagesRemovedEvent(val imageIds: List<UUID>)

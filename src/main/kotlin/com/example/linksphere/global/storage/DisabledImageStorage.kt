@@ -8,13 +8,15 @@ import java.util.UUID
 @Component
 @ConditionalOnProperty(name = ["app.image-upload.storage"], havingValue = "off")
 class DisabledImageStorage : ImageStorage {
+    override val enabled = false
+
     override fun createUploadUrl(id: UUID, contentType: String, size: Long): String = off()
 
     override fun findCheckResult(id: UUID): ImageCheckResult? = off()
 
     override fun publish(id: UUID): Unit = off()
 
-    override fun publicUrlOf(id: UUID): String = off()
+    override fun delete(ids: List<UUID>): Unit = off()
 
     private fun off(): Nothing = throw IllegalStateException("image upload storage is off (app.image-upload.storage=off)")
 }

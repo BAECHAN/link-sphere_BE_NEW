@@ -23,6 +23,7 @@ import com.example.linksphere.global.common.AdvisoryLock
 import com.example.linksphere.global.common.SecureToken
 import com.example.linksphere.global.common.SupabaseStorageService
 import com.example.linksphere.global.ratelimit.RateLimitService
+import com.example.linksphere.global.storage.UploadedImageUrls
 import com.example.linksphere.infra.ai.GeminiService
 import com.example.linksphere.support.PostgresIntegrationTest
 import jakarta.persistence.EntityManager
@@ -59,7 +60,7 @@ import java.util.UUID
     CommentCountAdapter::class,
     CommentPostEventListener::class,
     PostLookupService::class,
-    PostLinkParser::class,
+    PostLinkParser::class, UploadedImageUrls::class,
     BookmarkFolderService::class,
     BookmarkedPostFinder::class,
     CategoryService::class,

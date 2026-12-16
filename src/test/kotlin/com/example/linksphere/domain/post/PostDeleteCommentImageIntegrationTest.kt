@@ -12,6 +12,7 @@ import com.example.linksphere.domain.member.MemberService
 import com.example.linksphere.global.common.AdvisoryLock
 import com.example.linksphere.global.common.SupabaseStorageService
 import com.example.linksphere.global.ratelimit.RateLimitService
+import com.example.linksphere.global.storage.UploadedImageUrls
 import com.example.linksphere.infra.ai.GeminiService
 import com.example.linksphere.support.PostgresIntegrationTest
 import org.junit.jupiter.api.AfterEach
@@ -38,7 +39,7 @@ import java.util.UUID
  * 순서는 PostServiceTest가 본다.
  */
 @PostgresIntegrationTest
-@Import(PostService::class, PostSearchFlow::class, PostResponseAssembler::class, PostInteractionAdapter::class, CommentService::class, CommentCountAdapter::class, CommentPostEventListener::class, PostLookupService::class, PostLinkParser::class, CategoryService::class, MemberService::class)
+@Import(PostService::class, PostSearchFlow::class, PostResponseAssembler::class, PostInteractionAdapter::class, CommentService::class, CommentCountAdapter::class, CommentPostEventListener::class, PostLookupService::class, PostLinkParser::class, UploadedImageUrls::class, CategoryService::class, MemberService::class)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class PostDeleteCommentImageIntegrationTest {
 

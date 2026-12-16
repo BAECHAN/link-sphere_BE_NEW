@@ -7,6 +7,9 @@ import java.util.UUID
  * `functions/image-processor`가 한다 - S3 알림을 받아 파일 내용을 보고 webp로 다시 그린다.
  */
 interface ImageStorage {
+    /** false면 나머지 함수를 부를 수 없다. */
+    val enabled: Boolean
+
     /** 브라우저가 파일을 직접 올릴 주소. 형식과 크기를 서명에 묶어 다른 파일을 올리면 저장소가 거절한다. */
     fun createUploadUrl(id: UUID, contentType: String, size: Long): String
 
@@ -16,7 +19,8 @@ interface ImageStorage {
     /** 검사를 통과한 사본 3개를 공개 저장소로 복사한다. 여러 번 불러도 결과가 같다. */
     fun publish(id: UUID)
 
-    fun publicUrlOf(id: UUID): String
+    /** 공개 저장소의 사본 3개를 지운다. 없는 사본이어도 실패하지 않는다. */
+    fun delete(ids: List<UUID>)
 }
 
 /** [rejectedReason]이 null이면 통과다. */

@@ -4,6 +4,8 @@ import com.example.linksphere.domain.comment.CommentService
 import com.example.linksphere.domain.member.MemberService
 import com.example.linksphere.global.common.SupabaseStorageService
 import com.example.linksphere.global.common.SupabaseStorageService.StoredObject
+import com.example.linksphere.global.storage.ImageStorage
+import com.example.linksphere.global.storage.UploadedImageUrls
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -15,10 +17,13 @@ import org.mockito.Mock
 import org.mockito.Mockito.never
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
+import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.Mockito.`when`
+import org.mockito.Spy
 import org.mockito.junit.jupiter.MockitoExtension
 import java.time.Duration
 import java.time.Instant
+import java.util.UUID
 
 // OrphanImageCleanupRunnerTest와 같은 이유로 non-null Collection 자리에 any()·capture()를 그대로 쓰지 않는다.
 private fun <T> anyCollection(): T {
@@ -41,6 +46,14 @@ class OrphanImageGcServiceTest {
     @Mock private lateinit var memberService: MemberService
 
     @Mock private lateinit var supabaseStorageService: SupabaseStorageService
+
+    @Mock private lateinit var uploadedImageRepository: UploadedImageRepository
+
+    @Mock private lateinit var uploadedImageCleaner: UploadedImageCleaner
+
+    @Mock private lateinit var imageStorage: ImageStorage
+
+    @Spy private var uploadedImageUrls = UploadedImageUrls("https://linksphere.click/uploads/")
 
     @InjectMocks private lateinit var service: OrphanImageGcService
 
@@ -123,5 +136,89 @@ class OrphanImageGcServiceTest {
         verify(supabaseStorageService, times(OrphanImageGcService.MAX_DELETE_PER_RUN / 100)).deleteObjectsByPublicUrls(anyCollection())
         assertEquals(OrphanImageGcService.MAX_DELETE_PER_RUN, summary.deleteRequested)
         assertEquals(OrphanImageGcService.MAX_DELETE_PER_RUN + 1, summary.candidates.size)
+    }
+
+    private fun stubUploadedImages(vararg ids: UUID) {
+        `when`(imageStorage.enabled).thenReturn(true)
+        `when`(uploadedImageRepository.findIdsCreatedBefore(now.minus(Duration.ofHours(24)))).thenReturn(ids.toList())
+    }
+
+    @Test
+    fun `업로드 기록 중 댓글이나 아바타가 쓰지 않는 것만 지운다`() {
+        val (inComment, inAvatar, orphan) = List(3) { UUID.randomUUID() }
+        stubUploadedImages(inComment, inAvatar, orphan)
+        `when`(commentService.findAllContent()).thenReturn(listOf("내용 (https://linksphere.click/uploads/$inComment.webp)"))
+        `when`(memberService.findAllImageUrls()).thenReturn(listOf("https://linksphere.click/uploads/$inAvatar.webp"))
+
+        val summary = service.collect(dryRun = false, now = now)
+
+        verify(uploadedImageCleaner).delete(listOf(orphan))
+        assertEquals(listOf(uploadedImageUrls.urlOf(orphan)), summary.candidates)
+        assertEquals(OrphanImageGcService.GcSummary(3, 2, summary.candidates, 1, aborted = false), summary)
+    }
+
+    @Test
+    fun `참조가 0건이면 업로드 기록도 지우지 않고 중단한다`() {
+        stubUploadedImages(UUID.randomUUID())
+
+        val summary = service.collect(dryRun = false, now = now)
+
+        verifyNoInteractions(uploadedImageCleaner)
+        assertTrue(summary.aborted)
+    }
+
+    @Test
+    fun `예전 이미지의 참조만 0건이면 예전 이미지는 두고 업로드 기록만 지운다`() {
+        val (inComment, orphan) = List(2) { UUID.randomUUID() }
+        stubUploadedImages(inComment, orphan)
+        `when`(commentService.findAllContent()).thenReturn(listOf("https://linksphere.click/uploads/$inComment.webp"))
+        `when`(supabaseStorageService.listAllObjects()).thenReturn(listOf(StoredObject(url("orphan"), old)))
+
+        val summary = service.collect(dryRun = false, now = now)
+
+        verify(supabaseStorageService, never()).deleteObjectsByPublicUrls(anyCollection())
+        verify(uploadedImageCleaner).delete(listOf(orphan))
+        assertTrue(summary.aborted)
+        assertEquals(1, summary.deleteRequested)
+    }
+
+    @Test
+    fun `새 이미지의 참조만 0건이면 업로드 기록은 두고 예전 이미지만 지운다`() {
+        stubReferences()
+        stubUploadedImages(UUID.randomUUID())
+        `when`(supabaseStorageService.listAllObjects()).thenReturn(listOf(StoredObject(url("orphan"), old)))
+
+        val summary = service.collect(dryRun = false, now = now)
+
+        verify(supabaseStorageService).deleteObjectsByPublicUrls(listOf(url("orphan")))
+        verifyNoInteractions(uploadedImageCleaner)
+        assertTrue(summary.aborted)
+        assertEquals(1, summary.deleteRequested)
+    }
+
+    @Test
+    fun `한 번에 지우는 최대 개수는 예전 이미지와 업로드 기록을 합쳐 센다`() {
+        stubReferences()
+        `when`(supabaseStorageService.listAllObjects()).thenReturn((1..450).map { StoredObject(url("orphan-$it"), old) })
+        val ids = List(100) { UUID.randomUUID() }
+        stubUploadedImages(*ids.toTypedArray())
+        val usedImageUrl = "https://linksphere.click/uploads/${UUID.randomUUID()}.webp"
+        `when`(commentService.findAllContent()).thenReturn(listOf("$referencedUrl $usedImageUrl"))
+        `when`(supabaseStorageService.isManagedUrl(usedImageUrl)).thenReturn(false)
+
+        val summary = service.collect(dryRun = false, now = now)
+
+        verify(uploadedImageCleaner).delete(ids.take(50))
+        assertEquals(OrphanImageGcService.MAX_DELETE_PER_RUN, summary.deleteRequested)
+    }
+
+    @Test
+    fun `저장소가 꺼져 있으면 업로드 기록은 후보로 보지 않는다`() {
+        stubReferences()
+
+        val summary = service.collect(dryRun = false, now = now)
+
+        verifyNoInteractions(uploadedImageRepository, uploadedImageCleaner)
+        assertEquals(0, summary.total)
     }
 }

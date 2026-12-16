@@ -4,6 +4,7 @@ import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
+import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 import java.util.UUID
@@ -25,4 +26,13 @@ interface UploadedImageRepository : JpaRepository<TableUploadedImage, UUID> {
         @Param("reason") reason: String?,
         @Param("completedAt") completedAt: Instant,
     ): Int
+
+    @Query("SELECT i.id FROM TableUploadedImage i WHERE i.createdAt < :cutoff")
+    fun findIdsCreatedBefore(@Param("cutoff") cutoff: Instant): List<UUID>
+
+    // REQUIRES_NEW인 이유: 댓글 삭제가 커밋된 뒤의 이벤트에서도 부른다(UploadedImageCleaner). 그때는 끝난 트랜잭션에 합류할 수 없다.
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Modifying
+    @Query("DELETE FROM TableUploadedImage i WHERE i.id IN :ids")
+    fun deleteByIds(@Param("ids") ids: Collection<UUID>): Int
 }
