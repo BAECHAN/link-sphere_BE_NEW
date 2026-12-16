@@ -4,6 +4,8 @@ import com.example.linksphere.global.job.JobPublisher
 import com.example.linksphere.infra.ai.GeminiService
 import com.example.linksphere.infra.ai.dto.AiAnalysisResult
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.ArgumentMatchers
@@ -13,11 +15,13 @@ import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.mockito.junit.jupiter.MockitoExtension
+import org.springframework.boot.test.system.CapturedOutput
+import org.springframework.boot.test.system.OutputCaptureExtension
 import java.util.Optional
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 
-@ExtendWith(MockitoExtension::class)
+@ExtendWith(MockitoExtension::class, OutputCaptureExtension::class)
 class PostAIServiceTest {
 
     @Mock private lateinit var postRepository: PostRepository
@@ -214,5 +218,37 @@ class PostAIServiceTest {
         postAIService.processAiJob(event(postId))
 
         verify(postRepository, never()).updateEmbedding(eqNotNull(postId), anyString())
+    }
+
+    @Test
+    fun `processAiJob은 Gemini 답을 쓸 수 없으면 요약 없이 FAILED로 남긴다`() {
+        val postId = UUID.randomUUID()
+        val target = post(title = "이미 좋은 제목입니다")
+        stubPost(postId, target)
+        `when`(geminiService.analyzeContentAsync("이미 좋은 제목입니다", null, "본문 내용"))
+            .thenReturn(CompletableFuture.failedFuture(IllegalStateException("Gemini 답이 JSON 객체가 아님 - length: 3")))
+
+        postAIService.processAiJob(event(postId))
+
+        assertEquals(AiStatus.FAILED, target.aiStatus)
+        assertEquals(null, target.aiSummary)
+    }
+
+    @Test
+    fun `processAiJob은 저장할 때 요약과 태그를 로그에 남기지 않는다`(output: CapturedOutput) {
+        val withSummary = UUID.randomUUID()
+        val withoutSummary = UUID.randomUUID()
+        stubPost(withSummary, post(title = "비밀-제목입니다", description = "비밀-설명"))
+        stubPost(withoutSummary, post(title = "비밀-제목입니다", description = "비밀-설명"))
+        `when`(geminiService.analyzeContentAsync("비밀-제목입니다", null, "본문 내용"))
+            .thenReturn(CompletableFuture.completedFuture(AiAnalysisResult(summary = "비밀-요약", tags = listOf("비밀-태그"))))
+            .thenReturn(CompletableFuture.completedFuture(AiAnalysisResult(summary = null, tags = listOf("비밀-태그"))))
+
+        postAIService.processAiJob(event(withSummary))
+        postAIService.processAiJob(event(withoutSummary))
+
+        assertFalse(output.all.contains("비밀-"), output.all)
+        assertTrue(output.all.contains("summaryLength: 5, tagCount: 1"), output.all)
+        assertTrue(output.all.contains("요약 없이 부분 저장"), output.all)
     }
 }

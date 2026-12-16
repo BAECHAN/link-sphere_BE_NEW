@@ -22,7 +22,7 @@
 | **Database**   | Supabase (PostgreSQL)                             |
 | **ORM**        | Spring Data JPA / Hibernate                       |
 | **Auth**       | 서버 관리 세션 토큰(access/refresh, member_sessions 테이블) + Spring Security |
-| **AI**         | Google Gemini API (gemini-2.5-flash, 실패 시 gemini-3.1-flash-lite로 폴백) |
+| **AI**         | Google Gemini API (gemini-3.5-flash-lite, 실패 시 gemini-3.1-flash-lite로 폴백) |
 | **검색/임베딩** | Gemini Embedding (gemini-embedding-2) + pgvector(hibernate-vector), 키워드+의미 하이브리드 검색 |
 | **Push**       | Firebase Cloud Messaging (firebase-admin 9.12.0) |
 | **Storage**    | S3 (이미지 업로드), Supabase Storage (2026-12-16 전에 올린 이미지) |
@@ -212,6 +212,7 @@ src/main/kotlin/com/example/linksphere/
 └── infra/
     ├── ai/
     │   ├── GeminiService.kt             # Gemini AI 콘텐츠 분석·임베딩 생성 (폴백 모델 포함)
+    │   ├── GeminiPrompts.kt             # 고정 지시문·출력 스키마, 외부 글을 JSON 자료로 만들기
     │   └── dto/GeminiDtos.kt
     ├── aws/                             # 운영용 뒷일 전달(Lambda self-invoke)과 og 이미지 사본·업로드 이미지 저장(S3)
     │   ├── LambdaJobPublisher.kt        # JobPublisher 구현(app.job.publisher=lambda)

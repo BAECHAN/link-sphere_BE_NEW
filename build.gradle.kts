@@ -266,8 +266,9 @@ allOpen {
 // 통합 테스트(@Tag("integration"))는 Docker가 필요해 기본 test에서 빼고 integrationTest로만 돌린다.
 // 로컬·배포의 test는 지금처럼 Docker 없이 돌고, CI check 잡이 둘 다 돌린다.
 // 스펙 내보내기(@Tag("openapi"))도 Docker가 필요하고 검증이 아니라 산출물을 만드는 일이라 openApiSpec으로만 돌린다.
+// 진짜 Gemini를 부르는 확인(@Tag("gemini-live"))은 API 키와 호출 한도를 쓰므로 사람이 geminiLiveTest로 부를 때만 돈다.
 tasks.test {
-    useJUnitPlatform { excludeTags("integration", "openapi") }
+    useJUnitPlatform { excludeTags("integration", "openapi", "gemini-live") }
 }
 
 tasks.register<Test>("integrationTest") {
@@ -305,6 +306,18 @@ tasks.register<Test>("openApiSpec") {
     classpath = sourceSets.test.get().runtimeClasspath
     useJUnitPlatform { includeTags("openapi") }
     systemProperty("openapi.outputFile", layout.buildDirectory.file("openapi/openapi.json").get().asFile.absolutePath)
+    outputs.upToDateWhen { false }
+}
+
+// 프롬프트·출력 스키마·모델을 바꾼 PR에서 진짜 Gemini의 답을 확인한다. 환경 변수 GEMINI_API_KEY가 있어야 하고, CI에서는 돌지 않는다.
+// 부르는 법은 docs/AI-ASYNC-PROCESSING.md §7.
+tasks.register<Test>("geminiLiveTest") {
+    description = "진짜 Gemini를 8번 불러 요청 모양과 답을 확인한다(GEMINI_API_KEY 필요)."
+    group = "verification"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform { includeTags("gemini-live") }
+    systemProperty("geminiLive.reportFile", layout.buildDirectory.file("reports/gemini-live.txt").get().asFile.absolutePath)
     outputs.upToDateWhen { false }
 }
 

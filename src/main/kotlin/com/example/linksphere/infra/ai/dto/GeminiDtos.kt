@@ -1,24 +1,36 @@
 package com.example.linksphere.infra.ai.dto
 
 data class GeminiRequest(
+    val systemInstruction: Content,
     val contents: List<Content>,
-    val generationConfig: GenerationConfig? = null,
+    val generationConfig: GenerationConfig,
 )
 
-data class Content(val role: String = "user", val parts: List<Part>)
+// 답이 잘리거나 막히면 parts가, 글자가 아닌 조각이면 text가 빠져 온다. 기본값이 없으면 종료 이유를 읽기 전에 역직렬화가 실패한다.
+data class Content(val role: String = "user", val parts: List<Part> = emptyList())
 
-data class Part(val text: String)
+data class Part(val text: String = "")
 
-data class GenerationConfig(
-    val temperature: Double = 0.7,
-    val topK: Int = 40,
-    val topP: Double = 0.95,
-    val maxOutputTokens: Int = 2048,
+// 정해진 모양의 JSON으로 답하게 한다. REST 필드 이름은 공식 예시를 따른다
+// (https://aistudio.google.com/docs/structured-output?generate-content=true)
+data class GenerationConfig(val responseFormat: ResponseFormat)
+
+data class ResponseFormat(val text: TextResponseFormat)
+
+data class TextResponseFormat(val schema: Map<String, Any>, val mimeType: String = "APPLICATION_JSON")
+
+data class GeminiResponse(
+    val candidates: List<Candidate>?,
+    val promptFeedback: PromptFeedback? = null,
+    val usageMetadata: UsageMetadata? = null,
 )
-
-data class GeminiResponse(val candidates: List<Candidate>?)
 
 data class Candidate(val content: Content?, val finishReason: String?, val index: Int?)
+
+// 입력이 차단되면 후보 없이 이 이유만 온다
+data class PromptFeedback(val blockReason: String?)
+
+data class UsageMetadata(val promptTokenCount: Int?, val candidatesTokenCount: Int?, val thoughtsTokenCount: Int?)
 
 data class AiAnalysisResult(
     val summary: String?,

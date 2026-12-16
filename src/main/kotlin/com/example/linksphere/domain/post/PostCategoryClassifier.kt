@@ -37,7 +37,7 @@ class PostCategoryClassifier(
 
         val suggestedSet = suggestedNames.map { it.trim().lowercase() }.toSet()
         val aiMatched = allCategories.filter { it.name.lowercase() in suggestedSet }
-        logger.info("[Category] Gemini 분류 결과 - $suggestedNames → ${aiMatched.map { it.name }}")
+        logger.info("[Category] Gemini 분류 결과 - ${suggestedNames.size}개 중 ${aiMatched.map { it.name }}")
         return aiMatched.map { it.id }
     }
 

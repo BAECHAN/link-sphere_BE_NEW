@@ -109,10 +109,10 @@ class PostAIService(
         val mergedTags = existingTags + analysisResult.tags.filter { !existingTags.contains(it) }
 
         // JS로 렌더되는 페이지(YouTube·d2.naver.com 등)는 크롤링 본문이 사실상 비어 있어
-        // 모델이 SUMMARY를 빈 값으로 돌려준다. 없는 내용을 지어내게 강요하는 대신 요약만
+        // 모델이 summary를 빈 값으로 돌려준다. 없는 내용을 지어내게 강요하는 대신 요약만
         // 비워 두고, 같은 응답에서 얻은 태그·제목·설명·카테고리는 그대로 저장한다. 단 넷
         // 다 비었다면 그건 "본문이 없다"가 아니라 응답 자체가 실패한 것이므로(API 키 누락
-        // 시 parseResponse가 전부 null을 돌려준다) FAILED로 남긴다.
+        // 시 analyzeContent가 전부 null을 돌려준다) FAILED로 남긴다.
         val newSummary = analysisResult.summary?.takeIf { it.isNotBlank() }
         val hasAnySignal =
             newSummary != null ||
@@ -124,14 +124,14 @@ class PostAIService(
         }
         if (newSummary == null) {
             logger.warn(
-                "[AI] 요약 없이 부분 저장 - postId: $postId, contentLength: ${content.length}, tags: $mergedTags",
+                "[AI] 요약 없이 부분 저장 - postId: $postId, contentLength: ${content.length}, tagCount: ${mergedTags.size}",
             )
         }
 
         val embeddingText = postAiResultProcessor.saveResult(postId, target, analysisResult, mergedTags, categoryFuture?.join().orEmpty())
 
         if (embeddingText != null) {
-            logger.info("[AI] 분석 완료 - postId: $postId, summary: ${newSummary?.take(100)}, tags: $mergedTags")
+            logger.info("[AI] 분석 완료 - postId: $postId, summaryLength: ${newSummary?.length ?: 0}, tagCount: ${mergedTags.size}")
         }
 
         return embeddingText

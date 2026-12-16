@@ -325,7 +325,7 @@ class PostService(
         // DB에 저장될 경로는 없다(posts.title은 NOT NULL, FE postSchema는 min(1)).
         val recrawledTitle = usableTitle(metadata, recrawlUrl)
         if (recrawlUrl != null && recrawledTitle == null) {
-            logger.info("[Crawling] 재수집 제목이 빈약해 기존 제목 유지 - postId: $id, title: ${metadata?.title}")
+            logger.info("[Crawling] 재수집 제목이 빈약해 기존 제목 유지 - postId: $id, titleLength: ${metadata?.title?.length ?: 0}")
         }
         post.title = request.title?.trim()?.takeIf { it.isNotEmpty() } ?: recrawledTitle ?: post.title
 
