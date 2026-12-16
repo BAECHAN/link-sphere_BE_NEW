@@ -62,10 +62,9 @@ class DbCatalogRulesIntegrationTest {
         )
     }
 
-    // 시간대 없는 열은 값이 한국 시간인지 UTC인지 DB가 모른다. 기존 열은 바꾸지 않기로 했고(docs/BE-ARCHITECTURE.md "남은 것"의
-    // 시간 타입) 새 열만 막는다.
+    // 시간대 없는 열은 값이 한국 시간인지 UTC인지 DB가 모른다. 2026-12-16까지 15개 열에 둘이 섞여 있어 V3에서 모두 바꿨다
     @Test
-    fun `새 시각 열은 시간대를 포함하는 타입이다`() {
+    fun `시각 열은 모두 시간대를 포함하는 타입이다`() {
         val withoutTimeZone =
             strings(
                 """
@@ -74,7 +73,7 @@ class DbCatalogRulesIntegrationTest {
                 """,
             )
 
-        assertEquals(COLUMNS_WITHOUT_TIME_ZONE, withoutTimeZone, "새 열은 TIMESTAMPTZ로 만든다. 기존 열을 바꿨으면 목록에서 뺀다")
+        assertEquals(emptySet<String>(), withoutTimeZone, "TIMESTAMPTZ로 만든다")
     }
 
     // 앱은 역할을 쓰지 않고 운영에서 SQL로만 바꾼다. 제약을 안 넓히면 그 SQL이 실패하고, enum에 없는 값을 넣으면 그 회원을 읽을 때
@@ -114,25 +113,6 @@ class DbCatalogRulesIntegrationTest {
                 "feed_items.source_id",
                 // 탈퇴해도 회원 행은 익명으로 바뀔 뿐 지워지지 않는다(AccountDeletionService.purge)
                 "uploaded_images.member_id",
-            )
-
-        private val COLUMNS_WITHOUT_TIME_ZONE =
-            setOf(
-                "bookmark_folder_items.created_at",
-                "bookmark_folders.created_at",
-                "bookmark_folders.pinned_at",
-                "bookmark_folders.updated_at",
-                "categories.created_at",
-                "comment_reactions.created_at",
-                "comments.created_at",
-                "comments.updated_at",
-                "fcm_tokens.created_at",
-                "fcm_tokens.updated_at",
-                "feed_items.created_at",
-                "feed_sources.created_at",
-                "feed_sources.last_fetched_at",
-                "post_reactions.created_at",
-                "post_views.viewed_at",
             )
     }
 }

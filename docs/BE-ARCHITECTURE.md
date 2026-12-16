@@ -948,8 +948,9 @@ FE와 BE가 같은 테스트 원칙을 쓰면서 층 구성과 도구를 다르�
   - 응답 `message` 언어(영어 24곳·한국어 26곳) — FE는 성공 응답 `message`를 읽지 않는다.
   - Request 이름 어순(`PostCreateRequest` vs `CreateFolderRequest`) — 바꾸면 OpenAPI 스키마 이름이 바뀐다.
   - Page 응답 DTO 2벌(`PostPageResponse`·`MyCommentPageResponse`) — 제네릭으로 합치면 스키마 이름이 바뀐다.
-  - 시간 타입(`LocalDateTime` 18필드·`Instant` 11필드, `timestamptz`인데 `LocalDateTime`인 컬럼 4개) — 응답 JSON 형식이나 DB
-    마이그레이션이 걸린다. JVM 기본 시간대가 Asia/Seoul로 고정돼 있어(`LinkSphereBeApplication`) 지금 값은 일관된다.
+  - 시간 타입(`LocalDateTime` 18필드·`Instant` 11필드) — **2026-12-16에 뒤집어 통일한다**
+    (`docs/plans/2026-12-16-unify-time-zone.md`). "지금 값은 일관된다"고 봤지만 실제로는 DB에 서울 시각과 UTC가 섞여 있었다.
+    DB 열은 V3에서 모두 `timestamptz`로 바꿨고, 코드와 응답은 다음 PR에서 바꾼다.
   - `@Valid` 확대(23곳 중 10곳) — `PostCreateRequest`는 봇 경로(`FeedItemProcessor`)도 써서 Service 검증이 어차피 필요하고,
     폴더 이름 변경은 검사 순서가 바뀐다(소유 확인 403/404 → 입력 400). 대신 **제약을 단 DTO는 반드시 `@Valid`로 받는다**
     (`제약 어노테이션이 있는 요청 본문은 @Valid로 받는다`).

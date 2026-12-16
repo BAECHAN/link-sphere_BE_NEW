@@ -231,6 +231,19 @@
 
 ### Changed
 
+- `infra` 시각을 저장하는 DB 열 15개를 시간대를 포함하는 타입으로 바꾸고, 섞여 있던 기준을 바로잡음
+  <details><summary>배경·구현</summary>
+
+  시간대 없는 열에 앱은 서울 시각을, SQL `CURRENT_TIMESTAMP`는 UTC를 넣고 있었다. 저장 코드가 중간에 바뀐 `post_reactions`,
+  `comment_reactions`, `fcm_tokens`는 한 열 안에도 둘이 섞여 있었다(서울 12행). 운영 값을 행 단위로 확인한 뒤 열마다, 섞인 열은 저장
+  시기마다 맞는 시간대로 읽어 `timestamptz`로 옮긴다. 지금 코드가 그대로 동작하고 API 응답 형식도 그대로다. 다만 폴더의 마지막 저장
+  시각(`lastUsedAt`)은 UTC로 나가다가 다른 값처럼 서울 시각으로 나간다. 시간대 없는 열이 다시 생기면 테스트가 실패한다. 코드와 응답은 다음
+  PR에서 바꾼다. 계획은 `docs/plans/2026-12-16-unify-time-zone.md`.
+  (`V3__store_times_with_time_zone.sql`(신규), `DbCatalogRulesIntegrationTest.kt`, `BookmarkFolderRepositoryIntegrationTest.kt`,
+  `CommentRepositoryIntegrationTest.kt`)
+
+  </details>
+
 - `upload` 쉬다 깬 뒤 첫 이미지의 S3 동작을 미리 연습하고 사본 3개를 동시에 복사함
   <details><summary>배경·구현</summary>
 
@@ -546,6 +559,9 @@
 
 ### Migration
 
+- DB: `db/migration/V3__store_times_with_time_zone.sql`. 병합하면 배포가 승인을 기다린다. 시각 열 15개의 타입을 바꾸며 표 10개를 잠깐 잠근다
+  (로컬 리허설 0.03초, 운영의 가장 큰 표는 357행). 잠금을 5초 안에 못 얻으면 전부 취소되니 다시 실행한다. 옛 코드도 새 구조에서 그대로
+  동작한다. 실행 전에 "최근 본 순" 북마크를 열어 둔 탭은 다음 쪽에서 글이 일부 빠질 수 있고, 새로고침하면 돌아온다. FE 의존 없음.
 - DB: `db/migration/V2__comment_members_role.sql`. 병합하면 배포가 승인을 기다린다. Actions에서 승인하면 실행되고 코드 배포가 이어진다.
   `members.role` 열에 설명만 달아 앱과 FE에는 영향이 없다.
 - BE 먼저: `PATCH /post/{id}`에 바꾼 칸만 보내는 FE는 이 버전이 배포된 뒤에만 나간다. 거꾸로면 비공개 글의 제목만 고쳐도 글이 공개된다.

@@ -15,6 +15,7 @@ import org.springframework.transaction.TransactionDefinition
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.transaction.support.TransactionTemplate
+import java.time.Duration
 import java.time.LocalDateTime
 import java.util.UUID
 
@@ -26,6 +27,8 @@ import java.util.UUID
 class BookmarkFolderRepositoryIntegrationTest {
 
     @Autowired private lateinit var bookmarkFolderRepository: BookmarkFolderRepository
+
+    @Autowired private lateinit var bookmarkFolderItemRepository: BookmarkFolderItemRepository
 
     @Autowired private lateinit var jdbc: JdbcTemplate
 
@@ -73,6 +76,27 @@ class BookmarkFolderRepositoryIntegrationTest {
         val saved = bookmarkFolderRepository.saveAndFlush(TableBookmarkFolder(userId = userId, name = "읽을거리", pinnedAt = pinnedAt))
 
         assertEquals(pinnedAt, jdbc.queryForObject("SELECT pinned_at FROM bookmark_folders WHERE id = ?", LocalDateTime::class.java, saved.id))
+    }
+
+    // 폴더는 앱이, 폴더에 담은 글은 SQL CURRENT_TIMESTAMP가 시각을 넣는다. 시간대 없는 열이던 때는 서울과 UTC로 9시간 어긋났다.
+    // 운영은 풀러(6543) 때문에 DB 세션이 UTC인데, 테스트 세션은 드라이버가 JVM 시간대로 맞춰 어긋남이 드러나지 않는다. 그래서 UTC로 바꾼다
+    @Test
+    fun `앱이 넣은 시각과 SQL이 넣은 시각은 DB 세션이 UTC여도 같은 순간이다`() {
+        jdbc.execute("SET LOCAL TIME ZONE 'UTC'")
+        val postId = UUID.randomUUID()
+        jdbc.update("INSERT INTO members (id, email, password, nickname) VALUES (?, ?, 'x', 'folder')", userId, "$userId@example.com")
+        jdbc.update("INSERT INTO posts (id, user_id, url, title) VALUES (?, ?, 'https://example.com', 't')", postId, userId)
+        jdbc.update("INSERT INTO bookmarks (user_id, post_id) VALUES (?, ?)", userId, postId)
+
+        val folder = bookmarkFolderRepository.saveAndFlush(TableBookmarkFolder(userId = userId, name = "읽을거리"))
+        bookmarkFolderItemRepository.insertIgnoreConflict(userId, postId, folder.id)
+
+        val lastUsedAt = bookmarkFolderItemRepository.findLastUsedByUserIdGroupByFolderId(userId).single().lastUsedAt
+        assertTrue(Duration.between(folder.createdAt, lastUsedAt).abs() < Duration.ofMinutes(1), "생성 ${folder.createdAt}, 담음 $lastUsedAt")
+
+        val secondsFromNow =
+            jdbc.queryForObject("SELECT abs(extract(epoch FROM now() - created_at)) FROM bookmark_folders WHERE id = ?", Double::class.java, folder.id)!!
+        assertTrue(secondsFromNow < 60, "DB에 저장된 생성 시각이 지금과 ${secondsFromNow}초 차이 난다")
     }
 
     // 이름 변경 트랜잭션이 폴더를 읽은 뒤 다른 요청의 고정이 먼저 커밋된다. 기본 UPDATE는 바뀐 컬럼만이 아니라 갱신 가능한 컬럼을
