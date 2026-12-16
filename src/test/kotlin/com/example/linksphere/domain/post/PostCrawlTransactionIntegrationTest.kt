@@ -151,7 +151,7 @@ class PostCrawlTransactionIntegrationTest {
     fun `수정 도중 AI가 넣은 카테고리가 사용자가 고른 것에 섞이지 않는다`() {
         crawl(url) { finishAnalysis(categoryIds[0]) }
 
-        postService.updatePost(postId, userId, PostUpdateRequest(categoryIds = listOf(categoryIds[1])))
+        postService.updatePost(postId, userId, PostUpdateRequest(title = "", categoryIds = listOf(categoryIds[1])))
 
         assertEquals(listOf(categoryIds[1]), savedCategoryIds())
     }
@@ -160,7 +160,7 @@ class PostCrawlTransactionIntegrationTest {
     fun `수정 도중 AI가 사용자와 같은 카테고리를 넣어도 수정이 성공한다`() {
         crawl(url) { finishAnalysis(categoryIds[0]) }
 
-        postService.updatePost(postId, userId, PostUpdateRequest(categoryIds = listOf(categoryIds[0])))
+        postService.updatePost(postId, userId, PostUpdateRequest(title = "", categoryIds = listOf(categoryIds[0])))
 
         assertEquals(listOf(categoryIds[0]), savedCategoryIds())
         assertEquals(CRAWLED.title, row()["title"])
@@ -188,7 +188,7 @@ class PostCrawlTransactionIntegrationTest {
     fun `수정 도중 글이 지워지면 없는 글로 알린다`() {
         crawl(url) { jdbc.update("DELETE FROM posts WHERE id = ?", postId) }
 
-        assertThrows(PostNotFoundException::class.java) { postService.updatePost(postId, userId, PostUpdateRequest()) }
+        assertThrows(PostNotFoundException::class.java) { postService.updatePost(postId, userId, PostUpdateRequest(title = "")) }
     }
 
     // 제목을 비운 수정은 지금 링크를 다시 읽는다. 그 사이 다른 탭이 링크를 바꿨으면 옛 링크에서 읽은 것을 새 링크에 붙이지 않는다
@@ -196,7 +196,7 @@ class PostCrawlTransactionIntegrationTest {
     fun `제목을 비운 수정 도중 링크가 바뀌면 옛 링크의 크롤링 결과를 쓰지 않는다`() {
         crawl(url) { jdbc.update("UPDATE posts SET url = ?, title = '새 링크 제목', ai_status = 'NONE' WHERE id = ?", newUrl, postId) }
 
-        postService.updatePost(postId, userId, PostUpdateRequest(isPrivate = true))
+        postService.updatePost(postId, userId, PostUpdateRequest(title = "", isPrivate = true))
 
         val row = row()
         assertEquals(newUrl, row["url"])
@@ -205,6 +205,43 @@ class PostCrawlTransactionIntegrationTest {
         assertEquals("NONE", row["ai_status"])
         assertEquals(true, row["is_private"])
         verifyNoInteractions(jobPublisher)
+    }
+
+    // 수정 화면을 열어 둔 사이 다른 기기에서 비공개로 바꾸고 AI가 관심 분야를 넣었다. 화면은 바꾼 칸만 보낸다
+    // (FE docs/plans/2026-12-16-post-edit-changed-fields.md)
+    @Test
+    fun `제목만 보낸 수정은 보내지 않은 공개 여부와 관심 분야를 그대로 둔다`() {
+        jdbc.update("UPDATE posts SET is_private = true WHERE id = ?", postId)
+        jdbc.update("INSERT INTO post_categories (post_id, category_id) VALUES (?, ?)", postId, categoryIds[0])
+
+        postService.updatePost(postId, userId, PostUpdateRequest(title = "고친 제목"))
+
+        val row = row()
+        assertEquals("고친 제목", row["title"])
+        assertEquals(true, row["is_private"])
+        assertEquals(listOf(categoryIds[0]), savedCategoryIds())
+    }
+
+    @Test
+    fun `제목을 보내지 않은 수정은 링크를 다시 읽지 않고 제목을 그대로 둔다`() {
+        postService.updatePost(postId, userId, PostUpdateRequest(isPrivate = true))
+
+        assertEquals(true, row()["is_private"])
+        assertEquals("처음 제목", row()["title"])
+        verifyNoInteractions(urlMetadataExtractor)
+    }
+
+    @Test
+    fun `아무 칸도 보내지 않은 수정은 아무것도 바꾸지 않는다`() {
+        jdbc.update("UPDATE posts SET is_private = true WHERE id = ?", postId)
+        jdbc.update("INSERT INTO post_categories (post_id, category_id) VALUES (?, ?)", postId, categoryIds[0])
+        val before = row()
+
+        postService.updatePost(postId, userId, PostUpdateRequest())
+
+        assertEquals(before, row())
+        assertEquals(listOf(categoryIds[0]), savedCategoryIds())
+        verifyNoInteractions(urlMetadataExtractor, jobPublisher)
     }
 
     // 카테고리·태그를 읽으려면 조회도 트랜잭션 안이어야 한다. 테스트 트랜잭션이 없는 여기서 선언이 빠지면 지연 로딩이 실패한다

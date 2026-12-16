@@ -152,6 +152,15 @@ class PostCategoryIntegrationTest {
     }
 
     @Test
+    fun `수정에서 카테고리를 보내지 않으면 연결이 그대로 남는다`() {
+        val updated = postService.updatePost(bothPost, writer, PostUpdateRequest(title = "t"))
+        entityManager.flush()
+
+        assertEquals(listOf(CategoryResponse(FRONTEND, "Frontend"), CategoryResponse(BACKEND, "Backend")), updated.categories)
+        assertEquals(listOf(BACKEND, FRONTEND).sorted(), categoryIdsInDb(bothPost))
+    }
+
+    @Test
     fun `글을 지우면 연결도 지워지고 카테고리는 남는다`() {
         postService.deletePost(bothPost, writer)
         entityManager.flush()

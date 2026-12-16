@@ -26,6 +26,7 @@ import com.example.linksphere.global.exception.LoginRequiredException
 import com.example.linksphere.global.exception.PostNotFoundException
 import com.example.linksphere.global.ratelimit.RateLimitService
 import com.example.linksphere.infra.ai.GeminiService
+import com.fasterxml.jackson.databind.ObjectMapper
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -52,6 +53,7 @@ import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.data.domain.Limit
+import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder
 import java.time.Duration
 import java.time.LocalDateTime
 import java.util.Optional
@@ -768,6 +770,15 @@ class PostServiceTest {
         assertEquals("새 링크 이미지", savedPostCaptor.value.ogImage)
         assertEquals(null, savedPostCaptor.value.aiSummary)
         assertEquals(AiStatus.NONE, savedPostCaptor.value.aiStatus)
+    }
+
+    // 화면은 바꾼 칸만 보낸다. 없는 칸이 공개(false)나 빈 목록으로 읽히면 안 보낸 값이 덮인다
+    @ParameterizedTest
+    @ValueSource(strings = ["{}", """{"url":null,"title":null,"categoryIds":null,"isPrivate":null}"""])
+    fun `수정 요청에 없거나 null인 칸은 모두 null로 읽힌다`(body: String) {
+        val request = Jackson2ObjectMapperBuilder.json().build<ObjectMapper>().readValue(body, PostUpdateRequest::class.java)
+
+        assertEquals(listOf(null, null, null, null), listOf(request.url, request.title, request.categoryIds, request.isPrivate))
     }
 
     @Test

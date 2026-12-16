@@ -83,7 +83,7 @@ flowchart TD
 | 글 삭제(og 이미지 있음) | (행이 지워짐) | 이전 주소의 사본 지우기 |
 | 비공개 전환, og 이미지가 그대로인 수정 | — | 없음 |
 
-"바뀜"은 앞뒤 공백 값을 null로 보고 비교한다(`PostWriteProcessor.kt:213`). 사본 지우기 실패는 로그만 남기고 요청을 막지 않는다 — 남은
+"바뀜"은 앞뒤 공백 값을 null로 보고 비교한다(`PostWriteProcessor.kt:214`). 사본 지우기 실패는 로그만 남기고 요청을 막지 않는다 — 남은
 파일은 아무 글도 가리키지 않을 뿐이다.
 
 ### 5-2. 늦게 끝난 잡을 버리는 방법
@@ -196,7 +196,7 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
 | 순서도 단계 | 파일 | 재배포 필요 |
 | --- | --- | --- |
 | 등록 때 이벤트 | `domain/post/PostWriteProcessor.kt:124` | 예 |
-| 수정 때 비교·사본 주소 비우기·이벤트 | `domain/post/PostWriteProcessor.kt:213-215`, `:236-237` | 예 |
+| 수정 때 비교·사본 주소 비우기·이벤트 | `domain/post/PostWriteProcessor.kt:214-216`, `:237-238` | 예 |
 | 삭제 때 이벤트 | `domain/post/PostService.kt:272` | 예 |
 | 커밋 뒤 옛 사본 지우기·잡 맡기기 | `domain/post/OgThumbnailService.kt:68`(`handleOgImageChanged`) | 예 |
 | 잡 처리기 | `domain/post/OgThumbnailJobHandler.kt` | 예 |
@@ -206,7 +206,7 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
 | 저장 | `global/storage/ThumbnailStorage.kt`, `infra/aws/S3ThumbnailStorage.kt` | 예 |
 | 조회·갱신 쿼리 | `domain/post/PostRepository.kt:111-131` | 예 |
 | 소급 | `domain/post/OgThumbnailBackfillService.kt:44`, `OgThumbnailBackfillJobHandler.kt` | 예 |
-| 응답 필드 | `domain/post/PostDTO.kt:72`, `PostResponseAssembler.kt:107` | 예 |
+| 응답 필드 | `domain/post/PostDTO.kt:76`, `PostResponseAssembler.kt:107` | 예 |
 | FE가 사본을 고르는 곳 | FE `PostCard`(FE 계획 PR 4) | FE 별도 배포 |
 
 **이렇게 고치려면**
