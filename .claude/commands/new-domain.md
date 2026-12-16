@@ -247,4 +247,4 @@ fun handle<Entity>NotFoundException(e: <Entity>NotFoundException): ResponseEntit
 2. `<Entity>Service.kt`의 toResponse() 매핑을 완성해야 함
 3. 인증 없이 접근 가능한 엔드포인트가 있으면 `SecurityConfig.kt`에 경로를 하나씩 추가하고(로그인 여부로 응답이 달라지는
    GET은 `.access{}`), 컨트롤러 파라미터는 `Authentication?` + `@SecurityRequirements`로 바꿔야 함(BE-ARCHITECTURE §5)
-4. DB 테이블 생성 SQL이 필요하면 `src/main/resources/sql/` 에 추가
+4. DB 테이블 생성 SQL이 필요하면 `src/main/resources/db/migration/`에 다음 번호(`V<번호>__<설명>.sql`)로 추가하고 표 이름은 `public.<표>`로 적음(`docs/DEPLOY.md` 16장)

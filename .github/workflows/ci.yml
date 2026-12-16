@@ -58,6 +58,14 @@ jobs:
             exit 1
           fi
 
+      - name: DB 마이그레이션 규칙 확인
+        # 병합된 번호 파일의 수정·삭제, 이미 있는 번호, 옛 sql/ 폴더의 새 파일을 막는다. 그대로 병합되면 Flyway가 배포 때
+        # 멈춘다(docs/DEPLOY.md 16장). workflow_dispatch처럼 base_ref가 없으면 비교할 base가 없어 건너뛴다.
+        if: github.base_ref != ''
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: scripts/check-migrations.sh "origin/$BASE_REF"
+
       - name: Set up JDK 17
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:

@@ -50,7 +50,7 @@ interface FcmTokenRepository : JpaRepository<TableFcmToken, UUID> {
     // 지운다 - 로그인 세션이 자연 만료된 기기로는 더 이상 푸시가 가지 않게 한다. 어느 계열이 죽었는지는 auth에 물어
     // 받는다(MemberSessionService.findLiveFamilyIds) - 예전에는 이 저장소가 member_sessions를 서브쿼리로 직접 읽었다.
     // session_family_id는 회전한 세션 행들이 함께 쓰는 계열 id라 FK로 걸 대상이 없다(fcm_tokens.user_id 쪽은 members에
-    // ON DELETE CASCADE FK가 있다, 운영 스키마 덤프 src/test/resources/db/schema.sql의 fcm_tokens_user_id_fkey).
+    // ON DELETE CASCADE FK가 있다, src/main/resources/db/migration/V1__baseline.sql의 fcm_tokens_user_id_fkey).
     @Modifying
     @Query("DELETE FROM TableFcmToken t WHERE t.userId = :userId AND t.sessionFamilyId IS NULL")
     fun deleteByUserIdAndSessionFamilyIdIsNull(@Param("userId") userId: UUID): Int

@@ -11,13 +11,27 @@
 
 ### Added
 
+- `infra` DB 구조를 바꾸는 SQL에 번호를 붙이고 실행 기록을 Flyway로 남기도록 함
+  <details><summary>배경·구현</summary>
+
+  SQL 파일에 순서가 없고 운영에 실행했는지도 글로만 남아 있었다. 2026-12-16의 운영 구조를 `V1__baseline.sql`로 두고, 앞으로는 다음
+  번호의 파일을 더한다. 통합 테스트도 손으로 맞추던 `schema.sql` 대신 같은 파일을 1번부터 실행해 DB를 만든다. 실행 기록은 공개 API에
+  드러나지 않는 `flyway` 스키마에 두고 매일 백업에 넣는다. 병합된 파일의 수정, 겹친 번호, 옛 `sql/` 폴더의 새 파일은 CI `check`가 막는다.
+  Flyway는 테스트 의존성이라 운영 JAR과 앱 동작은 그대로다. 운영에 실행하는 단계를 배포에 넣는 것은 다음 PR이다. 준비와 사용법은
+  `docs/DEPLOY.md` 16장, 계획은 `docs/plans/2026-12-16-schema-migrations.md`.
+  (`V1__baseline.sql`(신규), `prelude.sql`(신규), `scripts/db/flyway.sh`(신규), `scripts/check-migrations.sh`(신규),
+  `.github/workflows/db-admin.yml`(신규), `PostgresIntegrationTest.kt`, `DbCatalogRulesIntegrationTest.kt`, `compare-schema.sh`,
+  `db-backup.yml`, `ci.yml`)
+
+  </details>
+
 - `infra` 운영 DB의 구조가 저장소와 같은지 매일 비교하고, 다르면 이슈를 여는 검사 추가
   <details><summary>배경·구현</summary>
 
   표를 바꾸는 SQL은 사람이 운영에 직접 실행하고, 테스트용 `schema.sql`은 손으로 맞춰 왔다. 그래서 실행을 빠뜨리거나 운영만 고쳐도 알 수
-  없었다. 이제 빈 DB에 `schema.sql`을 실행해 만든 구조와 운영의 구조를 같은 `pg_dump`로 떠서 비교한다. 백업과 같은 읽기 전용 계정을
-  쓰고, 행 데이터는 읽지 않는다. 계정별 권한, 표의 주인, `public` 밖의 스키마는 비교하지 않는다. 스키마 이력을 Flyway로 옮기기 전에 기준점이
-  운영과 같은지 확인하는 첫 단계다. 사용법은 `docs/DEPLOY.md` 16장, 계획은 `docs/plans/2026-12-16-schema-migrations.md`.
+  없었다. 이제 저장소의 SQL로 빈 DB에 만든 구조와 운영의 구조를 같은 `pg_dump`로 떠서 비교한다. 백업과 같은 읽기 전용 계정을 쓰고,
+  행 데이터는 읽지 않는다. 계정별 권한, 표의 주인, `public` 밖의 스키마는 비교하지 않는다. 사용법은 `docs/DEPLOY.md` 16-2, 계획은
+  `docs/plans/2026-12-16-schema-migrations.md`.
   (`scripts/db/compare-schema.sh`(신규), `.github/workflows/schema-drift-check.yml`(신규))
 
   </details>
@@ -494,6 +508,8 @@
 
 ### Migration
 
+- DB 먼저: 이 버전을 병합하기 **전에** `docs/DEPLOY.md` 16-1의 ①~③을 하고, 병합한 뒤 다음 03:23 KST 전에 ④ `baseline`을 실행한다.
+  늦으면 매일 백업과 구조 비교가 실패로 끝나 이슈가 열린다. 그래도 DB와 이미지 백업은 올라가고, 앱 동작에는 영향이 없다.
 - DB: `sql/add_post_fk_indexes.sql`을 Supabase SQL Editor나 세션 풀러(5432)로 한 번 실행한다. 글을 지울 때 쓰이는 인덱스 3개
   (`bookmarks`·`post_views`·`feed_items`의 `post_id`)를 만든다. 코드와 서로 기대지 않아 배포 앞뒤 어느 때 실행해도 되고, 없어도 결과는
   같다. 되돌릴 때는 인덱스만 지운다. FE 의존 없음. 계획은 `docs/plans/2026-12-16-db-catalog-rules.md`.

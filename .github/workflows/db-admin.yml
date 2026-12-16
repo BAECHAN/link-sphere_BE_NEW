@@ -1,0 +1,40 @@
+name: DB Admin
+
+# 운영 DB의 마이그레이션 기록을 다루는 수동 작업이다(scripts/db/flyway.sh, docs/DEPLOY.md 16장). 사람이 Actions 탭에서 명령을 골라
+# 시작하고, production-db 환경의 승인을 받아야 비밀값을 읽고 실행한다.
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: 'info = 실행 상태 보기, baseline = 처음 한 번 "1번까지 적용됨" 기록, repair = 실행 기록을 지금 파일에 맞춤'
+        required: true
+        type: choice
+        default: info
+        options:
+          - info
+          - baseline
+          - repair
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-db
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production-db
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Flyway 실행
+        env:
+          COMMAND: ${{ inputs.command }}
+          FLYWAY_URL: ${{ secrets.FLYWAY_URL }}
+          FLYWAY_USER: ${{ secrets.FLYWAY_USER }}
+          FLYWAY_PASSWORD: ${{ secrets.FLYWAY_PASSWORD }}
+        run: scripts/db/flyway.sh "$COMMAND"
