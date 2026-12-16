@@ -2,7 +2,7 @@ package com.example.linksphere.domain.interaction
 
 import jakarta.persistence.*
 import java.io.Serializable
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.UUID
 
 data class PostReactionId(val userId: UUID = UUID(0, 0), val postId: UUID = UUID(0, 0)) : Serializable
@@ -18,5 +18,5 @@ data class PostReactionId(val userId: UUID = UUID(0, 0), val postId: UUID = UUID
 class TablePostReaction(
     @Id @Column(name = "user_id", nullable = false) val userId: UUID,
     @Id @Column(name = "post_id", nullable = false) val postId: UUID,
-    @Column(name = "created_at", nullable = false) val createdAt: LocalDateTime = LocalDateTime.now(),
+    @Column(name = "created_at", nullable = false) val createdAt: Instant = Instant.now(),
 )

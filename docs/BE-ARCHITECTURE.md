@@ -178,6 +178,7 @@ flowchart LR
 | `repositoriesMustNotConstructExceptions` | Repository·`*RepositoryImpl`이 예외를 생성 | 위와 같음 |
 | `globalMustNotDependOnDomain` | `global` → `domain` 의존(예외 없음) | 위와 같음 |
 | `appCodeMustNotConstructIllegalArgumentException` | 앱 코드의 `IllegalArgumentException` 생성(`require()` 같은 inline 함수 포함) | 위와 같음 |
+| `appCodeMustNotUseLocalDateTime` | 앱 코드의 `LocalDateTime` 사용 — 시점은 `Instant`로 다룬다(§7-13) | 위와 같음 |
 | `controllerMustNotDependOnRepository` | 위 첫 규칙의 domain 한정판(먼저 있던 것) | `architecture/ArchitectureRulesTest.kt` |
 | `servicesMustNotHaveCrossDomainCycles` | 도메인 Service 사이 순환 의존(빈 생성 실패로만 드러남) | 위와 같음 |
 | `repositoryDeleteMethodsMustBeBulk` | derived delete(`deleteBy…`) — `@Modifying @Query` 일괄 DELETE만 | `architecture/RepositoryDeleteRulesTest.kt` |
@@ -765,6 +766,12 @@ for (id in ids) {
   않는다 — `TableMember`·`TablePost`는 `@GeneratedValue` + nullable id라 곳곳에 `id!!`가 있다(바꾸지 않음).
 - 복합 키는 `@IdClass`(`TableBookmark`).
 - 연관관계는 `LAZY`, 대부분 FK는 원시 UUID 컬럼으로 둔다.
+- **시각은 한 가지로만 다룬다.** DB 열은 `timestamptz`, 코드와 DTO는 `Instant`다. 응답에는 `2026-12-16T09:55:16Z`처럼 UTC로 나가고, 화면이
+  사용자 시간대로 바꿔 보여 준다. 현재 시각은 앱에서 `Instant.now()`, SQL에서 `CURRENT_TIMESTAMP`로 넣는다. 둘 다 시점이라
+  시간대 때문에 어긋나지 않는다(앱과 DB의 시계 차이는 남는다).
+  - `LocalDateTime`은 시간대가 없어 넣은 쪽과 읽는 쪽의 기준이 다르면 9시간 어긋난다. 실제로 앱은 서울, SQL은 UTC로 넣고 있었다(2026-12-16에
+    통일, `docs/plans/2026-12-16-unify-time-zone.md`). `appCodeMustNotUseLocalDateTime`과 `DbCatalogRulesIntegrationTest`가 막는다.
+  - 테스트에서 `JdbcTemplate`으로 시각을 넣을 때는 `Timestamp.from(instant)`을 넘긴다.
 - **안티패턴**: `@GeneratedValue`와 `= UUID.randomUUID()` 기본값을 함께 쓰기(옛 `/new-domain` 템플릿이 그랬다).
 
 ### 7-14. 재전송이 중복을 만드는 등록 (`Idempotency-Key`)
@@ -950,7 +957,7 @@ FE와 BE가 같은 테스트 원칙을 쓰면서 층 구성과 도구를 다르�
   - Page 응답 DTO 2벌(`PostPageResponse`·`MyCommentPageResponse`) — 제네릭으로 합치면 스키마 이름이 바뀐다.
   - 시간 타입(`LocalDateTime` 18필드·`Instant` 11필드) — **2026-12-16에 뒤집어 통일한다**
     (`docs/plans/2026-12-16-unify-time-zone.md`). "지금 값은 일관된다"고 봤지만 실제로는 DB에 서울 시각과 UTC가 섞여 있었다.
-    DB 열은 V3에서 모두 `timestamptz`로 바꿨고, 코드와 응답은 다음 PR에서 바꾼다.
+    지금 규칙은 §7-13이다.
   - `@Valid` 확대(23곳 중 10곳) — `PostCreateRequest`는 봇 경로(`FeedItemProcessor`)도 써서 Service 검증이 어차피 필요하고,
     폴더 이름 변경은 검사 순서가 바뀐다(소유 확인 403/404 → 입력 400). 대신 **제약을 단 DTO는 반드시 `@Valid`로 받는다**
     (`제약 어노테이션이 있는 요청 본문은 @Valid로 받는다`).

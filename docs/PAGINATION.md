@@ -180,9 +180,11 @@ flowchart TD
 | --- | --- |
 | `v` | 형식 버전. 지금 1 |
 | `sort` | 정렬 이름(`LATEST`, `RELEVANCE`, `TITLE` 등). 지금 요청의 정렬과 다르면 키를 해석할 수 없어 400 |
-| `keys` | 마지막 행의 정렬 키 값(문자열). 시각은 ISO, 점수는 10,000을 곱한 정수(§9.9) |
+| `keys` | 마지막 행의 정렬 키 값(문자열). 시각은 UTC(`…Z`), 점수는 10,000을 곱한 정수(§9.9) |
 | `semantic` | 검색일 때만. 첫 쪽이 의미 검색이었는가 |
 | `corrected` | 자판 보정으로 시작했을 때만 `true` |
+
+시각에 `Z`가 없는 cursor도 읽는다. #263을 배포하기 전에 낸 값이고 서울 시각으로 해석한다. 값의 모양만으로 구별돼 형식 버전은 올리지 않았다.
 
 서명은 하지 않는다. 공개 범위 조건을 요청마다 적용해 조작해도 볼 수 없는 글은 나오지 않고 위치만 달라진다. 검색어·필터가 cursor와 달라도 막지 않는다. FE 쿼리 키가 이미 분리하고, 어긋나도 위치만 달라진다.
 
@@ -195,8 +197,8 @@ flowchart TD
 | 임베딩 호출 제한 | IP당 10분 60회. `semantic=false` cursor면 쓰지 않음 | [`PostController.kt:37-38`](../src/main/kotlin/com/example/linksphere/domain/post/PostController.kt#L37-L38) |
 | 점수 키 단위 | 10,000(소수 넷째 자리까지 본다) | [`PostSearchQuery.kt:61`](../src/main/kotlin/com/example/linksphere/domain/post/PostSearchQuery.kt#L61) |
 | 제목 키 길이 | 앞 200자 | [`PostRepositoryImpl.kt:123`](../src/main/kotlin/com/example/linksphere/domain/post/PostRepositoryImpl.kt#L123) |
-| 열람 기록 없는 글의 키 | 1970-01-01 | [`PostRepositoryImpl.kt:124`](../src/main/kotlin/com/example/linksphere/domain/post/PostRepositoryImpl.kt#L124) |
-| cursor 형식 버전 | 1 | [`CursorCodec.kt:41`](../src/main/kotlin/com/example/linksphere/global/common/CursorCodec.kt#L41) |
+| 열람 기록 없는 글의 키 | 서울 1970-01-01 0시(`1969-12-31T15:00:00Z`). 이미 낸 cursor에 담겨 있어 바꾸지 않는다 | [`PostRepositoryImpl.kt:126`](../src/main/kotlin/com/example/linksphere/domain/post/PostRepositoryImpl.kt#L126) |
+| cursor 형식 버전 | 1 | [`CursorCodec.kt:44`](../src/main/kotlin/com/example/linksphere/global/common/CursorCodec.kt#L44) |
 | 질의 임베딩 읽기 제한 시간 | 1,500ms | [`GeminiService.kt:43`](../src/main/kotlin/com/example/linksphere/infra/ai/GeminiService.kt#L43) |
 | 쿼리 문자열 크기 한도 | 2,048바이트 | AWS WAF `SizeRestrictions_QUERYSTRING`, 콘솔 관리. AWS 문서는 _"2,048바이트를 넘는 URI 쿼리 문자열을 검사한다"_ (번역, [AWS](https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups-baseline.html))고 쓴다. cursor가 이 안에 들어야 한다 |
 

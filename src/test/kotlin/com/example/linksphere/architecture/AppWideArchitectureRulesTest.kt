@@ -18,6 +18,7 @@ import com.tngtech.archunit.library.Architectures.layeredArchitecture
 import org.springframework.data.repository.Repository
 import org.springframework.web.bind.annotation.RestController
 import java.security.Principal
+import java.time.LocalDateTime
 
 /**
  * 앱 전체(domain·global·infra)에 걸리는 레이어 규칙. ArchitectureRulesTest는 domain 패키지만 분석해
@@ -78,6 +79,14 @@ class AppWideArchitectureRulesTest {
                 target(name("getName")).and(target(owner(assignableTo(Principal::class.java)))),
             )
             .`as`("Principal·Authentication의 name은 SecurityUtils(getUserId)에서만 읽는다")
+
+    // LocalDateTime에는 시간대가 없어 같은 값이 서울에서는 서울 시각, UTC 서버에서는 UTC로 읽힌다. 앱은 서울로, SQL은 UTC로 넣어
+    // 9시간 어긋난 적이 있다. 시점은 Instant로 다룬다(docs/BE-ARCHITECTURE.md §7-13).
+    @ArchTest
+    val appCodeMustNotUseLocalDateTime: ArchRule =
+        noClasses()
+            .should().dependOnClassesThat().areAssignableTo(LocalDateTime::class.java)
+            .`as`("앱 코드는 LocalDateTime을 쓰지 않는다 - 시점은 Instant로 저장하고 보낸다")
 
     // global은 도메인을 모르는 공통 계층이다. 예외는 없다(docs/BE-ARCHITECTURE.md §3) - 보안 필터 체인도 global의
     // RequestAuthenticationFilter 타입으로 받고 auth의 세션 필터가 그것을 구현한다.

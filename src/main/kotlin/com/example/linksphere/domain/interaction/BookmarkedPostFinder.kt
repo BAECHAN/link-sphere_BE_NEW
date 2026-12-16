@@ -6,7 +6,7 @@ import com.example.linksphere.domain.post.PostSearchQuery
 import com.example.linksphere.domain.post.RankedPost
 import com.example.linksphere.global.common.KeysetSlice
 import org.springframework.stereotype.Component
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.UUID
 
 /**
@@ -120,7 +120,7 @@ class BookmarkedPostFinder(
             }
         val hasFirstKey = order != PostRankOrder.NONE
         val afterFirstKey = after?.takeIf { hasFirstKey }?.first()
-        val afterBookmark = after?.let { BookmarkKey(it[it.size - 2] as LocalDateTime, it.last() as UUID) }
+        val afterBookmark = after?.let { BookmarkKey(it[it.size - 2] as Instant, it.last() as UUID) }
         val bookmarkOrder = bookmarkOrder(descending)
 
         val ranked = postCandidateService.rankVisible(bookmarkedAt.keys, userId, order, search, afterFirstKey, queryEmbedding)

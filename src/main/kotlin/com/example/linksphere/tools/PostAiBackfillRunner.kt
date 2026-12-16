@@ -12,7 +12,8 @@ import com.example.linksphere.domain.post.PostRepository
 import org.springframework.boot.CommandLineRunner
 import org.springframework.context.annotation.Profile
 import org.springframework.stereotype.Component
-import java.time.LocalDateTime
+import java.time.Duration
+import java.time.Instant
 
 /**
  * aiSummary가 비어 있거나 aiStatus가 PENDING/FAILED에 고착된 게시글에 뒤늦게 AI 요약을
@@ -86,7 +87,7 @@ class PostAiBackfillRunner(
                 postRepository.findAllByUserIdAndAiSummaryIsNull(bot.id!!) +
                     postRepository.findAllByAiStatusInAndCreatedAtBefore(
                         listOf(AiStatus.PENDING, AiStatus.FAILED),
-                        LocalDateTime.now().minusHours(1),
+                        Instant.now().minus(Duration.ofHours(1)),
                     ) +
                     urlLike?.let { postRepository.findAllByUrlContainingIgnoreCase(it) }.orEmpty()
                 ).distinctBy { it.id }

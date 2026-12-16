@@ -3,6 +3,7 @@ package com.example.linksphere.domain.interaction
 import com.example.linksphere.domain.auth.MemberSessionService
 import com.example.linksphere.domain.post.PostPageResponse
 import com.example.linksphere.global.exception.InvalidInputException
+import org.hamcrest.Matchers.endsWith
 import org.hamcrest.Matchers.nullValue
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.`when`
@@ -20,7 +21,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.UUID
 
 @WebMvcTest(
@@ -52,6 +53,7 @@ class BookmarkFolderControllerTest {
         mockMvc.perform(get("/bookmark/folders"))
             .andExpect(status().isInternalServerError)
             .andExpect(jsonPath("$.code").value("INTERNAL_SERVER_ERROR"))
+            .andExpect(jsonPath("$.timestamp").value(endsWith("Z")))
     }
 
     @Test
@@ -60,14 +62,15 @@ class BookmarkFolderControllerTest {
         val folderId = UUID.randomUUID()
         val userId = UUID.fromString(USER_ID)
         `when`(bookmarkFolderService.setFolderPinned(userId, folderId, true))
-            .thenReturn(FolderPinResponse(id = folderId, pinnedAt = LocalDateTime.of(2026, 10, 26, 12, 0, 30)))
+            .thenReturn(FolderPinResponse(id = folderId, pinnedAt = Instant.parse("2026-10-26T12:00:30Z")))
         `when`(bookmarkFolderService.setFolderPinned(userId, folderId, false))
             .thenReturn(FolderPinResponse(id = folderId, pinnedAt = null))
 
         mockMvc.perform(put("/bookmark/folders/$folderId/pin").with(csrf()))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.data.id").value(folderId.toString()))
-            .andExpect(jsonPath("$.data.pinnedAt").value("2026-10-26T12:00:30"))
+            .andExpect(jsonPath("$.data.pinnedAt").value("2026-10-26T12:00:30Z"))
+            .andExpect(jsonPath("$.timestamp").value(endsWith("Z")))
         mockMvc.perform(delete("/bookmark/folders/$folderId/pin").with(csrf()))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.data.pinnedAt").value(nullValue()))

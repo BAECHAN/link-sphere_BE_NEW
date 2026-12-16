@@ -5,14 +5,17 @@ import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.core.JacksonException
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import com.fasterxml.jackson.module.kotlin.readValue
-import java.time.LocalDateTime
+import java.time.Instant
+import java.time.OffsetDateTime
 import java.time.format.DateTimeParseException
 import java.util.Base64
 import java.util.UUID
 
 // cursor에 문자열로 담은 정렬 키를 비교할 수 있는 값으로 되돌린다
 enum class CursorKeyType(private val parser: (String) -> Comparable<*>) {
-    TIME(LocalDateTime::parse),
+    // 시간대 없는 값은 Instant로 바꾸기(#263) 전에 낸 cursor의 서울 시각이다. 열려 있는 탭이 들고 있어 계속 읽는다. 값만 보고
+    // 구별되므로 VERSION은 올리지 않았다
+    TIME({ raw -> if (raw.endsWith("Z")) Instant.parse(raw) else OffsetDateTime.parse("$raw+09:00").toInstant() }),
     ID(UUID::fromString),
     NUMBER(String::toLong),
 

@@ -33,13 +33,13 @@ import org.mockito.Mockito.verifyNoMoreInteractions
 import org.mockito.Mockito.`when`
 import org.mockito.junit.jupiter.MockitoExtension
 import org.springframework.dao.DataIntegrityViolationException
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.Optional
 import java.util.UUID
 
 private data class TestFolderBookmarkCount(override val folderId: UUID, override val count: Long) : FolderBookmarkCount
 
-private data class TestFolderLastUsed(override val folderId: UUID, override val lastUsedAt: LocalDateTime) : FolderLastUsed
+private data class TestFolderLastUsed(override val folderId: UUID, override val lastUsedAt: Instant) : FolderLastUsed
 
 @ExtendWith(MockitoExtension::class)
 class BookmarkFolderServiceTest {
@@ -183,7 +183,7 @@ class BookmarkFolderServiceTest {
         val userId = UUID.randomUUID()
         val folderId = UUID.randomUUID()
         val folder = TableBookmarkFolder(id = folderId, userId = userId, name = "개발")
-        val lastUsedAt = LocalDateTime.of(2026, 8, 1, 12, 0)
+        val lastUsedAt = Instant.parse("2026-08-01T12:00:00Z")
 
         `when`(bookmarkFolderRepository.findByUserIdOrderBySortOrderAsc(userId)).thenReturn(listOf(folder))
         `when`(bookmarkFolderItemRepository.countByUserIdGroupByFolderId(userId)).thenReturn(emptyList())
@@ -215,7 +215,7 @@ class BookmarkFolderServiceTest {
     @Test
     fun `getFolders 는 폴더의 pinnedAt 을 그대로 매핑한다`() {
         val userId = UUID.randomUUID()
-        val pinnedAt = LocalDateTime.of(2026, 10, 26, 12, 0)
+        val pinnedAt = Instant.parse("2026-10-26T12:00:00Z")
         val pinned = TableBookmarkFolder(userId = userId, name = "개발", pinnedAt = pinnedAt)
         val unpinned = TableBookmarkFolder(userId = userId, name = "읽을거리", sortOrder = 1)
 
@@ -280,7 +280,7 @@ class BookmarkFolderServiceTest {
 
     // ── cursor 목록 ──────────────────────────────────────
 
-    private val relevanceKeys = listOf<Comparable<*>>(80000L, LocalDateTime.of(2026, 11, 5, 12, 0, 0, 123_456_000), UUID.randomUUID())
+    private val relevanceKeys = listOf<Comparable<*>>(80000L, Instant.parse("2026-11-05T12:00:00.123456Z"), UUID.randomUUID())
 
     private fun relevanceState(cursor: String?) = CursorCodec.decode(cursor!!, BookmarkListSort.RELEVANCE.name, BookmarkListSort.RELEVANCE.keyTypes)
 
@@ -379,7 +379,7 @@ class BookmarkFolderServiceTest {
     @Test
     fun `getBookmarkedPostsByCursor 는 정렬이 달라진 cursor를 거절한다`() {
         val userId = UUID.randomUUID()
-        val cursor = CursorCodec.encode(BookmarkListSort.LATEST.name, listOf(LocalDateTime.of(2026, 11, 5, 12, 0), UUID.randomUUID()))
+        val cursor = CursorCodec.encode(BookmarkListSort.LATEST.name, listOf(Instant.parse("2026-11-05T12:00:00Z"), UUID.randomUUID()))
 
         assertThrows(InvalidInputException::class.java) {
             bookmarkFolderService.getBookmarkedPostsByCursor(userId, "all", "oldest", null, cursor, 10)
@@ -627,10 +627,10 @@ class BookmarkFolderServiceTest {
     @Test
     fun `setFolderPinned 는 고정하면 지금 시각을 기록하고 updatedAt 은 건드리지 않는다`() {
         val userId = UUID.randomUUID()
-        val updatedAt = LocalDateTime.of(2026, 10, 1, 9, 0)
+        val updatedAt = Instant.parse("2026-10-01T09:00:00Z")
         val folder = TableBookmarkFolder(userId = userId, name = "개발", updatedAt = updatedAt)
         `when`(bookmarkFolderRepository.findById(folder.id)).thenReturn(Optional.of(folder))
-        val before = LocalDateTime.now()
+        val before = Instant.now()
 
         val result = bookmarkFolderService.setFolderPinned(userId, folder.id, pinned = true)
 
@@ -644,7 +644,7 @@ class BookmarkFolderServiceTest {
     @Test
     fun `setFolderPinned 는 이미 고정된 폴더를 다시 고정해도 처음 고정한 시각을 유지한다`() {
         val userId = UUID.randomUUID()
-        val pinnedAt = LocalDateTime.of(2026, 10, 26, 12, 0)
+        val pinnedAt = Instant.parse("2026-10-26T12:00:00Z")
         val folder = TableBookmarkFolder(userId = userId, name = "개발", pinnedAt = pinnedAt)
         `when`(bookmarkFolderRepository.findById(folder.id)).thenReturn(Optional.of(folder))
 
@@ -657,7 +657,7 @@ class BookmarkFolderServiceTest {
     @Test
     fun `setFolderPinned 는 해제하면 pinnedAt 이 null 이 되고, 이미 해제된 폴더도 null 그대로다`() {
         val userId = UUID.randomUUID()
-        val pinned = TableBookmarkFolder(userId = userId, name = "개발", pinnedAt = LocalDateTime.of(2026, 10, 26, 12, 0))
+        val pinned = TableBookmarkFolder(userId = userId, name = "개발", pinnedAt = Instant.parse("2026-10-26T12:00:00Z"))
         val unpinned = TableBookmarkFolder(userId = userId, name = "읽을거리")
         `when`(bookmarkFolderRepository.findById(pinned.id)).thenReturn(Optional.of(pinned))
         `when`(bookmarkFolderRepository.findById(unpinned.id)).thenReturn(Optional.of(unpinned))
@@ -691,7 +691,7 @@ class BookmarkFolderServiceTest {
     @Test
     fun `updateFolder 응답은 이름만 바꾸고 pinnedAt 은 그대로 돌려준다`() {
         val userId = UUID.randomUUID()
-        val pinnedAt = LocalDateTime.of(2026, 10, 26, 12, 0)
+        val pinnedAt = Instant.parse("2026-10-26T12:00:00Z")
         val folder = TableBookmarkFolder(userId = userId, name = "나중에", pinnedAt = pinnedAt)
         `when`(bookmarkFolderRepository.findById(folder.id)).thenReturn(Optional.of(folder))
 

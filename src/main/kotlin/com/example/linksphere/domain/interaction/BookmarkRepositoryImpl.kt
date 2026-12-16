@@ -9,7 +9,7 @@ import jakarta.persistence.criteria.AbstractQuery
 import jakarta.persistence.criteria.CriteriaBuilder
 import jakarta.persistence.criteria.Predicate
 import jakarta.persistence.criteria.Root
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.UUID
 
 class BookmarkRepositoryImpl : BookmarkRepositoryCustom {
@@ -31,12 +31,12 @@ class BookmarkRepositoryImpl : BookmarkRepositoryCustom {
                 val bookmarkRoot = query.from(TableBookmark::class.java)
 
                 KeysetSpec(
-                    listOf(SeekKey(bookmarkRoot.get<LocalDateTime>("createdAt"), descending), SeekKey(bookmarkRoot.get<UUID>("postId"), descending)),
+                    listOf(SeekKey(bookmarkRoot.get<Instant>("createdAt"), descending), SeekKey(bookmarkRoot.get<UUID>("postId"), descending)),
                     buildPredicates(cb, query, bookmarkRoot, userId, folderId, onlyUncategorized),
                 )
             }
 
-        return rows.map { BookmarkKey(it[0] as LocalDateTime, it[1] as UUID) }
+        return rows.map { BookmarkKey(it[0] as Instant, it[1] as UUID) }
     }
 
     private fun buildPredicates(

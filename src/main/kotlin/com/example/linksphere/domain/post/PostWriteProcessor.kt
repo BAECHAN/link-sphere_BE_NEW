@@ -13,7 +13,7 @@ import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import java.time.Duration
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.UUID
 
 /** 글 수정에서 다시 읽어 온 링크. [isNewUrl]이 false면 링크는 그대로이고 제목만 비운 수정이다. */
@@ -62,7 +62,7 @@ class PostWriteProcessor(
             return postResponseAssembler.convertToResponse(it, userId)
         }
 
-        if (postRepository.existsByUserIdAndUrlAndCreatedAtAfter(userId, url, LocalDateTime.now().minus(DUPLICATE_URL_WINDOW))) {
+        if (postRepository.existsByUserIdAndUrlAndCreatedAtAfter(userId, url, Instant.now().minus(DUPLICATE_URL_WINDOW))) {
             throw DuplicatePostException(url)
         }
 

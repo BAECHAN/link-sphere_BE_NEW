@@ -2,7 +2,7 @@ package com.example.linksphere.domain.post
 
 import jakarta.persistence.*
 import java.io.Serializable
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.UUID
 
 data class PostViewId(
@@ -21,5 +21,5 @@ data class PostViewId(
 class TablePostView(
     @Id @Column(name = "user_id", nullable = false) val userId: UUID,
     @Id @Column(name = "post_id", nullable = false) val postId: UUID,
-    @Column(name = "viewed_at", nullable = false) var viewedAt: LocalDateTime = LocalDateTime.now(),
+    @Column(name = "viewed_at", nullable = false) var viewedAt: Instant = Instant.now(),
 )

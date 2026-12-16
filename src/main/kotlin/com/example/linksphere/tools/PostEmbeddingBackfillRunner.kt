@@ -7,7 +7,8 @@ import com.example.linksphere.infra.ai.GeminiService
 import org.springframework.boot.CommandLineRunner
 import org.springframework.context.annotation.Profile
 import org.springframework.stereotype.Component
-import java.time.LocalDateTime
+import java.time.Duration
+import java.time.Instant
 
 /**
  * 임베딩이 없는 기존 게시글에 뒤늦게 채우는 1회성 복구 도구
@@ -42,7 +43,7 @@ class PostEmbeddingBackfillRunner(
         // 방금 등록돼 AI 잡이 진행 중인 글을 동시에 건드리지 않도록 1시간 지난 것만 본다
         // (PostAiBackfillRunner와 동일한 이유).
         val targets =
-            postRepository.findAllWithoutEmbeddingCreatedBefore(LocalDateTime.now().minusHours(1))
+            postRepository.findAllWithoutEmbeddingCreatedBefore(Instant.now().minus(Duration.ofHours(1)))
                 .let { if (limit != null) it.take(limit) else it }
 
         if (targets.isEmpty()) {

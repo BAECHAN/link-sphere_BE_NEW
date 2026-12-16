@@ -6,7 +6,7 @@ import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
 import org.springframework.transaction.annotation.Transactional
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.UUID
 
 interface PostCommentCount {
@@ -40,7 +40,7 @@ interface CommentRepository : JpaRepository<TableComment, UUID> {
     )
     fun findMyCommentsAfter(
         @Param("userId") userId: UUID,
-        @Param("createdAt") createdAt: LocalDateTime,
+        @Param("createdAt") createdAt: Instant,
         @Param("id") id: UUID,
         limit: Limit,
     ): List<TableComment>
@@ -62,7 +62,7 @@ interface CommentRepository : JpaRepository<TableComment, UUID> {
         @Param("userId") userId: UUID,
         @Param("postId") postId: UUID,
         @Param("content") content: String,
-        @Param("after") after: LocalDateTime,
+        @Param("after") after: Instant,
     ): Boolean
 
     @Query(
@@ -74,7 +74,7 @@ interface CommentRepository : JpaRepository<TableComment, UUID> {
         @Param("userId") userId: UUID,
         @Param("parentId") parentId: UUID,
         @Param("content") content: String,
-        @Param("after") after: LocalDateTime,
+        @Param("after") after: Instant,
     ): Boolean
 
     // 게시글 삭제 시 이미지 정리용 — 스칼라 프로젝션이라 TableComment가 영속성 컨텍스트에 올라가지 않는다.
