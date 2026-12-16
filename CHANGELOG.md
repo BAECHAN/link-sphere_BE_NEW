@@ -350,6 +350,13 @@
 
 ### Fixed
 
+- `post` 외국어 페이지의 AI 요약이 가끔 영어·일본어로 나오던 문제
+  <details><summary>배경·구현</summary>
+
+  Gemini에 보내는 지시문에 요약의 언어를 정한 규칙이 없었다. 2026-12-16 운영 조회에서 저장된 요약 371개 중 6개(영어 5, 일본어 1)가 한국어가 아니었다. 이제 지시문과 출력 스키마에 요약은 항상 한국어로 쓰라고 적고, 그래도 한국어가 아닌 요약(글자 중 한글이 20% 미만)이 오면 한국어 요약만 묻는 요청을 한 번 더 보내 요약만 바꾼다. 다시 요청한 답도 한국어가 아니거나 실패하면 첫 답을 쓴다. 빈 요약은 내용이 부족하다는 정상 답이라 다시 묻지 않는다. 제목과 설명은 원문 언어를 쓰라는 규칙을 더 분명히 적었다. 다시 요청한 사실만 로그에 남기고 글 내용은 남기지 않는다. API 계약과 DB 구조는 그대로다. 상세는 `docs/AI-ASYNC-PROCESSING.md` §7.4. (`GeminiPrompts.kt`, `GeminiService.analyzeContent`, `GeminiServiceHttpTest.kt`, `GeminiLiveTest.kt`, `build.gradle.kts`, 계획 `docs/plans/2026-12-16-korean-ai-summary.md`, [PR #252](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/252))
+
+  </details>
+
 - `post`·`comment`·`feed` 외부 사이트를 읽는 동안 DB 연결을 쥐던 문제, 수정 중 AI 카테고리가 섞이던 문제
   <details><summary>배경·구현</summary>
 

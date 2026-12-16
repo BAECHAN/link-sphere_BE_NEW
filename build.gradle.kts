@@ -312,7 +312,7 @@ tasks.register<Test>("openApiSpec") {
 // 프롬프트·출력 스키마·모델을 바꾼 PR에서 진짜 Gemini의 답을 확인한다. 환경 변수 GEMINI_API_KEY가 있어야 하고, CI에서는 돌지 않는다.
 // 부르는 법은 docs/AI-ASYNC-PROCESSING.md §7.
 tasks.register<Test>("geminiLiveTest") {
-    description = "진짜 Gemini를 8번 불러 요청 모양과 답을 확인한다(GEMINI_API_KEY 필요)."
+    description = "진짜 Gemini를 12번 불러 요청 모양과 답을 확인한다(GEMINI_API_KEY 필요)."
     group = "verification"
     testClassesDirs = sourceSets.test.get().output.classesDirs
     classpath = sourceSets.test.get().runtimeClasspath

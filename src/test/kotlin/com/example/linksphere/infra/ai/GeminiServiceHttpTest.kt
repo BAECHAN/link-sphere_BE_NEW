@@ -1,5 +1,6 @@
 package com.example.linksphere.infra.ai
 
+import com.example.linksphere.infra.ai.dto.AiAnalysisResult
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import com.sun.net.httpserver.HttpServer
@@ -215,5 +216,122 @@ class GeminiServiceHttpTest {
         assertFalse(thrown!!.stackTraceToString().contains("비밀-"), thrown.stackTraceToString())
         assertNull(thrown.cause)
         assertFalse(output.all.contains("비밀-"), output.all)
+    }
+
+    @Test
+    fun `요약은 항상 한국어로 쓰라고 지시문과 스키마에 적는다`() {
+        reply(analysisJson())
+
+        service.analyzeContent("제목", null, "본문")
+
+        val summaryRules = systemText().substringAfter("요약 규칙:").substringBefore("태그 규칙:")
+        assertTrue(summaryRules.contains("항상 한국어"), summaryRules)
+        val schema = received.single().body.at("/generationConfig/responseFormat/text/schema/properties/summary/description").asText()
+        assertTrue(schema.contains("한국어"), schema)
+    }
+
+    @Test
+    fun `제목과 설명은 원문과 같은 언어로 쓰라고 지시문과 스키마에 적는다`() {
+        reply(analysisJson())
+
+        service.analyzeContent("제목", null, "본문")
+
+        val fieldLines = systemText().lines().filter { it.startsWith("- title:") || it.startsWith("- description:") }
+        assertEquals(2, fieldLines.size)
+        val properties = received.single().body.at("/generationConfig/responseFormat/text/schema/properties")
+        val schemaLines = listOf("title", "description").map { properties.path(it).path("description").asText() }
+        (fieldLines + schemaLines).forEach { assertTrue(it.contains("content와 같은 언어"), it) }
+    }
+
+    @Test
+    fun `요약이 한국어가 아니면 한 번 더 물어 요약만 바꾼다`() {
+        reply(analysisJson(title = "First title", description = "First description", summary = ENGLISH_SUMMARY, tags = listOf("First")))
+        reply("""{"summary":"풀 리퀘스트를 설명한다."}""")
+
+        val result = service.analyzeContent("외부 제목", "외부 설명", "외부 본문")
+
+        assertEquals(2, received.size)
+        assertEquals(AiAnalysisResult("풀 리퀘스트를 설명한다.", listOf("First"), "First title", "First description"), result)
+
+        // 자료는 같고 한국어 요약만 묻는다. 원문 언어로 쓰는 제목·설명을 함께 물으면 일본어 글은 요약까지 일본어로 왔다(geminiLiveTest)
+        assertEquals(received[0].body.path("contents"), received[1].body.path("contents"))
+        val schema = received[1].body.at("/generationConfig/responseFormat/text/schema")
+        assertEquals(listOf("summary"), schema.path("properties").fieldNames().asSequence().toList())
+        assertEquals(listOf("summary"), schema.path("required").map { it.asText() })
+
+        // 앞선 답은 외부 글에서 나온 값이라 지시문에 넣지 않는다
+        val instruction = received[1].body.at("/systemInstruction/parts/0/text").asText()
+        assertTrue(instruction.contains("한국어"), instruction)
+        assertFalse(instruction.contains("content와 같은 언어"), instruction)
+        listOf("외부", ENGLISH_SUMMARY, "First").forEach { assertFalse(instruction.contains(it), "지시문에 외부 글이나 앞선 답이 섞임: $it") }
+    }
+
+    @Test
+    fun `일본어 요약도 한국어가 아닌 것으로 본다`() {
+        reply(analysisJson(summary = "夕暮れの鎌倉から江ノ島まで海沿いをドライブする映像です。"))
+        reply(analysisJson(summary = "가마쿠라에서 에노시마까지 달리는 영상이다."))
+
+        assertEquals("가마쿠라에서 에노시마까지 달리는 영상이다.", service.analyzeContent("제목", null, "본문").summary)
+    }
+
+    @Test
+    fun `다시 물어도 한국어가 아니면 더 묻지 않고 첫 요약을 쓴다`() {
+        reply(analysisJson(summary = ENGLISH_SUMMARY))
+        reply(analysisJson(summary = "Another English summary."))
+
+        assertEquals(ENGLISH_SUMMARY, service.analyzeContent("제목", null, "본문").summary)
+        assertEquals(2, received.size)
+    }
+
+    @Test
+    fun `다시 묻다 실패하거나 빈 요약이 오면 첫 답을 쓴다`() {
+        val secondReplies =
+            listOf(
+                { replies += 400 to """{"error":{"code":400}}""" },
+                { reply(analysisJson(), finishReason = "MAX_TOKENS") },
+                { reply(analysisJson(summary = "")) },
+            )
+
+        secondReplies.forEach { replySecond ->
+            received.clear()
+            reply(analysisJson(summary = ENGLISH_SUMMARY, tags = listOf("First")))
+            replySecond()
+
+            val result = service.analyzeContent("제목", null, "본문")
+
+            assertEquals(2, received.size)
+            assertEquals(ENGLISH_SUMMARY, result.summary)
+            assertEquals(listOf("First"), result.tags)
+        }
+    }
+
+    @Test
+    fun `한국어 요약과 빈 요약은 다시 묻지 않는다`() {
+        val mixed = "React Server Components와 Next.js App Router로 LCP를 줄인 사례를 설명한다."
+
+        listOf("요약입니다.", mixed, "").forEach { summary ->
+            received.clear()
+            reply(analysisJson(summary = summary))
+
+            assertEquals(summary.ifEmpty { null }, service.analyzeContent("제목", null, "본문").summary)
+            assertEquals(1, received.size)
+        }
+    }
+
+    @Test
+    fun `다시 물어도 로그에 글 내용이 남지 않는다`(output: CapturedOutput) {
+        // 답이 깨졌을 때의 예외까지 본다
+        reply(analysisJson(title = "SECRET-title", summary = "SECRET-summary in English"))
+        reply("SECRET-broken {")
+
+        service.analyzeContent("SECRET-제목", "SECRET-설명", "SECRET-본문")
+
+        assertEquals(2, received.size)
+        assertFalse(output.all.contains("SECRET"), output.all)
+        assertTrue(output.all.contains("요약이 한국어가 아니어서 다시 요청"), output.all)
+    }
+
+    private companion object {
+        const val ENGLISH_SUMMARY = "Pull requests let you propose changes to a repository. Reviewers discuss the changes before they are merged."
     }
 }
