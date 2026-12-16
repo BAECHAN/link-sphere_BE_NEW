@@ -27,8 +27,10 @@ import com.example.linksphere.global.exception.PostNotFoundException
 import com.example.linksphere.global.ratelimit.RateLimitService
 import com.example.linksphere.infra.ai.GeminiService
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -46,6 +48,8 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.Mockito.`when`
 import org.mockito.junit.jupiter.MockitoExtension
+import org.springframework.boot.test.system.CapturedOutput
+import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.data.domain.Limit
 import java.time.Duration
@@ -608,6 +612,27 @@ class PostServiceTest {
         postService.updatePost(postId, userId, PostUpdateRequest(title = ""))
 
         assertEquals("기존 좋은 제목", savedPostCaptor.value.title)
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension::class)
+    fun `updatePost 는 재수집한 제목을 로그에 남기지 않는다`(output: CapturedOutput) {
+        val userId = UUID.randomUUID()
+        val postId = UUID.randomUUID()
+        val url = "https://youtu.be/abc"
+        val post = TablePost(id = postId, userId = userId, url = url, title = "기존 좋은 제목", isPrivate = true)
+
+        `when`(postRepository.findById(postId)).thenReturn(Optional.of(post))
+        `when`(urlMetadataExtractor.extract(url)).thenReturn(
+            UrlMetadata(title = "- YouTube", description = null, ogImage = null, tags = emptyList(), pageContent = null),
+        )
+        `when`(postRepository.save(post)).thenReturn(post)
+        stubAssemblerResponse(postId)
+
+        postService.updatePost(postId, userId, PostUpdateRequest(title = ""))
+
+        assertTrue(output.all.contains("titleLength: 9"), output.all)
+        assertFalse(output.all.contains("- YouTube"), output.all)
     }
 
     @Test

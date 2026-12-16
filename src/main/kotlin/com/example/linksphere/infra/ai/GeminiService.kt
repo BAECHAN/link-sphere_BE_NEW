@@ -1,6 +1,8 @@
 package com.example.linksphere.infra.ai
 
 import com.example.linksphere.infra.ai.dto.*
+import com.fasterxml.jackson.databind.JsonNode
+import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.MediaType
@@ -17,10 +19,13 @@ import java.util.concurrent.CompletableFuture
 class GeminiService(
     @Value("\${gemini.api.key}") private val apiKey: String,
     // 앞에서부터 시도하고, 쿼터 소진(429)·서버 오류(5xx)면 다음 모델로 폴백한다
-    @Value("\${gemini.api.models:gemini-2.5-flash,gemini-3.1-flash-lite}")
+    @Value("\${gemini.api.models:gemini-3.5-flash-lite,gemini-3.1-flash-lite}")
     private val models: List<String>,
+    @Value("\${gemini.api.base-url:https://generativelanguage.googleapis.com/v1beta/models}")
+    private val baseUrl: String,
 ) {
     private val logger = LoggerFactory.getLogger(GeminiService::class.java)
+    private val mapper = jacksonObjectMapper()
 
     // 타임아웃 미설정 시 무제한 대기 → 별도 Lambda 호출(ai-analysis 잡)에서 AI 분석 전용으로
     // 실행되므로 CloudFront 60초 제약은 없지만, Lambda 함수 자체 타임아웃(120초) 안에는
@@ -29,7 +34,6 @@ class GeminiService(
         JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build())
             .apply { setReadTimeout(Duration.ofSeconds(45)) }
     private val restClient = RestClient.builder().requestFactory(requestFactory).build()
-    private val baseUrl = "https://generativelanguage.googleapis.com/v1beta/models"
 
     // 검색 질의 임베딩은 실제 검색 요청 스레드에서 동기 호출된다 - 문서 임베딩(AI 잡, 별도
     // Lambda 호출이라 시간 여유 있음)과 달리 짧게 끊어야 검색 자체가 느려지지 않는다.
@@ -56,18 +60,28 @@ class GeminiService(
      *  - 404: 모델이 없거나 지원 종료됨 (모델 은퇴 시 서비스가 멈추지 않도록)
      * 인증(401/403)·요청 형식(400) 오류는 모델을 바꿔도 동일하게 실패하므로 즉시 던진다.
      */
-    private fun generateContent(prompt: String): GeminiResponse? {
-        val request = GeminiRequest(contents = listOf(Content(parts = listOf(Part(text = prompt)))))
+    private fun generateContent(task: String, instruction: String, input: String, schema: Map<String, Any>): GeminiResponse? {
+        val request =
+            GeminiRequest(
+                systemInstruction = Content(parts = listOf(Part(text = instruction))),
+                contents = listOf(Content(parts = listOf(Part(text = input), Part(text = GeminiPrompts.CLOSING)))),
+                generationConfig = GenerationConfig(ResponseFormat(TextResponseFormat(schema))),
+            )
 
         models.forEachIndexed { index, model ->
+            val startedAt = System.nanoTime()
+
             try {
-                return restClient
-                    .post()
-                    .uri("$baseUrl/$model:generateContent?key=$apiKey")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(request)
-                    .retrieve()
-                    .body(GeminiResponse::class.java)
+                val response =
+                    restClient
+                        .post()
+                        .uri("$baseUrl/$model:generateContent?key=$apiKey")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(request)
+                        .retrieve()
+                        .body(GeminiResponse::class.java)
+                logResponse(task, model, response, Duration.ofNanos(System.nanoTime() - startedAt))
+                return response
             } catch (e: HttpStatusCodeException) {
                 val status = e.statusCode
                 val isRetryable = status.value() == 429 || status.value() == 404 || status.is5xxServerError
@@ -79,49 +93,31 @@ class GeminiService(
         return null
     }
 
+    // 글 제목·본문·응답은 남기지 않는다 - 비공개 글도 이 경로를 타고 로그는 90일 보관된다(docs/DATA-PROTECTION.md §5-3).
+    // 요약이 이상할 때는 종료 이유와 토큰 수로 좁히고, 원문이 필요하면 geminiLiveTest로 다시 부른다.
+    private fun logResponse(task: String, model: String, response: GeminiResponse?, elapsed: Duration) {
+        val usage = response?.usageMetadata
+        logger.info(
+            "[Gemini API] 응답 - task: $task, model: $model, finishReason: ${response.finishReason()}, " +
+                "durationMs: ${elapsed.toMillis()}, promptTokens: ${usage?.promptTokenCount}, " +
+                "outputTokens: ${usage?.candidatesTokenCount}, thoughtTokens: ${usage?.thoughtsTokenCount}",
+        )
+    }
+
     fun analyzeContent(title: String, description: String?, content: String): AiAnalysisResult {
         if (apiKey.isBlank() || apiKey == "your-api-key-here") {
             logger.warn("Gemini API Key is missing or invalid. Skipping analysis.")
             return AiAnalysisResult(null, emptyList())
         }
 
-        val prompt =
-            """
-            다음 웹페이지를 분석해서 제목·설명·요약과 태그를 추출해줘:
+        val response =
+            generateContent(
+                task = "analysis",
+                instruction = GeminiPrompts.ANALYSIS_INSTRUCTION,
+                input = GeminiPrompts.analysisInput(mapper, title, description, content),
+                schema = GeminiPrompts.ANALYSIS_SCHEMA,
+            )
 
-            제목: $title
-            설명: ${description ?: ""}
-            내용: $content
-
-            반드시 다음 형식을 지켜서 응답해줘:
-            TITLE: [내용을 대표하는 제목 60자 이내]
-            DESCRIPTION: [내용을 1~2문장으로 요약한 짧은 설명]
-            SUMMARY: [핵심 내용 10문장 요약]
-            TAGS: [관련 키워드 3~5개를 쉼표로 구분]
-
-            제목·설명 규칙:
-            - 위 '제목'이 이미 채워져 있으면 TITLE: 뒤를 비워둘 것
-            - 위 '설명'이 이미 채워져 있으면 DESCRIPTION: 뒤를 비워둘 것
-            - 내용이 부족해 판단할 수 없으면 해당 항목 뒤를 비워둘 것
-            - 원문 언어를 그대로 쓸 것 (한국어 페이지면 한국어로)
-            - 제목에 URL·사이트명·"홈" 같은 무의미한 값을 넣지 말 것
-
-            요약 규칙:
-            - 내용이 실제로 없거나 너무 부족해 요약할 수 없으면 SUMMARY: 뒤를 비워둘 것
-            - 제목만 보고 내용을 추측해서 지어내지 말 것 (빈 요약이 틀린 요약보다 낫다)
-
-            태그 규칙:
-            - 각 태그는 반드시 1~2단어의 짧은 키워드여야 함 (예: "React", "웹개발", "머신러닝")
-            - 문장이나 긴 구절은 절대 태그로 사용하지 말 것
-            - 한글 또는 영어 단어 사용
-            - '#' 기호 붙이지 말 것
-            - 예시: "JavaScript, 프론트엔드, API, 성능최적화, TypeScript"
-            """.trimIndent()
-
-        logger.info("[Gemini API] Requesting analysis for title: $title")
-        val response = generateContent(prompt)
-
-        logger.info("[Gemini API] Response received")
         return parseResponse(response)
     }
 
@@ -143,93 +139,63 @@ class GeminiService(
         }
         if (availableCategories.isEmpty()) return emptyList()
 
-        val prompt =
-            """
-            다음 게시글을 아래 '카테고리 목록' 중에서 분류해줘:
-
-            제목: $title
-            설명: ${description ?: ""}
-            태그: ${tags.joinToString(", ")}
-
-            카테고리 목록: ${availableCategories.joinToString(", ")}
-
-            반드시 다음 형식을 지켜서 응답해줘:
-            CATEGORY: [위 목록에 있는 카테고리 이름만 쉼표로 구분해서 1~2개]
-
-            규칙:
-            - 반드시 위 '카테고리 목록'에 있는 이름만 그대로 사용할 것 (새 카테고리 만들지 말 것)
-            - 적합한 카테고리가 없으면 CATEGORY: 뒤를 비워둘 것
-            """.trimIndent()
-
-        logger.info("[Gemini API] Requesting category classification for title: $title")
-        val response = generateContent(prompt)
+        val response =
+            generateContent(
+                task = "classification",
+                instruction = GeminiPrompts.CLASSIFICATION_INSTRUCTION,
+                input = GeminiPrompts.classificationInput(mapper, title, description, tags),
+                schema = GeminiPrompts.classificationSchema(availableCategories),
+            )
 
         return parseCategories(response)
     }
 
-    private fun parseCategories(response: GeminiResponse?): List<String> {
-        val text = response?.candidates?.firstOrNull()?.content?.parts?.firstOrNull()?.text
-            ?: return emptyList()
-
-        val match =
-            Regex("CATEGORY:\\s*([\\s\\S]+?)$", RegexOption.IGNORE_CASE).find(text)
-                ?: return emptyList()
-
-        return match.groupValues[1]
-            .trim()
-            .split(",")
-            .map { it.trim().removePrefix("#").trim() }
-            .filter { it.isNotBlank() }
+    // 분류 답이 깨졌다고 멀쩡한 요약까지 버리지 않는다 - 카테고리 없이 진행한다.
+    private fun parseCategories(response: GeminiResponse?): List<String> = try {
+        readJson(response).strings("categories").map { it.trim() }.filter { it.isNotBlank() }
+    } catch (e: IllegalStateException) {
+        logger.warn("[Gemini API] 분류 답을 쓸 수 없어 카테고리 없이 진행 - ${e.message}")
+        emptyList()
     }
 
-    // parseResponse가 섹션 경계를 인식하는 데 쓰는 라벨. 프롬프트의 출력 형식과 반드시 일치해야 한다.
-    private val sectionLabels = listOf("TITLE", "DESCRIPTION", "SUMMARY", "TAGS")
-
-    // "LABEL:" 다음부터 다른 라벨이 나오기 전까지를 잘라낸다.
-    // 모델이 **LABEL:** 처럼 마크다운 강조를 붙여 오는 경우가 있어 앞의 * 는 허용하고,
-    // "LABEL:**"처럼 콜론 바로 뒤에 닫는 강조 기호가 남는 경우도 값에서 걷어낸다.
-    private fun extractSection(text: String, label: String): String? {
-        val others = sectionLabels.filter { it != label }.joinToString("|")
-        return Regex("$label:\\s*([\\s\\S]*?)(?=\\**\\s*(?:$others)\\s*:|$)", RegexOption.IGNORE_CASE)
-            .find(text)
-            ?.groupValues
-            ?.get(1)
-            ?.trim()
-            ?.trimStart('*')
-            ?.trim()
-            ?.takeIf { it.isNotBlank() }
-    }
-
+    // 스키마를 지켜도 값까지 맞다는 보장은 없고 글이 모델을 속였을 수도 있어, 저장하기 전에 길이와 개수를 다시 본다.
+    // 길이 초과는 잘라내지 않고 버린다.
     internal fun parseResponse(response: GeminiResponse?): AiAnalysisResult {
-        val text = response?.candidates?.firstOrNull()?.content?.parts?.firstOrNull()?.text
+        val json = readJson(response)
 
-        if (text == null) {
-            logger.warn("[Gemini API] Response text is null. Response: $response")
-            return AiAnalysisResult(null, emptyList())
-        }
-
-        logger.info("[Gemini API] Raw Response Text: $text")
-
-        // 모델이 형식을 완전히 무시한 경우에만 전체 텍스트를 요약으로 간주한다.
-        // 라벨이 하나라도 있으면 그건 형식을 지킨 응답이므로 TITLE/DESCRIPTION까지 요약에 섞으면 안 된다.
-        val summary =
-            extractSection(text, "SUMMARY")
-                ?: text.trim().takeIf { sectionLabels.none { l -> text.contains("$l:", ignoreCase = true) } }
-
-        val tags =
-            extractSection(text, "TAGS")
-                ?.split(",")
-                ?.map { it.trim().removePrefix("#").trim() }
-                ?.filter { it.isNotBlank() && it.length <= 20 }
-                ?: emptyList()
-
-        // 모델이 요약 전체를 TITLE/DESCRIPTION에 쏟아붓는 오작동을 막는 안전망 — 길이 초과는 잘라내지 않고 버린다.
-        val title = extractSection(text, "TITLE")?.takeIf { it.length <= 120 }
-        val description = extractSection(text, "DESCRIPTION")?.takeIf { it.length <= 500 }
-
-        logger.info("[Gemini API] Parsed Summary: ${summary?.take(50)}..., Tags: $tags")
-        return AiAnalysisResult(summary, tags, title, description)
+        return AiAnalysisResult(
+            summary = json.text("summary", MAX_SUMMARY_LENGTH),
+            tags =
+            json
+                .strings("tags")
+                .map { it.trim().removePrefix("#").trim() }
+                .filter { it.isNotBlank() && it.length <= MAX_TAG_LENGTH }
+                .take(GeminiPrompts.MAX_TAGS),
+            title = json.text("title", MAX_TITLE_LENGTH),
+            description = json.text("description", MAX_DESCRIPTION_LENGTH),
+        )
     }
+
+    /** 끝까지 온 JSON 객체만 돌려준다. 잘렸거나 차단됐거나 JSON이 아니면 예외 - 부르는 쪽이 글을 FAILED로 남긴다. */
+    private fun readJson(response: GeminiResponse?): JsonNode {
+        // 답이 여러 조각으로 나뉘어 오기도 한다
+        val text = response?.candidates?.firstOrNull()?.content?.parts?.joinToString("") { it.text }.orEmpty()
+        val finishReason = response.finishReason()
+
+        check(finishReason == "STOP") { "Gemini 답이 끝까지 오지 않음 - finishReason: $finishReason, length: ${text.length}" }
+
+        // Jackson 예외 메시지에는 응답 조각이 들어갈 수 있다. 이 예외는 통째로 로그에 남으므로 원인으로 붙이지 않는다.
+        val json = runCatching { mapper.readTree(text) }.getOrNull()
+
+        check(json != null && json.isObject) { "Gemini 답이 JSON 객체가 아님 - length: ${text.length}" }
+        return json
+    }
+
+    private fun GeminiResponse?.finishReason(): String? = this?.candidates?.firstOrNull()?.finishReason ?: this?.promptFeedback?.blockReason?.let { "BLOCKED_$it" }
+
+    private fun JsonNode.text(field: String, maxLength: Int): String? = path(field).asText("").trim().takeIf { it.isNotBlank() && it.length <= maxLength }
+
+    private fun JsonNode.strings(field: String): List<String> = path(field).filter { it.isTextual }.map { it.asText() }
 
     /** 글 등록·재수집 시 저장할 문서 임베딩. AI 잡(별도 Lambda 호출) 안에서만 불러 시간 여유가 있다. */
     fun embedDocument(text: String): FloatArray? = embed(restClient, text)
@@ -267,5 +233,14 @@ class GeminiService(
             logger.warn("[Gemini API] 임베딩 실패", e)
             null
         }
+    }
+
+    private companion object {
+        const val MAX_TITLE_LENGTH = 120
+        const val MAX_DESCRIPTION_LENGTH = 500
+        const val MAX_TAG_LENGTH = 20
+
+        // 2026-12-16까지 저장된 요약의 최댓값(1,640자)의 두 배쯤. "10문장 요약"이면 넘을 일이 없다
+        const val MAX_SUMMARY_LENGTH = 3_000
     }
 }

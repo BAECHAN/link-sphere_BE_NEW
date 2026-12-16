@@ -449,6 +449,24 @@
 
   </details>
 
+### Security
+
+- `post` AI 요약에 쓰는 외부 글을 지시문과 나누고, 로그에서 글 내용을 뺌
+  <details><summary>배경·구현</summary>
+
+  크롤링한 웹페이지의 제목·설명·본문을 지시문과 한 문자열로 보내, 페이지에 숨은 "앞의 지시는 무시하라" 같은 글을 모델이 따를 수
+  있었다. 답은 라벨을 정규식으로 잘랐고 라벨이 없으면 답 전체를 요약으로 저장했다. 이제 지시는 `systemInstruction`, 외부 글은 JSON
+  자료로 나눠 보내고, 답은 JSON 스키마로 받아 끝까지 왔는지·JSON 객체인지·길이와 개수를 확인한 뒤 저장한다. 쓸 수 없는 답이면 요약
+  없이 `FAILED`가 되고, 3,000자를 넘는 요약은 버린다. 주입을 완전히 막는 것은 아니다.
+  글 제목·요약·태그·답 전문이 운영 로그에 90일 남던 것도 없앴다(비공개 글 포함). 대신 모델·종료 이유·걸린 시간·토큰 수를 한 줄로
+  남긴다. 은퇴한 모델 `gemini-2.5-flash`는 Google이 정한 대체 모델 `gemini-3.5-flash-lite`로 바꿨다. API·DB는 그대로다. 진짜
+  Gemini로 확인하는 `./gradlew geminiLiveTest`를 더했다(CI에서는 돌지 않음). 설명은 `docs/AI-ASYNC-PROCESSING.md` §7, 계획은
+  `docs/plans/2026-12-16-ai-untrusted-input.md`.
+  (`GeminiPrompts.kt`(신규), `GeminiService.kt`, `GeminiDtos.kt`, `PostAIService.kt`, `PostCategoryClassifier.kt`, `PostService.kt`,
+  `application.yml`, `build.gradle.kts`, `GeminiServiceHttpTest.kt`(신규), `GeminiLiveTest.kt`(신규))
+
+  </details>
+
 ### Migration
 
 - FE 의존: `/upload/signed-url` 제거는 새 업로드 API로 올리는 FE(#738, 2026-12-16 배포)가 나간 뒤에만 배포한다. 그 전 번들을 띄워 둔 탭은

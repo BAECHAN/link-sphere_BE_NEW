@@ -27,7 +27,7 @@ private val VIDEO_ID_REGEX = Regex("[A-Za-z0-9_-]{11}")
  */
 @Component
 class YoutubeVideoClient(
-    // gemini.api.key(GeminiService.kt:18)와 달리 기본값을 둔다 - 키가 없어도 부팅은 되게
+    // gemini.api.key(GeminiService.kt:20)와 달리 기본값을 둔다 - 키가 없어도 부팅은 되게
     // 하고(기존 스크래핑·oEmbed로 조용히 폴백), Lambda 환경변수를 코드 배포보다 늦게
     // 넣어도 애플리케이션이 죽지 않게 하기 위해서다.
     @Value("\${youtube.api.key:}") private val apiKey: String,

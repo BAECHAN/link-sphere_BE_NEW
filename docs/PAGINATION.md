@@ -6,7 +6,7 @@
 >
 > **읽고 나면**: 어떤 목록에서 cursor가 이득인지 수치로 말할 수 있고, 새 정렬을 추가하거나 cursor 형식을 바꿀 수 있으며, 실험을 다시 돌리거나 조건을 바꿔 잴 수 있다.
 >
-> **마지막 검토**: 2026-11-15 (`PostService.kt` 줄 번호만 고침). 2026-11-12 (Phase 4 옛 경로 제거와 운영 확인, `page` 400 코드 제거 반영). 2026-11-05 (Phase 3 FE 전환 반영)
+> **마지막 검토**: 2026-12-16 (`GeminiService.kt` 줄 번호만 고침). 2026-11-15 (`PostService.kt` 줄 번호만 고침). 2026-11-12 (Phase 4 옛 경로 제거와 운영 확인, `page` 400 코드 제거 반영). 2026-11-05 (Phase 3 FE 전환 반영)
 
 ## 1. 쉬운 설명
 
@@ -197,7 +197,7 @@ flowchart TD
 | 제목 키 길이 | 앞 200자 | [`PostRepositoryImpl.kt:123`](../src/main/kotlin/com/example/linksphere/domain/post/PostRepositoryImpl.kt#L123) |
 | 열람 기록 없는 글의 키 | 1970-01-01 | [`PostRepositoryImpl.kt:124`](../src/main/kotlin/com/example/linksphere/domain/post/PostRepositoryImpl.kt#L124) |
 | cursor 형식 버전 | 1 | [`CursorCodec.kt:41`](../src/main/kotlin/com/example/linksphere/global/common/CursorCodec.kt#L41) |
-| 질의 임베딩 읽기 제한 시간 | 1,500ms | [`GeminiService.kt:39`](../src/main/kotlin/com/example/linksphere/infra/ai/GeminiService.kt#L39) |
+| 질의 임베딩 읽기 제한 시간 | 1,500ms | [`GeminiService.kt:43`](../src/main/kotlin/com/example/linksphere/infra/ai/GeminiService.kt#L43) |
 | 쿼리 문자열 크기 한도 | 2,048바이트 | AWS WAF `SizeRestrictions_QUERYSTRING`, 콘솔 관리. AWS 문서는 _"2,048바이트를 넘는 URI 쿼리 문자열을 검사한다"_ (번역, [AWS](https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups-baseline.html))고 쓴다. cursor가 이 안에 들어야 한다 |
 
 ## 8. 코드 지도와 자주 하는 수정

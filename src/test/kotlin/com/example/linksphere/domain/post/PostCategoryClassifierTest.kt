@@ -4,6 +4,7 @@ import com.example.linksphere.domain.category.CategoryInfo
 import com.example.linksphere.domain.category.CategoryService
 import com.example.linksphere.infra.ai.GeminiService
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -16,8 +17,10 @@ import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.mockito.junit.jupiter.MockitoExtension
+import org.springframework.boot.test.system.CapturedOutput
+import org.springframework.boot.test.system.OutputCaptureExtension
 
-@ExtendWith(MockitoExtension::class)
+@ExtendWith(MockitoExtension::class, OutputCaptureExtension::class)
 class PostCategoryClassifierTest {
 
     @Mock private lateinit var categoryService: CategoryService
@@ -70,5 +73,18 @@ class PostCategoryClassifierTest {
         val result = classifier.classify("제목", "설명", listOf("Kotlin"))
 
         assertTrue(result.isEmpty())
+    }
+
+    @Test
+    fun `모델이 낸 이름은 로그에 남기지 않고 우리 카테고리 이름만 남긴다`(output: CapturedOutput) {
+        `when`(categoryService.getAllCategoryInfos()).thenReturn(listOf(frontend, ai))
+        `when`(
+            geminiService.classifyCategories("비밀-제목", null, emptyList(), listOf("프론트엔드", "AI")),
+        ).thenReturn(listOf("비밀-새카테고리", "AI"))
+
+        classifier.classify("비밀-제목", null, emptyList())
+
+        assertFalse(output.all.contains("비밀-"), output.all)
+        assertTrue(output.all.contains("2개 중 [AI]"), output.all)
     }
 }
