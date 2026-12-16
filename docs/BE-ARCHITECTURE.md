@@ -7,7 +7,7 @@
 > **읽고 나면**: 요청이 어느 코드를 거치는지, 레이어끼리 무엇을 참조하고 어떤 타입을 주고받는지(§3) 따라갈 수 있고, 자동 검사(§2)와 선례 패턴(§7)에 맞춰 새 코드를 쓸 수 있다.
 > 지금 코드가 규칙과 어긋나는 곳은 §9에 모아 두었다 — 그쪽을 본떠 쓰지 않는다.
 >
-> **마지막 검토**: 2026-12-16 (§1 잡 표의 `feed-item`, §3 접미사 표의 `*Processor` 행, §6의 선언 위치와 외부 호출 항목, §7-5·§7-14의 저장 클래스와 크롤링 횟수, §9 표의 외부 호출 행만 고침 — 크롤링하는 동안 DB 연결을 놓음). 이전 2026-12-16 (§7-6에 등록하지 않은 이미지를 지우는 API만 더함). 이전 2026-12-16 (§3 접미사 표의 `*Processor` 행, §6의 외부 호출 항목, §7-5의 원본이 바뀌는 잡 항목, §9 표의 외부 호출 행만 고침 — AI 분석이 그 사이의 글 수정을 덮지 않게 함). 이전 2026-12-15 (§1 패키지 역할·그래프의 `global/storage`, §4 code 표의 이미지 업로드 세 행만 고침 — 내용으로 검사하는 이미지 업로드 API를 더함). 이전 2026-11-30 (§1 잡 표의 `comment-postprocess` 맡기는 조건만 고침 — 댓글 수정은 다시 크롤링할 외부 링크가 있을 때만 뒷일을 맡김). 이전 2026-11-25 (§1 그림·잡 표·패키지 역할·그래프, §7-5·§7-7·§7-11만 고침 — og 이미지 사본 잡 두 개와 사본 저장 인터페이스 `global/storage`를 더함). 이전 2026-11-23 (§4 code 표의 `LoginRequiredException` 행, §5 공개 GET 항목, §7-8 id 집합 필터 문장만 고침 — 토큰 없이 보낸 로그인 전용 `filter`를 401로 거절함). 이전 2026-11-19 (§2 반환 규칙 행과 §4 성공 응답의 HTML 예외만 고침 — 메신저 미리보기 봇용 OG HTML 엔드포인트를 더함). 같은 날 앞서 (§7-8·§7-10의 `PostLookupService` 항목만 고침 — 댓글의 우리 글 링크 카드를 글에서 직접 읽게 함). 이전 2026-11-18 (§7-8의 id 집합 필터 항목만 고침 — `filter=isLiked`가 최근 좋아요 10,000개만 넘기게 함). 같은 날 앞서 (§4 실패 표의 `BOOKMARK_LIMIT_EXCEEDED` 행과 §7 상수 항목의 `BookmarkLimits`만 고침 — 회원당 북마크 저장 한도를 더함). 이전 2026-11-17 (§2 검사 표와 §3의 다른 도메인 금지 항목만 고침 — `@Query` 문자열에 적은 다른 패키지의 엔티티·테이블 이름 검사를 더함). 이전 2026-11-16 (§2·§3의 위반 수, §5 역할·권한 흐름, §6 메서드 이름만 고침 — auth가 회원 테이블을 조인하지 않고 역할을 member에 묻게 함). 같은 날 앞서 (§1 그래프, §2·§3의 위반 수, §3 접미사 표, §7-5만 고침 — 탈퇴 로직을 member로 옮기고 다른 패키지의 데이터는 동기 이벤트를 듣는 쪽이 지우게 함). 같은 날 앞서 (§1 패키지 역할·그래프, §2 검사 표, §3 global → domain 예외, §9 순환 간선만 고침 — `ErrorResponse`를 `global/exception`으로 옮기고 `SecurityConfig`가 auth 필터의 구체 타입을 모르게 함). 같은 날 앞서 (§1 잡 표·패키지 역할·그래프, §3 접미사 표, §7-5, §9 순환 간선만 고침 — 뒷일 전달을 `global/job`으로 옮김). 이전 2026-11-15 (§1 패키지 그래프, §8 순수 함수 테스트 예시 경로, "남은 것"의 linkpreview 항목만 고침. 같은 날 §11 도구 선택 표의 Detekt 행도 고침). 이전 2026-11-12 (§4 실패 표의 `page=-1` 예, §7-8 N+1의 `countQuery` 예, §7-9 페이징의 `page` 서술만 고침, 같은 날 `page` 400 코드 제거를 반영). 이전 2026-11-11 (§3 컨트롤러·Service에 두는 한도와 §7-3 조회 기록만 고침). 이전 2026-11-10 (§1 요청 파이프라인의 서빙 경로만 고침), 2026-11-07
+> **마지막 검토**: 2026-12-16 (§5 "역할을 추가하려면", §8 표의 DB 구조 규칙 행, §10 "새 도메인" 항목만 고침 — DB 구조를 검사하는 테스트를 더함). 이전 2026-12-16 (§1 잡 표의 `feed-item`, §3 접미사 표의 `*Processor` 행, §6의 선언 위치와 외부 호출 항목, §7-5·§7-14의 저장 클래스와 크롤링 횟수, §9 표의 외부 호출 행만 고침 — 크롤링하는 동안 DB 연결을 놓음). 이전 2026-12-16 (§7-6에 등록하지 않은 이미지를 지우는 API만 더함). 이전 2026-12-16 (§3 접미사 표의 `*Processor` 행, §6의 외부 호출 항목, §7-5의 원본이 바뀌는 잡 항목, §9 표의 외부 호출 행만 고침 — AI 분석이 그 사이의 글 수정을 덮지 않게 함). 이전 2026-12-15 (§1 패키지 역할·그래프의 `global/storage`, §4 code 표의 이미지 업로드 세 행만 고침 — 내용으로 검사하는 이미지 업로드 API를 더함). 이전 2026-11-30 (§1 잡 표의 `comment-postprocess` 맡기는 조건만 고침 — 댓글 수정은 다시 크롤링할 외부 링크가 있을 때만 뒷일을 맡김). 이전 2026-11-25 (§1 그림·잡 표·패키지 역할·그래프, §7-5·§7-7·§7-11만 고침 — og 이미지 사본 잡 두 개와 사본 저장 인터페이스 `global/storage`를 더함). 이전 2026-11-23 (§4 code 표의 `LoginRequiredException` 행, §5 공개 GET 항목, §7-8 id 집합 필터 문장만 고침 — 토큰 없이 보낸 로그인 전용 `filter`를 401로 거절함). 이전 2026-11-19 (§2 반환 규칙 행과 §4 성공 응답의 HTML 예외만 고침 — 메신저 미리보기 봇용 OG HTML 엔드포인트를 더함). 같은 날 앞서 (§7-8·§7-10의 `PostLookupService` 항목만 고침 — 댓글의 우리 글 링크 카드를 글에서 직접 읽게 함). 이전 2026-11-18 (§7-8의 id 집합 필터 항목만 고침 — `filter=isLiked`가 최근 좋아요 10,000개만 넘기게 함). 같은 날 앞서 (§4 실패 표의 `BOOKMARK_LIMIT_EXCEEDED` 행과 §7 상수 항목의 `BookmarkLimits`만 고침 — 회원당 북마크 저장 한도를 더함). 이전 2026-11-17 (§2 검사 표와 §3의 다른 도메인 금지 항목만 고침 — `@Query` 문자열에 적은 다른 패키지의 엔티티·테이블 이름 검사를 더함). 이전 2026-11-16 (§2·§3의 위반 수, §5 역할·권한 흐름, §6 메서드 이름만 고침 — auth가 회원 테이블을 조인하지 않고 역할을 member에 묻게 함). 같은 날 앞서 (§1 그래프, §2·§3의 위반 수, §3 접미사 표, §7-5만 고침 — 탈퇴 로직을 member로 옮기고 다른 패키지의 데이터는 동기 이벤트를 듣는 쪽이 지우게 함). 같은 날 앞서 (§1 패키지 역할·그래프, §2 검사 표, §3 global → domain 예외, §9 순환 간선만 고침 — `ErrorResponse`를 `global/exception`으로 옮기고 `SecurityConfig`가 auth 필터의 구체 타입을 모르게 함). 같은 날 앞서 (§1 잡 표·패키지 역할·그래프, §3 접미사 표, §7-5, §9 순환 간선만 고침 — 뒷일 전달을 `global/job`으로 옮김). 이전 2026-11-15 (§1 패키지 그래프, §8 순수 함수 테스트 예시 경로, "남은 것"의 linkpreview 항목만 고침. 같은 날 §11 도구 선택 표의 Detekt 행도 고침). 이전 2026-11-12 (§4 실패 표의 `page=-1` 예, §7-8 N+1의 `countQuery` 예, §7-9 페이징의 `page` 서술만 고침, 같은 날 `page` 400 코드 제거를 반영). 이전 2026-11-11 (§3 컨트롤러·Service에 두는 한도와 §7-3 조회 기록만 고침). 이전 2026-11-10 (§1 요청 파이프라인의 서빙 경로만 고침), 2026-11-07
 
 시스템 전체(CloudFront·S3·Lambda·배포 파이프라인)는 FE 레포
 [`docs/SYSTEM-ARCHITECTURE.md`](https://github.com/BAECHAN/link-sphere_FE_NEW/blob/main/docs/SYSTEM-ARCHITECTURE.md)가,
@@ -500,9 +500,10 @@ fun getPosts(authentication: Authentication?, ...): ApiResponse<PostPageResponse
 - **엔드포인트를 권한으로 막으려면**: `Permission`에 값을 추가 → 가질 역할의 `permissions`에 넣기 → 컨트롤러 메서드에
   `@PreAuthorize("hasAuthority('<권한>')")` → `@Operation` 설명에 `403 ACCESS_DENIED` → `AccountPermissionSecurityTest`
   형태로 역할별 통과·403 테스트. `@PreAuthorize`는 `@EnableMethodSecurity`(`SecurityConfig`)가 켜 둔 상태다.
-- **역할을 추가하려면**: `MemberRole`에 값을 추가하고, 운영 DB에 CHECK 제약 `members_role_check`를 만들어 뒀다면
-  같은 값으로 넓힌다 — enum에 없는 값이 DB에 들어가면 그 회원을 읽을 때 enum 변환이 실패한다. 이 제약은 데모 계정을
-  만들 때 권장 SQL로 추가한다(위 계획 파일 Phase D "사용자" 행).
+- **역할을 추가하려면**: ① 운영 DB의 CHECK 제약 `members_role_check`를 새 값까지 넓히고 ② 테스트용 `schema.sql`의 같은 제약을
+  맞추고 ③ `MemberRole`에 값을 추가해 배포한다. 제약을 넓히지 않으면 회원에게 새 역할을 주는 SQL이 실패한다. 반대로 enum에 없는
+  값이 DB에 들어가면 그 회원을 읽을 때 enum 변환이 실패하므로, 새 역할을 DB에 쓰는 것은 배포 뒤에 한다. `schema.sql`과 `MemberRole`이
+  다르면 `DbCatalogRulesIntegrationTest`가 실패한다. 운영 제약을 넓혔는지는 테스트가 보지 못한다.
 
 ---
 
@@ -819,6 +820,7 @@ FE와 BE가 같은 테스트 원칙을 쓰면서 층 구성과 도구를 다르�
 | 보안 규칙·사용자 추출 | `@WebMvcTest` + `@Import(SecurityConfig, CustomAuthenticationEntryPoint, CustomAccessDeniedHandler)` + `MemberSessionService` mock으로 `X-Access-Token` 판정 | `domain/comment/CommentControllerTest.kt`, `domain/post/PostSecurityTest.kt` |
 | 실제 Postgres | `@PostgresIntegrationTest`(`@DataJpaTest` + Testcontainers `pgvector:pg17` + 운영 덤프 `schema.sql` + `@Tag("integration")`) | `support/PostgresIntegrationTest.kt` |
 | 커밋 동작·동시성 | 위 + `@Import(Service)` + `@Transactional(propagation = NOT_SUPPORTED)` | `domain/auth/MemberSessionServiceIntegrationTest.kt` |
+| DB 구조 규칙 | `@PostgresIntegrationTest`에서 Postgres 카탈로그를 읽어 검사(RLS·외래 키 인덱스·시각 열 타입·역할 제약). 일부러 어긴 것은 이유와 함께 예외 목록에 둔다 | `architecture/DbCatalogRulesIntegrationTest.kt` |
 | 순수 함수 | 일반 클래스에서 직접 호출 | `domain/linkpreview/WeakTitleDetectorTest.kt` |
 | 아키텍처 | ArchUnit `@AnalyzeClasses` + `@ArchTest` | `architecture/AppWideArchitectureRulesTest.kt` |
 
@@ -875,6 +877,8 @@ FE와 BE가 같은 테스트 원칙을 쓰면서 층 구성과 도구를 다르�
 
 - [ ] `domain/<단수 소문자>/`에 평면 구조: `Table*` · `*Repository` · `*DTO` · `*Service` · `*Controller` (`/new-domain`)
 - [ ] 엔티티 PK는 앱에서 만든 UUID(§7-13), 새 테이블 SQL은 `src/main/resources/sql/`, 통합 테스트용 `schema.sql` 갱신
+- [ ] 새 테이블 SQL에는 `ENABLE ROW LEVEL SECURITY`, 외래 키 열의 인덱스, `TIMESTAMPTZ` 시각 열을 넣는다(`DbCatalogRulesIntegrationTest`)
+- [ ] 회원 번호가 든 테이블이면 탈퇴 때 지울지 정한다 — 지우면 `*MemberEventListener`, 남기면 이유(`AccountPurgeResidueIntegrationTest`)
 - [ ] 다른 도메인 Service를 참조해 순환이 생기면 조립기로 뺀다(§3)
 - [ ] 다른 패키지를 새로 참조하면 §1 그래프가 바뀐다 — `PackageGraphDocTest` 실패 메시지의 블록으로 갱신한다. 순환이 생기면
   `packagesMustBeFreeOfCyclesExceptDocumented`가 실패한다 — 간선을 허용 목록에 넣지 말고 먼저 의존 방향을 바꿀 수 있는지 본다

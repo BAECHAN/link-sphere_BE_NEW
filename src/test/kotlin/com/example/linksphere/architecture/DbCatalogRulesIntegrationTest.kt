@@ -1,0 +1,127 @@
+package com.example.linksphere.architecture
+
+import com.example.linksphere.domain.member.MemberRole
+import com.example.linksphere.support.PostgresIntegrationTest
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.jdbc.core.JdbcTemplate
+
+/**
+ * 표 구조가 지켜야 할 규칙을 Postgres 카탈로그(DB가 자기 구조를 적어 둔 시스템 표)로 검사한다
+ * (docs/plans/2026-12-16-db-catalog-rules.md). SQL을 사람이 써서 운영에 실행하므로, 빠뜨린 것을 실행하기 전에 알려 준다.
+ *
+ * 보는 것은 src/test/resources/db/schema.sql로 만든 DB다. 운영에 SQL을 실행하지 않았거나 운영만 따로 고친 것은 잡지 못한다.
+ *
+ * 일부러 어긴 것은 이유와 함께 예외 목록에 둔다. 목록은 실제 위반과 정확히 같아야 한다 - 고친 뒤 목록에서 빼지 않아도
+ * 실패하므로 낡은 예외가 남지 않는다. 회원 데이터를 담는 표의 탈퇴 처리는 AccountPurgeResidueIntegrationTest가 본다.
+ */
+@PostgresIntegrationTest
+class DbCatalogRulesIntegrationTest {
+
+    @Autowired private lateinit var jdbc: JdbcTemplate
+
+    // RLS가 꺼진 표는 Supabase 공개 API로 누구나 읽고 고칠 수 있다. 앱 역할은 RLS를 지나치므로 정책은 두지 않는다
+    @Test
+    fun `모든 표에 RLS가 켜져 있다`() {
+        val tables = strings("SELECT relname FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'p')")
+        val unlocked =
+            strings("SELECT relname FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'p') AND NOT relrowsecurity")
+
+        // 카탈로그를 잘못 읽어 0건으로 통과하지 않게 한다
+        assertTrue("posts" in tables, "표 목록을 읽지 못했다: $tables")
+        assertEquals(emptySet<String>(), unlocked, "ALTER TABLE <표> ENABLE ROW LEVEL SECURITY; 를 SQL 파일과 schema.sql에 더한다")
+    }
+
+    // Postgres는 외래 키에 인덱스를 만들어 주지 않는다. 없으면 가리키는 행을 지울 때마다 이 표 전체를 읽는다.
+    // 조건이 붙은 인덱스(indpred)는 조건에 따라 쓰이지 못하고, 만들다 실패한 인덱스(indisvalid = false)는 쓰이지 않아 세지 않는다.
+    @Test
+    fun `외래 키 열로 시작하는 인덱스가 있다`() {
+        val unindexed =
+            strings(
+                """
+                SELECT con.conrelid::regclass || '.' || string_agg(att.attname, ',' ORDER BY att.attnum)
+                FROM pg_constraint con
+                JOIN pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = ANY (con.conkey)
+                WHERE con.contype = 'f' AND con.connamespace = 'public'::regnamespace
+                  AND NOT EXISTS (
+                    SELECT 1 FROM pg_index idx
+                    WHERE idx.indrelid = con.conrelid AND idx.indkey[0] = ANY (con.conkey)
+                      AND idx.indisvalid AND idx.indpred IS NULL
+                  )
+                GROUP BY con.oid, con.conrelid
+                """,
+            )
+
+        assertEquals(
+            FOREIGN_KEYS_WITHOUT_INDEX,
+            unindexed,
+            "인덱스를 만들거나, 가리키는 행을 지우는 코드가 없으면 이유를 적어 예외에 더한다. 인덱스를 만들었으면 예외에서 뺀다",
+        )
+    }
+
+    // 시간대 없는 열은 값이 한국 시간인지 UTC인지 DB가 모른다. 기존 열은 바꾸지 않기로 했고(docs/BE-ARCHITECTURE.md "남은 것"의
+    // 시간 타입) 새 열만 막는다.
+    @Test
+    fun `새 시각 열은 시간대를 포함하는 타입이다`() {
+        val withoutTimeZone =
+            strings(
+                """
+                SELECT table_name || '.' || column_name FROM information_schema.columns
+                WHERE table_schema = 'public' AND data_type = 'timestamp without time zone'
+                """,
+            )
+
+        assertEquals(COLUMNS_WITHOUT_TIME_ZONE, withoutTimeZone, "새 열은 TIMESTAMPTZ로 만든다. 기존 열을 바꿨으면 목록에서 뺀다")
+    }
+
+    // 앱은 역할을 쓰지 않고 운영에서 SQL로만 바꾼다. 제약을 안 넓히면 그 SQL이 실패하고, enum에 없는 값을 넣으면 그 회원을 읽을 때
+    // enum 변환에서 실패한다
+    @Test
+    fun `회원 역할 제약이 허용하는 값은 MemberRole과 같다`() {
+        val definition =
+            strings(
+                "SELECT pg_get_constraintdef(oid) FROM pg_constraint " +
+                    "WHERE conrelid = 'public.members'::regclass AND conname = 'members_role_check'",
+            ).singleOrNull()
+        val allowed = Regex("'([^']+)'").findAll(definition.orEmpty()).map { it.groupValues[1] }.toSet()
+
+        assertEquals(
+            MemberRole.entries.map { it.name }.toSet(),
+            allowed,
+            "운영의 members_role_check를 먼저 고치고 schema.sql을 맞춘다(docs/BE-ARCHITECTURE.md \"역할을 추가하려면\")",
+        )
+    }
+
+    private fun strings(sql: String): Set<String> = jdbc.queryForList(sql.trimIndent(), String::class.java).toSortedSet()
+
+    companion object {
+        private val FOREIGN_KEYS_WITHOUT_INDEX =
+            setOf(
+                // 피드 출처를 지우는 코드가 없다
+                "feed_items.source_id",
+                // 탈퇴해도 회원 행은 익명으로 바뀔 뿐 지워지지 않는다(AccountDeletionService.purge)
+                "uploaded_images.member_id",
+            )
+
+        private val COLUMNS_WITHOUT_TIME_ZONE =
+            setOf(
+                "bookmark_folder_items.created_at",
+                "bookmark_folders.created_at",
+                "bookmark_folders.pinned_at",
+                "bookmark_folders.updated_at",
+                "categories.created_at",
+                "comment_reactions.created_at",
+                "comments.created_at",
+                "comments.updated_at",
+                "fcm_tokens.created_at",
+                "fcm_tokens.updated_at",
+                "feed_items.created_at",
+                "feed_sources.created_at",
+                "feed_sources.last_fetched_at",
+                "post_reactions.created_at",
+                "post_views.viewed_at",
+            )
+    }
+}
