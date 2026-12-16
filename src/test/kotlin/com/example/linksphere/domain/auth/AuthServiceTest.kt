@@ -60,6 +60,8 @@ class AuthServiceTest {
         rateLimitService = mock(RateLimitService::class.java)
         memberActionTokenRepository = mock(MemberActionTokenRepository::class.java)
         mailService = mock(MailService::class.java)
+        // AuthService가 만들어질 때 없는 회원용 해시를 한 번 만든다
+        `when`(passwordEncoder.encode(anyString())).thenReturn("absentMemberHash")
         authService =
             AuthService(
                 memberService,
@@ -118,6 +120,19 @@ class AuthServiceTest {
 
         verify(rateLimitService).recordHit(emailBucket, Duration.ofMinutes(15))
         verify(rateLimitService).recordHit(ipBucket, Duration.ofMinutes(15))
+    }
+
+    // 대조를 건너뛰면 없는 이메일만 응답이 빨라져 가입 여부가 드러난다
+    @Test
+    fun `login은 회원이 없어도 비밀번호 대조를 한 번 한다`() {
+        val request = LoginRequest("test@example.com", "wrongpassword")
+        `when`(memberService.findCredentialsByEmailOrNull(request.email)).thenReturn(null)
+
+        assertThrows(InvalidCredentialsException::class.java) {
+            authService.login(request, "203.0.113.1")
+        }
+
+        verify(passwordEncoder).matches(request.password, "absentMemberHash")
     }
 
     @Test
