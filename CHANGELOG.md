@@ -407,8 +407,10 @@
   `PATCH /post/{id}`는 안 보낸 공개 여부를 공개로, 안 보낸 관심 분야를 빈 목록으로 저장하고, 안 보낸 제목은 링크에서 다시 가져왔다.
   그래서 화면은 네 칸을 늘 모두 보내야 했고, 수정 화면을 열어 둔 사이 다른 기기나 AI 분석이 바꾼 값을 옛값으로 덮었다. 이제 회원 정보
   수정(`PATCH /auth/account`)처럼 보낸 칸만 바꾸고, 없거나 `null`인 칸은 그대로 둔다. 제목은 빈 글자를 보내거나 링크를
-  바꾸며 안 보냈을 때만 링크에서 가져오고, 관심 분야는 빈 목록을 보내면 모두 지운다. 네 칸을 모두 보내는 지금 화면은 동작이 그대로다. 바꾼 칸만 보내는 것은 다음 FE PR이다. 계획은 FE
-  `docs/plans/2026-12-16-post-edit-changed-fields.md`(화면 PR에서 커밋).
+  바꾸며 안 보냈을 때만 링크에서 가져오고, 관심 분야는 빈 목록을 보내면 모두 지운다. 바꾼 칸만 보내는 것은 FE
+  [PR #750](https://github.com/BAECHAN/link-sphere_FE_NEW/pull/750)이다. 그 전 화면은 빈 제목을 빈 글자가 아니라 `null`로 보내서, 이 변경을 배포한
+  뒤 #750을 배포하기까지(2026-12-16) 링크는 두고 제목만 비운 수정은 제목을 다시 가져오지 않았다. 계획은 FE
+  `docs/plans/2026-12-16-post-edit-changed-fields.md`.
   (`PostDTO.kt`, `PostService.updatePost`, `PostWriteProcessor.update`, `PostController.kt`, `PostCrawlTransactionIntegrationTest.kt`,
   `PostCategoryIntegrationTest.kt`, `PostServiceTest.kt`, [PR #260](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/260))
 
