@@ -5,6 +5,7 @@ import com.example.linksphere.domain.auth.SessionMemberEventListener
 import com.example.linksphere.domain.comment.CommentMemberEventListener
 import com.example.linksphere.domain.interaction.InteractionMemberEventListener
 import com.example.linksphere.domain.post.PostMemberEventListener
+import com.example.linksphere.global.ratelimit.RateLimitService
 import com.example.linksphere.infra.fcm.FcmTokenMemberEventListener
 import com.example.linksphere.support.PostgresIntegrationTest
 import jakarta.persistence.EntityManager
@@ -33,6 +34,8 @@ import java.util.UUID
 @PostgresIntegrationTest
 @Import(
     AccountDeletionService::class,
+    PasswordAttemptLimiter::class,
+    RateLimitService::class,
     MemberSessionService::class,
     MemberService::class,
     SessionMemberEventListener::class,

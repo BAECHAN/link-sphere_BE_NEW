@@ -3,9 +3,11 @@ package com.example.linksphere.domain.auth
 import com.example.linksphere.domain.member.AccountDeletionService
 import com.example.linksphere.domain.member.MemberRepository
 import com.example.linksphere.domain.member.MemberService
+import com.example.linksphere.domain.member.PasswordAttemptLimiter
 import com.example.linksphere.domain.member.SignupRequest
 import com.example.linksphere.domain.member.TableMember
 import com.example.linksphere.global.exception.DuplicateMemberException
+import com.example.linksphere.global.ratelimit.RateLimitService
 import com.example.linksphere.infra.fcm.FcmTokenMemberEventListener
 import com.example.linksphere.support.PostgresIntegrationTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -31,6 +33,8 @@ import java.util.UUID
 @Import(
     MemberService::class,
     AccountDeletionService::class,
+    PasswordAttemptLimiter::class,
+    RateLimitService::class,
     MemberSessionService::class,
     SessionMemberEventListener::class,
     FcmTokenMemberEventListener::class,

@@ -33,6 +33,7 @@ import java.util.UUID
 class AccountDeletionService(
     private val memberRepository: MemberRepository,
     private val passwordEncoder: PasswordEncoder,
+    private val passwordAttemptLimiter: PasswordAttemptLimiter,
     private val eventPublisher: ApplicationEventPublisher,
 ) {
 
@@ -43,10 +44,13 @@ class AccountDeletionService(
     @Transactional
     fun requestDeletion(id: UUID, rawPassword: String) {
         val member = memberRepository.findById(id).orElseThrow { IllegalStateException("Member not found with id: $id") }
+        passwordAttemptLimiter.consumeConfirmation(id)
 
         if (!passwordEncoder.matches(rawPassword, member.password)) {
             throw InvalidCredentialsException("Password is incorrect")
         }
+
+        passwordAttemptLimiter.clearConfirmation(id)
 
         // 이미 유예 중이면 타임스탬프를 유지한다 - 다시 신청한다고 유예가 14일 더 늘어나지
         // 않는다(사실 세션이 이미 폐기돼 있어 재호출 자체가 거의 불가능하지만, 방어적으로 둔다).

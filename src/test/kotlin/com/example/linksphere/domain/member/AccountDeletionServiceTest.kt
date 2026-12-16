@@ -1,6 +1,7 @@
 package com.example.linksphere.domain.member
 
 import com.example.linksphere.global.exception.InvalidCredentialsException
+import com.example.linksphere.global.exception.RateLimitExceededException
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -31,6 +32,7 @@ class AccountDeletionServiceTest {
 
     private lateinit var memberRepository: MemberRepository
     private lateinit var passwordEncoder: PasswordEncoder
+    private lateinit var passwordAttemptLimiter: PasswordAttemptLimiter
     private lateinit var eventPublisher: ApplicationEventPublisher
     private lateinit var service: AccountDeletionService
 
@@ -38,8 +40,9 @@ class AccountDeletionServiceTest {
     fun setUp() {
         memberRepository = mock(MemberRepository::class.java)
         passwordEncoder = mock(PasswordEncoder::class.java)
+        passwordAttemptLimiter = mock(PasswordAttemptLimiter::class.java)
         eventPublisher = mock(ApplicationEventPublisher::class.java)
-        service = AccountDeletionService(memberRepository, passwordEncoder, eventPublisher)
+        service = AccountDeletionService(memberRepository, passwordEncoder, passwordAttemptLimiter, eventPublisher)
     }
 
     @Test
@@ -55,6 +58,18 @@ class AccountDeletionServiceTest {
 
         verify(memberRepository, never()).save(org.mockito.ArgumentMatchers.any())
         verifyNoInteractions(eventPublisher)
+    }
+
+    @Test
+    fun `requestDeletion은 한도를 넘으면 비밀번호를 대조하지 않는다`() {
+        val memberId = UUID.randomUUID()
+        val member = TableMember(id = memberId, email = "test@example.com", password = "encoded", nickname = "tester")
+        `when`(memberRepository.findById(memberId)).thenReturn(Optional.of(member))
+        `when`(passwordAttemptLimiter.consumeConfirmation(memberId)).thenThrow(RateLimitExceededException("Too many requests, please try again later"))
+
+        assertThrows(RateLimitExceededException::class.java) { service.requestDeletion(memberId, "correct") }
+
+        verifyNoInteractions(passwordEncoder, eventPublisher)
     }
 
     @Test

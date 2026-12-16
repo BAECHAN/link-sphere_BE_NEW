@@ -4,6 +4,7 @@ import com.example.linksphere.domain.member.AccountResponse
 import com.example.linksphere.domain.member.MemberCredentials
 import com.example.linksphere.domain.member.MemberRole
 import com.example.linksphere.domain.member.MemberService
+import com.example.linksphere.domain.member.PasswordAttemptLimiter
 import com.example.linksphere.domain.member.SignupRequest
 import com.example.linksphere.global.common.SecureToken
 import com.example.linksphere.global.exception.InvalidActionTokenException
@@ -44,11 +45,11 @@ class AuthServiceTest {
     private lateinit var memberSessionService: MemberSessionService
     private lateinit var passwordEncoder: PasswordEncoder
     private lateinit var rateLimitService: RateLimitService
+    private lateinit var passwordAttemptLimiter: PasswordAttemptLimiter
     private lateinit var memberActionTokenRepository: MemberActionTokenRepository
     private lateinit var mailService: MailService
     private lateinit var authService: AuthService
 
-    private val emailBucket = "login-fail:${SecureToken.hash("test@example.com")}"
     private val ipBucket = "login-fail:ip:203.0.113.1"
     private val idempotencyKey = UUID.randomUUID()
 
@@ -58,6 +59,7 @@ class AuthServiceTest {
         memberSessionService = mock(MemberSessionService::class.java)
         passwordEncoder = mock(PasswordEncoder::class.java)
         rateLimitService = mock(RateLimitService::class.java)
+        passwordAttemptLimiter = mock(PasswordAttemptLimiter::class.java)
         memberActionTokenRepository = mock(MemberActionTokenRepository::class.java)
         mailService = mock(MailService::class.java)
         // AuthService가 만들어질 때 없는 회원용 해시를 한 번 만든다
@@ -68,6 +70,7 @@ class AuthServiceTest {
                 memberSessionService,
                 passwordEncoder,
                 rateLimitService,
+                passwordAttemptLimiter,
                 memberActionTokenRepository,
                 mailService,
                 "https://test.example",
@@ -84,7 +87,7 @@ class AuthServiceTest {
     ) = MemberCredentials(id, email, password, role, emailVerified, deletionRequestedAt, deletedAt = null)
 
     @Test
-    fun `login은 시도 전에 이메일·IP 두 버킷 모두 한도 확인을 거친다`() {
+    fun `login은 시도 전에 계정·IP 한도 확인을 모두 거친다`() {
         val request = LoginRequest("test@example.com", "wrongpassword")
         `when`(memberService.findCredentialsByEmailOrNull(request.email)).thenReturn(null)
 
@@ -92,14 +95,14 @@ class AuthServiceTest {
             authService.login(request, "203.0.113.1")
         }
 
-        verify(rateLimitService).checkNotExceeded(emailBucket, 5, Duration.ofMinutes(15))
+        verify(passwordAttemptLimiter).consumeLogin(request.email)
         verify(rateLimitService).checkNotExceeded(ipBucket, 20, Duration.ofMinutes(15))
     }
 
     @Test
     fun `login은 한도 초과 시 회원 조회 자체를 하지 않는다`() {
         val request = LoginRequest("test@example.com", "password1!")
-        `when`(rateLimitService.checkNotExceeded(emailBucket, 5, Duration.ofMinutes(15)))
+        `when`(passwordAttemptLimiter.consumeLogin(request.email))
             .thenThrow(RateLimitExceededException("Too many requests, please try again later"))
 
         assertThrows(RateLimitExceededException::class.java) {
@@ -110,7 +113,7 @@ class AuthServiceTest {
     }
 
     @Test
-    fun `login은 회원이 없으면 로그인 실패를 두 버킷 모두에 기록한다`() {
+    fun `login은 회원이 없으면 계정 시도를 지우지 않고 IP 버킷에 실패를 기록한다`() {
         val request = LoginRequest("test@example.com", "wrongpassword")
         `when`(memberService.findCredentialsByEmailOrNull(request.email)).thenReturn(null)
 
@@ -118,7 +121,7 @@ class AuthServiceTest {
             authService.login(request, "203.0.113.1")
         }
 
-        verify(rateLimitService).recordHit(emailBucket, Duration.ofMinutes(15))
+        verify(passwordAttemptLimiter, never()).clearLogin(request.email)
         verify(rateLimitService).recordHit(ipBucket, Duration.ofMinutes(15))
     }
 
@@ -146,13 +149,13 @@ class AuthServiceTest {
             authService.login(request, "203.0.113.1")
         }
 
-        verify(rateLimitService).recordHit(emailBucket, Duration.ofMinutes(15))
+        verify(passwordAttemptLimiter, never()).clearLogin(request.email)
         verify(rateLimitService).recordHit(ipBucket, Duration.ofMinutes(15))
     }
 
-    // 비밀번호를 공개한 공유 계정은 이메일 잠금을 걸지 않는다(MemberRole.sharedCredentials) - IP 버킷은 그대로다
+    // 비밀번호를 공개한 공유 계정은 계정 잠금을 걸지 않는다(MemberRole.sharedCredentials) - IP 버킷은 그대로다
     @Test
-    fun `login은 데모 계정의 비밀번호가 틀리면 IP 버킷에만 실패를 기록한다`() {
+    fun `login은 데모 계정의 비밀번호가 틀리면 계정 시도를 지우고 IP 버킷에만 실패를 기록한다`() {
         val request = LoginRequest("test@example.com", "wrongpassword")
         val member = credentials(id = UUID.randomUUID(), email = request.email, password = "encoded", role = MemberRole.DEMO)
         `when`(memberService.findCredentialsByEmailOrNull(request.email)).thenReturn(member)
@@ -163,7 +166,7 @@ class AuthServiceTest {
         }
 
         verify(rateLimitService).recordHit(ipBucket, Duration.ofMinutes(15))
-        verify(rateLimitService, never()).recordHit(emailBucket, Duration.ofMinutes(15))
+        verify(passwordAttemptLimiter).clearLogin(request.email)
     }
 
     @Test
@@ -180,7 +183,7 @@ class AuthServiceTest {
     }
 
     @Test
-    fun `login은 성공하면 실패 기록을 남기지 않고 세션을 발급한다`() {
+    fun `login은 성공하면 실패 기록을 남기지 않고 앞선 시도를 지운 뒤 세션을 발급한다`() {
         val request = LoginRequest("test@example.com", "password1!")
         val memberId = UUID.randomUUID()
         val member = credentials(id = memberId, email = request.email, password = "encoded")
@@ -191,9 +194,10 @@ class AuthServiceTest {
 
         val result = authService.login(request, "203.0.113.1")
 
-        verify(rateLimitService).checkNotExceeded(emailBucket, 5, Duration.ofMinutes(15))
+        verify(passwordAttemptLimiter).consumeLogin(request.email)
         verify(rateLimitService).checkNotExceeded(ipBucket, 20, Duration.ofMinutes(15))
         verifyNoMoreInteractions(rateLimitService)
+        verify(passwordAttemptLimiter).clearLogin(request.email)
         assertEquals("access", result.accessToken)
         assertEquals(false, result.deletionCancelled)
     }
@@ -212,9 +216,9 @@ class AuthServiceTest {
 
         authService.login(request, "203.0.113.1")
 
-        val order = inOrder(rateLimitService, memberService, passwordEncoder, memberSessionService)
-        order.verify(rateLimitService).checkNotExceeded(emailBucket, 5, Duration.ofMinutes(15))
+        val order = inOrder(passwordAttemptLimiter, rateLimitService, memberService, passwordEncoder, memberSessionService)
         order.verify(rateLimitService).checkNotExceeded(ipBucket, 20, Duration.ofMinutes(15))
+        order.verify(passwordAttemptLimiter).consumeLogin(request.email)
         order.verify(memberService).findCredentialsByEmailOrNull(request.email)
         order.verify(passwordEncoder).matches(request.password, "encoded")
         order.verify(memberService).cancelPendingDeletion(memberId)
@@ -252,7 +256,8 @@ class AuthServiceTest {
         }
 
         verifyNoInteractions(memberSessionService)
-        verify(rateLimitService, never()).recordHit(emailBucket, Duration.ofMinutes(15))
+        verify(passwordAttemptLimiter).clearLogin(request.email)
+        verify(rateLimitService, never()).recordHit(ipBucket, Duration.ofMinutes(15))
     }
 
     @Test
@@ -305,6 +310,21 @@ class AuthServiceTest {
         }
 
         verifyNoInteractions(memberSessionService)
+        verify(passwordAttemptLimiter, never()).clearConfirmation(memberId)
+    }
+
+    @Test
+    fun `changePassword는 한도를 넘으면 비밀번호를 대조하지 않는다`() {
+        val memberId = UUID.randomUUID()
+        val member = credentials(id = memberId, email = "test@example.com", password = "encoded")
+        `when`(memberService.getCredentials(memberId)).thenReturn(member)
+        `when`(passwordAttemptLimiter.consumeConfirmation(memberId)).thenThrow(RateLimitExceededException("Too many requests, please try again later"))
+
+        assertThrows(RateLimitExceededException::class.java) {
+            authService.changePassword(memberId, ChangePasswordRequest(currentPassword = "current", newPassword = "newPassword1!"))
+        }
+
+        verify(passwordEncoder, never()).matches("current", "encoded")
     }
 
     @Test

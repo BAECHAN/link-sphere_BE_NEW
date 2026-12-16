@@ -23,8 +23,8 @@ class PostController(
     private val rateLimitService: RateLimitService,
 ) {
 
-    // 한도는 컨트롤러(사용자 요청 경로)에서만 건다 - 봇(FeedItemProcessor)은 PostService를 직접
-    // 호출하므로 영향받지 않는다. 값의 근거는 docs/TRAFFIC-MANAGEMENT.md "운영 파라미터" 참고.
+    // 한도는 컨트롤러(사용자 요청 경로)에서 건다 - 봇(FeedItemProcessor)은 PostService를 직접
+    // 호출하므로 영향받지 않는다. 글 수정만 예외다 - 다시 크롤링할지를 서비스가 알아 PostService.updatePost가 센다. 값의 근거는 docs/TRAFFIC-MANAGEMENT.md "운영 파라미터" 참고.
     companion object {
         // 글 등록은 요청마다 동기 크롤링(최대 수십 초)과 AI 처리가 붙는 가장 비싼 쓰기다.
         private val CREATE_MEMBER_WINDOW = Duration.ofHours(1)
@@ -146,7 +146,8 @@ class PostController(
             "categoryIds에 빈 목록을 보내면 모두 지운다. " +
             "URL을 바꾸면 크롤링을 다시 하고(10분 안에 미리 본 URL이면 그 결과를 쓴다), title을 안 보냈으면 새 링크의 제목을 쓴다. " +
             "실패: 404 POST_NOT_FOUND · 403 FORBIDDEN(작성자 아님) · " +
-            "400 INVALID_URL · 400 URL_UNRESOLVABLE · 400 URL_NOT_ALLOWED(URL을 바꾼 경우)",
+            "400 INVALID_URL · 400 URL_UNRESOLVABLE · 400 URL_NOT_ALLOWED(URL을 바꾼 경우) · " +
+            "429 RATE_LIMIT_EXCEEDED(URL을 바꾸거나 title을 비운 수정이 회원당 1시간 20번을 넘음)",
     )
     @PatchMapping("/{id}")
     fun updatePost(

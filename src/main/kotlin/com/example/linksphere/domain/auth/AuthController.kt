@@ -161,7 +161,8 @@ class AuthController(
         description = "현재 비밀번호 확인 후 변경한다. 성공하면 이 기기를 포함한 모든 세션이 폐기되고 " +
             "이 기기에는 새 세션이 발급된다(쿠키도 새로 세팅됨) - 다른 기기는 재로그인이 필요하다. " +
             "실패: 400 INVALID_INPUT · 401 INVALID_CREDENTIALS(현재 비밀번호 불일치) · " +
-            "403 ACCESS_DENIED(데모 계정처럼 이 권한이 없는 역할)",
+            "403 ACCESS_DENIED(데모 계정처럼 이 권한이 없는 역할) · " +
+            "429 RATE_LIMIT_EXCEEDED(변경과 탈퇴를 합쳐 현재 비밀번호를 15분에 5번 또는 하루 100번 틀림)",
     )
     @PreAuthorize("hasAuthority('ACCOUNT_PASSWORD_CHANGE')")
     @PatchMapping("/account/password")
@@ -185,7 +186,8 @@ class AuthController(
             "로그인하면 신청이 자동 취소되고 닉네임 등이 그대로 복구된다(POST /auth/login 참고). " +
             "14일이 지나면 예약 작업이 계정을 익명화하고, 그때 북마크·좋아요·조회기록도 실제로 " +
             "삭제된다. 실패: 401 INVALID_CREDENTIALS(비밀번호 불일치) · " +
-            "403 ACCESS_DENIED(데모 계정처럼 이 권한이 없는 역할)",
+            "403 ACCESS_DENIED(데모 계정처럼 이 권한이 없는 역할) · " +
+            "429 RATE_LIMIT_EXCEEDED(변경과 탈퇴를 합쳐 현재 비밀번호를 15분에 5번 또는 하루 100번 틀림)",
     )
     @PreAuthorize("hasAuthority('ACCOUNT_DELETE')")
     @PostMapping("/account/deletion")

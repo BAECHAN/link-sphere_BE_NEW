@@ -2,6 +2,7 @@ package com.example.linksphere.domain.auth
 
 import com.example.linksphere.domain.member.EmailNormalizer
 import com.example.linksphere.domain.member.MemberService
+import com.example.linksphere.domain.member.PasswordAttemptLimiter
 import com.example.linksphere.global.common.SecureToken
 import com.example.linksphere.global.common.TransactionCallbacks
 import com.example.linksphere.global.exception.InvalidActionTokenException
@@ -26,6 +27,7 @@ class PasswordResetService(
     private val passwordEncoder: PasswordEncoder,
     private val mailService: MailService,
     private val rateLimitService: RateLimitService,
+    private val passwordAttemptLimiter: PasswordAttemptLimiter,
     @Value("\${app.frontend.url:}") private val frontendUrl: String,
 ) {
 
@@ -116,5 +118,9 @@ class PasswordResetService(
         memberService.changePassword(token.memberId, passwordEncoder.encode(newPassword))
 
         memberSessionService.revokeAllForMember(token.memberId)
+
+        // 잠긴 계정의 주인이 들어올 길이다 - 메일함을 확인하고 새로 정했으므로 옛 비밀번호로 틀린 횟수를 더 세지 않는다
+        passwordAttemptLimiter.clearLogin(member.email)
+        passwordAttemptLimiter.clearConfirmation(token.memberId)
     }
 }
