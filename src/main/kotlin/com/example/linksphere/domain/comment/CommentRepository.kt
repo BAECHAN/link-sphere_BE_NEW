@@ -1,7 +1,9 @@
 package com.example.linksphere.domain.comment
 
+import jakarta.persistence.LockModeType
 import org.springframework.data.domain.Limit
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
@@ -15,6 +17,16 @@ interface PostCommentCount {
 }
 
 interface CommentRepository : JpaRepository<TableComment, UUID> {
+
+    // 댓글을 잠그고 최신 값을 읽는다(PostRepository.findByIdForUpdate 선례). 수정·삭제와 답글 등록(부모)이 쓴다 - 겹친 요청은 앞의
+    // 트랜잭션이 끝난 뒤 그 결과를 읽으므로, 지운 댓글을 되살리거나 지우는 댓글에 답글을 붙이지 않는다.
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT c FROM TableComment c WHERE c.id = :id")
+    fun findByIdForUpdate(@Param("id") id: UUID): TableComment?
+
+    // 잠그기 전에 어느 글의 댓글인지만 본다. 엔티티로 읽으면 영속성 컨텍스트에 남아 잠근 뒤에도 그 옛값을 쓰게 된다.
+    @Query("SELECT c.postId FROM TableComment c WHERE c.id = :id")
+    fun findPostIdById(@Param("id") id: UUID): UUID?
 
     // 작성자는 여기서 함께 읽지 않는다 - CommentService가 작성자 id를 모아 member에 한 번에 묻는다.
     fun findAllByPostIdOrderByCreatedAtAsc(postId: UUID): List<TableComment>

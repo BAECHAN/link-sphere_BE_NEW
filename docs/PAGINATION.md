@@ -99,7 +99,7 @@ flowchart TD
 | --- | --- | --- |
 | 피드·검색 | [`PostRepositoryImpl.kt:17`](../src/main/kotlin/com/example/linksphere/domain/post/PostRepositoryImpl.kt#L17) `findPostsAfter`, [`PostService.kt:115`](../src/main/kotlin/com/example/linksphere/domain/post/PostService.kt#L115) | `findPosts`, `getAllPosts` |
 | 북마크 | [`BookmarkedPostFinder.kt:27`](../src/main/kotlin/com/example/linksphere/domain/interaction/BookmarkedPostFinder.kt#L27) `findAfter`(북마크는 [`BookmarkRepositoryImpl.kt:19`](../src/main/kotlin/com/example/linksphere/domain/interaction/BookmarkRepositoryImpl.kt#L19) `findBookmarkKeysAfter`, 글 쪽 정렬 키는 [`PostRepositoryImpl.kt:65`](../src/main/kotlin/com/example/linksphere/domain/post/PostRepositoryImpl.kt#L65) `rankVisibleAmong`), [`BookmarkFolderService.kt:215`](../src/main/kotlin/com/example/linksphere/domain/interaction/BookmarkFolderService.kt#L215) | `findBookmarkedPosts`, `getBookmarkedPosts` |
-| 내 댓글 | [`CommentRepository.kt:32`](../src/main/kotlin/com/example/linksphere/domain/comment/CommentRepository.kt#L32) `findMyCommentsFirst`·`findMyCommentsAfter`, [`CommentService.kt:132`](../src/main/kotlin/com/example/linksphere/domain/comment/CommentService.kt#L132) | `findMyComments`, `getMyComments` |
+| 내 댓글 | [`CommentRepository.kt:44`](../src/main/kotlin/com/example/linksphere/domain/comment/CommentRepository.kt#L44) `findMyCommentsFirst`·`findMyCommentsAfter`, [`CommentService.kt:145`](../src/main/kotlin/com/example/linksphere/domain/comment/CommentService.kt#L145) | `findMyComments`, `getMyComments` |
 
 `page`는 받지 않는다. 다른 모르는 쿼리 파라미터처럼 무시되고 cursor 첫 쪽이 나간다. Phase 4(#196)에서는 숨긴 파라미터로 받아 400으로 끝냈는데, 같은 날 그 코드도 지웠다(#198, 사용자 결정). 지운 이유와 대가는 이렇다.
 

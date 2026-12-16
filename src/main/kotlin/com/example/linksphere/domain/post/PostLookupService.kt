@@ -3,6 +3,7 @@ package com.example.linksphere.domain.post
 import com.example.linksphere.global.exception.PostNotFoundException
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
@@ -29,6 +30,16 @@ class PostLookupService(private val postRepository: PostRepository) {
         PostVisibility.assertVisible(post, viewerId, postId)
 
         return post.userId
+    }
+
+    /**
+     * 부르는 쪽 트랜잭션이 끝날 때까지 글이 지워지지 않게 붙잡는다. 댓글을 잠그고 같은 글에 새 댓글을 넣는 작업은 댓글보다 먼저 이것을
+     * 부른다 - 글 삭제는 글을 잠근 뒤 딸린 댓글을 지우므로, 댓글부터 잠그면 서로 기다리다 DB가 글 삭제를 실패시킨다
+     * (CommentDeleteConcurrencyIntegrationTest). 글이 이미 없으면 아무것도 하지 않는다.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    fun holdAgainstDeletion(postId: UUID) {
+        postRepository.lockForKeyShare(postId)
     }
 
     /** 여러 글을 한 번에 읽어 requireVisible과 같은 기준으로 확인한다. 넘겨받은 순서대로 보고 처음 걸린 글의 id로 예외를 낸다. */

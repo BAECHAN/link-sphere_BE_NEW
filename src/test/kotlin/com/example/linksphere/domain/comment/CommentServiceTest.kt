@@ -249,11 +249,27 @@ class CommentServiceTest {
         val post = TablePost(id = postId, userId = ownerId, url = "https://example.com", title = "제목", isPrivate = true)
         val parentComment = TableComment(id = parentId, postId = postId, userId = ownerId, content = "부모 댓글")
 
-        `when`(commentRepository.findById(parentId)).thenReturn(Optional.of(parentComment))
+        `when`(commentRepository.findByIdForUpdate(parentId)).thenReturn(parentComment)
         `when`(postRepository.findById(postId)).thenReturn(Optional.of(post))
 
         assertThrows(PostNotFoundException::class.java) {
             commentService.createReply(parentId, otherUserId, "답글 내용", null)
+        }
+    }
+
+    @Test
+    fun `createReply는 남의 비공개 글이면 부모가 지워졌어도 글이 없다고만 답한다`() {
+        val ownerId = UUID.randomUUID()
+        val postId = UUID.randomUUID()
+        val parentId = UUID.randomUUID()
+        val post = TablePost(id = postId, userId = ownerId, url = "https://example.com", title = "제목", isPrivate = true)
+        val deletedParent = TableComment(id = parentId, postId = postId, userId = ownerId, content = "삭제된 댓글입니다.", isDeleted = true)
+
+        `when`(commentRepository.findByIdForUpdate(parentId)).thenReturn(deletedParent)
+        `when`(postRepository.findById(postId)).thenReturn(Optional.of(post))
+
+        assertThrows(PostNotFoundException::class.java) {
+            commentService.createReply(parentId, UUID.randomUUID(), "답글 내용", null)
         }
     }
 
@@ -265,7 +281,7 @@ class CommentServiceTest {
         val post = TablePost(id = postId, userId = userId, url = "https://example.com", title = "제목", isPrivate = false)
         val parentComment = TableComment(id = parentId, postId = postId, userId = userId, content = "부모 댓글")
 
-        `when`(commentRepository.findById(parentId)).thenReturn(Optional.of(parentComment))
+        `when`(commentRepository.findByIdForUpdate(parentId)).thenReturn(parentComment)
         `when`(postRepository.findById(postId)).thenReturn(Optional.of(post))
         doThrow(EmailNotVerifiedException("Email verification required")).`when`(memberService).requireEmailVerified(userId, "create a reply")
 
@@ -284,7 +300,7 @@ class CommentServiceTest {
         val createdLongAgo = Instant.parse("2020-01-01T00:00:00Z")
         val comment = TableComment(id = commentId, postId = postId, userId = userId, content = "내용", updatedAt = createdLongAgo)
 
-        `when`(commentRepository.findById(commentId)).thenReturn(Optional.of(comment))
+        `when`(commentRepository.findByIdForUpdate(commentId)).thenReturn(comment)
         `when`(commentRepository.existsByParentId(commentId)).thenReturn(true)
         `when`(commentRepository.save(comment)).thenReturn(comment)
 
@@ -304,7 +320,7 @@ class CommentServiceTest {
         val (imageUrl) = imageUrls(1)
         val comment = TableComment(id = commentId, postId = postId, userId = userId, content = "내용\n\n$imageUrl")
 
-        `when`(commentRepository.findById(commentId)).thenReturn(Optional.of(comment))
+        `when`(commentRepository.findByIdForUpdate(commentId)).thenReturn(comment)
         `when`(commentRepository.existsByParentId(commentId)).thenReturn(false)
         `when`(supabaseStorageService.isManagedUrl(imageUrl)).thenReturn(true)
 
@@ -330,7 +346,7 @@ class CommentServiceTest {
         val postId = UUID.randomUUID()
         val comment = TableComment(id = commentId, postId = postId, userId = userId, content = "내용")
 
-        `when`(commentRepository.findById(commentId)).thenReturn(Optional.of(comment))
+        `when`(commentRepository.findByIdForUpdate(commentId)).thenReturn(comment)
         `when`(commentRepository.existsByParentId(commentId)).thenReturn(false)
 
         TransactionSynchronizationManager.initSynchronization()
@@ -352,7 +368,7 @@ class CommentServiceTest {
         val postId = UUID.randomUUID()
         val comment = TableComment(id = commentId, postId = postId, userId = ownerId, content = "내용")
 
-        `when`(commentRepository.findById(commentId)).thenReturn(Optional.of(comment))
+        `when`(commentRepository.findByIdForUpdate(commentId)).thenReturn(comment)
 
         assertThrows(ForbiddenException::class.java) {
             commentService.deleteComment(commentId, otherUserId)
@@ -389,7 +405,7 @@ class CommentServiceTest {
         // pastedUrl은 남의 댓글 이미지를 붙여넣은 것 - 이 댓글을 지워도 원래 댓글이 계속 쓴다.
         val comment = TableComment(id = commentId, postId = UUID.randomUUID(), userId = userId, content = "$pastedUrl\n$ownUrl")
 
-        `when`(commentRepository.findById(commentId)).thenReturn(Optional.of(comment))
+        `when`(commentRepository.findByIdForUpdate(commentId)).thenReturn(comment)
         `when`(commentRepository.existsByParentId(commentId)).thenReturn(false)
         `when`(supabaseStorageService.isManagedUrl(pastedUrl)).thenReturn(true)
         `when`(supabaseStorageService.isManagedUrl(ownUrl)).thenReturn(true)
@@ -416,7 +432,7 @@ class CommentServiceTest {
         val (avatarUrl) = imageUrls(1)
         val comment = TableComment(id = commentId, postId = UUID.randomUUID(), userId = userId, content = "내용\n\n$avatarUrl")
 
-        `when`(commentRepository.findById(commentId)).thenReturn(Optional.of(comment))
+        `when`(commentRepository.findByIdForUpdate(commentId)).thenReturn(comment)
         `when`(commentRepository.existsByParentId(commentId)).thenReturn(false)
         `when`(supabaseStorageService.isManagedUrl(avatarUrl)).thenReturn(true)
         `when`(memberService.isImageInUse(avatarUrl)).thenReturn(true)
@@ -437,7 +453,7 @@ class CommentServiceTest {
         val url = "https://xyz.supabase.co/storage/v1/object/public/comment_images/a%b!c.png"
         val comment = TableComment(id = commentId, postId = UUID.randomUUID(), userId = userId, content = url)
 
-        `when`(commentRepository.findById(commentId)).thenReturn(Optional.of(comment))
+        `when`(commentRepository.findByIdForUpdate(commentId)).thenReturn(comment)
         `when`(commentRepository.existsByParentId(commentId)).thenReturn(false)
         `when`(supabaseStorageService.isManagedUrl(url)).thenReturn(true)
 
@@ -487,7 +503,7 @@ class CommentServiceTest {
         val content = "내용\n\n$oldUrl\nhttps://linksphere.click/uploads/$uploadedId.webp"
         val comment = TableComment(id = commentId, postId = UUID.randomUUID(), userId = userId, content = content)
 
-        `when`(commentRepository.findById(commentId)).thenReturn(Optional.of(comment))
+        `when`(commentRepository.findByIdForUpdate(commentId)).thenReturn(comment)
         `when`(commentRepository.existsByParentId(commentId)).thenReturn(false)
         `when`(supabaseStorageService.isManagedUrl(oldUrl)).thenReturn(true)
 
@@ -511,7 +527,7 @@ class CommentServiceTest {
         val url = { id: UUID -> "https://linksphere.click/uploads/$id.webp" }
         val comment = TableComment(id = commentId, postId = UUID.randomUUID(), userId = userId, content = "내용\n\n${url(kept)}\n${url(removed)}")
 
-        `when`(commentRepository.findById(commentId)).thenReturn(Optional.of(comment))
+        `when`(commentRepository.findByIdForUpdate(commentId)).thenReturn(comment)
         `when`(commentRepository.save(comment)).thenReturn(comment)
         `when`(memberService.getProfile(userId)).thenReturn(MemberProfile.from(TableMember(id = userId, email = "a@a.com", password = "pw", nickname = "tester", emailVerified = true)))
 
@@ -661,7 +677,7 @@ class CommentServiceTest {
     fun `createReply는 답글에 다시 답글을 달면 InvalidInputException을 던진다`() {
         val replyId = UUID.randomUUID()
         val reply = TableComment(id = replyId, postId = UUID.randomUUID(), userId = UUID.randomUUID(), parentId = UUID.randomUUID(), content = "답글")
-        `when`(commentRepository.findById(replyId)).thenReturn(Optional.of(reply))
+        `when`(commentRepository.findByIdForUpdate(replyId)).thenReturn(reply)
 
         assertThrows(InvalidInputException::class.java) {
             commentService.createReply(replyId, UUID.randomUUID(), "답글의 답글", null)
@@ -676,7 +692,7 @@ class CommentServiceTest {
         val comment = TableComment(id = commentId, postId = UUID.randomUUID(), userId = userId, content = "삭제된 댓글입니다.")
         comment.isDeleted = true
 
-        `when`(commentRepository.findById(commentId)).thenReturn(Optional.of(comment))
+        `when`(commentRepository.findByIdForUpdate(commentId)).thenReturn(comment)
 
         assertThrows(CommentDeletedException::class.java) {
             commentService.updateComment(commentId, userId, "수정 내용", null)
@@ -686,7 +702,7 @@ class CommentServiceTest {
     @Test
     fun `createReply 는 부모 댓글이 없으면 CommentNotFoundException을 던진다`() {
         val parentId = UUID.randomUUID()
-        `when`(commentRepository.findById(parentId)).thenReturn(Optional.empty())
+        `when`(commentRepository.findByIdForUpdate(parentId)).thenReturn(null)
 
         assertThrows(CommentNotFoundException::class.java) {
             commentService.createReply(parentId, UUID.randomUUID(), "답글 내용", null)
@@ -696,7 +712,7 @@ class CommentServiceTest {
     @Test
     fun `updateComment 는 댓글이 없으면 CommentNotFoundException을 던진다`() {
         val commentId = UUID.randomUUID()
-        `when`(commentRepository.findById(commentId)).thenReturn(Optional.empty())
+        `when`(commentRepository.findByIdForUpdate(commentId)).thenReturn(null)
 
         assertThrows(CommentNotFoundException::class.java) {
             commentService.updateComment(commentId, UUID.randomUUID(), "수정 내용", null)
@@ -706,7 +722,7 @@ class CommentServiceTest {
     @Test
     fun `deleteComment 는 댓글이 없으면 CommentNotFoundException을 던진다`() {
         val commentId = UUID.randomUUID()
-        `when`(commentRepository.findById(commentId)).thenReturn(Optional.empty())
+        `when`(commentRepository.findByIdForUpdate(commentId)).thenReturn(null)
 
         assertThrows(CommentNotFoundException::class.java) {
             commentService.deleteComment(commentId, UUID.randomUUID())
@@ -721,7 +737,7 @@ class CommentServiceTest {
         val postId = UUID.randomUUID()
         val comment = TableComment(id = commentId, postId = postId, userId = ownerId, content = "내용")
 
-        `when`(commentRepository.findById(commentId)).thenReturn(Optional.of(comment))
+        `when`(commentRepository.findByIdForUpdate(commentId)).thenReturn(comment)
 
         assertThrows(ForbiddenException::class.java) {
             commentService.updateComment(commentId, otherUserId, "수정 내용", null)
@@ -774,7 +790,7 @@ class CommentServiceTest {
             )
         val member = TableMember(id = userId, email = "a@a.com", password = "pw", nickname = "tester", emailVerified = true)
 
-        `when`(commentRepository.findById(commentId)).thenReturn(Optional.of(comment))
+        `when`(commentRepository.findByIdForUpdate(commentId)).thenReturn(comment)
         `when`(commentRepository.save(comment)).thenReturn(comment)
         `when`(memberService.getProfile(userId)).thenReturn(MemberProfile.from(member))
         listOf(keptUrl, removedUrl1, removedUrl2).forEach {
@@ -803,7 +819,7 @@ class CommentServiceTest {
         val comment = TableComment(id = commentId, postId = UUID.randomUUID(), userId = userId, content = "내용\n\n$pastedUrl")
         val member = TableMember(id = userId, email = "a@a.com", password = "pw", nickname = "tester", emailVerified = true)
 
-        `when`(commentRepository.findById(commentId)).thenReturn(Optional.of(comment))
+        `when`(commentRepository.findByIdForUpdate(commentId)).thenReturn(comment)
         `when`(commentRepository.save(comment)).thenReturn(comment)
         `when`(memberService.getProfile(userId)).thenReturn(MemberProfile.from(member))
         `when`(supabaseStorageService.isManagedUrl(pastedUrl)).thenReturn(true)
@@ -828,7 +844,7 @@ class CommentServiceTest {
         val comment = TableComment(id = commentId, postId = UUID.randomUUID(), userId = userId, content = "내용\n\n$typedUrl")
         val member = TableMember(id = userId, email = "a@a.com", password = "pw", nickname = "tester", emailVerified = true)
 
-        `when`(commentRepository.findById(commentId)).thenReturn(Optional.of(comment))
+        `when`(commentRepository.findByIdForUpdate(commentId)).thenReturn(comment)
         `when`(commentRepository.save(comment)).thenReturn(comment)
         `when`(memberService.getProfile(userId)).thenReturn(MemberProfile.from(member))
         `when`(supabaseStorageService.isManagedUrl(typedUrl)).thenReturn(true)
@@ -853,7 +869,7 @@ class CommentServiceTest {
         val comment = TableComment(id = commentId, postId = UUID.randomUUID(), userId = userId, content = "내용", updatedAt = createdLongAgo)
         val member = TableMember(id = userId, email = "a@a.com", password = "pw", nickname = "tester", emailVerified = true)
 
-        `when`(commentRepository.findById(commentId)).thenReturn(Optional.of(comment))
+        `when`(commentRepository.findByIdForUpdate(commentId)).thenReturn(comment)
         `when`(commentRepository.save(comment)).thenReturn(comment)
         `when`(memberService.getProfile(userId)).thenReturn(MemberProfile.from(member))
 
@@ -870,7 +886,7 @@ class CommentServiceTest {
         val comment = TableComment(id = commentId, postId = UUID.randomUUID(), userId = userId, content = "내용\n\n$url")
         val member = TableMember(id = userId, email = "a@a.com", password = "pw", nickname = "tester", emailVerified = true)
 
-        `when`(commentRepository.findById(commentId)).thenReturn(Optional.of(comment))
+        `when`(commentRepository.findByIdForUpdate(commentId)).thenReturn(comment)
         `when`(commentRepository.save(comment)).thenReturn(comment)
         `when`(memberService.getProfile(userId)).thenReturn(MemberProfile.from(member))
         `when`(supabaseStorageService.isManagedUrl(url)).thenReturn(true)

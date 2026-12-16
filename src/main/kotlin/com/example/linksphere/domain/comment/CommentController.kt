@@ -78,7 +78,7 @@ class CommentController(private val commentService: CommentService) {
         summary = "답글 작성",
         description = "답글의 답글은 허용하지 않는다(최대 depth 1). HTTP 상태와 본문 status 모두 201 이다. " +
             "Idempotency-Key 헤더(UUID)가 필수다. 같은 회원이 같은 키로 다시 보내면 새로 만들지 않고 처음 답글을 201로 돌려준다. " +
-            "실패: 404 COMMENT_NOT_FOUND(부모 댓글 없음) · " +
+            "실패: 404 COMMENT_NOT_FOUND(부모 댓글이 없거나 지워짐) · " +
             "400 INVALID_INPUT(키 없음, content·images 가 둘 다 비어 있음, depth 초과, 이미지 개수·본문 길이 초과) · " +
             "400 INVALID_PATH_VARIABLE(키가 UUID 아님) · 409 DUPLICATE_COMMENT(다른 키로 1분 안에 같은 대상에 같은 본문을 등록함, 이미지 없는 답글만)",
     )
