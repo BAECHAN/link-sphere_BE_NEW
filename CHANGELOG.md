@@ -186,7 +186,7 @@
   만들기·검사 결과 읽기·복사를 스냅샷 전에 가짜 응답으로 한 번씩 연습하고(`S3ImageStorage.rehearse`), 하나씩 하던 사본
   3개의 복사를 동시에 한다. 셋이 모두 끝난 뒤 답하고, 하나가 실패하면 전처럼 `PENDING`으로 남아 다음 확인 때 다시 복사한다. 연습이
   실패하면 경고만 남기고 부팅을 계속한다. 인스턴스마다 첫 주소 만들기와 첫 복사의 구간 시간을 로그로 남긴다. API·DB·권한은 그대로다.
-  운영에서 얼마나 줄었는지는 배포 뒤 재서 판정한다. 측정값과 기준은 `docs/PERFORMANCE.md` 4.7, 계획은
+  배포 뒤 두 시간 넘게 쉬고 올린 두 장은 4.72초와 4.69초였다. 측정값과 기준은 `docs/PERFORMANCE.md` 4.7, 계획은
   `docs/plans/2026-12-16-image-upload-speed.md`.
   (`S3ImageStorage.kt`, `LambdaHandler.kt`, `S3ImageStorageTest.kt`(신규))
 
