@@ -12,15 +12,114 @@ on:
       - ".github/workflows/deploy.yml"
   workflow_dispatch:
 
-# id-token: write는 AWS OIDC 인증(7번 스텝)에 필요하다. 블록을 두면 나머지 권한은 꺼지므로
-# 체크아웃에 필요한 contents: read를 함께 둔다(이 워크플로는 GITHUB_TOKEN을 따로 쓰지 않는다).
+# 체크아웃에 필요한 contents: read만 준다(이 워크플로는 GITHUB_TOKEN을 따로 쓰지 않는다). AWS 권한은 deploy job에만 준다.
 permissions:
-  id-token: write
   contents: read
 
+# 배포를 한 번에 하나만 돌린다. 앞의 배포가 DB 승인을 기다리는 동안 뒤의 코드가 먼저 나가지 않게 하고, 도는 배포는 끊지 않는다.
+# 여러 개가 밀리면 GitHub가 중간 것을 취소하고 가장 나중에 들어온 실행만 남긴다 - main의 새 커밋에 앞의 변경이 모두 들어 있다.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+# test → migrate(실행할 SQL이 있을 때만, 사람이 승인) → deploy (docs/DEPLOY.md "배포 흐름"·16장)
 jobs:
-  deploy:
+  test:
     runs-on: ubuntu-latest
+    outputs:
+      pending: ${{ steps.pending.outputs.pending }}
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: "17"
+          distribution: "corretto"
+
+      - name: Cache Gradle packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: ${{ runner.os }}-gradle-
+
+      # 스타일 위반이나 테스트 실패가 있으면 DB와 배포를 건드리기 전에 실패한다.
+      # firebase-service-account.json 없이도 테스트가 통과함을 확인함 (2026-09-03).
+      # integrationTest는 PR CI(ci.yml)와 같은 명령으로 한 번 더 돈다 - 룰셋 strict가 꺼져 있어 뒤처진 브랜치의
+      # CI 결과로도 병합되므로, 병합된 main 기준으로 다시 확인한다 (2026-10-31, docs/CI-CHECK-GATE.md).
+      # shadowJar는 JAR이 만들어지는지만 본다 - DB를 바꾼 뒤에 빌드가 실패하지 않게 한다. 배포할 JAR은 deploy job이 만든다.
+      - name: Ktlint check, test, integration test & Build Shadow JAR
+        run: chmod +x gradlew && ./gradlew ktlintCheck test integrationTest shadowJar --no-daemon
+
+      # 실행할 SQL을 실행 요약에 적어, 승인하는 사람이 보고 정하게 한다. 실행 기록을 읽지 못하면 여기서 실패한다.
+      - name: 운영에 실행할 SQL 확인
+        id: pending
+        env:
+          # 백업과 같은 읽기 전용 계정 backup_reader(docs/DEPLOY.md 13-1). 세션 풀러 5432로 붙는다.
+          DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          # db-backup.yml의 PG_IMAGE와 같은 값이다. 함께 올린다(docs/DEPLOY.md 13-4).
+          PG_IMAGE: pgvector/pgvector:pg17@sha256:7d0a41464797aeb9862dfdc0bbf1526b82cfd324cdd8036df19e3545f4a9ccb8
+        run: |
+          files="$(scripts/db/pending-migrations.sh)"
+
+          if [ -z "$files" ]; then
+            echo "운영에 실행할 SQL 없음 - 승인 없이 배포한다" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "pending=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "$files"
+
+          {
+            echo "## 승인하면 운영 DB에 실행할 SQL"
+
+            while IFS= read -r file; do
+              printf '\n### %s\n\n```sql\n' "$(basename "$file")"
+              cat "$file"
+              printf '\n```\n'
+            done <<< "$files"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "pending=true" >> "$GITHUB_OUTPUT"
+
+  # 운영 DB의 구조를 바꾸는 유일한 job이다. production-db 환경의 승인을 받아야 시작하고, 그 전에는 비밀값을 읽지 못한다.
+  # 운영 비밀번호를 다루므로 checkout과 Flyway만 실행하고 AWS 권한은 주지 않는다.
+  migrate:
+    needs: test
+    if: needs.test.outputs.pending == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production-db
+    env:
+      FLYWAY_URL: ${{ secrets.FLYWAY_URL }}
+      FLYWAY_USER: ${{ secrets.FLYWAY_USER }}
+      FLYWAY_PASSWORD: ${{ secrets.FLYWAY_PASSWORD }}
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: 실행한 파일이 바뀌지 않았는지 확인
+        run: scripts/db/flyway.sh validate
+
+      - name: 운영 DB에 SQL 실행
+        run: scripts/db/flyway.sh migrate
+
+  # environment를 지정하지 않는다 - 지정하면 OIDC 토큰의 sub가 바뀌어 AWS 역할을 맡지 못한다(docs/DEPLOY.md "AWS 초기 설정").
+  # 배포할 JAR은 여기서 만든다 - Firebase 비밀 키가 들어가는데 레포가 공개라, 다른 job이 만든 파일로 넘겨받을 수 없다.
+  deploy:
+    needs: [test, migrate]
+    # SQL이 없거나 실행에 성공했을 때만 배포한다. SQL이 없으면 migrate를 건너뛰므로 기본 조건(모두 성공)은 쓸 수 없다.
+    if: ${{ !cancelled() && needs.test.result == 'success' && (needs.test.outputs.pending == 'false' || needs.migrate.result == 'success') }}
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # AWS OIDC 인증(7번 스텝)에 필요하다.
+      contents: read
 
     steps:
       # ─────────────────────────────────────────────
@@ -62,14 +161,10 @@ jobs:
             > src/main/resources/firebase-service-account.json
 
       # ─────────────────────────────────────────────
-      # 5. Ktlint 코드 스타일 검사 + 단위·통합 테스트 실행 후 Shadow JAR 빌드 (fat JAR — 모든 의존성 포함)
-      #    스타일 위반이나 테스트 실패가 있으면 빌드/배포 전에 실패한다.
-      #    firebase-service-account.json 없이도 테스트가 통과함을 확인함 (2026-09-03).
-      #    integrationTest는 PR CI(ci.yml)와 같은 명령으로 한 번 더 돈다 - 룰셋 strict가 꺼져 있어 뒤처진 브랜치의
-      #    CI 결과로도 병합되므로, 병합된 main 기준으로 다시 확인한다 (2026-10-31, docs/CI-CHECK-GATE.md).
+      # 5. Shadow JAR 빌드 (fat JAR — 모든 의존성 포함). 스타일 검사와 테스트는 test job이 했다.
       # ─────────────────────────────────────────────
-      - name: Ktlint check, test, integration test & Build Shadow JAR
-        run: chmod +x gradlew && ./gradlew ktlintCheck test integrationTest shadowJar --no-daemon
+      - name: Build Shadow JAR
+        run: chmod +x gradlew && ./gradlew shadowJar --no-daemon
 
       # ─────────────────────────────────────────────
       # 6. JAR 파일 유효성 확인

@@ -1,6 +1,6 @@
 # AWS Lambda SnapStart 배포 가이드
 
-> 마지막 검토: 2026-12-16 (16장 DB 마이그레이션과 구조 비교를 더하고 12장 쓰기 안내, 13장 백업 범위·복구 4번·13-4, Secrets 표만 맞춤. 11장 `MIN_AGE` 이유와 15장 "지울 때"에 등록하지 않은 이미지를 지우는 API만 더함. `warmUpAwsSdk()` 설명에 이미지 업로드 연습만 더함). 2026-11-25 (14장 og 이미지 사본을 더하고, "Lambda 실행 구조"의 잡 목록과 "SnapStart 동작 흐름"의 데우는 클라이언트만 고침). 2026-11-20 (환경변수 표의 `APP_FRONTEND_URL` 설명만 고침 — 미리보기 봇용 OG HTML의 `og:url`). 2026-11-16 (spring.factories 절에 "`minimize()`를 쓰지 않는 이유"만 더함). 2026-11-12 (13번 검증의 호출 구성만 고침). 2026-11-11 (SES 승인 전 영향 문단의 `PostService`·`CommentService` 줄 번호만 고침). 2026-11-10 (서빙 경로를 serverless-java-container로 옮긴 것에 맞춰 "Lambda 실행 구조", "요청 경로를 serverless-java-container로 처리하는 이유", "SnapStart 동작 흐름", spring.factories 절, 13번 검증, 시행착오 3·5·7의 메모만 고침. 2026-11-07에는 같은 절에 비교 실험 결과와 깨진 주소의 운영 측정만 더함. 2026-11-06에는 AWS 설정 변경 경로와 명령 실행 위치만 다시 봄. 같은 날 "MockMvc 방식을 사용하는 이유", "init 단계에서 워밍업을 실행하는 이유", "메모리 2048MB인 이유"만 다시 봄. 2026-11-05에는 TLS 인자·임시 조회 이메일 제외·덤프 처리·로그 가림·cursor 스모크 테스트·요청 경로·Lambda 실행 역할·백업 보존 설정·CDK 안내만 다시 봄. 전체 검토는 2026-10-30)
+> 마지막 검토: 2026-12-16 (16장 DB 마이그레이션과 구조 비교를 더하고 12장 쓰기 안내, 13장 백업 범위·복구 2~4번·13-4, "배포 흐름", Secrets 표만 맞춤. 11장 `MIN_AGE` 이유와 15장 "지울 때"에 등록하지 않은 이미지를 지우는 API만 더함. `warmUpAwsSdk()` 설명에 이미지 업로드 연습만 더함). 2026-11-25 (14장 og 이미지 사본을 더하고, "Lambda 실행 구조"의 잡 목록과 "SnapStart 동작 흐름"의 데우는 클라이언트만 고침). 2026-11-20 (환경변수 표의 `APP_FRONTEND_URL` 설명만 고침 — 미리보기 봇용 OG HTML의 `og:url`). 2026-11-16 (spring.factories 절에 "`minimize()`를 쓰지 않는 이유"만 더함). 2026-11-12 (13번 검증의 호출 구성만 고침). 2026-11-11 (SES 승인 전 영향 문단의 `PostService`·`CommentService` 줄 번호만 고침). 2026-11-10 (서빙 경로를 serverless-java-container로 옮긴 것에 맞춰 "Lambda 실행 구조", "요청 경로를 serverless-java-container로 처리하는 이유", "SnapStart 동작 흐름", spring.factories 절, 13번 검증, 시행착오 3·5·7의 메모만 고침. 2026-11-07에는 같은 절에 비교 실험 결과와 깨진 주소의 운영 측정만 더함. 2026-11-06에는 AWS 설정 변경 경로와 명령 실행 위치만 다시 봄. 같은 날 "MockMvc 방식을 사용하는 이유", "init 단계에서 워밍업을 실행하는 이유", "메모리 2048MB인 이유"만 다시 봄. 2026-11-05에는 TLS 인자·임시 조회 이메일 제외·덤프 처리·로그 가림·cursor 스모크 테스트·요청 경로·Lambda 실행 역할·백업 보존 설정·CDK 안내만 다시 봄. 전체 검토는 2026-10-30)
 
 ## 아키텍처 개요
 
@@ -8,6 +8,8 @@
 ```
 GitHub push (main)
   → GitHub Actions
+    → 스타일 검사, 단위·통합 테스트
+    → 운영에 실행할 SQL이 있으면 사람의 승인을 기다렸다가 실행 (16장, 실패하거나 거절하면 여기서 중단)
     → shadowJar 빌드 (fat JAR, 모든 의존성 포함)
     → S3 업로드
     → Lambda 코드 업데이트
@@ -1133,7 +1135,7 @@ docker rm -f bk-rehearsal
 - **덤프 이미지 바꾸기**: 워크플로의 `PG_IMAGE`는 다이제스트로 고정돼 있다(DB 접속 문자열을 받는 컨테이너라 태그가 바뀌어도
   모르게 다른 이미지가 돌지 않게). 올릴 때는 `docker buildx imagetools inspect pgvector/pgvector:pg17`의 `Digest` 값으로
   바꾼다. pg_dump는 서버보다 메이저 버전이 같거나 높아야 하므로, Supabase가 Postgres 18로 올라가면 태그도 `pg18`로 바꾼다.
-  구조 비교(16장)의 `schema-drift-check.yml`도 같은 값을 쓰므로 함께 바꾼다.
+  구조 비교(16장)의 `schema-drift-check.yml`과 `deploy.yml`도 같은 값을 쓰므로 함께 바꾼다.
 - **새 테이블**: `postgres`로 만들면 기본 권한으로 자동으로 백업된다. 세션처럼 계속 바뀌는 데이터면 워크플로의
   `--exclude-table-data`에 더한다.
 
@@ -1225,7 +1227,7 @@ flowchart LR
 되돌린다. FE만 되돌리면 이미지를 올릴 수 없다. 표는 두어도 된다. 지우면(`DROP TABLE uploaded_images;`) 이미 공개된
 파일의 목록이 사라져 정리 잡이 그 파일을 찾지 못하므로, BE를 되돌린 뒤 남은 이미지가 없을 때만 지운다.
 
-### 16. DB 마이그레이션 (Flyway) — 도입 중
+### 16. DB 마이그레이션 (Flyway)
 
 **마이그레이션**은 DB 구조를 바꾸는 SQL 파일이고, **Flyway**는 그 파일을 번호 순서대로 한 번씩 실행하고 DB 안의 표에 기록하는 도구다.
 계획과 고른 이유는 `docs/plans/2026-12-16-schema-migrations.md`에 있다.
@@ -1234,21 +1236,69 @@ flowchart LR
 | --- | --- |
 | 번호 붙은 SQL | `src/main/resources/db/migration/V<번호>__<영문 설명>.sql`. `V1__baseline.sql`은 2026-12-16의 운영 구조다 |
 | 실행 기록 | 운영 DB의 `flyway.flyway_schema_history`. 12장 계정으로 읽을 수 있다 |
-| 실행하는 것 | `scripts/db/flyway.sh`. 운영에는 GitHub Actions가 `production-db` 환경의 승인을 받은 뒤에만 실행한다 |
+| 실행하는 것 | `scripts/db/flyway.sh`. 운영에는 `deploy.yml`의 `migrate` 작업이 `production-db` 환경의 승인을 받은 뒤에만 실행한다 |
 | 테스트 | 통합 테스트가 같은 파일을 1번부터 실행해 DB를 만든다 |
 | 번호를 붙이기 전의 SQL | `src/main/resources/sql/`. 지난 기록이라 다시 실행하지 않는다 |
 
 앱은 기동할 때 마이그레이션을 실행하지 않는다. Flyway는 테스트 의존성이라 운영 JAR에 들어가지 않는다.
 
-> **지금은 2번 이후의 파일을 병합하지 않는다.** 운영에 실행하는 단계를 `deploy.yml`에 넣는 것이 계획의 PR 3이다. 그 전에 병합하면 SQL이
-> 실행되지 않은 채 코드만 나간다.
+```mermaid
+flowchart TD
+  M["병합"] --> T["test: 검사와 테스트<br/>운영의 실행 기록과 파일을 비교"]
+  T -->|"기록을 읽지 못함"| X["배포 안 함<br/>옛 코드가 계속 돈다"]
+  T -->|"실행할 SQL 없음"| D["deploy: 코드 배포"]
+  T -->|"실행할 SQL 있음"| W["멈춤: 사용자 승인 대기<br/>실행 요약에 SQL을 보여 줌"]
+  W -->|"승인"| G["migrate: validate, migrate"]
+  W -->|"거절"| X
+  G -->|"성공"| D
+  G -->|"실패"| X
+```
 
 **SQL 파일을 쓸 때**
 
+- **지금 운영에서 도는 코드가 새 구조에서도 동작해야 한다.** SQL이 먼저 실행되고 새 코드는 몇 분 뒤에 나가며, 배포가 실패하면 옛 코드가
+  계속 돈다. 열을 더할 때는 비워 둘 수 있게 하거나 기본값을 준다. 열이나 표를 지우거나 이름을 바꿀 때는, 그것을 쓰지 않는 코드를 먼저 배포하고
+  다음 PR에서 지운다. 기계가 막지 못하므로 PR에서 직접 본다.
 - 번호는 `main`의 마지막 번호보다 큰 다음 번호다. 병합된 파일은 고치거나 지우지 않는다(CI `check`의 `scripts/check-migrations.sh`가 막는다).
+  운영에 실행된 적이 없는 파일만 예외다(아래 "실패한 파일 고치기").
 - 표 이름은 `public.posts`처럼 스키마까지 적는다. 이름만 적어 새 표를 만들면 실행 기록용 `flyway` 스키마에 생긴다
   (`DbCatalogRulesIntegrationTest`가 막는다).
 - 파일 하나가 트랜잭션 하나로 실행된다. 중간에 실패하면 그 파일은 전부 되돌려지고 기록도 남지 않는다.
+- 되돌리는 기능은 없다. 되돌릴 때도 다음 번호의 SQL을 새로 쓴다.
+
+**승인하는 법** — 승인은 사용자만 한다. Actions 탭에서 멈춘 배포를 열어 아래쪽 실행 요약의 SQL을 읽고, Review deployments →
+`production-db` → Approve and deploy를 누른다. 운영에 실행하지 않으려면 Reject를 누른다.
+
+- 승인을 기다리는 동안 뒤에 병합한 배포도 기다린다. 여러 개가 밀리면 중간 것은 취소되고 가장 나중에 들어온 것만 남는다.
+- 거절해도 파일은 저장소에 남아 다음 배포가 다시 승인을 묻는다. 실행하지 않기로 했으면 아래 "실패한 파일 고치기"대로 지운다.
+
+**멈췄을 때**
+
+| 멈춘 곳 | 할 일 |
+| --- | --- |
+| `test`의 "운영에 실행할 SQL 확인" | 실행 기록을 읽지 못한 것이다. 13-4의 "덤프" 행처럼 `BACKUP_DATABASE_URL`과 Supabase 상태를 보고 다시 실행한다 |
+| `migrate`의 `password authentication failed` | `FLYWAY_PASSWORD`가 틀렸다. 16-1 ③대로 다시 넣고 Re-run failed jobs를 누른다 |
+| `migrate`의 `Validate failed` | 이미 실행한 파일이 바뀌었다. 파일을 원래대로 되돌리는 PR을 낸다(이때도 `migration-not-applied` 라벨이 있어야 CI를 통과한다). 공백이나 주석만 바뀐 것을 그대로 둘 때만 "DB Admin"의 `repair`로 기록을 맞춘다 |
+| `migrate`의 SQL 오류 | 그 파일은 전부 되돌려졌고 앞 번호까지만 실행됐다. 코드는 배포되지 않았다. 아래 "실패한 파일 고치기"를 따른다 |
+| `deploy` | SQL은 이미 실행됐고 옛 코드가 새 구조에서 돈다. 일시적인 오류면 Re-run failed jobs를 누르고, 코드가 원인이면 고친 PR을 병합한다. 어느 쪽이든 SQL은 다시 실행하지 않는다 |
+
+**다시 실행하기 전에 뒤의 배포가 있는지 본다.** Re-run은 그때의 커밋을 다시 배포한다. 그 뒤에 병합한 배포가 이미 끝났으면 새 코드 위에 옛
+코드가 올라간다. 뒤의 배포가 있으면 Re-run 대신 `gh workflow run deploy.yml --repo BAECHAN/link-sphere_BE_NEW --ref main`으로 지금 `main`을
+배포한다.
+
+**실패한 파일 고치기** — 운영에서 실패했거나 승인을 거절한 파일이 남아 있으면 그 뒤의 배포가 모두 막힌다. 병합된 파일이지만 운영에 실행된 적이
+없으니 고치거나 지워도 된다.
+
+1. 실행된 적이 없는지 12장 계정으로 확인한다. 그 번호가 나오지 않아야 한다.
+
+   ```bash
+   /opt/homebrew/opt/libpq/bin/psql "service=linksphere-ro" -c "select version, description, installed_on from flyway.flyway_schema_history order by installed_rank"
+   ```
+
+2. 파일을 고치거나 지우는 PR을 열고 `migration-not-applied` 라벨을 붙인다. 사용자가 그러기로 정한 뒤에만 붙인다. 라벨은 CI `check`의 수정·삭제 금지만 풀고 번호 검사는 그대로 한다.
+   라벨을 나중에 붙였으면 `check`만 다시 실행한다.
+3. 병합하면 새 배포가 고친 SQL로 승인을 다시 묻는다. 이미 실행된 파일을 잘못 고쳤으면 다음 번호의 SQL을 실행할 때
+   `validate`가 막는다. 그 전의 배포는 막지 못하므로 1번 확인을 빠뜨리지 않는다.
 
 #### 16-1. 준비 (최초 1회, 사용자)
 
@@ -1269,6 +1319,8 @@ alter default privileges for role postgres in schema flyway grant select on tabl
 지웠으면 ④ 전에 반드시 다시 만든다.
 
 ③ **환경 시크릿 3개** — 로컬 터미널에서 한 줄씩 실행하면 `Paste your secret`이 뜬다. 값을 `--body`로 넘기지 않는다(셸 기록에 남는다).
+클립보드에서 바로 넣는 명령(`pbpaste | …`)을 쓸 때는 명령을 먼저 붙여 넣고 비밀번호를 복사한 뒤 Enter를 누른다. 순서가 바뀌면 비밀번호 대신
+명령이 저장된다(2026-12-16에 `baseline`이 두 번 실패한 원인).
 
 | 시크릿 | 값 |
 | --- | --- |
@@ -1338,7 +1390,7 @@ gh workflow run "Schema Drift Check" --repo BAECHAN/link-sphere_BE_NEW --ref mai
 | Secret 이름 | 설명 |
 |-------------|------|
 | `AWS_ROLE_ARN` | OIDC로 맡을 IAM 역할 ARN (위 "AWS 초기 설정" 1번) |
-| `BACKUP_DATABASE_URL` | `db-backup.yml`의 덤프와 `schema-drift-check.yml`의 구조 비교에 쓰는 접속 문자열 — 읽기 전용 `backup_reader`, 세션 풀러 5432 (위 13-1) |
+| `BACKUP_DATABASE_URL` | `db-backup.yml`의 덤프와 `schema-drift-check.yml`의 구조 비교, `deploy.yml`의 실행 기록 조회에 쓰는 접속 문자열 — 읽기 전용 `backup_reader`, 세션 풀러 5432 (위 13-1) |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | Firebase 서비스 계정 JSON 전문 |
 | `FLYWAY_URL`·`FLYWAY_USER`·`FLYWAY_PASSWORD` | 운영 DB 구조를 바꾸는 계정. 저장소가 아니라 `production-db` **환경** 시크릿이라 승인받은 작업만 읽는다 (위 16-1) |
 | `HISTORY_DISPATCH_TOKEN` | `history-dispatch.yml`이 FE 레포에 `repository_dispatch`(`be-history-update`)를 보낼 때 쓰는 개인 액세스 토큰 — 기본 `GITHUB_TOKEN`은 다른 레포에 쓸 수 없어서 따로 둔다. classic 토큰이면 `repo` 범위가 필요하다([GitHub REST 문서](https://docs.github.com/en/rest/repos/repos#create-a-repository-dispatch-event)) |
@@ -1410,13 +1462,23 @@ configuration에도 강제해 ktlint 1.5.0이 Kotlin 2.4 컴파일러로 깨지�
 
 ## 배포 흐름 (deploy.yml 단계별)
 
+작업(job) 세 개로 나뉜다. 한 번에 배포 하나만 돌고, 도는 배포는 뒤의 배포가 끊지 않는다.
+
+| 작업 | 하는 일 |
+|------|------|
+| `test` | `./gradlew ktlintCheck test integrationTest shadowJar`로 스타일 검사, 단위·통합 테스트(Testcontainers Postgres, 러너의 Docker 사용), JAR 빌드를 확인한다. 이어서 운영에 실행할 SQL이 있는지 본다 |
+| `migrate` | 실행할 SQL이 있을 때만 돈다. 사용자가 승인하면 운영 DB에 실행한다(16장) |
+| `deploy` | 아래 단계로 JAR을 만들어 배포한다. 앞의 두 작업이 성공했거나 `migrate`가 필요 없었을 때만 돈다 |
+
+`deploy` 작업의 단계:
+
 | 단계 | 설명 |
 |------|------|
 | 1. Checkout | 소스 체크아웃 |
 | 2. JDK 17 | Amazon Corretto 설치 (Lambda 런타임과 동일 계열) |
 | 3. Gradle 캐시 | 의존성 캐시로 빌드 시간 단축 |
 | 4. Firebase JSON | GitHub Secret → `src/main/resources/firebase-service-account.json` (classpath 포함) |
-| 5. shadowJar 빌드 | `./gradlew ktlintCheck test integrationTest shadowJar` → 스타일 검사·단위 테스트·통합 테스트(Testcontainers Postgres, 러너의 Docker 사용) 통과 후 모든 의존성 포함된 fat JAR, 이어서 `verifyShadowJar`가 중복 항목·병합 파일·`Multi-Release`를 확인 |
+| 5. shadowJar 빌드 | `./gradlew shadowJar` → 모든 의존성 포함된 fat JAR, 이어서 `verifyShadowJar`가 중복 항목·병합 파일·`Multi-Release`를 확인 |
 | 6. JAR 검증 | 파일 존재 및 `LambdaHandler` 클래스 포함 여부 확인 |
 | 7. AWS 자격증명 | GitHub Secrets로 AWS 인증 |
 | 8. S3 업로드 | `deployments/YYYYMMDD-HHMMSS.jar` 키로 업로드 |
@@ -1429,7 +1491,7 @@ configuration에도 강제해 ktlint 1.5.0이 Kotlin 2.4 컴파일러로 깨지�
 | 15. Function URL 출력 | 승격된(=현재 서빙 중인) `prod` URL을 로그에 표시 |
 
 **CI가 발행부터 승격까지 전부 자동으로 처리한다** — 사람이 매번 기억해서 승격할
-필요가 없다. 13번 검증 게이트가 2026-07-25 502 장애의 교훈("복원 후 첫 요청은
+필요가 없다. 사람이 나서는 것은 DB 구조를 바꾸는 배포의 승인뿐이다(16장). 13번 검증 게이트가 2026-07-25 502 장애의 교훈("복원 후 첫 요청은
 성공, 이후 실패" 패턴은 단발 확인으로 못 잡는다)을 그대로 반영한다 — 1번이 아니라
 5번 연속 성공해야 승격되므로, 검증 없이 자동으로 넘어가는 게 아니라 **검증을 CI가
 대신 수행**하는 것이다.

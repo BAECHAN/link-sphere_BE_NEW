@@ -11,14 +11,27 @@
 
 ### Added
 
+- `infra` DB 구조를 바꾸는 SQL을 배포할 때 승인받아 실행하고, 성공해야 코드를 배포함
+  <details><summary>배경·구현</summary>
+
+  SQL을 사람이 먼저 실행하지 않고 코드를 배포하면 로그인까지 실패할 수 있었고, 이를 막는 장치가 없었다. 배포를 `test`, `migrate`,
+  `deploy` 세 작업으로 나눴다. `test`가 운영의 실행 기록을 읽어 실행할 SQL을 요약에 보여 주고, 사용자가 승인하면 `migrate`가 실행한다.
+  실패하거나 거절하면 코드도 배포하지 않는다. SQL이 없는 배포는 지금처럼 승인 없이 끝난다. 배포는 한 번에 하나만 돈다. 운영에서 실패한
+  파일은 `migration-not-applied` 라벨을 붙인 PR로 고칠 수 있다. 첫 실행으로 `members.role` 열에 설명을 단다(데이터와 동작은 그대로다).
+  쓰는 법과 멈췄을 때 할 일은 `docs/DEPLOY.md` 16장, 계획은 `docs/plans/2026-12-16-schema-migrations.md`.
+  (`deploy.yml`, `ci.yml`, `scripts/db/pending-migrations.sh`(신규), `scripts/db/flyway.sh`, `scripts/check-migrations.sh`,
+  `V2__comment_members_role.sql`(신규))
+
+  </details>
+
 - `infra` DB 구조를 바꾸는 SQL에 번호를 붙이고 실행 기록을 Flyway로 남기도록 함
   <details><summary>배경·구현</summary>
 
   SQL 파일에 순서가 없고 운영에 실행했는지도 글로만 남아 있었다. 2026-12-16의 운영 구조를 `V1__baseline.sql`로 두고, 앞으로는 다음
   번호의 파일을 더한다. 통합 테스트도 손으로 맞추던 `schema.sql` 대신 같은 파일을 1번부터 실행해 DB를 만든다. 실행 기록은 공개 API에
   드러나지 않는 `flyway` 스키마에 두고 매일 백업에 넣는다. 병합된 파일의 수정, 겹친 번호, 옛 `sql/` 폴더의 새 파일은 CI `check`가 막는다.
-  Flyway는 테스트 의존성이라 운영 JAR과 앱 동작은 그대로다. 운영에 실행하는 단계를 배포에 넣는 것은 다음 PR이다. 준비와 사용법은
-  `docs/DEPLOY.md` 16장, 계획은 `docs/plans/2026-12-16-schema-migrations.md`.
+  Flyway는 테스트 의존성이라 운영 JAR과 앱 동작은 그대로다. 준비와 사용법은 `docs/DEPLOY.md` 16장, 계획은
+  `docs/plans/2026-12-16-schema-migrations.md`.
   (`V1__baseline.sql`(신규), `prelude.sql`(신규), `scripts/db/flyway.sh`(신규), `scripts/check-migrations.sh`(신규),
   `.github/workflows/db-admin.yml`(신규), `PostgresIntegrationTest.kt`, `DbCatalogRulesIntegrationTest.kt`, `compare-schema.sh`,
   `db-backup.yml`, `ci.yml`)
@@ -520,6 +533,8 @@
 
 ### Migration
 
+- DB: `db/migration/V2__comment_members_role.sql`. 병합하면 배포가 승인을 기다린다. Actions에서 승인하면 실행되고 코드 배포가 이어진다.
+  `members.role` 열에 설명만 달아 앱과 FE에는 영향이 없다.
 - DB 먼저: 이 버전을 병합하기 **전에** `docs/DEPLOY.md` 16-1의 ①~③을 하고, 병합한 뒤 다음 03:23 KST 전에 ④ `baseline`을 실행한다.
   늦으면 매일 백업과 구조 비교가 실패로 끝나 이슈가 열린다. 그래도 DB와 이미지 백업은 올라가고, 앱 동작에는 영향이 없다.
 - DB: `sql/add_post_fk_indexes.sql`을 Supabase SQL Editor나 세션 풀러(5432)로 한 번 실행한다. 글을 지울 때 쓰이는 인덱스 3개

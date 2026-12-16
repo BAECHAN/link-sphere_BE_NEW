@@ -17,7 +17,7 @@
 #
 # ── 영향 범위 ────────────────────────────────────────
 # DB 스키마 변경, API 스펙 변경, 의존성 추가 등 주의할 사항을 기술한다.
-# 예) DB 마이그레이션 필요: sql/add_link_metadata_to_comments.sql 실행 필요
+# 예) DB 마이그레이션: db/migration/V3__add_link_metadata_to_comments.sql (배포 때 승인 필요)
 # 예) API 응답 스펙 변경: CommentResponse에 linkMetadata 필드 추가됨
 #
 # [꼬리말 - 선택사항]
@@ -60,7 +60,7 @@
 #   - CommentDTO: LinkMetadata 데이터 클래스 추가 및 CommentResponse에 필드 추가
 #   - createComment, createReply, updateComment 모두 적용
 #
-#   DB 마이그레이션 필요:
-#   sql/add_link_metadata_to_comments.sql 실행 필요
+#   DB 마이그레이션:
+#   db/migration/V3__add_link_metadata_to_comments.sql (배포 때 승인 필요)
 #   API 응답 스펙 변경: CommentResponse에 linkMetadata 필드 추가됨 (nullable)
 # ──────────────────────────────────────────────────

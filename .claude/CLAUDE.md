@@ -88,7 +88,10 @@
   ```
 - **Never** 인프라·배포·아키텍처 변경 후 문서 갱신 누락 → BE `README.md`·`docs/DEPLOY.md`와 함께 **FE `docs/SYSTEM-ARCHITECTURE.md`** 도 확인한다(BE 인프라를 서술하고 있어 가장 놓치기 쉽다). 기능 변경도 같다 — 반대편 레포의 서사형 문서(`docs/*-BOT.md` 등)가 바뀐 동작을 서술하고 있으면 같은 변경에서 고치고 보고에 따로 적는다(공통 지침 "완료의 정의")
 - **Never** `CommentLimits.MAX_CONTENT_BYTES`(현재 6,000)를 CloudFront WAF 상태 확인 없이 올리지 않는다 → CloudFront에 붙은 WAF의 `SizeRestrictions_BODY`가 요청 바디 8,192바이트 초과를 차단한다(AWS 기본값, 코드로 추적 안 됨). 대체 크기 제한 룰은 CloudFront Pro 플랜(월 $15) 전용이라 Free 플랜인 이 계정에서는 만들 수 없다. 이 상수를 올리려면 먼저 WAF 상태를 확인한다(경위·재적용 절차: FE `docs/DEPLOY.md`의 "CloudFront WAF (수동 관리)" 절, FE `docs/DECISIONS.md` 2026-09-06 항목)
-- **Never** 운영 DB 임시 조회에 앱 계정·트랜잭션 풀러 6543을 쓰거나 세션 수준 `SET`을 건다 → 항상 읽기 전용 계정으로 `/opt/homebrew/opt/libpq/bin/psql "service=linksphere-ro" -c "…"`. 쓰기는 사용자가 기존 계정으로 직접 한다. `members`·`fcm_tokens`에 컬럼을 추가하는 마이그레이션에는 `grant select (<새 컬럼>) on public.<테이블> to adhoc_readonly;`를 같이 넣는다(계정·사건 경위: `docs/DEPLOY.md` 12장)
+- **Never** 운영 DB 임시 조회에 앱 계정·트랜잭션 풀러 6543을 쓰거나 세션 수준 `SET`을 건다 → 항상 읽기 전용 계정으로 `/opt/homebrew/opt/libpq/bin/psql "service=linksphere-ro" -c "…"`. 쓰기는 사용자가 기존 계정으로 직접 하고, 구조 변경은 다음 항목대로 배포에서 실행한다. `members`·`fcm_tokens`에 컬럼을 추가하는 마이그레이션에는 `grant select (<새 컬럼>) on public.<테이블> to adhoc_readonly;`를 같이 넣는다(계정·사건 경위: `docs/DEPLOY.md` 12장)
+- **Never** DB 구조를 바꾸는 SQL을 `src/main/resources/sql/`에 두거나 Supabase에서 직접 실행하게 안내하지 않는다 → `src/main/resources/db/migration/V<다음 번호>__<영문 설명>.sql`로 코드와 같은 PR에 넣는다. 표 이름은 `public.<표>`로 적는다. 병합하면 배포가 멈추고, 사용자가 승인하면 SQL 실행과 코드 배포가 이어진다(`docs/DEPLOY.md` 16장). 병합된 번호 파일은 고치지 않는다(`scripts/check-migrations.sh`가 막는다). 운영에서 실패했거나 거절한 파일만 예외이고, 예외 라벨 `migration-not-applied`는 사용자가 그러기로 정한 뒤에만 붙인다
+- **Never** 지금 운영에서 도는 코드가 새 구조에서 깨지는 SQL을 한 PR에 넣지 않는다 → SQL이 코드보다 먼저 실행되고, 배포가 실패하면 옛 코드가 계속 돈다. 열이나 표를 지우거나 이름을 바꿀 때는 쓰지 않는 코드를 먼저 배포하고 다음 PR에서 지운다. 기계가 막지 못하므로 PR 본문에 옛 코드와 맞는지 적는다
+- **Never** 운영 DB 실행을 Claude가 시작하거나 승인하지 않는다 → `production-db` 환경의 승인과 "DB Admin" 실행은 사용자만 한다. `gh`가 사용자 계정으로 로그인돼 있어 막히지 않더라도 하지 않는다. 멈춘 배포가 있으면 실행할 SQL을 설명하고 승인할 곳을 안내한다
 
 ### 워크트리
 
@@ -196,7 +199,7 @@ FE가 `docs/FE-ARCHITECTURE.md`를 정본으로 두고 CLAUDE.md에 요약표만
 
 **규칙**
 - `feat` / `fix` / `perf` / 동작이 바뀌는 `refactor` 커밋 시 → **`CHANGELOG.md`의 `[Unreleased]` 섹션에 항목 추가**를 같은 커밋에 포함한다.
-- 섹션: `Added` / `Changed` / `Fixed` / `Removed`. DB 변경은 `Migration`(실행할 SQL 명시) 섹션 사용.
+- 섹션: `Added` / `Changed` / `Fixed` / `Removed`. DB 변경은 `Migration`(실행할 번호 파일 명시) 섹션 사용.
 - `docs` / `style` / `test` / `chore` 등 사용자 영향 없는 변경은 기록하지 않는다.
 
 **항목 포맷** — 한 줄 요약 + 접힌 상세로 훑어볼 수 있게 쓴다.

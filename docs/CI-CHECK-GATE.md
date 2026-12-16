@@ -1,6 +1,6 @@
 # Link-Sphere BE — CI 검사 게이트 정비 (2026-09-03)
 
-> 마지막 검토: 2026-11-10
+> 마지막 검토: 2026-12-16 (5장 표에 배포 작업 나누기와 DB 마이그레이션 규칙만 더함). 2026-11-10
 
 ## 1. 쉬운 설명
 
@@ -101,7 +101,8 @@ flowchart TD
   yml의 `secret` 프로필을 대신하고, 기본값 없는 `gemini.*`·`supabase.*`는 더미 값으로 채운다. DB는 통합 테스트의
   pgvector 컨테이너(`PostgresTestContainers`)를 쓴다. `test`·`integrationTest`에서는 이 태그를 빼고
   `./gradlew openApiSpec`에서만 돈다.
-- **비교 기준은 운영 스펙**이다. main 병합이 곧 배포라 운영이 main과 같다. 정규화(`servers` 삭제·키 정렬)는 FE
+- **비교 기준은 운영 스펙**이다. main 병합이 곧 배포라, 배포가 DB 승인을 기다리거나 실패한 때가 아니면
+  운영이 main과 같다. 정규화(`servers` 삭제·키 정렬)는 FE
   `scripts/lib/openapi-spec.js`와 같다.
 - **`breaking-api` 라벨**은 검사를 건너뛰지 않는다. 깨지는 변경 보고는 그대로 남기고, 종료 코드 1(깨지는 변경
   있음)만 통과시킨다. 102처럼 스펙을 못 읽은 경우는 라벨이 있어도 실패한다. 의도한 깨지는 변경이면 라벨을 붙이고
@@ -207,9 +208,11 @@ flowchart TD
 | 동시 실행 제어 | 같은 브랜치 새 커밋 push 시 이전 실행 자동 취소 | `ci.yml`의 `concurrency: group: ci-${{ github.ref }}, cancel-in-progress: true` |
 | 체크아웃 깊이 | `fetch-depth: 0`(전체 히스토리) — 아래 "docs/plans 불변성 확인" 스텝이 `origin/${{ github.base_ref }}`와의 merge-base를 찾아 그 판과 비교해야 해서 얕은 클론(기본값 1)으로는 base 커밋을 못 찾는다 | `ci.yml`의 "Checkout source" 스텝 |
 | docs/plans 불변성 확인 | `docs/plans/*.md` 기존 파일에서 H1 아래 `구현 결과` 블록(`plan-result:start`~`end`)과 빈 줄을 뺀 원문이 merge-base 판과 달라졌으면 실패 — 블록은 병합 뒤에도 수정 가능(2026-11-03, `docs/plans/2026-11-03-plan-result-block.md`). PR이 아니라 `base_ref`가 없으면 건너뜀 | `ci.yml`의 "docs/plans 불변성 확인" 스텝 |
+| DB 마이그레이션 규칙 | 병합된 번호 파일의 수정·삭제, 이미 있는 번호, 옛 `sql/` 폴더의 새 파일이 있으면 실패. `migration-not-applied` 라벨은 수정·삭제만 통과시킨다(운영에 실행된 적이 없는 파일을 고칠 때, `docs/DEPLOY.md` 16장). 라벨은 실행할 때 API로 읽어, 붙인 뒤 `check`만 다시 돌리면 된다 | `ci.yml`의 "DB 마이그레이션 규칙 확인" 스텝, `scripts/check-migrations.sh` |
+| 배포 작업 순서 | `test` → `migrate`(실행할 SQL이 있을 때만, `production-db` 환경의 승인) → `deploy`. 동시성 그룹 `deploy`로 한 번에 하나만 돌고, 도는 배포는 끊지 않는다 | `deploy.yml` |
 | JDK 버전 | 17 (Corretto) | `ci.yml`·`deploy.yml` 공통, `deploy.yml`이 원본 |
 | Gradle 캐시 키 | `gradle-${{ hashFiles('**/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties') }}` | `ci.yml`·`deploy.yml` 공통 |
-| 배포 게이트 커맨드 | `./gradlew ktlintCheck test integrationTest shadowJar --no-daemon` — PR 검사 커맨드와 같다. `integrationTest`는 2026-10-31에 더했다: 룰셋 `strict_required_status_checks_policy`가 `false`라 뒤처진 브랜치의 CI 결과로도 병합되는데, 최근 병합 PR 30개 중 2개(#117, #119 — #119는 `build.gradle.kts` 의존성 변경)가 그렇게 병합돼 통합 테스트 없이 배포됐다. 이를 막는 merge queue는 조직 소유 저장소 전용이라([GitHub Docs](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue)) 이 개인 저장소에서는 쓸 수 없다. 늘어나는 시간은 PR CI 5회 실측 24.7~40.8초다 | `deploy.yml` "Ktlint check, test, integration test & Build Shadow JAR" 스텝 |
+| 배포 게이트 커맨드 | `./gradlew ktlintCheck test integrationTest shadowJar --no-daemon`(`test` 작업) — PR 검사 커맨드와 같다. `integrationTest`는 2026-10-31에 더했다: 룰셋 `strict_required_status_checks_policy`가 `false`라 뒤처진 브랜치의 CI 결과로도 병합되는데, 최근 병합 PR 30개 중 2개(#117, #119 — #119는 `build.gradle.kts` 의존성 변경)가 그렇게 병합돼 통합 테스트 없이 배포됐다. 이를 막는 merge queue는 조직 소유 저장소 전용이라([GitHub Docs](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue)) 이 개인 저장소에서는 쓸 수 없다. 늘어나는 시간은 PR CI 5회 실측 24.7~40.8초다 | `deploy.yml` "Ktlint check, test, integration test & Build Shadow JAR" 스텝 |
 | PR 검사 커맨드 | `./gradlew ktlintCheck test integrationTest shadowJar --no-daemon`. `shadowJar`는 배포할 fat JAR가 만들어지는지만 본다(2026-10-30 추가 — Gradle 9 wrapper PR #120은 테스트가 통과해 초록이었지만 Shadow 8.1.1이 Gradle 9에서 JAR를 못 만들어, 병합했다면 배포가 빌드 단계에서 멈췄다). 같은 날 `shadowJar` 뒤에 자동으로 도는 `verifyShadowJar`를 더해 JAR 안의 중복 항목·병합 파일·`Multi-Release` 속성도 본다(배포도 같은 검사를 거친다, `docs/DEPLOY.md` "Shadow JAR에서 spring.factories를 append하는 이유"). 앱이 실제로 뜨는지는 `deploy.yml`의 새 버전 5회 호출 검증이 맡는다 | `ci.yml` "Ktlint check, test, integration test & Build Shadow JAR" 스텝 |
 | CI에 필요한 시크릿 | 없음 (`firebase-service-account.json` 없이도 테스트 통과 확인) | 7장 |
 | 커버리지 도구 | JaCoCo `0.8.16`(Gradle 내장 `jacoco` 플러그인), 리포트 태스크 `coverageReport`(단위·통합 실행 데이터 합침, XML·HTML) | `build.gradle.kts`의 `jacoco { toolVersion }`·`coverageReport` |

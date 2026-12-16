@@ -3,6 +3,10 @@
 # 이미 운영에 실행된 파일이 바뀌거나 번호가 엉키면 Flyway가 배포 때 멈추므로, 병합 전에 막는다.
 #
 #   scripts/check-migrations.sh [기준 브랜치]   # 기본값 origin/main. 커밋된 내용만 본다
+#
+# 환경변수
+#   ALLOW_EDIT=true  (선택) 병합된 번호 파일의 수정과 삭제를 허용한다. 실행이 실패했거나 승인을 거절해 운영에 실행된 적이 없는
+#                    파일을 고칠 때만 쓴다. 이미 실행된 파일이면 다음 번호를 실행할 때 validate가 막는다
 set -euo pipefail
 
 base_ref="${1:-origin/main}"
@@ -30,7 +34,12 @@ while IFS=$'\t' read -r status path; do
       fi
       ;;
     "M $migrations/"* | "D $migrations/"*)
-      problems+=("$path: 병합된 번호 파일은 고치거나 지우지 않는다. 다음 번호의 파일을 새로 만든다")
+      if [ "${ALLOW_EDIT:-}" = true ]; then
+        echo "경고: 병합된 번호 파일을 바꾼다: $path" >&2
+        continue
+      fi
+
+      problems+=("$path: 병합된 번호 파일은 고치거나 지우지 않는다. 다음 번호의 파일을 새로 만든다(운영에 실행된 적이 없으면 docs/DEPLOY.md 16장 \"실패한 파일 고치기\")")
       ;;
     "A $legacy/"*.sql)
       problems+=("$path: 이 폴더는 지난 기록이다. 새 SQL은 $migrations/에 다음 번호로 만든다")
