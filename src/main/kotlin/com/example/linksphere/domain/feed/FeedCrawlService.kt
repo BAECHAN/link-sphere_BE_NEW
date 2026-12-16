@@ -98,8 +98,10 @@ class FeedCrawlService(
     // 이 클래스 안에서 직접 호출하면 Spring 프록시를 우회한다(FeedItemProcessor 클래스 주석 참고).
     fun processFeedItemJob(event: FeedItemJobEvent) {
         event.items.forEach { item ->
-            runCatching { feedItemProcessor.processFeedItem(event.botId, item) }
-                .onFailure { logger.error("[FeedCrawl] 항목 처리 실패 - url: ${item.url}", it) }
+            runCatching {
+                feedItemProcessor.prefetch(item)
+                feedItemProcessor.processFeedItem(event.botId, item)
+            }.onFailure { logger.error("[FeedCrawl] 항목 처리 실패 - url: ${item.url}", it) }
         }
     }
 }

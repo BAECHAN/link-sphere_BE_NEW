@@ -8,7 +8,7 @@
 > **읽고 나면**: 사본이 언제 생기고 지워지는지 말할 수 있고, 크기·상한 값을 바꾸거나 사본이 없는 글의 이유를 로그로 찾고, 기존 글
 > 소급을 다시 돌릴 수 있다(§8).
 >
-> **마지막 검토**: 2026-12-15 (§10 본문 미리 읽기 설명과 §8의 `UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-11-26 (원본보다 작을 때만 사본을 두는 규칙, 2026-11-25 운영 소급 결과)
+> **마지막 검토**: 2026-12-16 (흐름 그림의 클래스 이름과 `PostWriteProcessor.kt`·`PostService.kt` 줄 번호만 고침). 2026-12-15 (§10 본문 미리 읽기 설명과 §8의 `UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-11-26 (원본보다 작을 때만 사본을 두는 규칙, 2026-11-25 운영 소급 결과)
 
 ## 1. 쉬운 설명
 
@@ -22,7 +22,7 @@
 
 ```mermaid
 flowchart TD
-  A["글 등록 · og 이미지 주소 변경 · 글 삭제<br/>(PostService, 한 트랜잭션)"] --> B["주소가 바뀌었으면 사본 주소 비우기<br/>UPDATE posts SET og_image_thumbnail = NULL"]
+  A["글 등록 · og 이미지 주소 변경 · 글 삭제<br/>(등록·수정은 PostWriteProcessor, 삭제는 PostService, 한 트랜잭션)"] --> B["주소가 바뀌었으면 사본 주소 비우기<br/>UPDATE posts SET og_image_thumbnail = NULL"]
   B --> C["PostOgImageChangedEvent<br/>(이전 주소, 새 주소)"]
   C --> D["커밋 뒤 OgThumbnailService.handleOgImageChanged<br/>이전 주소의 사본 이름 두 개(jpg·png) 지우기"]
   D -->|"새 주소 있음"| E["JobPublisher.publish('og-thumbnail')<br/>운영: Lambda 비동기 self-invoke"]
@@ -83,7 +83,7 @@ flowchart TD
 | 글 삭제(og 이미지 있음) | (행이 지워짐) | 이전 주소의 사본 지우기 |
 | 비공개 전환, og 이미지가 그대로인 수정 | — | 없음 |
 
-"바뀜"은 앞뒤 공백 값을 null로 보고 비교한다(`PostService.kt:365`). 사본 지우기 실패는 로그만 남기고 요청을 막지 않는다 — 남은
+"바뀜"은 앞뒤 공백 값을 null로 보고 비교한다(`PostWriteProcessor.kt:213`). 사본 지우기 실패는 로그만 남기고 요청을 막지 않는다 — 남은
 파일은 아무 글도 가리키지 않을 뿐이다.
 
 ### 5-2. 늦게 끝난 잡을 버리는 방법
@@ -195,9 +195,9 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
 
 | 순서도 단계 | 파일 | 재배포 필요 |
 | --- | --- | --- |
-| 등록 때 이벤트 | `domain/post/PostService.kt:148` | 예 |
-| 수정 때 비교·사본 주소 비우기·이벤트 | `domain/post/PostService.kt:365-367`, `:388-389` | 예 |
-| 삭제 때 이벤트 | `domain/post/PostService.kt:424` | 예 |
+| 등록 때 이벤트 | `domain/post/PostWriteProcessor.kt:124` | 예 |
+| 수정 때 비교·사본 주소 비우기·이벤트 | `domain/post/PostWriteProcessor.kt:213-215`, `:236-237` | 예 |
+| 삭제 때 이벤트 | `domain/post/PostService.kt:272` | 예 |
 | 커밋 뒤 옛 사본 지우기·잡 맡기기 | `domain/post/OgThumbnailService.kt:68`(`handleOgImageChanged`) | 예 |
 | 잡 처리기 | `domain/post/OgThumbnailJobHandler.kt` | 예 |
 | 받기·줄이기·크기 비교·저장·조건부 UPDATE | `domain/post/OgThumbnailService.kt:82`(`createThumbnail`), `:113`(크기 비교), `:135`(`fetch`) | 예 |

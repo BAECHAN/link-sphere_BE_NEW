@@ -43,6 +43,7 @@ import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 // 글 등록의 중복 방지를 실제 Postgres로 본다(docs/plans/2026-11-04-idempotent-create.md). 유니크 인덱스 대기·위반, advisory
 // lock, 커밋 뒤에만 나가는 AI 이벤트는 mock으로 재현되지 않는다. 커밋이 겹쳐야 하므로 테스트 트랜잭션 밖에서 돌고 끝나면 지운다.
@@ -50,6 +51,7 @@ import java.util.concurrent.TimeUnit
 @PostgresIntegrationTest
 @Import(
     PostService::class,
+    PostWriteProcessor::class,
     PostSearchFlow::class,
     PostAIService::class,
     PostAiResultProcessor::class,
@@ -107,24 +109,20 @@ class PostIdempotencyIntegrationTest {
         jdbc.update("DELETE FROM members WHERE id IN (?, ?)", userId, otherUserId)
     }
 
+    // 크롤링하는 동안에는 잠금을 쥐지 않아 겹친 요청도 저마다 크롤링한다(docs/plans/2026-12-16-crawl-outside-transaction.md). 글과 AI 분석은
+    // 하나뿐이어야 한다
     @Test
-    fun `같은 키로 겹친 같은 URL은 뒤 요청이 잠금에서 기다렸다가 같은 글을 받고 크롤링하지 않는다`() {
+    fun `같은 키로 겹친 같은 URL은 둘 다 크롤링해도 뒤 요청이 먼저 저장된 글을 받는다`() {
         val key = UUID.randomUUID()
-        val crawling = CountDownLatch(1)
-        doAnswer {
-            crawling.countDown()
-            // 뒤 요청이 사전 조회를 통과해 잠금에서 기다리는 동안 커밋을 늦춘다
-            Thread.sleep(500)
-            metadata
-        }.`when`(urlMetadataExtractor).extract(url)
+        val overlap = overlapCrawls()
 
-        val first = executor.submit<UUID> { create(key, url) }
-        crawling.await(10, TimeUnit.SECONDS)
+        val first = executor.submit<UUID> { create(key, url).also { overlap.firstSaved.countDown() } }
+        overlap.firstCrawling.await(10, TimeUnit.SECONDS)
         val second = executor.submit<UUID> { create(key, url) }
 
         assertEquals(first.get(15, TimeUnit.SECONDS), second.get(15, TimeUnit.SECONDS))
         assertEquals(1, countPosts())
-        verify(urlMetadataExtractor, times(1)).extract(url)
+        verify(urlMetadataExtractor, times(2)).extract(url)
         verify(jobPublisher, times(1)).publish(anyString(), anyNonNull(), anyString())
     }
 
@@ -149,23 +147,35 @@ class PostIdempotencyIntegrationTest {
     }
 
     @Test
-    fun `다른 키로 겹친 같은 URL은 1행만 저장하고 뒤 요청은 DuplicatePostException이다`() {
-        val crawling = CountDownLatch(1)
-        doAnswer {
-            crawling.countDown()
-            Thread.sleep(500)
-            metadata
-        }.`when`(urlMetadataExtractor).extract(url)
+    fun `다른 키로 겹친 같은 URL은 둘 다 크롤링해도 1행만 저장하고 뒤 요청은 DuplicatePostException이다`() {
+        val overlap = overlapCrawls()
 
-        val first = executor.submit<UUID> { create(UUID.randomUUID(), url) }
-        crawling.await(10, TimeUnit.SECONDS)
+        val first = executor.submit<UUID> { create(UUID.randomUUID(), url).also { overlap.firstSaved.countDown() } }
+        overlap.firstCrawling.await(10, TimeUnit.SECONDS)
         val second = executor.submit<UUID> { create(UUID.randomUUID(), url) }
 
         first.get(15, TimeUnit.SECONDS)
         val failure = assertThrows(ExecutionException::class.java) { second.get(15, TimeUnit.SECONDS) }
         assertInstanceOf(DuplicatePostException::class.java, failure.cause)
         assertEquals(1, countPosts())
-        verify(urlMetadataExtractor, times(1)).extract(url)
+        verify(urlMetadataExtractor, times(2)).extract(url)
+    }
+
+    // 두 요청이 크롤링을 동시에 마치면 시간 창 확인과 저장이 겹친다 - 잠금이 줄을 세우지 않으면 둘 다 "없음"을 보고 저장한다
+    @Test
+    fun `다른 키로 겹친 같은 URL이 동시에 크롤링을 마쳐도 하나만 저장한다`() {
+        val bothCrawled = CyclicBarrier(2)
+        doAnswer {
+            bothCrawled.await(10, TimeUnit.SECONDS)
+            metadata
+        }.`when`(urlMetadataExtractor).extract(url)
+
+        val results = List(2) { executor.submit<UUID> { create(UUID.randomUUID(), url) } }.map { runCatching { it.get(15, TimeUnit.SECONDS) } }
+
+        assertEquals(1, results.count { it.isSuccess })
+        assertInstanceOf(DuplicatePostException::class.java, results.firstNotNullOf { it.exceptionOrNull() }.cause)
+        assertEquals(1, countPosts())
+        verify(jobPublisher, times(1)).publish(anyString(), anyNonNull(), anyString())
     }
 
     @Test
@@ -269,6 +279,31 @@ class PostIdempotencyIntegrationTest {
         create(key, url)
 
         assertEquals(1, countPosts())
+    }
+
+    private class Overlap {
+        val firstCrawling = CountDownLatch(1)
+        val bothCrawling = CountDownLatch(2)
+        val firstSaved = CountDownLatch(1)
+    }
+
+    /** 두 요청이 함께 크롤링하게 하고, 나중에 시작한 쪽은 먼저 시작한 쪽이 저장된 뒤에 크롤링을 마치게 한다. */
+    private fun overlapCrawls(): Overlap {
+        val overlap = Overlap()
+        val calls = AtomicInteger()
+        doAnswer {
+            val isFirst = calls.incrementAndGet() == 1
+            overlap.firstCrawling.countDown()
+            overlap.bothCrawling.countDown()
+            check(overlap.bothCrawling.await(10, TimeUnit.SECONDS)) { "두 요청이 함께 크롤링하지 않았다" }
+
+            if (!isFirst) {
+                check(overlap.firstSaved.await(10, TimeUnit.SECONDS)) { "먼저 시작한 요청이 저장되지 않았다" }
+            }
+            metadata
+        }.`when`(urlMetadataExtractor).extract(url)
+
+        return overlap
     }
 
     private fun create(key: UUID, url: String, bookmark: Boolean = false, member: UUID = userId): UUID = controller

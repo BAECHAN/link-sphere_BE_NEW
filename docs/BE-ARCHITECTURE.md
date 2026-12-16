@@ -7,7 +7,7 @@
 > **읽고 나면**: 요청이 어느 코드를 거치는지, 레이어끼리 무엇을 참조하고 어떤 타입을 주고받는지(§3) 따라갈 수 있고, 자동 검사(§2)와 선례 패턴(§7)에 맞춰 새 코드를 쓸 수 있다.
 > 지금 코드가 규칙과 어긋나는 곳은 §9에 모아 두었다 — 그쪽을 본떠 쓰지 않는다.
 >
-> **마지막 검토**: 2026-12-16 (§7-6에 등록하지 않은 이미지를 지우는 API만 더함). 이전 2026-12-16 (§3 접미사 표의 `*Processor` 행, §6의 외부 호출 항목, §7-5의 원본이 바뀌는 잡 항목, §9 표의 외부 호출 행만 고침 — AI 분석이 그 사이의 글 수정을 덮지 않게 함). 이전 2026-12-15 (§1 패키지 역할·그래프의 `global/storage`, §4 code 표의 이미지 업로드 세 행만 고침 — 내용으로 검사하는 이미지 업로드 API를 더함). 이전 2026-11-30 (§1 잡 표의 `comment-postprocess` 맡기는 조건만 고침 — 댓글 수정은 다시 크롤링할 외부 링크가 있을 때만 뒷일을 맡김). 이전 2026-11-25 (§1 그림·잡 표·패키지 역할·그래프, §7-5·§7-7·§7-11만 고침 — og 이미지 사본 잡 두 개와 사본 저장 인터페이스 `global/storage`를 더함). 이전 2026-11-23 (§4 code 표의 `LoginRequiredException` 행, §5 공개 GET 항목, §7-8 id 집합 필터 문장만 고침 — 토큰 없이 보낸 로그인 전용 `filter`를 401로 거절함). 이전 2026-11-19 (§2 반환 규칙 행과 §4 성공 응답의 HTML 예외만 고침 — 메신저 미리보기 봇용 OG HTML 엔드포인트를 더함). 같은 날 앞서 (§7-8·§7-10의 `PostLookupService` 항목만 고침 — 댓글의 우리 글 링크 카드를 글에서 직접 읽게 함). 이전 2026-11-18 (§7-8의 id 집합 필터 항목만 고침 — `filter=isLiked`가 최근 좋아요 10,000개만 넘기게 함). 같은 날 앞서 (§4 실패 표의 `BOOKMARK_LIMIT_EXCEEDED` 행과 §7 상수 항목의 `BookmarkLimits`만 고침 — 회원당 북마크 저장 한도를 더함). 이전 2026-11-17 (§2 검사 표와 §3의 다른 도메인 금지 항목만 고침 — `@Query` 문자열에 적은 다른 패키지의 엔티티·테이블 이름 검사를 더함). 이전 2026-11-16 (§2·§3의 위반 수, §5 역할·권한 흐름, §6 메서드 이름만 고침 — auth가 회원 테이블을 조인하지 않고 역할을 member에 묻게 함). 같은 날 앞서 (§1 그래프, §2·§3의 위반 수, §3 접미사 표, §7-5만 고침 — 탈퇴 로직을 member로 옮기고 다른 패키지의 데이터는 동기 이벤트를 듣는 쪽이 지우게 함). 같은 날 앞서 (§1 패키지 역할·그래프, §2 검사 표, §3 global → domain 예외, §9 순환 간선만 고침 — `ErrorResponse`를 `global/exception`으로 옮기고 `SecurityConfig`가 auth 필터의 구체 타입을 모르게 함). 같은 날 앞서 (§1 잡 표·패키지 역할·그래프, §3 접미사 표, §7-5, §9 순환 간선만 고침 — 뒷일 전달을 `global/job`으로 옮김). 이전 2026-11-15 (§1 패키지 그래프, §8 순수 함수 테스트 예시 경로, "남은 것"의 linkpreview 항목만 고침. 같은 날 §11 도구 선택 표의 Detekt 행도 고침). 이전 2026-11-12 (§4 실패 표의 `page=-1` 예, §7-8 N+1의 `countQuery` 예, §7-9 페이징의 `page` 서술만 고침, 같은 날 `page` 400 코드 제거를 반영). 이전 2026-11-11 (§3 컨트롤러·Service에 두는 한도와 §7-3 조회 기록만 고침). 이전 2026-11-10 (§1 요청 파이프라인의 서빙 경로만 고침), 2026-11-07
+> **마지막 검토**: 2026-12-16 (§1 잡 표의 `feed-item`, §3 접미사 표의 `*Processor` 행, §6의 선언 위치와 외부 호출 항목, §7-5·§7-14의 저장 클래스와 크롤링 횟수, §9 표의 외부 호출 행만 고침 — 크롤링하는 동안 DB 연결을 놓음). 이전 2026-12-16 (§7-6에 등록하지 않은 이미지를 지우는 API만 더함). 이전 2026-12-16 (§3 접미사 표의 `*Processor` 행, §6의 외부 호출 항목, §7-5의 원본이 바뀌는 잡 항목, §9 표의 외부 호출 행만 고침 — AI 분석이 그 사이의 글 수정을 덮지 않게 함). 이전 2026-12-15 (§1 패키지 역할·그래프의 `global/storage`, §4 code 표의 이미지 업로드 세 행만 고침 — 내용으로 검사하는 이미지 업로드 API를 더함). 이전 2026-11-30 (§1 잡 표의 `comment-postprocess` 맡기는 조건만 고침 — 댓글 수정은 다시 크롤링할 외부 링크가 있을 때만 뒷일을 맡김). 이전 2026-11-25 (§1 그림·잡 표·패키지 역할·그래프, §7-5·§7-7·§7-11만 고침 — og 이미지 사본 잡 두 개와 사본 저장 인터페이스 `global/storage`를 더함). 이전 2026-11-23 (§4 code 표의 `LoginRequiredException` 행, §5 공개 GET 항목, §7-8 id 집합 필터 문장만 고침 — 토큰 없이 보낸 로그인 전용 `filter`를 401로 거절함). 이전 2026-11-19 (§2 반환 규칙 행과 §4 성공 응답의 HTML 예외만 고침 — 메신저 미리보기 봇용 OG HTML 엔드포인트를 더함). 같은 날 앞서 (§7-8·§7-10의 `PostLookupService` 항목만 고침 — 댓글의 우리 글 링크 카드를 글에서 직접 읽게 함). 이전 2026-11-18 (§7-8의 id 집합 필터 항목만 고침 — `filter=isLiked`가 최근 좋아요 10,000개만 넘기게 함). 같은 날 앞서 (§4 실패 표의 `BOOKMARK_LIMIT_EXCEEDED` 행과 §7 상수 항목의 `BookmarkLimits`만 고침 — 회원당 북마크 저장 한도를 더함). 이전 2026-11-17 (§2 검사 표와 §3의 다른 도메인 금지 항목만 고침 — `@Query` 문자열에 적은 다른 패키지의 엔티티·테이블 이름 검사를 더함). 이전 2026-11-16 (§2·§3의 위반 수, §5 역할·권한 흐름, §6 메서드 이름만 고침 — auth가 회원 테이블을 조인하지 않고 역할을 member에 묻게 함). 같은 날 앞서 (§1 그래프, §2·§3의 위반 수, §3 접미사 표, §7-5만 고침 — 탈퇴 로직을 member로 옮기고 다른 패키지의 데이터는 동기 이벤트를 듣는 쪽이 지우게 함). 같은 날 앞서 (§1 패키지 역할·그래프, §2 검사 표, §3 global → domain 예외, §9 순환 간선만 고침 — `ErrorResponse`를 `global/exception`으로 옮기고 `SecurityConfig`가 auth 필터의 구체 타입을 모르게 함). 같은 날 앞서 (§1 잡 표·패키지 역할·그래프, §3 접미사 표, §7-5, §9 순환 간선만 고침 — 뒷일 전달을 `global/job`으로 옮김). 이전 2026-11-15 (§1 패키지 그래프, §8 순수 함수 테스트 예시 경로, "남은 것"의 linkpreview 항목만 고침. 같은 날 §11 도구 선택 표의 Detekt 행도 고침). 이전 2026-11-12 (§4 실패 표의 `page=-1` 예, §7-8 N+1의 `countQuery` 예, §7-9 페이징의 `page` 서술만 고침, 같은 날 `page` 400 코드 제거를 반영). 이전 2026-11-11 (§3 컨트롤러·Service에 두는 한도와 §7-3 조회 기록만 고침). 이전 2026-11-10 (§1 요청 파이프라인의 서빙 경로만 고침), 2026-11-07
 
 시스템 전체(CloudFront·S3·Lambda·배포 파이프라인)는 FE 레포
 [`docs/SYSTEM-ARCHITECTURE.md`](https://github.com/BAECHAN/link-sphere_FE_NEW/blob/main/docs/SYSTEM-ARCHITECTURE.md)가,
@@ -46,7 +46,7 @@ flowchart TD
 | `ai-analysis` | 글 등록·수정 커밋 뒤 `PostAIService.handlePostCreatedEvent` → `JobPublisher` | `AiAnalysisJobHandler` → `PostAIService.processAiJob` |
 | `comment-postprocess` | 댓글 등록·답글 커밋 뒤, 수정은 다시 크롤링할 외부 링크가 있을 때만(링크가 바뀌었거나 크롤링으로 얻은 저장값이 없을 때) 그 커밋 뒤 `CommentPostProcessService.handleCommentPostProcess` → `JobPublisher` | `CommentPostProcessJobHandler` → `CommentPostProcessService.processCommentJob`(FCM 알림·링크 프리뷰) |
 | `feed-crawl` | EventBridge `link-sphere-feed-crawl` 룰 | `FeedCrawlJobHandler` → `FeedCrawlService.collectAndDispatch` → `JobPublisher` |
-| `feed-item` | `FeedCrawlService`(5건씩) | `FeedItemJobHandler` → `FeedCrawlService.processFeedItemJob` → 항목마다 `FeedItemProcessor.processFeedItem` → `PostService.createPost` → 다시 `ai-analysis` |
+| `feed-item` | `FeedCrawlService`(5건씩) | `FeedItemJobHandler` → `FeedCrawlService.processFeedItemJob` → 항목마다 `FeedItemProcessor.prefetch`(원문 미리 읽기)·`processFeedItem` → `PostService.createPost` → 다시 `ai-analysis` |
 | `account-purge` | 같은 EventBridge 룰 | `AccountPurgeJobHandler` → `AccountPurgeService.purgeExpired`, `RateLimitService.purgeExpired` |
 | `orphan-image-gc` | 같은 EventBridge 룰(`dryRun` 지원) | `OrphanImageGcJobHandler` → `OrphanImageGcService.collect` |
 | `og-thumbnail` | 글 등록·og 이미지 주소 변경 커밋 뒤 `OgThumbnailService.handleOgImageChanged` → `JobPublisher` | `OgThumbnailJobHandler` → `OgThumbnailService.createThumbnail` |
@@ -320,7 +320,7 @@ flowchart TD
 | 접미사 | 뜻 | 예 |
 |---|---|---|
 | `*Assembler` | 여러 Repository를 모아 응답 DTO를 조립(트랜잭션은 호출부 것을 씀) | `PostResponseAssembler` |
-| `*Processor` | 잡의 DB 작업을 독립된 짧은 트랜잭션으로 처리(같은 클래스 self-invocation을 피하려는 별도 빈) | `FeedItemProcessor`, `PostAiResultProcessor` |
+| `*Processor` | 잡이나 외부 호출이 낀 흐름의 DB 작업을 독립된 짧은 트랜잭션으로 처리(같은 클래스 self-invocation을 피하려는 별도 빈) | `FeedItemProcessor`, `PostAiResultProcessor`, `PostWriteProcessor` |
 | `*JobHandler` | 맡겨진 뒷일 한 종류를 받아 Service를 부름(`JobHandler` 구현) | `AiAnalysisJobHandler` |
 | `*JobPublisher` | 뒷일을 넘기는 방식 하나(`JobPublisher` 구현) | `LambdaJobPublisher` |
 | `*EventListener` | 다른 패키지가 낸 이벤트를 듣고 자기 데이터만 정리(같은 트랜잭션, §7-5) | `InteractionMemberEventListener` |
@@ -508,13 +508,18 @@ fun getPosts(authentication: Authentication?, ...): ApiResponse<PostPageResponse
 
 ## 6. 트랜잭션
 
-- **새 코드는 클래스에 `@Transactional(readOnly = true)`, 쓰기 메서드에만 `@Transactional`** (`PostService` 형태).
+- **새 코드는 클래스에 `@Transactional(readOnly = true)`, 쓰기 메서드에만 `@Transactional`** (`MemberService` 형태).
+  외부 호출을 기다리는 메서드가 있는 서비스는 예외다 — 클래스에 붙이면 그 메서드도 트랜잭션이 되므로 메서드마다 붙인다(`PostService`).
   메서드마다 따로 붙이는 기존 서비스(`CommentService`, `InteractionService` 등)는 그대로 둔다 — 두 스타일이 공존한다.
 - 같은 클래스 안에서 `@Transactional` 메서드를 부르면 프록시를 안 거쳐 설정이 적용되지 않는다. 항목마다 독립 트랜잭션이
   필요하면 별도 빈으로 뺀다(`FeedCrawlService` → `FeedItemProcessor`, `AccountPurgeService` → `AccountDeletionService.purge`).
 - **외부 호출을 기다리는 동안 트랜잭션을 열어 두지 않는다** — DB 연결과 행 잠금을 그 시간만큼 쥐고, 먼저 읽은 값으로 저장해 그 사이의
   변경을 덮기 쉽다. 짧게 읽기 → 외부 호출(트랜잭션 없음) → 짧게 쓰기로 나누고, 쓸 때는 다시 읽어 판단한다. 정석은
-  `PostAIService.processAiJob`(순서만 맡음)과 `PostAiResultProcessor`(짧은 트랜잭션들)다. 아직 어긋나는 곳은 §9.
+  `PostAIService.processAiJob`(순서만 맡음)과 `PostAiResultProcessor`(짧은 트랜잭션들), 크롤링은 `PostService.createPost`·`updatePost`와
+  `PostWriteProcessor`다. 쓰기가 문장 하나면 저장소 메서드에 `@Transactional`을 붙인다(`CommentRepository.updateLinkPreviewIfLinkUrl`).
+  외부 결과와 다른 쓰기를 한 트랜잭션으로 묶어야 하면 먼저 받아 캐시에 둔다(`FeedItemProcessor.prefetch`). 클래스 선언을
+  `SUPPORTS`·`NOT_SUPPORTED`로 덮지 않는다 — 트랜잭션이 없어도 그 범위 전체가 DB 연결을 나눠 쓸 수 있다(spring-tx 6.2.19
+  `AbstractPlatformTransactionManager.java:413-420`·`:435-443`, 기본값 `SYNCHRONIZATION_ALWAYS`). 아직 어긋나는 곳은 §9.
 - **rollback-only 함정** — `@Transactional` 메서드에서 예외가 경계를 넘으면, 호출부가 잡고 정상 종료해도 커밋 때
   `UnexpectedRollbackException`(500)이 난다. "없음"을 정상 흐름으로 다뤄야 하면 예외 대신 null을 돌려준다
   (`MemberService.findCredentialsByEmailOrNull` 주석, [`TRAFFIC-MANAGEMENT.md`](TRAFFIC-MANAGEMENT.md) 시행착오).
@@ -527,7 +532,7 @@ fun getPosts(authentication: Authentication?, ...): ApiResponse<PostPageResponse
   `SimpleJpaRepository.save`), Hibernate는 id를 미리 만든 엔티티의 INSERT를 `ActionQueue`에 넣어 flush 때 실행한다
   (hibernate-core 6.6.36 `AbstractSaveEventListener.addInsertAction`). `@GeneratedValue` UUID(`MemberServiceIntegrationTest`)든 앱이 만든
   UUID(`BookmarkFolderRepositoryIntegrationTest`)든 같다 — 선례는 `MemberService.signup`, `BookmarkFolderService.createFolder`. 같은 이유로 방금 `save()`한 행을 FK로 가리키는
-  네이티브 쿼리 앞에서는 `flush()`를 부른다(`PostService.createPost`가 `PostInteractionPort.bookmarkNewPost`를 부르기 전). 2026-11-16에
+  네이티브 쿼리 앞에서는 `flush()`를 부른다(`PostWriteProcessor.create`가 `PostInteractionPort.bookmarkNewPost`를 부르기 전). 2026-11-16에
   이 `flush()`를 빼고 실제 Postgres 테스트를 돌렸을 때는 통과했다(`PostInteractionPortIntegrationTest`) — 원인은 추적하지 않았고
   명시적 `flush()`는 그대로 둔다. 호출 순서는 `PostServiceTest`가 본다.
 - **REQUIRES_NEW** — 호출부가 바로 예외를 던져 롤백돼도 남아야 하는 기록(로그인 실패 카운트, 재사용 탐지 시 계열 폐기)만
@@ -611,7 +616,7 @@ if (memberActionTokenRepository.consumeIfActive(token.id, Instant.now()) == 0) {
 ### 7-5. 커밋 뒤 비동기 잡 (뒷일 전달)
 
 - **언제**: 오래 걸리는 후처리(AI 분석, 알림·링크 프리뷰, og 이미지 사본)를 요청 응답과 분리할 때.
-- **정석**: `PostService.createPost`(이벤트 발행) → `PostAIService.handlePostCreatedEvent`(AFTER_COMMIT, 맡기기만) →
+- **정석**: `PostWriteProcessor.create`(이벤트 발행) → `PostAIService.handlePostCreatedEvent`(AFTER_COMMIT, 맡기기만) →
   `JobPublisher.publish("ai-analysis", event, …)` → (전달) → `JobRunner` → `AiAnalysisJobHandler` → `PostAIService.processAiJob`
 - **콘센트와 플러그**: 맡기는 쪽과 처리하는 쪽은 `global/job`의 인터페이스(`JobPublisher`·`JobHandler`)만 안다. 전달 방식은
   구현이 정한다 — 운영은 `infra/aws/LambdaJobPublisher`(self-invoke, 받는 쪽은 `LambdaHandler`), 개발 환경은
@@ -792,7 +797,9 @@ val post = IdempotentCreate.run(
   `DuplicateCommentException`). 글은 회원·URL 1시간, 댓글은 회원·대상·본문 1분이고 이미지 댓글은 URL이 매번 달라 적용하지 않는다.
   확인과 저장 사이가 겹치지 않도록 `AdvisoryLock.lockForTransaction`으로 회원·내용 단위로 줄 세운다. 잠금을 기다리는 동안 첫 요청이
   커밋됐을 수 있으므로 **잠금 뒤에 키를 먼저 재조회**한다 - 빠뜨리면 같은 키의 재전송이 시간 창에 걸려 409가 된다. 글은 크롤링
-  전에 확인하므로 같은 URL로 겹치면 뒤 요청은 크롤링하지 않는다.
+  전에 한 번, 저장하는 트랜잭션에서 한 번 확인한다(`PostWriteProcessor.findExisting`). 크롤링하는 동안에는 잠금을 쥐지 않으므로, 첫 등록이
+  끝나기 전에 같은 URL이 또 오면 둘 다 크롤링하고 먼저 저장한 하나만 남는다(2026-12-16 사용자 결정,
+  `docs/plans/2026-12-16-crawl-outside-transaction.md`).
 - **안티패턴**: 위반을 `@Transactional` 안에서 잡기(트랜잭션이 이미 중단됐다). `pg_advisory_lock`(세션 수준 - 운영은 Supavisor
   트랜잭션 모드라 다른 요청에 남는다). 인덱스 이름을 보지 않고 위반을 전부 재전송으로 처리하기(FK 위반이 묻힌다).
 - **근거·대안 비교**: `docs/plans/2026-11-04-idempotent-create.md`. 키 생성·보관은 FE `docs/FE-ARCHITECTURE.md` §27.
@@ -833,7 +840,7 @@ FE와 BE가 같은 테스트 원칙을 쓰면서 층 구성과 도구를 다르�
 | 외부 클라이언트가 RestClient가 아니라 `RestTemplate` | `SupabaseStorageService` — 타임아웃(연결 3초·읽기 10초)은 설정돼 있다 | 바꾸지 않음 — 전환하면 호출부 3곳과 DELETE+본문 동작까지 바뀌어 회귀 범위가 크다 |
 | 엔티티 안의 표시 규칙 | `TableMember.isWithdrawn`·`publicNickname`·`publicImage`, `TableLinkPreview.toMetadata` | 바꾸지 않음(기록만) |
 | 상속받은 `delete(entity)` 3곳 | `PostService.deletePost`, `CommentService.deleteComment`, `BookmarkFolderService.deleteFolder` | 바꾸지 않음 — 409 `CONCURRENT_UPDATE` 안전망에 기댄다 |
-| 외부 호출을 기다리는 동안 트랜잭션을 열어 둠(§6) | 크롤링: `PostService.createPost`·`updatePost`·`previewLink`, `CommentPostProcessService.processCommentJob` / 검색어 임베딩: `PostSearchFlow.run`을 부르는 `PostService.getPostsByCursor`와 `BookmarkFolderService`의 북마크함 검색(읽기 전용) / 알림 발송: `FcmService.sendToUser` | 정하지 않음(2026-12-16 기록) |
+| 외부 호출을 기다리는 동안 트랜잭션을 열어 둠(§6) | 검색어 임베딩: `PostSearchFlow.run`을 부르는 `PostService.getPostsByCursor`와 `BookmarkFolderService`의 북마크함 검색(읽기 전용) / 알림 발송: `FcmService.sendToUser` | 정하지 않음(2026-12-16 기록). 크롤링은 같은 날 고쳤다 |
 | 패키지 순환을 만드는 간선 | 없음(2026-11-17) — 경위는 아래 | 새 순환은 `packagesMustBeFreeOfCyclesExceptDocumented`가 막는다 |
 
 **순환을 허용한 간선은 없다** — `PackageGraphDocTest.kt`의 `DOCUMENTED_CYCLE_EDGES`가 정본이고 2026-11-17부터 비어 있다. 패키지 그래프에

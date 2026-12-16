@@ -350,6 +350,13 @@
 
 ### Fixed
 
+- `post`·`comment`·`feed` 외부 사이트를 읽는 동안 DB 연결을 쥐던 문제, 수정 중 AI 카테고리가 섞이던 문제
+  <details><summary>배경·구현</summary>
+
+  글 등록·수정·링크 미리보기, 댓글 링크 카드, 봇 글 등록은 트랜잭션을 연 채 외부 사이트를 읽어, 응답을 기다리는 내내 DB 연결(등록은 중복 방지 잠금도)을 쥐었다. 최근 60일 운영 로그에서 연결 부족 오류는 0건이라 장애는 아니었다. 다만 글 수정은 크롤링 전에 읽은 글로 저장해서, 그 사이 AI 분석이 넣은 카테고리가 사용자가 고른 것에 섞였고, 같은 카테고리면 중복 키 오류로 수정이 실패했다(2026-12-16 실제 Postgres 테스트로 재현, 운영에서 일어난 적이 있는지는 확인하지 않았다). 이제 짧게 확인하고, 트랜잭션 없이 크롤링하고, 다시 확인하며 짧게 저장한다. 수정은 글을 잠그고 다시 읽는다. 제목을 비운 수정 중에 링크가 바뀌었으면 옛 링크에서 읽은 제목·설명을 쓰지 않고, 글이 지워졌으면 404로 끝난다. 봇은 원문을 먼저 읽어 10분 캐시에 두고, 원장 기록과 글 저장을 묶은 트랜잭션은 그 캐시를 쓴다. 바뀐 점: 첫 등록이 끝나기 전에 같은 주소의 등록이 겹치면 둘 다 크롤링한다. 글은 그대로 1개만 남고 AI 분석도 1번이지만, 먼저 보낸 쪽이 아니라 먼저 저장한 쪽이 이긴다. API 계약과 DB 구조는 그대로다. (`PostWriteProcessor.kt`(신규), `PostService.kt`, `LinkPreviewService.kt`, `LinkPreviewRepository.kt`, `CommentPostProcessService.kt`, `CommentRepository.kt`, `FeedItemProcessor.kt`, `FeedCrawlService.kt`, 계획 `docs/plans/2026-12-16-crawl-outside-transaction.md`, [PR #248](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/248))
+
+  </details>
+
 - `auth` 없는 이메일로 로그인하면 응답이 빨라 가입 여부가 드러나던 문제 수정
   <details><summary>배경·구현</summary>
 

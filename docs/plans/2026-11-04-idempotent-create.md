@@ -11,6 +11,7 @@
 - 미구현: BE `docs/VERSION-COMPATIBILITY.md` 갱신. 이 파일은 FE 정본을 가리키는 안내뿐이고, 호환 기록은 Phase 3 FE PR 표에 넣는다.
 - 계획에 없던 변경: `IdempotentCreate` 단위 테스트 추가.
 - 계획에 없던 변경(문서 동기화): README API 절, CHANGELOG `Added`, BE-ARCHITECTURE 예외 표·업계 대조 표, TRAFFIC-MANAGEMENT 줄 번호·한도 순서 문단, ACCOUNT-DELETION 줄 번호.
+- 대체됨: `docs/plans/2026-12-16-crawl-outside-transaction.md`(#248) — 위 첫 줄의 "글은 진 쪽이 크롤링도 하지 않는다"만. 크롤링하는 동안 잠금을 쥐지 않게 바꿔, 첫 등록이 끝나기 전에 겹친 요청은 크롤링도 한다. 글 1개·AI 분석 1번과 응답은 그대로다.
 
 <!-- plan-result:end -->
 

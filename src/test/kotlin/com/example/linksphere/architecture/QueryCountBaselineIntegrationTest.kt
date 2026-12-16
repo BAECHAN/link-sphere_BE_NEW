@@ -19,6 +19,7 @@ import com.example.linksphere.domain.post.PostLookupService
 import com.example.linksphere.domain.post.PostResponseAssembler
 import com.example.linksphere.domain.post.PostSearchFlow
 import com.example.linksphere.domain.post.PostService
+import com.example.linksphere.domain.post.PostWriteProcessor
 import com.example.linksphere.global.common.AdvisoryLock
 import com.example.linksphere.global.common.SecureToken
 import com.example.linksphere.global.common.SupabaseStorageService
@@ -52,6 +53,7 @@ import java.util.UUID
 @PostgresIntegrationTest
 @Import(
     PostService::class,
+    PostWriteProcessor::class,
     PostSearchFlow::class,
     PostCandidateService::class,
     PostResponseAssembler::class,

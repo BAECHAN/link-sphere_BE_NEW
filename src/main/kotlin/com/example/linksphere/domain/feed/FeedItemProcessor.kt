@@ -1,5 +1,6 @@
 package com.example.linksphere.domain.feed
 
+import com.example.linksphere.domain.linkpreview.LinkPreviewService
 import com.example.linksphere.domain.post.PostCreateRequest
 import com.example.linksphere.domain.post.PostService
 import org.slf4j.LoggerFactory
@@ -18,9 +19,24 @@ import java.util.UUID
 class FeedItemProcessor(
     private val feedItemRepository: FeedItemRepository,
     private val postService: PostService,
+    private val linkPreviewService: LinkPreviewService,
 ) {
 
     private val logger = LoggerFactory.getLogger(FeedItemProcessor::class.java)
+
+    /**
+     * 원문을 미리 읽어 10분 캐시(link_previews)에 둔다. processFeedItem 앞에 부른다 - 원장 기록과 글 저장을 한 트랜잭션으로 묶어야 해서,
+     * 그 안의 PostService.createPost가 크롤링 대신 이 캐시를 쓰게 한다. 트랜잭션을 열지 않아 읽는 동안 DB 연결을 쥐지 않는다.
+     */
+    fun prefetch(item: FeedCrawlItem) {
+        val alreadyProcessed = feedItemRepository.findAllByNormalizedUrlIn(listOf(FeedUrlNormalizer.normalize(item.url))).isNotEmpty()
+        if (alreadyProcessed) {
+            return
+        }
+
+        // createPost가 앞뒤 공백을 뗀 주소로 캐시를 찾는다
+        linkPreviewService.get(item.url.trim())
+    }
 
     @Transactional
     fun processFeedItem(botId: UUID, item: FeedCrawlItem) {

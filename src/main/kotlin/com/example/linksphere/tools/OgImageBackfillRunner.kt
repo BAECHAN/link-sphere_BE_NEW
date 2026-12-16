@@ -12,7 +12,7 @@ import java.util.UUID
  *
  * PostService.updatePost의 재크롤링 경로(title을 비운 PATCH /post/{id})는 기존 ogImage가
  * 이미 값을 갖고 있으면 덮어쓰지 않는다(사용자가 손댄 값을 실수로 되돌리지 않기 위한 설계,
- * PostService.kt 참고) - 그래서 "값은 있지만 죽은" 썸네일(서명 URL 만료, 원본 이미지 삭제 등)은
+ * PostWriteProcessor.kt 참고) - 그래서 "값은 있지만 죽은" 썸네일(서명 URL 만료, 원본 이미지 삭제 등)은
  * 그 경로로 못 고친다. 대상을 DB 조건(예: og_image IS NULL)으로 못 고르는 이유도 같다 - 죽은
  * URL도 컬럼값은 non-null이라 살아있는 것과 구분이 안 된다. PostAiBackfillRunner가 상태 컬럼으로
  * 못 거르는 대상(원인 5)에 --url-like를 쓰는 것과 같은 이유로, 여기서는 대상을 게시글 ID로 직접

@@ -5,12 +5,9 @@ import com.example.linksphere.domain.linkpreview.LinkPreviewService
 import com.example.linksphere.domain.linkpreview.SafeUrlValidator
 import com.example.linksphere.domain.linkpreview.UrlMetadata
 import com.example.linksphere.domain.linkpreview.UrlMetadataExtractor
-import com.example.linksphere.domain.linkpreview.WeakTitleDetector
 import com.example.linksphere.domain.member.MemberService
-import com.example.linksphere.global.common.AdvisoryLock
 import com.example.linksphere.global.common.CursorCodec
 import com.example.linksphere.global.common.Paging
-import com.example.linksphere.global.exception.DuplicatePostException
 import com.example.linksphere.global.exception.ForbiddenException
 import com.example.linksphere.global.exception.LoginRequiredException
 import com.example.linksphere.global.exception.PostNotFoundException
@@ -20,11 +17,11 @@ import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Duration
-import java.time.LocalDateTime
 import java.util.UUID
 
+// @Transactional을 클래스가 아니라 메서드마다 붙인다 - createPost·updatePost·previewLink는 외부 사이트를 읽는 동안 트랜잭션을 열지
+// 않는다(docs/BE-ARCHITECTURE.md §6). 조회 메서드를 새로 만들면 @Transactional(readOnly = true)를 붙인다.
 @Service
-@Transactional(readOnly = true)
 class PostService(
     private val postRepository: PostRepository,
     private val categoryService: CategoryService,
@@ -37,17 +34,13 @@ class PostService(
     private val postSearchFlow: PostSearchFlow,
     private val memberService: MemberService,
     private val linkPreviewService: LinkPreviewService,
-    private val advisoryLock: AdvisoryLock,
+    private val postWriteProcessor: PostWriteProcessor,
     private val rateLimitService: RateLimitService,
 ) {
 
     private val logger = LoggerFactory.getLogger(PostService::class.java)
 
     companion object {
-        // 같은 회원이 같은 URL을 다른 키로 다시 등록하면 막는 창. 표준 값이 없어 운영 간격을 보고 정했다
-        // (2026-11-04 사용자 결정, docs/plans/2026-11-04-idempotent-create.md "판단이 필요했던 항목").
-        private val DUPLICATE_URL_WINDOW = Duration.ofHours(1)
-
         // 같은 조회자가 같은 글을 다시 열어도 이 창에서는 조회수를 한 번만 올린다. RateLimitService의 고정 윈도라
         // "마지막으로 센 때부터 24시간"이 아니라 UTC 하루(한국 시각 오전 9시 경계)에 한 번이다
         // (2026-11-11 사용자 결정, docs/plans/2026-11-11-post-view-dedupe.md "판단이 필요했던 항목").
@@ -74,10 +67,14 @@ class PostService(
         private const val SEARCH_SCOPE = "feed"
     }
 
+    @Transactional(readOnly = true)
     fun findByIdempotencyKey(userId: UUID, idempotencyKey: UUID): PostResponse? = postRepository.findByUserIdAndIdempotencyKey(userId, idempotencyKey)
         ?.let { postResponseAssembler.convertToResponse(it, userId) }
 
-    @Transactional
+    /**
+     * 순서만 맡는다: 확인 → 크롤링 → 다시 확인하고 저장. DB는 PostWriteProcessor의 짧은 트랜잭션에서만 쓴다. 같은 주소의 등록이
+     * 겹치면 둘 다 크롤링하지만 먼저 저장한 하나만 남는다(docs/plans/2026-12-16-crawl-outside-transaction.md).
+     */
     fun createPost(
         userId: UUID,
         request: PostCreateRequest,
@@ -91,80 +88,16 @@ class PostService(
         val url = request.url.trim()
         validateUrl(url)
 
-        // 키가 없는 경로는 봇(FeedItemProcessor)뿐이고, 봇은 같은 글을 feed_items로 따로 막는다.
         if (idempotencyKey != null) {
-            advisoryLock.lockForTransaction("post-create:$userId:$url")
-
-            // 잠금을 기다리는 동안 같은 키의 요청이 먼저 끝났으면 그 글이 곧 이 요청의 결과다 - 아래 시간 창에 걸려 409가 되면 안 된다.
-            postRepository.findByUserIdAndIdempotencyKey(userId, idempotencyKey)?.let {
-                return postResponseAssembler.convertToResponse(it, userId)
-            }
-
-            if (postRepository.existsByUserIdAndUrlAndCreatedAtAfter(userId, url, LocalDateTime.now().minus(DUPLICATE_URL_WINDOW))) {
-                throw DuplicatePostException(url)
-            }
+            postWriteProcessor.findExisting(userId, url, idempotencyKey)?.let { return it }
         }
 
-        // 작성 중 미리보기(10분 이내)가 있으면 그 결과를 그대로 쓴다 - 사용자가 본 미리보기와 저장되는
-        // 글이 같아지고 크롤링을 다시 하지 않는다. 없으면(미리보기 전 제출·만료·봇) 기존처럼 크롤링한다.
-        val metadata = linkPreviewService.findFresh(url) ?: urlMetadataExtractor.extract(url)
-        // 크롤링이 실패하면 pageContent가 null이라 AI 분석이 통째로 스킵된다(아래 aiStatus=NONE).
-        // fallbackContent는 어떤 @RequestBody DTO에도 없는 파라미터라 외부 사용자가 채울 수 없고,
-        // 봇 경로(FeedItemProcessor)가 RSS 본문을 미리 크롤링해 넘겨줄 때만 대체된다.
-        val pageContent = metadata.pageContent ?: fallbackContent?.takeIf { it.isNotBlank() }
-
-        val title = if (!request.title.isNullOrBlank()) request.title else metadata.title
-        val categoryIds =
-            if (!request.categoryIds.isNullOrEmpty()) {
-                categoryService.filterExistingIds(request.categoryIds).toMutableSet()
-            } else {
-                mutableSetOf()
-            }
-
-        val newPost =
-            TablePost(
-                userId = userId,
-                url = url,
-                title = title,
-                description = metadata.description,
-                tags = metadata.tags.toMutableList(),
-                categoryIds = categoryIds,
-                ogImage = metadata.ogImage,
-                aiStatus = if (pageContent != null) AiStatus.PENDING else AiStatus.NONE,
-                isPrivate = request.isPrivate,
-                idempotencyKey = idempotencyKey,
-            )
-        val savedPost = postRepository.save(newPost)
-
-        val shouldBookmark = request.bookmark || !request.folderIds.isNullOrEmpty()
-        if (shouldBookmark) {
-            // 북마크 저장은 interaction이 맡는다(PostInteractionPort). insert가 네이티브 쿼리라 posts 행이 먼저 DB에 있어야 해 flush한다
-            postRepository.flush()
-            postInteractionPort.bookmarkNewPost(userId, savedPost.id!!, request.folderIds.orEmpty().distinct())
-        }
-
-        // 피드 카드용 사본은 커밋 뒤 따로 만든다(OgThumbnailService) - 원본을 받아 줄이는 데 시간이 걸려 등록 응답을 붙잡지 않는다
-        if (!savedPost.ogImage.isNullOrBlank()) {
-            eventPublisher.publishEvent(PostOgImageChangedEvent(postId = savedPost.id!!, previousOgImage = null, ogImage = savedPost.ogImage))
-        }
-
-        if (pageContent != null) {
-            logger.info("[AI Async] PostCreatedEvent 발행 - postId: ${savedPost.id}")
-            eventPublisher.publishEvent(
-                PostCreatedEvent(
-                    postId = savedPost.id!!,
-                    userId = userId,
-                    title = title,
-                    description = metadata.description,
-                    content = pageContent,
-                    existingTags = metadata.tags,
-                    url = url,
-                ),
-            )
-        }
-
-        return postResponseAssembler.convertToResponse(savedPost, userId)
+        return postWriteProcessor.create(userId, url, request, crawl(url), fallbackContent, idempotencyKey)
     }
+
+    // 작성 중 미리보기(10분 이내)가 있으면 그 결과를 그대로 쓴다 - 사용자가 본 미리보기와 저장되는
+    // 글이 같아지고 크롤링을 다시 하지 않는다. 없으면(미리보기 전 제출·만료) 크롤링한다.
+    private fun crawl(url: String): UrlMetadata = linkPreviewService.findFresh(url) ?: urlMetadataExtractor.extract(url)
 
     /**
      * cursor로 이어 읽는 목록(docs/PAGINATION.md). 첫 쪽의 의미 검색·자판 보정 여부를 cursor에 담아 뒤쪽도 같은 기준으로 읽는다.
@@ -173,6 +106,7 @@ class PostService(
      *
      * tryConsumeEmbedding은 임베딩을 실제로 부를 때만 불러, 의미 검색을 안 하는 쪽이 IP당 호출 한도를 쓰지 않게 한다.
      */
+    @Transactional(readOnly = true)
     fun getPostsByCursor(
         category: String?,
         search: String?,
@@ -256,6 +190,7 @@ class PostService(
         return InteractionFilter(postIds, likedTruncated = liked?.truncated == true)
     }
 
+    @Transactional(readOnly = true)
     fun getPostById(id: UUID, currentUserId: UUID?): PostResponse {
         val post = postRepository.findById(id).orElseThrow { PostNotFoundException(id) }
         // 목록/북마크 조회에는 있는 가시성 검증이 상세 조회에는 빠져 있었다.
@@ -291,24 +226,16 @@ class PostService(
         else -> null
     }
 
-    @Transactional
+    /** 순서만 맡는다: 지금 링크 읽기 → 필요하면 크롤링 → 글을 잠그고 다시 읽어 저장(PostWriteProcessor). */
     fun updatePost(id: UUID, userId: UUID, request: PostUpdateRequest): PostResponse {
-        val post = postRepository.findById(id).orElseThrow { PostNotFoundException(id) }
-        if (post.userId != userId) throw ForbiddenException("You are not the owner of this post")
-
-        val previousOgImage = post.ogImage
-        post.isPrivate = request.isPrivate
-        post.categoryIds.clear()
-        if (!request.categoryIds.isNullOrEmpty()) {
-            post.categoryIds.addAll(categoryService.filterExistingIds(request.categoryIds))
-        }
+        val currentUrl = postWriteProcessor.findUrlForUpdate(id, userId)
 
         // 재수집 트리거는 둘이다.
         //  (1) URL 변경 - 기존 메타데이터·AI 요약이 옛 링크 기준이라 통째로 무의미해진다.
         //  (2) 제목 비움 - 수정 폼 placeholder("비워두면 자동으로 가져와요")가 사용자에게 한
         //      약속이다. URL이 그대로여도 크롤링을 다시 돌려야 그 약속을 지킬 수 있다.
         //      (예전에는 URL 변경만 트리거라, 제목만 비우면 조용히 무시됐다.)
-        val newUrl = request.url?.trim()?.takeIf { it != post.url }
+        val newUrl = request.url?.trim()?.takeIf { it != currentUrl }
         val titleCleared = request.title.isNullOrBlank()
 
         // 검증은 URL이 바뀔 때만 한다. 기존 URL은 등록 시점에 이미 통과한 값이고, 그 사이
@@ -316,88 +243,9 @@ class PostService(
         // 여기서 던지면 "제목만 비운 수정"이 400으로 실패해 사용자가 손쓸 방법이 없어진다.
         if (newUrl != null) validateUrl(newUrl)
 
-        val recrawlUrl = newUrl ?: post.url.takeIf { titleCleared }
-        val metadata = recrawlUrl?.let { linkPreviewService.findFresh(it) ?: urlMetadataExtractor.extract(it) }
+        val recrawled = (newUrl ?: currentUrl.takeIf { titleCleared })?.let { PostRecrawl(url = it, isNewUrl = newUrl != null, metadata = crawl(it)) }
 
-        // 제목 우선순위: 사용자가 직접 쓴 제목 > 재수집 제목 > 기존 제목.
-        // 재수집 제목이 빈약하면 채택하지 않는다 - "- YouTube" 같은 껍데기 제목이 멀쩡한 기존
-        // 제목을 덮는 것을 막는다. 사슬의 마지막이 항상 non-blank인 기존 제목이므로 빈 제목이
-        // DB에 저장될 경로는 없다(posts.title은 NOT NULL, FE postSchema는 min(1)).
-        val recrawledTitle = usableTitle(metadata, recrawlUrl)
-        if (recrawlUrl != null && recrawledTitle == null) {
-            logger.info("[Crawling] 재수집 제목이 빈약해 기존 제목 유지 - postId: $id, titleLength: ${metadata?.title?.length ?: 0}")
-        }
-        post.title = request.title?.trim()?.takeIf { it.isNotEmpty() } ?: recrawledTitle ?: post.title
-
-        if (newUrl != null && metadata != null) {
-            // URL이 바뀌면 기존 메타데이터·AI 요약은 옛 링크 기준이라 통째로 무의미하다 - 전부 덮는다.
-            post.url = newUrl
-            post.description = metadata.description
-            post.tags = metadata.tags.toMutableList()
-            post.ogImage = metadata.ogImage
-            post.aiSummary = null
-            // 임베딩도 aiSummary와 같은 이유로 리셋한다 - embedding은 insertable/updatable=false라
-            // save(post)로는 안 지워지므로 네이티브 UPDATE로 직접 null을 쓴다. 재수집으로 새
-            // PostCreatedEvent가 발행되면(아래) AI 잡이 새 임베딩으로 다시 채운다.
-            postRepository.updateEmbedding(id, null)
-        } else if (metadata != null) {
-            // 제목만 비운 재수집은 "제목을 다시 가져와 달라"지 "이 글을 초기화해 달라"가 아니다.
-            // 제목이 빈약한 페이지는 본문·썸네일도 못 긁히는 같은 껍데기 페이지라, 여기서 전면
-            // 덮어쓰기를 하면 제목 하나 고치려다 설명·태그·AI 요약을 함께 잃는다. 비어 있는
-            // 칸만 채우는 순수 폴백으로 둔다(PostAIService의 폴백 원칙과 동일).
-            if (post.description.isNullOrBlank()) post.description = metadata.description
-            if (post.ogImage.isNullOrBlank()) post.ogImage = metadata.ogImage
-        }
-
-        // 재수집한 김에 AI도 다시 돌린다. aiSummary를 미리 지우지 않는 이유는 PostAIService가
-        // 요약을 순수 폴백으로 쓰기 때문이다(PostAIService.kt) - 재분석이 실패해도 기존
-        // 요약이 남는다. URL 변경 경로는 위에서 이미 aiSummary를 리셋했다.
-        val pageContent = metadata?.pageContent
-        when {
-            pageContent != null -> post.aiStatus = AiStatus.PENDING
-            // 본문을 못 건진 새 링크는 NONE으로 되돌린다. 제목만 비운 경우엔 기존 상태를
-            // 그대로 둔다 - COMPLETED를 NONE으로 강등시키면 백필 러너의 대상 판정이 흔들린다.
-            newUrl != null -> post.aiStatus = AiStatus.NONE
-        }
-
-        // og 이미지가 바뀌면(주소 변경·빈 og:image 채움) 옛 사본은 새 원본과 맞지 않는다. 같은 트랜잭션에서 사본 주소를 비우고
-        // 커밋 뒤 옛 사본을 지운 다음 새로 만든다(OgThumbnailService). 사본 주소는 save로 써지지 않아 네이티브 UPDATE로 비운다
-        val ogImageChanged = previousOgImage.blankToNull() != post.ogImage.blankToNull()
-        if (ogImageChanged) {
-            postRepository.clearOgImageThumbnail(id)
-            post.ogImageThumbnail = null
-        }
-
-        val savedPost = postRepository.save(post)
-
-        if (pageContent != null) {
-            logger.info("[AI Async] 재수집으로 PostCreatedEvent 발행 - postId: ${savedPost.id}")
-            eventPublisher.publishEvent(
-                PostCreatedEvent(
-                    postId = savedPost.id!!,
-                    userId = userId,
-                    title = post.title, // metadata.title이 아니라 실제 저장된 제목
-                    description = post.description, // 제목 비움 경로에선 기존 설명이 맞다
-                    content = pageContent,
-                    existingTags = post.tags.orEmpty(), // metadata.tags(=호스트 하나)를 넘기면 태그 손실
-                    url = post.url,
-                ),
-            )
-        }
-
-        if (ogImageChanged) {
-            eventPublisher.publishEvent(PostOgImageChangedEvent(postId = id, previousOgImage = previousOgImage, ogImage = post.ogImage))
-        }
-
-        return postResponseAssembler.convertToResponse(savedPost, userId)
-    }
-
-    private fun String?.blankToNull(): String? = this?.takeIf { it.isNotBlank() }
-
-    /** 재수집한 제목은 빈약하지 않을 때만 채택한다 - PostAIService와 같은 판정을 쓴다. */
-    private fun usableTitle(metadata: UrlMetadata?, url: String?): String? {
-        if (metadata == null || url == null || WeakTitleDetector.isWeak(metadata.title, url)) return null
-        return metadata.title
+        return postWriteProcessor.update(id, userId, request, recrawled)
     }
 
     @Transactional
@@ -428,9 +276,8 @@ class PostService(
     /**
      * 작성·수정 폼의 링크 미리보기. 등록과 같은 게이트(이메일 인증·URL 검증)를 먼저 통과해야 한다 -
      * 미리보기에서 "이 주소를 찾을 수 없어요"를 미리 보여주려는 것이기도 하다. 크롤링 결과는
-     * LinkPreviewService가 10분 캐시해 등록 때 재사용한다(캐시 저장이 있어 쓰기 트랜잭션).
+     * LinkPreviewService가 10분 캐시해 등록 때 재사용한다.
      */
-    @Transactional
     fun previewLink(userId: UUID, rawUrl: String): LinkPreviewResponse {
         memberService.requireEmailVerified(userId, "preview a link")
 

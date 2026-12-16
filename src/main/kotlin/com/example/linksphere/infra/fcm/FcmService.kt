@@ -21,7 +21,7 @@ class FcmService(
 
     private val logger = LoggerFactory.getLogger(FcmService::class.java)
 
-    // 호출부(CommentPostProcessService.processCommentJob)의 트랜잭션과 떼어 놓는다 - 참여한 채 토큰 정리 쿼리가 DB 오류를 내면,
+    // 호출부에 트랜잭션이 있어도 떼어 놓는다(지금 호출부 CommentPostProcessService는 2026-12-16부터 열지 않는다) - 참여한 채 토큰 정리 쿼리가 DB 오류를 내면,
     // 아래 catch가 예외를 삼켜도 Hibernate가 그 트랜잭션을 롤백 전용으로 표시해 바깥 커밋이 UnexpectedRollbackException으로
     // 실패했다(hibernate-core 6.6.36 ExceptionConverterImpl.rollbackIfNecessary, spring-tx 6.2.14
     // AbstractPlatformTransactionManager.commit) - 링크 프리뷰 갱신까지 사라지고 Lambda 재시도로 알림이 다시 나간다
