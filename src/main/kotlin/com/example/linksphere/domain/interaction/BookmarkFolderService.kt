@@ -15,7 +15,7 @@ import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.UUID
 
 @Service
@@ -101,7 +101,7 @@ class BookmarkFolderService(
         }
 
         folder.name = newName
-        folder.updatedAt = LocalDateTime.now()
+        folder.updatedAt = Instant.now()
         // createFolder와 같은 이유로 이름 변경도 여기서 flush해 동시 요청의 제약 위반을 같은 code로 바꾼다
         try {
             bookmarkFolderRepository.flush()
@@ -133,7 +133,7 @@ class BookmarkFolderService(
         if (!pinned) {
             folder.pinnedAt = null
         } else if (folder.pinnedAt == null) {
-            folder.pinnedAt = LocalDateTime.now()
+            folder.pinnedAt = Instant.now()
         }
 
         return FolderPinResponse(id = folder.id, pinnedAt = folder.pinnedAt)

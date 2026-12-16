@@ -1,7 +1,7 @@
 package com.example.linksphere.domain.comment
 
 import jakarta.persistence.*
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.UUID
 
 @Entity
@@ -18,10 +18,10 @@ class TableComment(
     @Column(name = "link_description", columnDefinition = "text") var linkDescription: String? = null,
     @Column(name = "link_og_image", columnDefinition = "text") var linkOgImage: String? = null,
     @Column(name = "created_at", nullable = false)
-    val createdAt: LocalDateTime = LocalDateTime.now(),
+    val createdAt: Instant = Instant.now(),
     // 수정·톰스톤 삭제 때 CommentService가 갱신한다 - val이던 동안은 생성 시각에 고정돼 있었다
     @Column(name = "updated_at", nullable = false)
-    var updatedAt: LocalDateTime = LocalDateTime.now(),
+    var updatedAt: Instant = Instant.now(),
     // 브라우저가 만든 Idempotency-Key. 이 컬럼 이전의 댓글은 null이다.
     @Column(name = "idempotency_key", updatable = false) val idempotencyKey: UUID? = null,
 )

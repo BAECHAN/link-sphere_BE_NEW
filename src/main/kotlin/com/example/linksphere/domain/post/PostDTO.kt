@@ -2,7 +2,7 @@ package com.example.linksphere.domain.post
 
 import com.example.linksphere.domain.category.CategoryResponse
 import com.fasterxml.jackson.annotation.JsonInclude
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.UUID
 
 data class PostCreateRequest(
@@ -75,7 +75,7 @@ data class PostResponse(
     // 상세 화면·공유 미리보기는 계속 ogImage를 쓴다(docs/plans/2026-11-25-og-thumbnail.md "쓰는 곳")
     val ogImageThumbnail: String?,
     val aiSummary: String?,
-    val createdAt: LocalDateTime?,
+    val createdAt: Instant?,
     val aiStatus: AiStatus,
     val isPrivate: Boolean,
     val stats: PostStats,

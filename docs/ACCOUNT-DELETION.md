@@ -94,9 +94,9 @@ Context 절 참고). 한국 개인정보보호법의 "지체 없이 파기" 원�
 | 유예 중 | 있음 | NULL | 가능(복구됨) | "탈퇴한 사용자" |
 | 퍼지 완료 | 있음(남겨둠, §11 참고) | 있음 | 불가능 | "탈퇴한 사용자" |
 
-`TableMember.isWithdrawn`(`domain/member/TableMember.kt:47`)이 이 표의 "유예
+`TableMember.isWithdrawn`(`domain/member/TableMember.kt:52`)이 이 표의 "유예
 중"·"퍼지 완료" 두 행을 하나의 불리언으로 합친다 — 남에게 보이는 정보
-(`publicNickname`·`publicImage`, 같은 파일:50-54)를 결정하는 유일한 기준점이다.
+(`publicNickname`·`publicImage`, 같은 파일:55-59)를 결정하는 유일한 기준점이다.
 작성자를 노출하는 모든 경로(댓글·게시글·알림·닉네임 검색, §8 코드 지도 참고)가
 이 프로퍼티 하나만 참조하도록 통일해서, "어디는 유예 중을 반영하고 어디는
 안 하는" 불일치가 생기지 않게 했다.
@@ -133,7 +133,7 @@ Context 절 참고). 한국 개인정보보호법의 "지체 없이 파기" 원�
 **새 계정이 옛 계정과 연결되지 않는 이유**
 
 - 가입은 옛 행을 찾지 않고 늘 새 행을 만든다(`domain/member/MemberService.kt:39`,
-  id는 `domain/member/TableMember.kt:14`의 `@GeneratedValue` UUID).
+  id는 `domain/member/TableMember.kt:13`의 `@GeneratedValue` UUID).
 - 이메일로 회원을 찾는 곳은 가입 중복 확인(`MemberService.kt:22,173`)·로그인
   (`domain/auth/AuthService.kt:155`)·인증 메일 재발송(`AuthService.kt:93`)·비밀번호
   재설정(`domain/auth/PasswordResetService.kt:53`)뿐이다. 퍼지가 옛 행의 이메일을
@@ -257,7 +257,7 @@ AND deleted_at IS NULL` 조건)도 같은 파일에 있다.
 | 영구 삭제 때 개인 전용 데이터 삭제 | 위 두 리스너 + `domain/interaction/InteractionMemberEventListener.kt`(폴더 아이템 → 폴더 → 북마크, 글 좋아요), `domain/comment/CommentMemberEventListener.kt`(댓글 좋아요), `domain/post/PostMemberEventListener.kt`(조회 기록). 하나가 실패하면 그 회원의 삭제 전체가 되돌려진다 | 예 |
 | 배치 진입점(회원별 트랜잭션 분리) | `domain/member/AccountPurgeService.kt`(잡 처리기 `AccountPurgeJobHandler`는 auth에 있다) | 예 |
 | EventBridge → Lambda 진입점 | `LambdaHandler.kt:238-241, 333`(`"account-purge"` case) | 예 |
-| 남에게 보이는 표시(공개 기준) | `domain/member/TableMember.kt:47-54`(`isWithdrawn`·`publicNickname`·`publicImage`) | 예 |
+| 남에게 보이는 표시(공개 기준) | `domain/member/TableMember.kt:52-59`(`isWithdrawn`·`publicNickname`·`publicImage`) | 예 |
 | 댓글 작성자 표시 | `domain/comment/CommentService.kt`(`toCommentResponse`, `getComments`) | 예 |
 | 게시글 작성자 표시 | `domain/post/PostResponseAssembler.kt`(`convertToResponse`·`buildResponsesFromPosts`) | 예 |
 | 댓글 알림 문구 | `domain/comment/CommentPostProcessService.kt`의 `sendNotification` | 예 |

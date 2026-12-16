@@ -16,7 +16,8 @@ import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.TestPropertySource
 import org.springframework.test.context.bean.override.mockito.MockitoBean
-import java.time.LocalDateTime
+import java.sql.Timestamp
+import java.time.Instant
 import java.util.UUID
 
 /**
@@ -199,7 +200,7 @@ class CommentLinkedPostIntegrationTest {
         parent: UUID? = null,
     ): UUID {
         val id = UUID.randomUUID()
-        val now = LocalDateTime.now()
+        val now = Timestamp.from(Instant.now())
         jdbc.update(
             "INSERT INTO comments " +
                 "(id, post_id, user_id, parent_id, content, is_deleted, link_url, link_title, link_description, link_og_image, created_at, updated_at) " +

@@ -15,7 +15,9 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.bean.override.mockito.MockitoBean
-import java.time.LocalDateTime
+import java.sql.Timestamp
+import java.time.Duration
+import java.time.Instant
 import java.util.UUID
 
 /**
@@ -94,7 +96,7 @@ class MyCommentIntegrationTest {
     // 같은 시각의 댓글은 id 역순이다. 가려진 댓글이 동점 사이에 끼어도 cursor가 그 자리를 건너뛰지도 되읽지도 않아야 한다
     @Test
     fun `작성 시각이 같은 댓글 사이에 가려진 댓글이 끼어도 순서와 개수가 맞다`() {
-        val tied = LocalDateTime.of(2026, 3, 1, 0, 0, 0, 123_456_000)
+        val tied = Instant.parse("2026-03-01T00:00:00.123456Z")
         repeat(4) { insertComment(othersPublic, tied) }
         repeat(3) { insertComment(othersPrivate, tied) }
 
@@ -168,13 +170,13 @@ class MyCommentIntegrationTest {
         return pages
     }
 
-    private fun at(hour: Int): LocalDateTime = LocalDateTime.of(2026, 10, 1, hour, 0)
+    private fun at(hour: Int): Instant = Instant.parse("2026-10-01T00:00:00Z").plus(Duration.ofHours(hour.toLong()))
 
     private fun insertPost(id: UUID, owner: UUID, title: String, isPrivate: Boolean = false) {
         jdbc.update("INSERT INTO posts (id, user_id, url, title, is_private) VALUES (?, ?, 'https://example.com', ?, ?)", id, owner, title, isPrivate)
     }
 
-    private fun insertComment(post: UUID, createdAt: LocalDateTime, author: UUID = me, isDeleted: Boolean = false): UUID {
+    private fun insertComment(post: UUID, createdAt: Instant, author: UUID = me, isDeleted: Boolean = false): UUID {
         val id = UUID.randomUUID()
         jdbc.update(
             "INSERT INTO comments (id, post_id, user_id, content, is_deleted, created_at) VALUES (?, ?, ?, 'c', ?, ?)",
@@ -182,7 +184,7 @@ class MyCommentIntegrationTest {
             post,
             author,
             isDeleted,
-            createdAt,
+            Timestamp.from(createdAt),
         )
 
         return id

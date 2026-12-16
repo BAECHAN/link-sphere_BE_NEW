@@ -41,7 +41,6 @@ import org.springframework.context.ApplicationEventPublisher
 import org.springframework.data.domain.Limit
 import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.time.Instant
-import java.time.LocalDateTime
 import java.util.Optional
 import java.util.UUID
 
@@ -282,7 +281,7 @@ class CommentServiceTest {
         val userId = UUID.randomUUID()
         val commentId = UUID.randomUUID()
         val postId = UUID.randomUUID()
-        val createdLongAgo = LocalDateTime.of(2020, 1, 1, 0, 0)
+        val createdLongAgo = Instant.parse("2020-01-01T00:00:00Z")
         val comment = TableComment(id = commentId, postId = postId, userId = userId, content = "내용", updatedAt = createdLongAgo)
 
         `when`(commentRepository.findById(commentId)).thenReturn(Optional.of(comment))
@@ -850,7 +849,7 @@ class CommentServiceTest {
     fun `updateComment 는 updatedAt 을 갱신한다`() {
         val userId = UUID.randomUUID()
         val commentId = UUID.randomUUID()
-        val createdLongAgo = LocalDateTime.of(2020, 1, 1, 0, 0)
+        val createdLongAgo = Instant.parse("2020-01-01T00:00:00Z")
         val comment = TableComment(id = commentId, postId = UUID.randomUUID(), userId = userId, content = "내용", updatedAt = createdLongAgo)
         val member = TableMember(id = userId, email = "a@a.com", password = "pw", nickname = "tester", emailVerified = true)
 
@@ -911,7 +910,7 @@ class CommentServiceTest {
     fun `getMyCommentsByCursor reads one extra row and returns a cursor only when more remain`() {
         val userId = UUID.randomUUID()
         val postId = UUID.randomUUID()
-        val createdAt = LocalDateTime.of(2026, 11, 5, 12, 0, 0, 123_456_000)
+        val createdAt = Instant.parse("2026-11-05T12:00:00.123456Z")
         val rows = List(3) { TableComment(postId = postId, userId = userId, content = "댓글 $it", createdAt = createdAt.minusSeconds(it.toLong())) }
         val keyTypes = listOf(CursorKeyType.TIME, CursorKeyType.ID)
 
@@ -944,7 +943,7 @@ class CommentServiceTest {
         val userId = UUID.randomUUID()
         val visiblePostId = UUID.randomUUID()
         val hiddenPostId = UUID.randomUUID()
-        val createdAt = LocalDateTime.of(2026, 11, 5, 12, 0)
+        val createdAt = Instant.parse("2026-11-05T12:00:00Z")
         val rows =
             listOf(
                 TableComment(postId = hiddenPostId, userId = userId, content = "가려진 글의 댓글", createdAt = createdAt),
@@ -965,7 +964,7 @@ class CommentServiceTest {
         val userId = UUID.randomUUID()
         val visiblePostId = UUID.randomUUID()
         val hiddenPostId = UUID.randomUUID()
-        val createdAt = LocalDateTime.of(2026, 11, 5, 12, 0)
+        val createdAt = Instant.parse("2026-11-05T12:00:00Z")
         val keyTypes = listOf(CursorKeyType.TIME, CursorKeyType.ID)
         // 첫 읽기 3개 가운데 가운데 댓글이 가려진 글의 것이다 - 2개짜리 쪽이 차지 않아 그 뒤를 다시 읽는다
         val firstRead =
@@ -997,7 +996,7 @@ class CommentServiceTest {
         val userId = UUID.randomUUID()
         val visiblePostId = UUID.randomUUID()
         val hiddenPostId = UUID.randomUUID()
-        val createdAt = LocalDateTime.of(2026, 11, 5, 12, 0)
+        val createdAt = Instant.parse("2026-11-05T12:00:00Z")
         val firstRead =
             listOf(
                 TableComment(postId = visiblePostId, userId = userId, content = "댓글 0", createdAt = createdAt),
@@ -1023,7 +1022,7 @@ class CommentServiceTest {
         val userId = UUID.randomUUID()
         val visiblePostId = UUID.randomUUID()
         val hiddenPostId = UUID.randomUUID()
-        val createdAt = LocalDateTime.of(2026, 11, 5, 12, 0)
+        val createdAt = Instant.parse("2026-11-05T12:00:00Z")
         val firstRead = List(3) { TableComment(postId = hiddenPostId, userId = userId, content = "가려짐", createdAt = createdAt.minusSeconds(it.toLong())) }
         val refill = List(51) { TableComment(postId = hiddenPostId, userId = userId, content = "가려짐", createdAt = createdAt.minusSeconds((3 + it).toLong())) }
         val lastRead = listOf(TableComment(postId = visiblePostId, userId = userId, content = "보이는 댓글", createdAt = createdAt.minusSeconds(100)))

@@ -23,7 +23,7 @@ import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Duration
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.UUID
 
 private const val DELETED_COMMENT_CONTENT = "삭제된 댓글입니다."
@@ -187,7 +187,7 @@ class CommentService(
     private fun readMyComments(userId: UUID, after: List<Any>?, count: Int): List<TableComment> = if (after == null) {
         commentRepository.findMyCommentsFirst(userId, Limit.of(count))
     } else {
-        commentRepository.findMyCommentsAfter(userId, after[0] as LocalDateTime, after[1] as UUID, Limit.of(count))
+        commentRepository.findMyCommentsAfter(userId, after[0] as Instant, after[1] as UUID, Limit.of(count))
     }
 
     @Transactional(readOnly = true)
@@ -225,7 +225,7 @@ class CommentService(
                 return toCommentResponse(it, member)
             }
 
-            if (commentRepository.existsRecentComment(userId, postId, finalContent, LocalDateTime.now().minus(DUPLICATE_COMMENT_WINDOW))) {
+            if (commentRepository.existsRecentComment(userId, postId, finalContent, Instant.now().minus(DUPLICATE_COMMENT_WINDOW))) {
                 throw DuplicateCommentException()
             }
         }
@@ -287,7 +287,7 @@ class CommentService(
                 return toCommentResponse(it, member)
             }
 
-            if (commentRepository.existsRecentReply(userId, parentId, finalContent, LocalDateTime.now().minus(DUPLICATE_COMMENT_WINDOW))) {
+            if (commentRepository.existsRecentReply(userId, parentId, finalContent, Instant.now().minus(DUPLICATE_COMMENT_WINDOW))) {
                 throw DuplicateCommentException()
             }
         }
@@ -360,7 +360,7 @@ class CommentService(
         if (hasReplies) {
             comment.content = DELETED_COMMENT_CONTENT
             comment.isDeleted = true
-            comment.updatedAt = LocalDateTime.now()
+            comment.updatedAt = Instant.now()
             commentRepository.save(comment)
         } else {
             commentRepository.delete(comment)
@@ -478,7 +478,7 @@ class CommentService(
             comment.linkOgImage = null
         }
 
-        comment.updatedAt = LocalDateTime.now()
+        comment.updatedAt = Instant.now()
         val updated = commentRepository.save(comment)
 
         // 이미지 삭제는 반드시 커밋 이후에 실행한다 - 아래 회원 조회가 실패하면
@@ -589,7 +589,7 @@ class CommentService(
     // 외부 링크의 크롤링이 아직 안 끝났나. 뒷일이 끝나면 크롤링이 실패해도 제목 칸이 채워지므로 제목이 비어 있으면 진행 중이다.
     // 뒷일이 유실된 댓글이 영영 진행 중으로 남지 않게, 마지막으로 쓴 지 LINK_PREVIEW_PENDING_WINDOW 안일 때만 그렇게 본다.
     // updatedAt과 지금 시각은 둘 다 앱이 쓴 값이다(TableComment.updatedAt)
-    private fun isLinkPreviewPending(comment: TableComment): Boolean = comment.linkTitle == null && comment.updatedAt.isAfter(LocalDateTime.now().minus(LINK_PREVIEW_PENDING_WINDOW))
+    private fun isLinkPreviewPending(comment: TableComment): Boolean = comment.linkTitle == null && comment.updatedAt.isAfter(Instant.now().minus(LINK_PREVIEW_PENDING_WINDOW))
 
     // 목록·단건이 함께 쓰는 변환. 삭제된(톰스톤) 댓글은 본문을 안내 문구로 바꾸고 좋아요·링크 미리보기를 싣지 않는다 - 삭제와
     // 좋아요가 동시에 일어난 경쟁 상황의 잔여값이 표현 계층까지 새지 않도록 여기서도 명시적으로 0/false로 고정한다.

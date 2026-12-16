@@ -1,11 +1,11 @@
 package com.example.linksphere.domain.interaction
 
 import com.example.linksphere.global.common.CursorKeyType
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.UUID
 
 /** 북마크 한 건의 정렬 키 - 북마크한 시각과 글 id(복합 PK라 단일 id가 없어 글 id로 동점을 끊는다). */
-data class BookmarkKey(val createdAt: LocalDateTime, val postId: UUID)
+data class BookmarkKey(val createdAt: Instant, val postId: UUID)
 
 interface BookmarkRepositoryCustom {
     /**

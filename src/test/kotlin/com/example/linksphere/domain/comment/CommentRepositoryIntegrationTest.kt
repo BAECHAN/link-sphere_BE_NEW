@@ -9,7 +9,8 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.data.domain.Limit
 import org.springframework.jdbc.core.JdbcTemplate
 import java.sql.Timestamp
-import java.time.LocalDateTime
+import java.time.Duration
+import java.time.Instant
 import java.util.UUID
 
 // "내 댓글" 목록(findMyCommentsFirst/After)의 WHERE·정렬을 실제 Postgres에서 검증한다. 이 쿼리는 원글의 공개 여부를 보지
@@ -100,7 +101,7 @@ class CommentRepositoryIntegrationTest {
         assertEquals(listOf(mineOnOthersPrivate, mineOnMyPublic, mineOnMyPrivate, mineOnOthersPublic), fromTop.map { it.id })
     }
 
-    private fun at(hour: Int): LocalDateTime = LocalDateTime.of(2026, 10, 1, hour, 0)
+    private fun at(hour: Int): Instant = Instant.parse("2026-10-01T00:00:00Z").plus(Duration.ofHours(hour.toLong()))
 
     private fun insertMember(id: UUID) {
         jdbc.update("INSERT INTO members (id) VALUES (?)", id)
@@ -115,15 +116,14 @@ class CommentRepositoryIntegrationTest {
         )
     }
 
-    private fun insertComment(id: UUID, post: UUID, author: UUID, createdAt: LocalDateTime, isDeleted: Boolean = false) {
+    private fun insertComment(id: UUID, post: UUID, author: UUID, createdAt: Instant, isDeleted: Boolean = false) {
         jdbc.update(
             "INSERT INTO comments (id, post_id, user_id, content, is_deleted, created_at) VALUES (?, ?, ?, 'c', ?, ?)",
             id,
             post,
             author,
             isDeleted,
-            // LocalDateTime을 그대로 넘기면 DB 세션 시간대로 해석된다(CI는 UTC). 앱(Hibernate)처럼 JVM 시간대를 붙여 보낸다
-            Timestamp.valueOf(createdAt),
+            Timestamp.from(createdAt),
         )
     }
 }

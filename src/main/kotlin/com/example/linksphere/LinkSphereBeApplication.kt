@@ -9,6 +9,7 @@ import java.util.TimeZone
 @SpringBootApplication
 class LinkSphereBeApplication {
 
+    // 로그에 찍히는 시각을 서울로 맞춘다. 저장하고 보내는 시각은 Instant라 이 값의 영향을 받지 않는다
     @PostConstruct
     fun started() {
         TimeZone.setDefault(TimeZone.getTimeZone("Asia/Seoul"))

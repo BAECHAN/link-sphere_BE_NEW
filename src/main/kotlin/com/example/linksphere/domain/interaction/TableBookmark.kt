@@ -2,7 +2,7 @@ package com.example.linksphere.domain.interaction
 
 import jakarta.persistence.*
 import java.io.Serializable
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.UUID
 
 data class BookmarkId(val userId: UUID = UUID(0, 0), val postId: UUID = UUID(0, 0)) : Serializable
@@ -24,5 +24,5 @@ data class BookmarkId(val userId: UUID = UUID(0, 0), val postId: UUID = UUID(0, 
 class TableBookmark(
     @Id @Column(name = "user_id", nullable = false) val userId: UUID,
     @Id @Column(name = "post_id", nullable = false) val postId: UUID,
-    @Column(name = "created_at") val createdAt: LocalDateTime = LocalDateTime.now(),
+    @Column(name = "created_at") val createdAt: Instant = Instant.now(),
 )

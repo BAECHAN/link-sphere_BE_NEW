@@ -25,7 +25,7 @@ import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.mockito.junit.jupiter.MockitoExtension
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.UUID
 
 @ExtendWith(MockitoExtension::class)
@@ -160,14 +160,14 @@ class PostAiBackfillRunnerTest {
         // 반환값에 Kotlin이 checkNotNull을 끼워 넣어 NPE가 난다(OrphanImageCleanupRunnerTest와
         // 동일 이유로 명시적 캐스팅 필요).
         @Suppress("UNCHECKED_CAST")
-        val before = ArgumentCaptor.forClass(LocalDateTime::class.java) as ArgumentCaptor<LocalDateTime>
+        val before = ArgumentCaptor.forClass(Instant::class.java) as ArgumentCaptor<Instant>
         verify(postRepository).findAllByAiStatusInAndCreatedAtBefore(
             eqValue(listOf(AiStatus.PENDING, AiStatus.FAILED)),
             captureValue(before),
         )
         // 방금 등록돼 self-invoke가 진행 중인 글과 겹치지 않도록 정확히 "1시간 지난 것만" 커트라인으로
         // 잡는지 확인한다 - 너무 taut하게 잡으면(예: now) 진행 중인 잡을 덮칠 수 있다.
-        val minutesFromNow = java.time.Duration.between(before.value, LocalDateTime.now()).toMinutes()
+        val minutesFromNow = java.time.Duration.between(before.value, Instant.now()).toMinutes()
         assertTrue(minutesFromNow in 59..61, "커트라인이 1시간 전 근처가 아님: ${minutesFromNow}분 전")
     }
 

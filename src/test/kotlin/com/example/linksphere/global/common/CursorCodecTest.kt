@@ -6,13 +6,13 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.Base64
 import java.util.UUID
 
 class CursorCodecTest {
 
-    private val time = LocalDateTime.of(2026, 11, 5, 12, 34, 56, 123_456_000)
+    private val time = Instant.parse("2026-11-05T12:34:56.123456Z")
     private val id = UUID.randomUUID()
     private val types = listOf(CursorKeyType.NUMBER, CursorKeyType.TIME, CursorKeyType.ID)
 
@@ -29,16 +29,35 @@ class CursorCodecTest {
         assertEquals(true, state.corrected)
     }
 
-    // LocalDateTime.toString은 초가 0이면 초를 생략한다 - 그 형태도 parse가 읽어야 한다
     @Test
     fun `초가 0인 시각과 열람 없음 값도 왕복한다`() {
-        val never = LocalDateTime.of(1970, 1, 1, 0, 0)
+        val never = Instant.parse("1969-12-31T15:00:00Z")
 
         val state = CursorCodec.decode(CursorCodec.encode("VIEWED", listOf(never, id)), "VIEWED", listOf(CursorKeyType.TIME, CursorKeyType.ID))
 
         assertEquals(listOf<Comparable<*>>(never, id), state.keys)
         assertNull(state.semantic)
         assertNull(state.corrected)
+    }
+
+    // 시각 키가 시간대를 담지 않던 때의 값이다. 배포 때 목록을 열어 둔 탭이 이 값을 들고 있고, 못 읽으면 다시 눌러도 같은 값을 보낸다
+    @Test
+    fun `시간대 없는 옛 cursor의 시각은 서울 시각으로 읽는다`() {
+        val old = rawCursor("""{"v":1,"sort":"LATEST","keys":["2026-11-05T12:34:56.123456","$id"]}""")
+
+        val state = CursorCodec.decode(old, "LATEST", listOf(CursorKeyType.TIME, CursorKeyType.ID))
+
+        assertEquals(listOf<Comparable<*>>(Instant.parse("2026-11-05T03:34:56.123456Z"), id), state.keys)
+    }
+
+    // 초가 0이면 초를 생략한 형태로 담겼다. 열람 기록이 없는 글의 값이기도 하다 - 이 순간이 달라지면 최근 본 순 목록이 일찍 끝난다
+    @Test
+    fun `옛 cursor의 열람 없음 값은 지금의 열람 없음 값과 같은 순간이다`() {
+        val old = rawCursor("""{"v":1,"sort":"VIEWED","keys":["1970-01-01T00:00","$id"]}""")
+
+        val state = CursorCodec.decode(old, "VIEWED", listOf(CursorKeyType.TIME, CursorKeyType.ID))
+
+        assertEquals(Instant.parse("1969-12-31T15:00:00Z"), state.keys[0])
     }
 
     @Test

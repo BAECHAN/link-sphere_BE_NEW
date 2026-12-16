@@ -27,7 +27,7 @@ import org.springframework.jdbc.core.ConnectionCallback
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import java.sql.Timestamp
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.UUID
 import kotlin.math.cos
 import kotlin.math.sin
@@ -370,7 +370,7 @@ class CursorPaginationIntegrationTest {
     fun `내 댓글은 timestamp 마이크로초와 같은 시각 동점을 왕복해 끝까지 읽는다`() {
         val post = insertPost("글")
         val privatePost = insertPost("남의 비공개 글", isPrivate = true)
-        val tied = LocalDateTime.of(2026, 3, 1, 0, 0, 0, 123_456_000)
+        val tied = Instant.parse("2026-03-01T00:00:00.123456Z")
         repeat(5) { insertComment(post, tied) }
         insertComment(post, tied.plusNanos(1_000))
         insertComment(post, tied.minusNanos(1_000))
@@ -391,12 +391,12 @@ class CursorPaginationIntegrationTest {
     @Test
     fun `내 댓글은 쪽 사이에 새 댓글이 달리거나 방금 본 댓글이 지워져도 중복·누락 없이 이어 읽는다`() {
         val post = insertPost("글")
-        val seeded = (1..9).map { insertComment(post, LocalDateTime.of(2026, 3, it, 0, 0)) }.reversed()
+        val seeded = (1..9).map { insertComment(post, Instant.parse("2026-03-0${it}T00:00:00Z")) }.reversed()
 
         val walked =
             walkComments { page ->
                 when (page) {
-                    1 -> insertComment(post, LocalDateTime.of(2026, 4, 1, 0, 0))
+                    1 -> insertComment(post, Instant.parse("2026-04-01T00:00:00Z"))
                     2 -> jdbc.update("UPDATE comments SET is_deleted = true WHERE id = ?", seeded[5])
                 }
             }
@@ -408,18 +408,18 @@ class CursorPaginationIntegrationTest {
 
     @Test
     fun `피드 최신순은 정렬 키 인덱스로 시작 지점을 찾는다`(output: CapturedOutput) {
-        val keys = listOf<Comparable<*>>(LocalDateTime.of(2026, 3, 1, 0, 0), UUID.randomUUID())
+        val keys = listOf<Comparable<*>>(Instant.parse("2026-03-01T00:00:00Z"), UUID.randomUUID())
 
         findFeed(PostListSort.LATEST, after = keys, size = 10)
 
-        val time = Timestamp.valueOf(keys[0] as LocalDateTime)
+        val time = Timestamp.from(keys[0] as Instant)
         assertUsesIndex(lastSelect(output, "from posts"), "idx_posts_created_at_id", false, time, time, time, keys[1], 11)
     }
 
     @Test
     fun `북마크 최신순·오래된순은 같은 인덱스로 시작 지점을 찾는다`(output: CapturedOutput) {
-        val keys = listOf<Comparable<*>>(LocalDateTime.of(2026, 3, 1, 0, 0), UUID.randomUUID())
-        val time = Timestamp.valueOf(keys[0] as LocalDateTime)
+        val keys = listOf<Comparable<*>>(Instant.parse("2026-03-01T00:00:00Z"), UUID.randomUUID())
+        val time = Timestamp.from(keys[0] as Instant)
 
         listOf(BookmarkListSort.LATEST, BookmarkListSort.OLDEST).forEach { sort ->
             bookmarkedPostFinder.findAfter(me, null, false, sort, null, keys, 10)
@@ -430,12 +430,12 @@ class CursorPaginationIntegrationTest {
 
     @Test
     fun `내 댓글은 회원별 정렬 키 인덱스로 시작 지점을 찾는다`(output: CapturedOutput) {
-        val createdAt = LocalDateTime.of(2026, 3, 1, 0, 0)
+        val createdAt = Instant.parse("2026-03-01T00:00:00Z")
         val id = UUID.randomUUID()
 
         commentRepository.findMyCommentsAfter(me, createdAt, id, Limit.of(11))
 
-        val time = Timestamp.valueOf(createdAt)
+        val time = Timestamp.from(createdAt)
         assertUsesIndex(lastSelect(output, "from comments"), "idx_comments_user_created_at_id", me, time, time, time, id, 11)
     }
 
@@ -444,7 +444,7 @@ class CursorPaginationIntegrationTest {
     fun `검색 점수는 파생 테이블 안에서 한 번만 계산하고 바깥에서는 값만 비교한다`(output: CapturedOutput) {
         insertPost("react")
 
-        findFeed(PostListSort.RELEVANCE, search = "react", after = listOf(100_000L, LocalDateTime.of(2026, 3, 1, 0, 0), UUID.randomUUID()), size = 3)
+        findFeed(PostListSort.RELEVANCE, search = "react", after = listOf(100_000L, Instant.parse("2026-03-01T00:00:00Z"), UUID.randomUUID()), size = 3)
 
         val sql = lastSelect(output, "derived1_0")
         val outer = sql.substringAfterLast(" offset 0 rows)")
@@ -459,7 +459,7 @@ class CursorPaginationIntegrationTest {
     // 이제 post가 후보 id로 글 테이블에 낸다(같은 계획 PR-9c) - 후보가 비면 쿼리가 나가지 않아 북마크를 하나 둔다.
     @Test
     fun `최근 열람순은 조건을 WHERE에 바로 쓰고 제목순은 파생 테이블에서 비교한다`(output: CapturedOutput) {
-        val time = LocalDateTime.of(2026, 3, 1, 0, 0)
+        val time = Instant.parse("2026-03-01T00:00:00Z")
         bookmark(insertPost("후보"))
 
         bookmarkedPostFinder.findAfter(me, null, false, BookmarkListSort.VIEWED, null, listOf(time, time, UUID.randomUUID()), 10)
@@ -492,7 +492,7 @@ class CursorPaginationIntegrationTest {
             if (after == null) {
                 commentRepository.findMyCommentsFirst(me, Limit.of(size + 1))
             } else {
-                commentRepository.findMyCommentsAfter(me, after[0] as LocalDateTime, after[1] as UUID, Limit.of(size + 1))
+                commentRepository.findMyCommentsAfter(me, after[0] as Instant, after[1] as UUID, Limit.of(size + 1))
             }
         val page = rows.take(size)
         KeysetSlice(page, page.lastOrNull().takeIf { rows.size > size }?.let { listOf(it.createdAt, it.id) })
@@ -571,7 +571,7 @@ class CursorPaginationIntegrationTest {
         jdbc.update("INSERT INTO post_views (user_id, post_id, viewed_at) VALUES (?, ?, CAST(? AS timestamp))", me, post, viewedAt)
     }
 
-    private fun insertComment(post: UUID, createdAt: LocalDateTime, author: UUID = me, isDeleted: Boolean = false): UUID {
+    private fun insertComment(post: UUID, createdAt: Instant, author: UUID = me, isDeleted: Boolean = false): UUID {
         val id = UUID.randomUUID()
         jdbc.update(
             "INSERT INTO comments (id, post_id, user_id, content, is_deleted, created_at) VALUES (?, ?, ?, 'c', ?, ?)",
@@ -579,7 +579,7 @@ class CursorPaginationIntegrationTest {
             post,
             author,
             isDeleted,
-            createdAt,
+            Timestamp.from(createdAt),
         )
         return id
     }

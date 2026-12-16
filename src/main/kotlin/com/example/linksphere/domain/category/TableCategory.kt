@@ -1,7 +1,7 @@
 package com.example.linksphere.domain.category
 
 import jakarta.persistence.*
-import java.time.LocalDateTime
+import java.time.Instant
 
 @Entity
 @Table(name = "categories")
@@ -13,5 +13,5 @@ class TableCategory(
     @Column(name = "name", nullable = false, unique = true, length = 100) val name: String,
     @Column(name = "slug", nullable = false, unique = true, length = 100) val slug: String,
     @Column(name = "sort_order", nullable = false) val sortOrder: Int = 0,
-    @Column(name = "created_at") val createdAt: LocalDateTime? = LocalDateTime.now(),
+    @Column(name = "created_at") val createdAt: Instant? = Instant.now(),
 )

@@ -7,7 +7,7 @@ import com.example.linksphere.global.common.SeekKey
 import jakarta.persistence.EntityManager
 import jakarta.persistence.PersistenceContext
 import jakarta.persistence.criteria.*
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.UUID
 
 class PostRepositoryImpl : PostRepositoryCustom {
@@ -56,7 +56,7 @@ class PostRepositoryImpl : PostRepositoryCustom {
             fetchRows(entityManager, after, size + 1) { query ->
                 val root = query.from(TablePost::class.java)
                 val score = if (sort == PostListSort.RELEVANCE) SeekKey(PostSearchQuery.relevanceKey(cb, root, PostSearchQuery.tokenize(search), semanticMatches)) else null
-                KeysetSpec(listOfNotNull(score, SeekKey(root.get<LocalDateTime>("createdAt")), SeekKey(root.get<UUID>("id"))), predicatesOf(root, query))
+                KeysetSpec(listOfNotNull(score, SeekKey(root.get<Instant>("createdAt")), SeekKey(root.get<UUID>("id"))), predicatesOf(root, query))
             }
 
         return KeysetQuery.slice(entityManager, TablePost::class.java, rows, size, total) { it.id }
@@ -91,7 +91,7 @@ class PostRepositoryImpl : PostRepositoryCustom {
                         PostRankOrder.TITLE -> SeekKey(cb.function("left", String::class.java, root.get<String>("title"), cb.literal(TITLE_KEY_LENGTH)), descending = false)
                         PostRankOrder.VIEWED -> {
                             // TablePost ↔ TablePostView는 연관관계로 매핑돼 있지 않아 상관 서브쿼리를 쓴다.
-                            val viewedAtSub = query.subquery(LocalDateTime::class.java)
+                            val viewedAtSub = query.subquery(Instant::class.java)
                             val viewRoot = viewedAtSub.from(TablePostView::class.java)
                             viewedAtSub.select(viewRoot.get("viewedAt"))
                             viewedAtSub.where(
@@ -121,7 +121,9 @@ class PostRepositoryImpl : PostRepositoryCustom {
 
     private companion object {
         const val TITLE_KEY_LENGTH = 200
-        val NEVER_VIEWED: LocalDateTime = LocalDateTime.of(1970, 1, 1, 0, 0)
+
+        // 실제 열람보다 이르기만 하면 되지만 값은 바꾸지 않는다 - 이미 낸 cursor에 이 순간이 담겨 있어, 달라지면 그 목록이 일찍 끝난다
+        val NEVER_VIEWED: Instant = Instant.parse("1969-12-31T15:00:00Z")
         val SMALLEST_ID = UUID(0, 0)
     }
 

@@ -5,7 +5,7 @@ import com.example.linksphere.global.common.BatchJobLimits
 import com.example.linksphere.global.job.JobPublisher
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
-import java.time.LocalDateTime
+import java.time.Instant
 
 /**
  * EventBridge cron(4일 1회) → LambdaHandler("feed-crawl")가 호출하는 Stage A + Stage B 진입점.
@@ -58,7 +58,7 @@ class FeedCrawlService(
                 feedParser.fetch(source.url)
                     .take(MAX_ITEMS_PER_SOURCE)
                     .forEach { entry -> candidates.add(FeedCrawlItem(source.id, entry.title, entry.link, entry.content)) }
-                source.lastFetchedAt = LocalDateTime.now()
+                source.lastFetchedAt = Instant.now()
                 source.lastError = null
             }.onFailure { e ->
                 logger.warn("[FeedCrawl] 피드 fetch 실패 - ${source.name}: ${e.message}")

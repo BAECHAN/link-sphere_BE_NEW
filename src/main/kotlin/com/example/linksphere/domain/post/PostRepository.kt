@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
 import org.springframework.transaction.annotation.Transactional
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.UUID
 
 interface VisiblePostTitle {
@@ -67,9 +67,9 @@ interface PostRepository :
 
     fun findByUserIdAndIdempotencyKey(userId: UUID, idempotencyKey: UUID): TablePost?
 
-    fun existsByUserIdAndUrlAndCreatedAtAfter(userId: UUID, url: String, after: LocalDateTime): Boolean
+    fun existsByUserIdAndUrlAndCreatedAtAfter(userId: UUID, url: String, after: Instant): Boolean
 
-    fun findAllByAiStatusInAndCreatedAtBefore(aiStatuses: List<AiStatus>, before: LocalDateTime): List<TablePost>
+    fun findAllByAiStatusInAndCreatedAtBefore(aiStatuses: List<AiStatus>, before: Instant): List<TablePost>
 
     // 크롤링이 "성공"했지만 실제로는 페이지 껍데기를 요약해 aiStatus=COMPLETED로 확정된 글은 위
     // 두 조회에 걸리지 않는다(요약도 있고 상태도 COMPLETED다). 도메인 단위로 통째로 다시 긁기
@@ -102,7 +102,7 @@ interface PostRepository :
     // 백필 대상: 임베딩이 없는 글 중 1시간 이상 지난 것만 - PostAiBackfillRunner와 동일한
     // 이유로, 방금 등록돼 AI 잡이 진행 중인 글을 동시에 건드리지 않기 위함이다.
     @Query(value = "SELECT * FROM posts WHERE embedding IS NULL AND created_at < :before ORDER BY created_at", nativeQuery = true)
-    fun findAllWithoutEmbeddingCreatedBefore(@Param("before") before: LocalDateTime): List<TablePost>
+    fun findAllWithoutEmbeddingCreatedBefore(@Param("before") before: Instant): List<TablePost>
 
     // og_image_thumbnail도 embedding처럼 TablePost에 insertable/updatable=false라 아래 두 네이티브 UPDATE로만 쓴다.
     // 글 수정이 og_image를 바꿀 때 같은 트랜잭션에서 옛 사본 주소를 비운다(PostWriteProcessor.update)

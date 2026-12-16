@@ -36,7 +36,7 @@ and these reference files to match the exact style:
 package com.example.linksphere.domain.<domain>
 
 import jakarta.persistence.*
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.UUID
 
 @Entity
@@ -52,10 +52,10 @@ class Table<Entity>(
     // TODO: 도메인에 맞는 필드 추가
 
     @Column(name = "created_at", updatable = false)
-    val createdAt: LocalDateTime = LocalDateTime.now(),
+    val createdAt: Instant = Instant.now(),
 
     @Column(name = "updated_at")
-    var updatedAt: LocalDateTime = LocalDateTime.now()
+    var updatedAt: Instant = Instant.now()
 )
 ```
 
@@ -87,7 +87,7 @@ interface <Entity>Repository : JpaRepository<Table<Entity>, UUID> {
 ```kotlin
 package com.example.linksphere.domain.<domain>
 
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.UUID
 
 data class Create<Entity>Request(
@@ -101,7 +101,7 @@ data class Update<Entity>Request(
 data class <Entity>Response(
     val id: UUID,
     // TODO: 응답에 포함할 필드
-    val createdAt: LocalDateTime
+    val createdAt: Instant
 )
 ```
 

@@ -4,7 +4,7 @@ import jakarta.persistence.*
 import org.hibernate.annotations.DynamicUpdate
 import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.type.SqlTypes
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.UUID
 
 enum class AiStatus {
@@ -37,7 +37,7 @@ class TablePost(
     @Column(name = "og_image", columnDefinition = "text") var ogImage: String? = null,
     @Column(name = "ai_summary", columnDefinition = "text") var aiSummary: String? = null,
     @Column(name = "view_count") val viewCount: Int? = 0,
-    @Column(name = "created_at") val createdAt: LocalDateTime? = LocalDateTime.now(),
+    @Column(name = "created_at") val createdAt: Instant? = Instant.now(),
     @Enumerated(EnumType.STRING)
     @Column(name = "ai_status")
     var aiStatus: AiStatus = AiStatus.NONE,

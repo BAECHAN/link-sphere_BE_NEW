@@ -231,14 +231,26 @@
 
 ### Changed
 
+- `api` 시각을 시간대 표시가 붙은 UTC로 보내, 한국 밖에서 틀리던 "몇 분 전"을 바로잡음
+  <details><summary>배경·구현</summary>
+
+  응답의 시각에 시간대가 없어 브라우저가 자기 나라 시각으로 읽었다. 같은 글이 서울에서는 "1일 전", 뉴욕에서는 "16시간 전"으로 보였다. 서버
+  코드가 시간대 없는 `LocalDateTime` 대신 `Instant`를 쓰고, 응답은 `2026-12-16T09:55:16Z`처럼 나간다. 한국에서 보는 화면과 설명서의 타입
+  (`date-time`)은 그대로다. 배포 때 열려 있던 목록이 이어 읽히도록 시간대 없는 옛 cursor는 서울 시각으로 읽는다. 앱 코드가
+  `LocalDateTime`을 다시 쓰면 테스트가 실패한다. 계획은 `docs/plans/2026-12-16-unify-time-zone.md`.
+  (엔티티·DTO·저장소의 시각 필드, `ApiResponse.kt`, `ErrorResponse.kt`, `CursorCodec.kt`, `PostRepositoryImpl.kt`,
+  `AppWideArchitectureRulesTest.kt`)
+
+  </details>
+
 - `infra` 시각을 저장하는 DB 열 15개를 시간대를 포함하는 타입으로 바꾸고, 섞여 있던 기준을 바로잡음
   <details><summary>배경·구현</summary>
 
   시간대 없는 열에 앱은 서울 시각을, SQL `CURRENT_TIMESTAMP`는 UTC를 넣고 있었다. 저장 코드가 중간에 바뀐 `post_reactions`,
   `comment_reactions`, `fcm_tokens`는 한 열 안에도 둘이 섞여 있었다(서울 12행). 운영 값을 행 단위로 확인한 뒤 열마다, 섞인 열은 저장
-  시기마다 맞는 시간대로 읽어 `timestamptz`로 옮긴다. 지금 코드가 그대로 동작하고 API 응답 형식도 그대로다. 다만 폴더의 마지막 저장
-  시각(`lastUsedAt`)은 UTC로 나가다가 다른 값처럼 서울 시각으로 나간다. 시간대 없는 열이 다시 생기면 테스트가 실패한다. 코드와 응답은 다음
-  PR에서 바꾼다. 계획은 `docs/plans/2026-12-16-unify-time-zone.md`.
+  시기마다 맞는 시간대로 읽어 `timestamptz`로 옮긴다. 코드를 바꾸지 않고도 그대로 동작한다. 다만 폴더의 마지막 저장
+  시각(`lastUsedAt`)은 UTC로 나가다가 다른 값처럼 서울 시각으로 나간다. 시간대 없는 열이 다시 생기면 테스트가 실패한다. 응답 형식은 위
+  `api` 항목에서 바꿨다. 계획은 `docs/plans/2026-12-16-unify-time-zone.md`.
   (`V3__store_times_with_time_zone.sql`(신규), `DbCatalogRulesIntegrationTest.kt`, `BookmarkFolderRepositoryIntegrationTest.kt`,
   `CommentRepositoryIntegrationTest.kt`)
 

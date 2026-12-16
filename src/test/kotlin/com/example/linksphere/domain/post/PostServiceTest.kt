@@ -55,7 +55,7 @@ import org.springframework.context.ApplicationEventPublisher
 import org.springframework.data.domain.Limit
 import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder
 import java.time.Duration
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.Optional
 import java.util.UUID
 
@@ -913,7 +913,7 @@ class PostServiceTest {
 
     // ── cursor 목록 ──────────────────────────────────────
 
-    private val relevanceKeys = listOf<Comparable<*>>(80000L, LocalDateTime.of(2026, 11, 5, 12, 0, 0, 123_456_000), UUID.randomUUID())
+    private val relevanceKeys = listOf<Comparable<*>>(80000L, Instant.parse("2026-11-05T12:00:00.123456Z"), UUID.randomUUID())
 
     private fun relevanceCursor(semantic: Boolean, corrected: Boolean? = null) = CursorCodec.encode(PostListSort.RELEVANCE.name, relevanceKeys, semantic, corrected)
 
@@ -1044,7 +1044,7 @@ class PostServiceTest {
 
     @Test
     fun `getPostsByCursor는 잘못된 cursor를 호출 한도를 쓰기 전에 거절한다`() {
-        val latestCursor = CursorCodec.encode(PostListSort.LATEST.name, listOf(LocalDateTime.of(2026, 11, 5, 12, 0), UUID.randomUUID()))
+        val latestCursor = CursorCodec.encode(PostListSort.LATEST.name, listOf(Instant.parse("2026-11-05T12:00:00Z"), UUID.randomUUID()))
 
         listOf("not-a-cursor", latestCursor).forEach { cursor ->
             assertThrows(InvalidInputException::class.java) {

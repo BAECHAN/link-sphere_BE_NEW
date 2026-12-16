@@ -4,7 +4,7 @@ import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.Id
 import jakarta.persistence.Table
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.UUID
 
 // 관리자 API 없이 SQL 시딩(sql/create_feed_sources.sql)으로만 관리한다 — 이 코드베이스에
@@ -19,7 +19,7 @@ class TableFeedSource(
     @Column(name = "name", nullable = false, length = 100) val name: String,
     @Column(name = "url", nullable = false, columnDefinition = "text") val url: String,
     @Column(name = "enabled", nullable = false) var enabled: Boolean = true,
-    @Column(name = "last_fetched_at") var lastFetchedAt: LocalDateTime? = null,
+    @Column(name = "last_fetched_at") var lastFetchedAt: Instant? = null,
     @Column(name = "last_error", columnDefinition = "text") var lastError: String? = null,
-    @Column(name = "created_at") val createdAt: LocalDateTime? = LocalDateTime.now(),
+    @Column(name = "created_at") val createdAt: Instant? = Instant.now(),
 )

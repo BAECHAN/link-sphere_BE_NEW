@@ -4,7 +4,7 @@ import io.swagger.v3.oas.annotations.extensions.Extension
 import io.swagger.v3.oas.annotations.extensions.ExtensionProperty
 import io.swagger.v3.oas.annotations.media.ArraySchema
 import io.swagger.v3.oas.annotations.media.Schema
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.UUID
 
 // 댓글 좋아요·취소(PUT·DELETE /comment/{commentId}/like)의 data - 요청 뒤의 상태만 돌려준다
@@ -30,7 +30,7 @@ data class CommentResponse(
     // Additional field to indicate if it's a reaction target
     val likeCount: Int = 0,
     val isLiked: Boolean = false,
-    val createdAt: LocalDateTime,
+    val createdAt: Instant,
     val linkMetadata: LinkMetadata? = null,
 )
 
@@ -56,7 +56,7 @@ data class CreateCommentRequest(
 data class MyCommentResponse(
     val id: UUID,
     val content: String,
-    val createdAt: LocalDateTime,
+    val createdAt: Instant,
     val postId: UUID,
     val postTitle: String,
 ) {

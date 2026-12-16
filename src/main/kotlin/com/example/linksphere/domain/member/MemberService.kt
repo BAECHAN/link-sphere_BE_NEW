@@ -5,7 +5,7 @@ import com.example.linksphere.global.exception.DuplicateNicknameException
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.UUID
 
 @Service
@@ -121,7 +121,7 @@ class MemberService(private val memberRepository: MemberRepository) {
             member.nickname = it
         }
         request.image?.let { member.image = it }
-        member.updatedAt = LocalDateTime.now()
+        member.updatedAt = Instant.now()
         return memberRepository.save(member)
     }
 
@@ -141,7 +141,7 @@ class MemberService(private val memberRepository: MemberRepository) {
     fun changePassword(id: UUID, encodedPassword: String) {
         val member = findById(id)
         member.password = encodedPassword
-        member.updatedAt = LocalDateTime.now()
+        member.updatedAt = Instant.now()
         memberRepository.save(member)
     }
 
@@ -150,7 +150,7 @@ class MemberService(private val memberRepository: MemberRepository) {
     fun markEmailVerified(id: UUID) {
         val member = findById(id)
         member.emailVerified = true
-        member.updatedAt = LocalDateTime.now()
+        member.updatedAt = Instant.now()
         memberRepository.save(member)
     }
 

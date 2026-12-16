@@ -4,7 +4,7 @@ import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.Id
 import jakarta.persistence.Table
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.UUID
 
 // 봇 게시글 중복 등록 방지 전용 원장. posts.url에는 unique를 걸지 않는다 — 사람 사용자가
@@ -20,5 +20,5 @@ class TableFeedItem(
     @Column(name = "source_id") val sourceId: UUID?,
     @Column(name = "post_id") var postId: UUID?,
     @Column(name = "normalized_url", nullable = false, columnDefinition = "text") val normalizedUrl: String,
-    @Column(name = "created_at") val createdAt: LocalDateTime? = LocalDateTime.now(),
+    @Column(name = "created_at") val createdAt: Instant? = Instant.now(),
 )

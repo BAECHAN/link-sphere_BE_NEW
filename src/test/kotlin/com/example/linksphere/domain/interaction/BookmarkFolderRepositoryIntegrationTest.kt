@@ -15,8 +15,9 @@ import org.springframework.transaction.TransactionDefinition
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.transaction.support.TransactionTemplate
+import java.sql.Timestamp
 import java.time.Duration
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.UUID
 
 // 같은 회원의 폴더 이름 유니크 제약(uk_bookmark_folders_user_name) 위반이 어디서 나는지 실제 Postgres로 본다. 폴더는 id를
@@ -72,10 +73,10 @@ class BookmarkFolderRepositoryIntegrationTest {
 
     @Test
     fun `pinned_at 은 저장한 뒤 다시 읽어도 남는다`() {
-        val pinnedAt = LocalDateTime.of(2026, 10, 26, 12, 0)
+        val pinnedAt = Instant.parse("2026-10-26T12:00:00Z")
         val saved = bookmarkFolderRepository.saveAndFlush(TableBookmarkFolder(userId = userId, name = "읽을거리", pinnedAt = pinnedAt))
 
-        assertEquals(pinnedAt, jdbc.queryForObject("SELECT pinned_at FROM bookmark_folders WHERE id = ?", LocalDateTime::class.java, saved.id))
+        assertEquals(pinnedAt, jdbc.queryForObject("SELECT pinned_at FROM bookmark_folders WHERE id = ?", Timestamp::class.java, saved.id)?.toInstant())
     }
 
     // 폴더는 앱이, 폴더에 담은 글은 SQL CURRENT_TIMESTAMP가 시각을 넣는다. 시간대 없는 열이던 때는 서울과 UTC로 9시간 어긋났다.
@@ -114,7 +115,7 @@ class BookmarkFolderRepositoryIntegrationTest {
         try {
             tx.executeWithoutResult {
                 val renaming = bookmarkFolderRepository.findByIdOrNull(folderId)!!
-                pinTx.executeWithoutResult { bookmarkFolderRepository.findByIdOrNull(folderId)!!.pinnedAt = LocalDateTime.now() }
+                pinTx.executeWithoutResult { bookmarkFolderRepository.findByIdOrNull(folderId)!!.pinnedAt = Instant.now() }
                 renaming.name = "나중에"
             }
 

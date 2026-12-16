@@ -2,7 +2,7 @@ package com.example.linksphere.domain.interaction
 
 import jakarta.persistence.*
 import org.hibernate.annotations.DynamicUpdate
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.UUID
 
 @Entity
@@ -44,12 +44,12 @@ class TableBookmarkFolder(
     var sortOrder: Int = 0,
 
     @Column(name = "created_at", updatable = false, nullable = false)
-    val createdAt: LocalDateTime = LocalDateTime.now(),
+    val createdAt: Instant = Instant.now(),
 
     @Column(name = "updated_at", nullable = false)
-    var updatedAt: LocalDateTime = LocalDateTime.now(),
+    var updatedAt: Instant = Instant.now(),
 
     // 고정한 시각. null이면 고정하지 않은 폴더다 - 고정 구획은 이 시각 오름차순이라 새로 고정한 폴더가 아래에 붙는다
     @Column(name = "pinned_at")
-    var pinnedAt: LocalDateTime? = null,
+    var pinnedAt: Instant? = null,
 )
