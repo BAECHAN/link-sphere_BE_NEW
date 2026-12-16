@@ -32,6 +32,10 @@ class AuthService(
 
     private val logger = LoggerFactory.getLogger(AuthService::class.java)
 
+    // 없는 이메일로 로그인할 때 대조할 해시. 실제 비밀번호와 같은 passwordEncoder로 만들어 계산 비용이 같다. 요청이 아니라
+    // 서비스가 만들어질 때 계산해 첫 로그인도 느려지지 않는다.
+    private val absentMemberPassword: String = passwordEncoder.encode(SecureToken.generate())
+
     companion object {
         // 이메일 축은 "특정 계정을 노려 비밀번호를 무작위 대입"을 막는다 - 계정당 15분에 5회면
         // 정상 사용자가 비밀번호를 몇 번 틀리는 정도는 여유 있게 통과한다.
@@ -150,6 +154,8 @@ class AuthService(
 
         val member = memberService.findCredentialsByEmailOrNull(request.email)
         if (member == null) {
+            // 대조를 건너뛰면 없는 이메일만 응답이 빨라 가입 여부가 드러난다 - 결과는 쓰지 않는다
+            passwordEncoder.matches(request.password, absentMemberPassword)
             recordLoginFailure(emailBucket, ipBucket)
             throw InvalidCredentialsException("Invalid email or password")
         }

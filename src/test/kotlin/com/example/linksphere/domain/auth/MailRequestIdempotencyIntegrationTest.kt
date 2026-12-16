@@ -14,8 +14,11 @@ import org.mockito.Mockito.never
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.TestConfiguration
+import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.transaction.PlatformTransactionManager
@@ -31,9 +34,21 @@ import java.util.concurrent.TimeUnit
 // 커밋 때 나가므로, 겹친 요청의 위반은 @Transactional 경계 밖에서야 잡힌다. 그 쪽의 afterCommit 메일은 나가지 않아야 한다.
 // 커밋이 겹쳐야 하므로 테스트 트랜잭션 밖에서 돌고 끝나면 지운다.
 @PostgresIntegrationTest
-@Import(PasswordResetService::class, AuthService::class, MemberService::class)
+@Import(
+    PasswordResetService::class,
+    AuthService::class,
+    MemberService::class,
+    MailRequestIdempotencyIntegrationTest.PasswordEncoderConfig::class,
+)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class MailRequestIdempotencyIntegrationTest {
+
+    // AuthService가 만들어질 때 해시를 하나 만들어 mock으로는 띄울 수 없다 - 운영과 같은 BCrypt 구현을 둔다(AccountResignupIntegrationTest와 같다)
+    @TestConfiguration(proxyBeanMethods = false)
+    class PasswordEncoderConfig {
+        @Bean
+        fun passwordEncoder(): PasswordEncoder = BCryptPasswordEncoder()
+    }
 
     @Autowired private lateinit var passwordResetService: PasswordResetService
 
@@ -44,8 +59,6 @@ class MailRequestIdempotencyIntegrationTest {
     @Autowired private lateinit var jdbc: JdbcTemplate
 
     @MockitoBean private lateinit var memberSessionService: MemberSessionService
-
-    @MockitoBean private lateinit var passwordEncoder: PasswordEncoder
 
     @MockitoBean private lateinit var mailService: MailService
 

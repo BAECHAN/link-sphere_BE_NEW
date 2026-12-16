@@ -336,6 +336,18 @@
 
 ### Fixed
 
+- `auth` 없는 이메일로 로그인하면 응답이 빨라 가입 여부가 드러나던 문제 수정
+  <details><summary>배경·구현</summary>
+
+  로그인은 회원이 없으면 비밀번호 대조(BCrypt)를 건너뛰고 바로 401을 냈다. 오류 코드와 문구는 같아도 걸리는 시간이 달라, 시간을 재면 가입된
+  이메일인지 짐작할 수 있었다. 이제 회원이 없어도 서비스가 만들어질 때 준비한 해시와 한 번 대조한 뒤 실패한다. Spring Security의
+  `DaoAuthenticationProvider`가 하는 것과 같은 방식인데, 이 서비스는 로그인을 직접 구현해 그 보호를 받지 못하고 있었다. 로컬에서 DB를 뺀
+  `AuthService.login`만 100번씩 잰 중앙값은 있는 계정 60.12ms·없는 이메일 0.18ms에서 60.03ms·60.17ms로 바뀌었다. 응답 코드와 문구, 실패
+  한도는 그대로다. 가입 화면의 이메일 중복 검사는 지금처럼 가입 여부를 알려 준다(`docs/DATA-PROTECTION.md` §5-3). (`AuthService.login`,
+  `AuthServiceTest.kt`)
+
+  </details>
+
 - `post` AI 분석이 끝나면 그 사이에 바꾼 비공개 설정·제목·링크가 되돌아가던 문제
   <details><summary>배경·구현</summary>
 
