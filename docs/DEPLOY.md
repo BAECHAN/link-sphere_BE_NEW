@@ -1512,6 +1512,11 @@ aws lambda update-alias --function-name link-sphere-api --name prod --function-v
 # 승격 후에도 CloudFront 경유로 다시 연속 호출해 확인
 ```
 
+> **글 수정 API를 바꾼 #260보다 앞 버전으로 되돌릴 때는 FE를 먼저 되돌린다.** #260 뒤에 나가는 화면은 글 수정에서 바꾼 칸만 보낸다. 앞
+> 버전은 안 보낸 공개 여부를 공개로, 안 보낸 관심 분야를 빈 목록으로 저장하고, 안 보낸 제목은 링크에서 다시 가져온다. 그래서 BE만
+> 되돌리면 비공개 글의 제목만 고쳐도 글이 공개된다. 이미 열려 있던 새 화면은 새로고침해야 옛 화면이 된다. 계획은 FE
+> `docs/plans/2026-12-16-post-edit-changed-fields.md`.
+
 `.github/workflows/prod-alias-drift-check.yml`이 6시간마다 `prod`와 최신 발행
 버전을 비교해 2시간 이상 벌어지면 GitHub Issue(`deploy-drift` 라벨)를 연다.
 **자동 승격 체제에서 이 Issue가 뜬다는 건 정상 배포 흐름이 아니라, 대부분 13번

@@ -388,6 +388,19 @@
 
 ### Fixed
 
+- `post` 글 수정에서 보내지 않은 칸이 공개·빈 목록으로 바뀌던 문제
+  <details><summary>배경·구현</summary>
+
+  `PATCH /post/{id}`는 안 보낸 공개 여부를 공개로, 안 보낸 관심 분야를 빈 목록으로 저장하고, 안 보낸 제목은 링크에서 다시 가져왔다.
+  그래서 화면은 네 칸을 늘 모두 보내야 했고, 수정 화면을 열어 둔 사이 다른 기기나 AI 분석이 바꾼 값을 옛값으로 덮었다. 이제 회원 정보
+  수정(`PATCH /auth/account`)처럼 보낸 칸만 바꾸고, 없거나 `null`인 칸은 그대로 둔다. 제목은 빈 글자를 보내거나 링크를
+  바꾸며 안 보냈을 때만 링크에서 가져오고, 관심 분야는 빈 목록을 보내면 모두 지운다. 네 칸을 모두 보내는 지금 화면은 동작이 그대로다. 바꾼 칸만 보내는 것은 다음 FE PR이다. 계획은 FE
+  `docs/plans/2026-12-16-post-edit-changed-fields.md`(화면 PR에서 커밋).
+  (`PostDTO.kt`, `PostService.updatePost`, `PostWriteProcessor.update`, `PostController.kt`, `PostCrawlTransactionIntegrationTest.kt`,
+  `PostCategoryIntegrationTest.kt`, `PostServiceTest.kt`, [PR #260](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/260))
+
+  </details>
+
 - `post` 카테고리 분류가 실패하면 AI 요약까지 버려지던 문제
   <details><summary>배경·구현</summary>
 
@@ -535,6 +548,9 @@
 
 - DB: `db/migration/V2__comment_members_role.sql`. 병합하면 배포가 승인을 기다린다. Actions에서 승인하면 실행되고 코드 배포가 이어진다.
   `members.role` 열에 설명만 달아 앱과 FE에는 영향이 없다.
+- BE 먼저: `PATCH /post/{id}`에 바꾼 칸만 보내는 FE는 이 버전이 배포된 뒤에만 나간다. 거꾸로면 비공개 글의 제목만 고쳐도 글이 공개된다.
+  되돌릴 때는 FE를 먼저 되돌린다(`docs/DEPLOY.md` "수동 개입이 필요한 경우"). DB 변경 없음. FE는 `isPrivate`가 선택 칸이 된 생성 스펙을
+  다시 만든다 — 안 하면 다음 날 `openapi-drift-check` 이슈가 열린다.
 - DB 먼저: 이 버전을 병합하기 **전에** `docs/DEPLOY.md` 16-1의 ①~③을 하고, 병합한 뒤 다음 03:23 KST 전에 ④ `baseline`을 실행한다.
   늦으면 매일 백업과 구조 비교가 실패로 끝나 이슈가 열린다. 그래도 DB와 이미지 백업은 올라가고, 앱 동작에는 영향이 없다.
 - DB: `sql/add_post_fk_indexes.sql`을 Supabase SQL Editor나 세션 풀러(5432)로 한 번 실행한다. 글을 지울 때 쓰이는 인덱스 3개

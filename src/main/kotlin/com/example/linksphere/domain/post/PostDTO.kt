@@ -18,14 +18,18 @@ data class PostCreateRequest(
 
 data class PostVisibilityUpdateRequest(val isPrivate: Boolean)
 
+/**
+ * 보낸 칸만 바꾼다. 없거나 null인 칸은 저장된 값을 그대로 둔다(UpdateAccountRequest와 같은 부분 수정). 화면을 열어 둔 사이
+ * 다른 기기나 AI 분석이 바꾼 값을 덮지 않기 위해서다. 기본값을 넣으면 안 보낸 칸이 그 값으로 저장되니 모두 null로 둔다.
+ */
 data class PostUpdateRequest(
-    // null이면 URL 변경 없음으로 취급한다 (url 필드를 보내지 않는 구버전 클라이언트 호환).
     val url: String? = null,
-    // 비워두면 URL 변경 여부와 무관하게 링크를 다시 크롤링해 제목을 채운다.
-    // 재수집 제목이 빈약하면(WeakTitleDetector) 기존 제목을 유지한다.
+    // 빈 글자를 보내면 링크를 다시 크롤링해 제목을 채운다. 재수집 제목이 빈약하면(WeakTitleDetector) 기존 제목을 유지한다.
+    // URL을 바꾸며 제목을 안 보내면 새 링크의 제목을 쓴다.
     val title: String? = null,
-    val categoryIds: List<Long>? = emptyList(),
-    val isPrivate: Boolean = false,
+    // 빈 목록을 보내면 모두 지운다.
+    val categoryIds: List<Long>? = null,
+    val isPrivate: Boolean? = null,
 )
 
 data class UserSummary(val id: UUID, val nickname: String?, val image: String?)

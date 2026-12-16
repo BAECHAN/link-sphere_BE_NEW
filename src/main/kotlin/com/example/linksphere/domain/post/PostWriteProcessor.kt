@@ -161,10 +161,11 @@ class PostWriteProcessor(
         val metadata = recrawl?.metadata
 
         val previousOgImage = post.ogImage
-        post.isPrivate = request.isPrivate
-        post.categoryIds.clear()
-        if (!request.categoryIds.isNullOrEmpty()) {
-            post.categoryIds.addAll(categoryService.filterExistingIds(request.categoryIds))
+        // 안 보낸 칸(null)은 방금 읽은 최신 값을 그대로 둔다
+        request.isPrivate?.let { post.isPrivate = it }
+        request.categoryIds?.let { ids ->
+            post.categoryIds.clear()
+            if (ids.isNotEmpty()) post.categoryIds.addAll(categoryService.filterExistingIds(ids))
         }
 
         // 제목 우선순위: 사용자가 직접 쓴 제목 > 재수집 제목 > 기존 제목.

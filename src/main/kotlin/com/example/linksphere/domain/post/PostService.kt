@@ -236,7 +236,7 @@ class PostService(
         //      약속이다. URL이 그대로여도 크롤링을 다시 돌려야 그 약속을 지킬 수 있다.
         //      (예전에는 URL 변경만 트리거라, 제목만 비우면 조용히 무시됐다.)
         val newUrl = request.url?.trim()?.takeIf { it != currentUrl }
-        val titleCleared = request.title.isNullOrBlank()
+        val titleCleared = request.title != null && request.title.isBlank()
 
         // 검증은 URL이 바뀔 때만 한다. 기존 URL은 등록 시점에 이미 통과한 값이고, 그 사이
         // 사설 IP로 바뀌었더라도 safeConnect가 홉마다 재검증해 extract 안에서 걸러진다 -
