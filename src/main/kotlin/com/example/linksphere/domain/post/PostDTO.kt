@@ -1,6 +1,7 @@
 package com.example.linksphere.domain.post
 
 import com.example.linksphere.domain.category.CategoryResponse
+import com.fasterxml.jackson.annotation.JsonInclude
 import java.time.LocalDateTime
 import java.util.UUID
 
@@ -98,6 +99,9 @@ data class PostCreatedEvent(
     val description: String?,
     val content: String,
     val existingTags: List<String>,
+    // content를 크롤링한 링크. 맡긴 뒤 링크가 바뀌었는지 가리는 데 쓴다(PostAIService.processAiJob)
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val url: String? = null,
 )
 
 // 글의 og_image가 바뀌었다(등록·주소 변경·빈 og:image 채움·삭제). OgThumbnailService가 커밋 뒤 듣고 옛 사본을 지운 뒤 새 사본 잡을

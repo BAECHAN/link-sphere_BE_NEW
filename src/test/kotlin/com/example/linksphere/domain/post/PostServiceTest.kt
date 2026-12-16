@@ -417,6 +417,7 @@ class PostServiceTest {
         verify(eventPublisher).publishEvent(eventCaptor.capture())
         assertEquals("RSS 본문", eventCaptor.value.content)
         assertEquals(postId, eventCaptor.value.postId)
+        assertEquals(url, eventCaptor.value.url)
     }
 
     @Test
@@ -687,6 +688,7 @@ class PostServiceTest {
         verify(eventPublisher).publishEvent(eventCaptor.capture())
         assertEquals(listOf("기존태그1", "기존태그2"), eventCaptor.value.existingTags)
         assertEquals("새 제목", eventCaptor.value.title)
+        assertEquals(url, eventCaptor.value.url)
     }
 
     @Test

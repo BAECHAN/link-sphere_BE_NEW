@@ -1,7 +1,9 @@
 package com.example.linksphere.domain.post
 
+import jakarta.persistence.LockModeType
 import org.springframework.data.domain.Limit
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
@@ -30,6 +32,12 @@ interface OgThumbnailCandidate {
 interface PostRepository :
     JpaRepository<TablePost, UUID>,
     PostRepositoryCustom {
+
+    // 글을 잠그고 최신 값을 읽는다(SELECT ... FOR UPDATE). AI 분석 결과를 쓰기 직전에 쓴다(PostAiResultProcessor) - 트랜잭션이
+    // 끝날 때까지 이 글의 수정·삭제가 기다리므로, 잠근 채로 외부 API를 부르지 않는다.
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM TablePost p WHERE p.id = :id")
+    fun findByIdForUpdate(@Param("id") id: UUID): TablePost?
 
     fun findAllByUserIdAndAiSummaryIsNull(userId: UUID): List<TablePost>
 

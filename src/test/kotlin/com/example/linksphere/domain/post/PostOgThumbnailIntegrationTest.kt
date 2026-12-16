@@ -60,7 +60,7 @@ class PostOgThumbnailIntegrationTest {
         assertEquals(null, thumbnailOf(hasCopy))
     }
 
-    // AI 잡(PostAIService.processAiJob)은 글을 읽어 전체를 save한다. 그 사이 사본 잡이 채운 컬럼을 옛 값(null)으로 덮으면 안 된다
+    // 글을 읽어 둔 채 save하는 경로(PostService.updatePost 등)가 있다. 그 사이 사본 잡이 채운 컬럼을 옛 값(null)으로 덮으면 안 된다
     @Test
     fun `사본 주소는 엔티티로 읽히고 엔티티 저장으로는 덮이지 않는다`() {
         val post = postRepository.findById(hasCopy).orElseThrow()

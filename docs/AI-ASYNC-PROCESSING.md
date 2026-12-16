@@ -1,6 +1,6 @@
 # Link-Sphere BE — 게시글 AI 분석 비동기화 (2026-08-01)
 
-> 마지막 검토: 2026-11-16 (§2의 발행·처리 클래스 이름, §2.2 로컬 환경 동작, §4.3의 처리기 코드만 고침 — 뒷일 전달을 `global/job`으로 옮김). 2026-11-15 (YouTube 본문 흐름 그림의 `PostService.kt` 줄 번호만 고침). 2026-11-11 (YouTube 본문 흐름 그림의 `PostService.kt` 줄 번호만 고침). 2026-11-10 (§2 내부 작업 분기 설명의 서빙 경로 이름만 고침). 이전 2026-11-04
+> 마지막 검토: 2026-12-16 (§2의 흐름도·저장 설명만 고치고 §4.6·§6과 §7의 교훈 5번을 더함, 옛 §6 교훈은 §7이 됨 — 분석하는 사이의 글 수정을 덮지 않게 함). 2026-11-16 (§2의 발행·처리 클래스 이름, §2.2 로컬 환경 동작, §4.3의 처리기 코드만 고침 — 뒷일 전달을 `global/job`으로 옮김). 2026-11-15 (YouTube 본문 흐름 그림의 `PostService.kt` 줄 번호만 고침). 2026-11-11 (YouTube 본문 흐름 그림의 `PostService.kt` 줄 번호만 고침). 2026-11-10 (§2 내부 작업 분기 설명의 서빙 경로 이름만 고침). 이전 2026-11-04
 
 ## 1. 문제
 
@@ -68,10 +68,12 @@ POST /post
 (완전히 별도의 Lambda 실행 환경)
   → LambdaHandler → JobRunner → AiAnalysisJobHandler.handle()
     → PostAIService.processAiJob()
-      → Gemini 요약(+제목·설명 폴백) + 카테고리 분류 (병렬)
-      → DB 저장 (aiStatus: PENDING → COMPLETED(요약 없이 부분 저장 가능)/FAILED)
-      → 임베딩 생성·저장 (요약 저장과 독립된 실패 단위 — 실패해도 이미 COMPLETED로
-        커밋된 요약·태그는 유지)
+      → 글 읽기 (짧은 트랜잭션 — 맡긴 뒤 링크가 바뀌었으면 여기서 끝)
+      → Gemini 요약(+제목·설명 폴백) + 카테고리 분류 (병렬, 트랜잭션 없음)
+      → 글을 잠그고 다시 읽어 DB 저장 (짧은 트랜잭션, 링크가 그대로일 때만)
+        (aiStatus: PENDING → COMPLETED(요약 없이 부분 저장 가능)/FAILED)
+      → 임베딩 생성(트랜잭션 없음)·저장(링크가 그대로일 때만)
+        (요약 저장과 독립된 실패 단위 — 실패해도 이미 COMPLETED로 커밋된 요약·태그는 유지)
 ```
 
 요약과 카테고리 분류도 순차 대신 병렬로 실행한다(`GeminiService.analyzeContentAsync`,
@@ -86,13 +88,14 @@ POST /post
 `WeakTitleDetector`로 크롤링된 제목이 URL·사이트명 수준으로 빈약한지 판단해
 그럴 때만 AI 제목으로 교체하고, `description`은 크롤링 결과가 `null`/빈
 문자열일 때만 AI 설명으로 채운다 — 크롤링이 건진 값은 절대 덮지 않는 순수
-폴백이다. 크롤링 자체가 실패해 `pageContent`가 없는 경우는 애초에 이 AI
+폴백이다. 분석하는 사이 사용자가 직접 쓴 제목과 직접 고른 카테고리도 덮거나 더하지
+않는다(§6). 크롤링 자체가 실패해 `pageContent`가 없는 경우는 애초에 이 AI
 잡이 발행되지 않으므로(`PostService.createPost`, 그리고 URL 변경·제목 비움으로
 재크롤링하는 `PostService.updatePost`) 이 폴백의 대상이 아니다.
 
-요약·태그·카테고리 저장(`saveAndFlush`)이 끝난 뒤, `PostAIService.processAiJob`은
+요약·태그·카테고리 저장(`PostAiResultProcessor.saveResult`)이 커밋된 뒤, `PostAIService.processAiJob`은
 `GeminiService.embedDocument`로 임베딩(`gemini-embedding-2` 모델, 768차원)을 만들어
-`saveEmbedding`으로 저장한다. 이 호출은 `runCatching`으로 감싸져 있어 임베딩 생성이
+`PostAiResultProcessor.saveEmbedding`으로 저장한다. 이 호출은 `runCatching`으로 감싸져 있어 임베딩 생성이
 실패해도(모델 호출 오류 등) 이미 커밋된 `aiStatus=COMPLETED`와 요약·태그를 `FAILED`로
 되돌리지 않는다 — 요약과 임베딩은 서로 독립된 실패 단위다. `PostEmbeddingBackfillRunner`
 (로컬 1회성 도구, `PostAiBackfillRunner`와 동일한 dry-run 우선 shape)가 임베딩이 비어
@@ -131,7 +134,7 @@ FE는 이 필드 전체로 UI를 분기하지는 않지만, `NONE` 값 하나는
 관련 파일: `global/job/JobPublisher`·`JobRunner`, `infra/aws/LambdaJobPublisher`, `AiAnalysisJobHandler`,
 `PostAIService.processAiJob`, `GeminiService.analyzeContentAsync`,
 `PostCategoryClassifier.classifyAsync`, `GeminiService.embedDocument`,
-`PostAIService.saveEmbedding`
+`PostAiResultProcessor`
 
 ### 2.2 로컬 환경에서는 같은 프로세스에서 처리한다 (2026-11-16부터)
 
@@ -307,6 +310,12 @@ override fun handle(job: JsonNode) {
 
 `ERROR`, `UnexpectedRollbackException`, 재시도 없이 INFO 로그 두 줄로 종료됨을
 확인했다.
+
+### 4.6 2026-12-16부터는 저장 직전에 걸러진다
+
+`processAiJob`은 이제 결과를 저장하기 직전에 글을 잠그고 다시 읽는다(§6). 그 사이 글이 지워졌으면 예외 없이
+`[AI] 분석 중 post가 삭제됐거나 링크가 바뀌어 결과를 버림` 로그만 남기고 끝난다. 다시 읽은 뒤의 삭제는 저장이 커밋될 때까지
+기다리므로 위의 예외가 날 틈이 없다. §4.4의 `AiAnalysisJobHandler` 처리는 안전망으로 남겨 두었다.
 
 ## 5. 시행착오 3 — 프로덕션 AI 요약 미생성 3종 원인 (2026-09-06)
 
@@ -866,7 +875,72 @@ allorigins라는 중계 한 단계만으로는 이 방어를 우회하지 못한
   늘거나 백필을 자주 돌리면 이 상한에 다시 걸릴 수 있다 — 유료 플랜 전환 여부는
   이번 범위 밖의 판단.
 
-## 6. 교훈
+## 6. 시행착오 4 — 분석이 끝나면 그 사이의 글 수정이 되돌아가던 문제 (2026-12-16)
+
+### 6.1 증상
+
+분석은 Gemini 응답을 기다리느라 몇 초에서 수십 초가 걸린다. 그 사이 사용자가 같은 글을 고치면 분석 결과를 저장하면서 고친 값이
+옛값으로 돌아갔다. 비공개로 바꾼 글이 다시 공개되는 경우가 가장 나쁘다.
+
+2026-12-16 코드 점검에서 찾아 실제 Postgres 테스트로 재현했다. 운영에서 일어난 적이 있는지는 확인하지 않았다.
+
+| 분석하는 사이에 커밋된 일 | 고치기 전 | 고친 뒤 |
+| --- | --- | --- |
+| 비공개로 바꿈 | 다시 공개됨 | 비공개 유지 |
+| 제목을 고침 | 옛 제목으로 돌아감 | 고친 제목 유지 |
+| 조회수가 오름 | 오른 만큼 사라짐 | 유지 |
+| 주소 그대로던 제목을 직접 씀 | AI 제목으로 덮임 | 직접 쓴 제목 유지 |
+| 카테고리를 직접 고름 | AI가 고른 것이 더해짐 | 직접 고른 것만 남음 |
+| 링크를 바꿈 | 링크가 옛 주소로 돌아감 | 옛 링크의 분석 결과를 버림 |
+| (반대 방향) 글을 읽어 둔 수정 요청이 분석보다 늦게 저장됨 | 요약이 사라짐 | 요약 유지 |
+
+### 6.2 원인
+
+`processAiJob`이 트랜잭션 하나 안에서 글을 읽고, Gemini를 기다리고, 처음 읽은 글을 저장했다. Hibernate의 기본 UPDATE는 갱신
+가능한 컬럼을 모두 쓰므로 바꾸지 않은 컬럼까지 처음 읽은 값으로 덮었다. 제목·카테고리를 채울지도 처음 읽은 값으로 판단했다.
+
+트랜잭션이 길어서 생긴 문제가 하나 더 있었다. 요약을 저장(`saveAndFlush`)한 뒤 같은 트랜잭션에서 임베딩을 만들었기 때문에, 그동안
+글 행이 잠겨 사용자의 저장이 임베딩이 끝날 때까지 기다렸다. 재현 테스트가 이 잠금에 걸려 멈추면서 드러났다.
+
+### 6.3 고친 방식
+
+```mermaid
+sequenceDiagram
+    participant U as 사용자
+    participant JOB as processAiJob
+    participant DB as posts
+    participant G as Gemini
+    JOB->>DB: 글 읽기 (읽고 바로 놓음)
+    JOB->>G: 분석 요청 (트랜잭션 없음)
+    U->>DB: 비공개로 바꿈
+    G-->>JOB: 요약·태그·카테고리
+    JOB->>DB: 글을 잠그고 다시 읽기 (SELECT … FOR UPDATE)
+    Note over JOB: 글이 없거나 링크가 바뀌었으면 버림
+    JOB->>DB: 바뀐 컬럼만 저장
+```
+
+- **기다리는 동안 트랜잭션을 열지 않는다.** 읽기와 쓰기를 `PostAiResultProcessor`의 짧은 트랜잭션으로 나눴다. PostgreSQL 문서도
+  _"애플리케이션이 트랜잭션을 오래 열어 두는 것은(예: 사용자 입력을 기다리는 동안) 좋지 않다"_ (번역,
+  [Explicit Locking](https://www.postgresql.org/docs/17/explicit-locking.html), PostgreSQL 17)고 한다.
+- **저장 직전에 잠그고 다시 읽는다.** `PostRepository.findByIdForUpdate`로 최신 값을 받아, 제목은 분석 전에 빈약했고 지금도 그 제목
+  그대로일 때만, 카테고리는 지금도 비어 있을 때만 채운다. 잠근 채로는 외부 API를 부르지 않는다.
+- **링크가 다르면 결과를 모두 버린다.** 맡기는 이벤트(`PostCreatedEvent`)에 본문을 크롤링한 `url`을 싣고 시작할 때와 쓸 때마다
+  비교한다. 본문이 있는 새 링크의 분석은 수정이 따로 맡긴다.
+- **바뀐 컬럼만 쓴다.** `TablePost`에 `@DynamicUpdate`를 붙였다. 위 표의 마지막 줄처럼 사용자 수정 쪽이 분석 결과를 덮는 경우는
+  분석 작업만 고쳐서는 막을 수 없다.
+
+`@DynamicUpdate` 하나만 붙이는 안은 기각했다. 직접 쓴 제목, 직접 고른 카테고리, 바꾼 링크가 여전히 틀리게 남는 것을 실제
+Postgres 실험으로 확인했다. 비교한 다른 안은 계획 [`2026-12-16-ai-job-overwrite.md`](plans/2026-12-16-ai-job-overwrite.md)에 있다.
+
+### 6.4 남은 것
+
+- 외부 호출을 기다리는 동안 트랜잭션을 여는 곳이 아직 있다([`BE-ARCHITECTURE.md`](BE-ARCHITECTURE.md) §9).
+- 수정 요청이 크롤링하는 사이 분석이 카테고리를 넣으면 사용자가 고른 것과 합쳐질 수 있다(코드로 추론, 재현하지 않음).
+- 로컬 복구 도구는 글을 미리 읽어 두고 돈다(코드로 추론, 재현하지 않음). `PostLocaleBackfillRunner`·`OgImageBackfillRunner`는 읽어 둔
+  글을 저장해 도는 동안 바뀐 값을 덮을 수 있다. `PostAiBackfillRunner`는 `url` 없이 분석을 불러, 도는 동안 링크가 바뀌면 옛 본문의
+  요약이 새 링크에 붙을 수 있다.
+
+## 7. 교훈
 
 1. **Lambda에서 "응답 후에도 계속 처리"가 필요하면 스레드가 아니라 별도
    invocation으로 위임해야 한다.** `@Async`/SSE 등 같은 실행 환경 안에서
@@ -887,3 +961,5 @@ allorigins라는 중계 한 단계만으로는 이 방어를 우회하지 못한
    전체를 실패 처리하면 나머지 필드(태그·제목)가 멀쩡해도 함께 버려진다.
    "무엇을 얻었는가"로 성공 여부를 판정하고, 실패는 "아무것도 못 얻었을 때"로
    좁혀야 한다.
+5. **외부 API를 기다리는 동안 트랜잭션을 열어 두지 않고, 저장할 때는 최신 값을 다시 읽어 판단한다.** 먼저 읽은 값으로 판단하고 통째로
+   저장하면 기다린 시간만큼 남의 변경을 덮을 틈이 생긴다(§6).
