@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.mockito.Mockito.doThrow
+import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.Mockito.`when`
 import org.springframework.beans.factory.annotation.Autowired
@@ -22,6 +23,7 @@ import org.springframework.security.web.SecurityFilterChain
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActions
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
@@ -102,6 +104,20 @@ class ImageUploadControllerTest {
         `when`(imageUploadService.complete(UUID.fromString(MEMBER_ID), UPLOAD_ID)).thenThrow(UploadedImageNotFoundException())
 
         complete().andExpect(status().isNotFound).andExpect(jsonPath("$.code").value("UPLOADED_IMAGE_NOT_FOUND"))
+    }
+
+    @Test
+    @WithMockUser(username = MEMBER_ID)
+    fun `등록하지 않은 이미지를 지우면 200이고 남의 것이면 404다`() {
+        val member = UUID.fromString(MEMBER_ID)
+
+        mockMvc.perform(delete("/upload/image/$UPLOAD_ID").with(csrf())).andExpect(status().isOk)
+        verify(imageUploadService).delete(member, UPLOAD_ID)
+
+        doThrow(UploadedImageNotFoundException()).`when`(imageUploadService).delete(member, UPLOAD_ID)
+        mockMvc.perform(delete("/upload/image/$UPLOAD_ID").with(csrf()))
+            .andExpect(status().isNotFound)
+            .andExpect(jsonPath("$.code").value("UPLOADED_IMAGE_NOT_FOUND"))
     }
 
     private fun start(): ResultActions = mockMvc.perform(

@@ -1,5 +1,6 @@
 package com.example.linksphere.domain.upload
 
+import com.example.linksphere.domain.comment.CommentService
 import com.example.linksphere.global.exception.InvalidImageException
 import com.example.linksphere.global.storage.ImageCheckResult
 import com.example.linksphere.global.storage.ImageStorage
@@ -19,7 +20,13 @@ class ImageUploadServiceTest {
 
     private val repository = mock(UploadedImageRepository::class.java)
     private val storage = mock(ImageStorage::class.java)
-    private val service = ImageUploadService(repository, storage, UploadedImageUrls("https://linksphere.click/uploads/"))
+    private val service = ImageUploadService(
+        repository,
+        storage,
+        UploadedImageUrls("https://linksphere.click/uploads/"),
+        mock(UploadedImageCleaner::class.java),
+        mock(CommentService::class.java),
+    )
 
     @ParameterizedTest
     @CsvSource("0, NOT_IMAGE", "-1, NOT_IMAGE", "10485761, TOO_LARGE")

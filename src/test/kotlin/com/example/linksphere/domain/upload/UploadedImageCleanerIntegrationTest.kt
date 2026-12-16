@@ -6,6 +6,7 @@ import com.example.linksphere.domain.post.PostLinkParser
 import com.example.linksphere.domain.post.PostLookupService
 import com.example.linksphere.global.common.AdvisoryLock
 import com.example.linksphere.global.common.SupabaseStorageService
+import com.example.linksphere.global.exception.UploadedImageNotFoundException
 import com.example.linksphere.global.storage.ImageStorage
 import com.example.linksphere.global.storage.UploadedImageUrls
 import com.example.linksphere.support.PostgresIntegrationTest
@@ -13,6 +14,9 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.Mockito.doAnswer
 import org.mockito.Mockito.doThrow
 import org.mockito.Mockito.verify
@@ -30,15 +34,17 @@ import org.springframework.transaction.support.TransactionTemplate
 import java.util.UUID
 
 /**
- * 댓글을 지우면 그 댓글에만 든 새 이미지의 파일과 기록이 함께 지워지는지 실제 Postgres와 이벤트 전달로 본다. 듣는 쪽이 빠져도 예외 없이
+ * 댓글을 지우면 그 댓글에만 든 새 이미지의 파일과 기록이 함께 지워지는지, 등록하지 않은 이미지를 지울 때 쓰이는 것은 남는지 실제 Postgres와 이벤트 전달로 본다. 듣는 쪽이 빠져도 예외 없이
  * 조용히 남으므로 목으로는 알 수 없다. 커밋 뒤의 일이라 테스트 트랜잭션 밖에서 돌고 끝나면 지운다.
  */
 @PostgresIntegrationTest
-@Import(CommentService::class, UploadedImageCleaner::class, UploadedImageUrls::class, AdvisoryLock::class, MemberService::class, PostLookupService::class, PostLinkParser::class)
+@Import(CommentService::class, ImageUploadService::class, UploadedImageCleaner::class, UploadedImageUrls::class, AdvisoryLock::class, MemberService::class, PostLookupService::class, PostLinkParser::class)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class UploadedImageCleanerIntegrationTest {
 
     @Autowired private lateinit var commentService: CommentService
+
+    @Autowired private lateinit var imageUploadService: ImageUploadService
 
     @Autowired private lateinit var uploadedImageUrls: UploadedImageUrls
 
@@ -128,6 +134,48 @@ class UploadedImageCleanerIntegrationTest {
         val comment = insertComment(uploadedImageUrls.urlOf(image))
 
         commentService.updateComment(comment, writer, uploadedImageUrls.urlOf(image).replace(".webp", "_800.webp"), emptyList())
+
+        verifyNoInteractions(imageStorage)
+        assertEquals(setOf(image, sharedImage), remainingImages().toSet())
+    }
+
+    @Test
+    fun `등록하지 않은 이미지를 지우면 파일과 기록이 함께 사라진다`() {
+        insertComment("다른 이미지 ${uploadedImageUrls.urlOf(sharedImage)}")
+
+        imageUploadService.delete(writer, image)
+
+        verify(imageStorage).delete(listOf(image))
+        assertEquals(listOf(sharedImage), remainingImages())
+    }
+
+    @Test
+    fun `댓글이나 아바타가 쓰는 이미지는 지워 달라고 해도 남긴다`() {
+        insertComment("내용\n\n${uploadedImageUrls.urlOf(image)}")
+        jdbc.update("UPDATE members SET image = ? WHERE id = ?", uploadedImageUrls.urlOf(sharedImage).replace(".webp", "_160.webp"), writer)
+
+        imageUploadService.delete(writer, image)
+        imageUploadService.delete(writer, sharedImage)
+
+        verifyNoInteractions(imageStorage)
+        assertEquals(setOf(image, sharedImage), remainingImages().toSet())
+    }
+
+    @Test
+    fun `남의 이미지는 없는 것으로 답하고 남긴다`() {
+        assertThrows<UploadedImageNotFoundException> { imageUploadService.delete(UUID.randomUUID(), image) }
+
+        verifyNoInteractions(imageStorage)
+        assertEquals(setOf(image, sharedImage), remainingImages().toSet())
+    }
+
+    // 검사 중인 기록을 지우면 겹친 확인 요청이 나중에 옮긴 사본이 기록 없이 남는다
+    @ParameterizedTest
+    @ValueSource(strings = ["PENDING", "REJECTED"])
+    fun `검사 중이거나 거절된 기록은 정리 잡에 맡기고 남긴다`(status: String) {
+        jdbc.update("UPDATE uploaded_images SET status = ? WHERE id = ?", status, image)
+
+        imageUploadService.delete(writer, image)
 
         verifyNoInteractions(imageStorage)
         assertEquals(setOf(image, sharedImage), remainingImages().toSet())

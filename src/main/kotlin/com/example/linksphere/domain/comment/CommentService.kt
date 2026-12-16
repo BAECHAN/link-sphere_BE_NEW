@@ -428,6 +428,12 @@ class CommentService(
         commentRepository.existsCommentOutsidePostContaining(containsPattern(it), postId) || memberService.isImageInUse(it)
     }
 
+    /** 댓글 본문이나 회원 아바타가 이 이미지를 쓰는가. */
+    @Transactional(readOnly = true)
+    fun isImageInUse(url: String): Boolean = referenceKey(url).let {
+        commentRepository.existsCommentContaining(containsPattern(it)) || memberService.isImageInUse(it)
+    }
+
     // 새 이미지는 크기별 사본(`<id>_800.webp`)까지 함께 지우므로 사본의 주소로 쓰는 곳도 찾게 확장자를 뗀다. 화면의 "이미지 주소 복사"가 사본의 주소를 준다.
     private fun referenceKey(url: String): String = if (uploadedImageUrls.idOf(url) != null) url.removeSuffix(".webp") else url
 

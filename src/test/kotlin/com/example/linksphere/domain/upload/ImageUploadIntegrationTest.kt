@@ -1,5 +1,6 @@
 package com.example.linksphere.domain.upload
 
+import com.example.linksphere.domain.comment.CommentService
 import com.example.linksphere.global.exception.InvalidImageException
 import com.example.linksphere.global.exception.RateLimitExceededException
 import com.example.linksphere.global.exception.UploadedImageNotFoundException
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.mockito.Mockito.mock
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.security.authentication.TestingAuthenticationToken
@@ -95,7 +97,13 @@ class ImageUploadIntegrationTest {
             ObjectMapper(),
             { presigner },
         )
-        service = ImageUploadService(repository, storage, UploadedImageUrls("https://linksphere.click/uploads/"))
+        service = ImageUploadService(
+            repository,
+            storage,
+            UploadedImageUrls("https://linksphere.click/uploads/"),
+            UploadedImageCleaner(repository, storage),
+            mock(CommentService::class.java),
+        )
     }
 
     @Test

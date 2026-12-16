@@ -11,6 +11,20 @@
 
 ### Added
 
+- `upload` 올렸지만 등록하지 않은 이미지를 지우는 API `DELETE /upload/image/{uploadId}` 추가
+  <details><summary>배경·구현</summary>
+
+  화면이 사진을 고르는 순간 올리도록 바꾸면, 고른 뒤 뺀 사진이 공개 주소로 남는다. 지금은 하루 지난 것을 4일마다 도는 정리 잡이
+  지우므로, 화면이 바로 지울 수 있게 했다. 본인이 올렸고 검사를 통과했고 댓글 본문이나 회원 아바타가 쓰지 않는 이미지만 사본 3개와
+  기록을 지운다(크기별 사본의 주소로 쓰는 것도 쓰이는 것으로 본다). 저장이 아직 진행 중인 글은 볼 수 없으므로, 화면은 저장 결과를
+  모르는 이미지에는 부르지 않고 정리 잡에 맡긴다. 검사 중이거나 거절된 기록은 그대로 두고 200으로 답한다. 검사 중에 기록을 지우면
+  나중에 옮긴 사본이 기록 없이 남기 때문이다. 남의 이미지는 404 `UPLOADED_IMAGE_NOT_FOUND`다. 지워도 업로드 한도의 몫은 돌아오지
+  않는다. 새 API를 더하기만 해서 지금 화면은 그대로 동작한다. 계획은 FE `docs/plans/2026-12-16-image-upload-on-select.md`
+  Phase 1(화면 PR에서 커밋).
+  (`ImageUploadController.kt`, `ImageUploadService.kt`, `CommentService.kt`, `CommentRepository.kt`, `OrphanImageGcService.kt`)
+
+  </details>
+
 - `upload` 올린 파일을 내용으로 검사한 뒤 공개하는 이미지 업로드 API 추가
   <details><summary>배경·구현</summary>
 
