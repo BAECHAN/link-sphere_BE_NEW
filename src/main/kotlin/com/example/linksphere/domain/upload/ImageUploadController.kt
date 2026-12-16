@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.Authentication
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
@@ -16,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController
 import java.time.Duration
 import java.util.UUID
 
-@Tag(name = "업로드", description = "이미지 업로드 시작과 검사 결과 확인")
+@Tag(name = "업로드", description = "이미지 업로드 시작, 검사 결과 확인, 등록하지 않은 이미지 삭제")
 @RestController
 class ImageUploadController(
     private val imageUploadService: ImageUploadService,
@@ -54,6 +55,17 @@ class ImageUploadController(
     )
     @PostMapping("/upload/image/{uploadId}/complete")
     fun complete(@PathVariable uploadId: UUID, authentication: Authentication): ApiResponse<ImageUploadStatusResponse> = ApiResponse(HttpStatus.OK.value(), "이미지 검사 상태 조회 성공", imageUploadService.complete(memberIdOf(authentication), uploadId))
+
+    @Operation(
+        summary = "등록하지 않은 이미지 삭제",
+        description = "올린 뒤 댓글·프로필에 쓰지 않기로 한 이미지를 지운다. 검사 중이거나 거절됐거나 쓰이고 있으면 지우지 않고 200으로 답한다. " +
+            "실패: 404 UPLOADED_IMAGE_NOT_FOUND",
+    )
+    @DeleteMapping("/upload/image/{uploadId}")
+    fun delete(@PathVariable uploadId: UUID, authentication: Authentication): ApiResponse<Unit> {
+        imageUploadService.delete(memberIdOf(authentication), uploadId)
+        return ApiResponse(HttpStatus.OK.value(), "이미지 삭제 성공", Unit)
+    }
 
     // 화면이 "1분에 10장"과 "한 시간에 30장"을 구분해 안내하도록 한도마다 다른 code로 바꾼다.
     private fun consume(bucketKey: String, limit: Int, window: Duration, code: String) {

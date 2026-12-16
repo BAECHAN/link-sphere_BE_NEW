@@ -1,5 +1,6 @@
 package com.example.linksphere.domain.upload
 
+import com.example.linksphere.domain.comment.CommentService
 import com.example.linksphere.global.exception.InvalidImageException
 import com.example.linksphere.global.exception.UploadedImageNotFoundException
 import com.example.linksphere.global.storage.ImageStorage
@@ -14,6 +15,8 @@ class ImageUploadService(
     private val uploadedImageRepository: UploadedImageRepository,
     private val imageStorage: ImageStorage,
     private val uploadedImageUrls: UploadedImageUrls,
+    private val uploadedImageCleaner: UploadedImageCleaner,
+    private val commentService: CommentService,
 ) {
     companion object {
         const val MAX_BYTES = 10L * 1024 * 1024
@@ -59,6 +62,23 @@ class ImageUploadService(
         // 복사가 실패하면 PENDING으로 남아 다음 확인 때 다시 복사한다.
         imageStorage.publish(uploadId)
         return finish(memberId, uploadId, UploadedImageStatus.READY, reason = null)
+    }
+
+    /**
+     * 올렸지만 등록하지 않은 이미지를 지운다. 이미 저장된 댓글이나 아바타가 쓰면 남긴다. 저장이 아직 진행 중인 글은 여기서 볼 수 없으므로,
+     * 화면은 저장 결과를 모르는 이미지에는 부르지 않고 [OrphanImageGcService]에 맡긴다.
+     *
+     * 검사 중이면 지우지 않는다. 곧 [complete]가 사본을 옮기면 기록 없는 파일이 남아 정리 잡도 찾지 못한다. 검사 중이거나 거절된 기록도
+     * 정리 잡이 지운다.
+     */
+    fun delete(memberId: UUID, uploadId: UUID) {
+        val image = uploadedImageRepository.findByIdAndMemberId(uploadId, memberId) ?: throw UploadedImageNotFoundException()
+
+        if (image.status != UploadedImageStatus.READY || commentService.isImageInUse(uploadedImageUrls.urlOf(uploadId))) {
+            return
+        }
+
+        uploadedImageCleaner.delete(listOf(uploadId))
     }
 
     // 확인 요청이 겹치는 사이 검사 결과가 다시 쓰일 수 있다(업로드 주소는 10분 동안 다시 쓸 수 있다). 먼저 기록한 요청의 결과로 답해야

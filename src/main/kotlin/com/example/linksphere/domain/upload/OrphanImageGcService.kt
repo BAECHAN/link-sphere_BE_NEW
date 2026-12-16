@@ -44,7 +44,7 @@ class OrphanImageGcService(
     private val logger = LoggerFactory.getLogger(OrphanImageGcService::class.java)
 
     companion object {
-        // 업로드는 제출 직전에 일어나고 올릴 주소는 10분 유효하다(S3ImageStorage) - 24시간이 지났는데 아무도 쓰지 않으면 제출이 실패했거나 버려진 파일이다.
+        // 올린 뒤 글을 다 쓰고 등록하기까지 걸리는 시간을 넉넉히 덮는다 - 24시간이 지났는데 아무도 쓰지 않으면 제출이 실패했거나 버려진 파일이다.
         val MIN_AGE: Duration = Duration.ofHours(24)
         const val MAX_DELETE_PER_RUN = 500
         private const val DELETE_CHUNK_SIZE = 100

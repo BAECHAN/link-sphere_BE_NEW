@@ -101,6 +101,12 @@ interface CommentRepository : JpaRepository<TableComment, UUID> {
     )
     fun existsCommentOutsidePostContaining(@Param("pattern") pattern: String, @Param("postId") postId: UUID): Boolean
 
+    // 위와 같지만 빼고 볼 댓글이 없을 때 쓴다(올렸지만 등록하지 않은 이미지 삭제).
+    @Query(
+        "SELECT CASE WHEN COUNT(c) > 0 THEN true ELSE false END FROM TableComment c WHERE c.content LIKE :pattern ESCAPE '!'",
+    )
+    fun existsCommentContaining(@Param("pattern") pattern: String): Boolean
+
     // 후처리 뒷일이 크롤링 결과를 적는다(CommentPostProcessService). 읽어 둔 엔티티를 고쳐 save하면 갱신 가능한 컬럼이 전부 SET에
     // 들어가, 크롤링하는 동안 커밋된 본문 수정·삭제를 옛값으로 덮는다. 그래서 링크 세 칸만 쓰고, link_url이 크롤링한 주소와 같을
     // 때만 쓴다. 바뀐 행 수를 돌려준다 - 0이면 그 사이 링크가 바뀌었거나 댓글이 지워졌다(PostRepository.updateOgImageThumbnailIfOgImage

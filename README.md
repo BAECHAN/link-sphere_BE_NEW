@@ -163,7 +163,7 @@ src/main/kotlin/com/example/linksphere/
 │       ├── ImageUploadService.kt
 │       ├── ImageUploadDTO.kt
 │       ├── UploadedImageRepository.kt / TableUploadedImage.kt
-│       ├── UploadedImageCleaner.kt      # 쓰지 않게 된 이미지의 사본과 기록 삭제(댓글 삭제 이벤트·정리 잡)
+│       ├── UploadedImageCleaner.kt      # 쓰지 않게 된 이미지의 사본과 기록 삭제(댓글 삭제 이벤트·삭제 API·정리 잡)
 │       ├── OrphanImageGcService.kt      # 어디서도 참조하지 않는 스토리지 이미지 회수(EventBridge 잡)
 │       └── OrphanImageGcJobHandler.kt   # orphan-image-gc 잡 처리기
 ├── global/
@@ -358,6 +358,7 @@ Bookmark Folder 섹션 참고.
 | ------ | ---------------------- | -------------------------------------------------------- | ---- |
 | `POST` | `/upload/image`        | 이미지 업로드 시작. 격리 버킷에 올릴 주소를 준다            | ✅   |
 | `POST` | `/upload/image/{uploadId}/complete` | 검사 결과 확인. `READY`가 될 때까지 부른다 | ✅   |
+| `DELETE` | `/upload/image/{uploadId}` | 올렸지만 등록하지 않은 이미지 삭제. 쓰이는 이미지는 남긴다 | ✅   |
 
 ### 📚 Swagger UI
 
