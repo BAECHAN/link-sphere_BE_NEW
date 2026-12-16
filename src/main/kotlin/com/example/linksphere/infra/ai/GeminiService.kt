@@ -110,15 +110,37 @@ class GeminiService(
             return AiAnalysisResult(null, emptyList())
         }
 
-        val response =
-            generateContent(
-                task = "analysis",
-                instruction = GeminiPrompts.ANALYSIS_INSTRUCTION,
-                input = GeminiPrompts.analysisInput(mapper, title, description, content),
-                schema = GeminiPrompts.ANALYSIS_SCHEMA,
-            )
+        val input = GeminiPrompts.analysisInput(mapper, title, description, content)
+        val result = parseResponse(generateContent("analysis", GeminiPrompts.ANALYSIS_INSTRUCTION, input, GeminiPrompts.ANALYSIS_SCHEMA))
 
-        return parseResponse(response)
+        // 빈 요약은 "내용이 부족하다"는 정상 답이라 다시 묻지 않는다
+        if (result.summary == null || isKorean(result.summary)) return result
+
+        return result.copy(summary = retryKoreanSummary(input) ?: result.summary)
+    }
+
+    /** 한국어 요약만 한 번 더 묻는다. 실패했거나 이번에도 한국어가 아니면 null - 외국어 요약이라도 있는 편이 나아 첫 답을 쓰게 한다. */
+    private fun retryKoreanSummary(input: String): String? {
+        logger.info("[Gemini API] 요약이 한국어가 아니어서 다시 요청")
+
+        val summary =
+            try {
+                parseResponse(generateContent("korean-summary", GeminiPrompts.KOREAN_SUMMARY_INSTRUCTION, input, GeminiPrompts.KOREAN_SUMMARY_SCHEMA)).summary
+            } catch (e: Exception) {
+                // 예외 메시지에는 응답 본문이 들어갈 수 있어 종류만 남긴다
+                logger.warn("[Gemini API] 한국어 요약 재요청 실패 - ${e.javaClass.simpleName}")
+                null
+            }
+
+        return summary?.takeIf { isKorean(it) }
+    }
+
+    /** 글자(숫자·기호·공백 제외) 중 한글이 일정 비율 이상인지. 영어 용어가 많은 한국어 요약도 한국어로 본다. */
+    private fun isKorean(text: String): Boolean {
+        val letters = text.filter { it.isLetter() }
+        val hangulCount = letters.count { it in '가'..'힣' }
+
+        return hangulCount >= letters.length * MIN_HANGUL_RATIO
     }
 
     // analyzeContent와 classifyCategories(PostCategoryClassifier 경유)를 순차가 아닌 병렬로
@@ -242,5 +264,8 @@ class GeminiService(
 
         // 2026-12-16까지 저장된 요약의 최댓값(1,640자)의 두 배쯤. "10문장 요약"이면 넘을 일이 없다
         const val MAX_SUMMARY_LENGTH = 3_000
+
+        // 2026-12-16까지 저장된 요약에서 한글이 든 것은 54% 이상, 외국어 요약은 모두 0%였다
+        const val MIN_HANGUL_RATIO = 0.2
     }
 }
