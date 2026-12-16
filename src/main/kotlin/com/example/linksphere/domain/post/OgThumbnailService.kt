@@ -24,7 +24,7 @@ sealed interface OgThumbnailResult {
 /**
  * 피드 카드용 og 이미지 사본(`posts.og_image_thumbnail`)을 만들고 지운다(docs/plans/2026-11-25-og-thumbnail.md).
  *
- * 흐름: PostService가 og_image를 바꾼 트랜잭션에서 사본 주소를 비우고 [PostOgImageChangedEvent]를 낸다 → 커밋 뒤
+ * 흐름: PostWriteProcessor가 og_image를 바꾼 트랜잭션에서 사본 주소를 비우고 [PostOgImageChangedEvent]를 낸다 → 커밋 뒤
  * [handleOgImageChanged]가 옛 사본을 지우고 잡 `og-thumbnail`을 맡긴다 → [OgThumbnailJobHandler]가 [createThumbnail]을 부른다.
  * 소급은 [OgThumbnailBackfillService]가 같은 [createThumbnail]을 차례로 부른다. 줄인 결과가 원본보다 작지 않으면 사본을 두지 않는다.
  *

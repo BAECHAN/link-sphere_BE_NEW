@@ -4,6 +4,7 @@ import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
+import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 
 // 파라미터가 nullable인 이유는 RateLimitRepository.kt 상단 주석과 같다 - Mockito any() 매처가
@@ -12,8 +13,10 @@ interface LinkPreviewRepository : JpaRepository<TableLinkPreview, String> {
 
     // 같은 URL을 처음 동시에 미리보기해도 PK 충돌 없이 마지막 결과가 남도록 upsert한다
     // (RateLimitRepository.incrementHit과 같은 INSERT ON CONFLICT 선례). tags는 호스트명뿐이라
-    // 쉼표가 들어갈 일이 없어 쉼표로 이어 넘기고 string_to_array로 배열로 되돌린다.
+    // 쉼표가 들어갈 일이 없어 쉼표로 이어 넘기고 string_to_array로 배열로 되돌린다. 크롤링을 마친 뒤 트랜잭션 밖에서 불려
+    // 이 문장 하나로 커밋한다(PostRepository.updateOgImageThumbnailIfOgImage와 같은 방식).
     @Modifying
+    @Transactional
     @Query(
         value = "INSERT INTO link_previews (url_hash, url, title, description, og_image, tags, page_content, fetched_at) " +
             "VALUES (:urlHash, :url, :title, :description, :ogImage, string_to_array(:tags, ','), :pageContent, :fetchedAt) " +

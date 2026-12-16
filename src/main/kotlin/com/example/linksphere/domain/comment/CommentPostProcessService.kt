@@ -8,7 +8,6 @@ import com.example.linksphere.infra.fcm.FcmNotificationService
 import org.slf4j.LoggerFactory
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
-import org.springframework.transaction.annotation.Transactional
 import org.springframework.transaction.event.TransactionPhase
 import org.springframework.transaction.event.TransactionalEventListener
 
@@ -40,7 +39,7 @@ class CommentPostProcessService(
 
     // 맡긴 뒷일을 CommentPostProcessJobHandler가 받아 호출하는 실제 처리부.
     // 운영에서는 원래 요청과 완전히 독립된 실행 환경이므로 여기서 오래 걸려도 CloudFront/원래 응답에 영향 없다.
-    @Transactional
+    // 트랜잭션을 열지 않는다 - 크롤링하는 동안 DB 연결을 쥐지 않게, 읽고 쓰는 것은 저장소 호출마다 짧게 끝난다.
     fun processCommentJob(event: CommentPostProcessEvent) {
         val comment = commentRepository.findByIdOrNull(event.commentId)
         if (comment == null) {

@@ -40,7 +40,7 @@ private val KNOWN_LOCALE_SEGMENTS = setOf("ko", "en", "vi", "ja")
 private const val MAX_CONTENT_LENGTH = 5000
 
 // 긁어온 본문 텍스트의 하한. 이 길이에 못 미치면 "본문을 못 건졌다"로 보고 null을 돌려
-// PostService.createPost / PostAiBackfillRunner의 폴백 엘비스가 발동하게 한다.
+// PostWriteProcessor.create / PostAiBackfillRunner의 폴백 엘비스가 발동하게 한다.
 // 실측 근거(2026-09, 프로덕션 URL 직접 크롤링): 페이지 껍데기만 긁힌 사례가
 // d2.naver.com 150자(네비게이션) / YouTube 358자(푸터) / tech.kakao.com 742자(네비+제목) /
 // smartstore.naver.com 817자(봇 차단 안내문)였다. 가장 긴 껍데기(817)보다 위, 실제 기사
@@ -99,7 +99,7 @@ class UrlMetadataExtractor(
         var title = metadata.title
         var ogImage = metadata.ogImage
         // oEmbed는 폴백이다 - 제목·썸네일이 이미 og:*에서 나오면 왕복을 하나 더 태울 이유가 없다.
-        // "빈약함" 판정은 PostService·PostAIService와 같은 WeakTitleDetector로 통일한다. 예전의
+        // "빈약함" 판정은 PostWriteProcessor·PostAIService와 같은 WeakTitleDetector로 통일한다. 예전의
         // `title == url.take(100)`은 크롤링 실패 폴백만 잡아, 데이터센터 IP가 받는 껍데기 페이지의
         // <title> "- YouTube"를 정상 제목으로 오인했다(2026-09-08 실측, bodyTextLength=94).
         val titleIsWeak = WeakTitleDetector.isWeak(title, url)
@@ -190,7 +190,7 @@ class UrlMetadataExtractor(
 
     /**
      * 본문 소스를 우선순위대로 시도하고, 어느 것도 하한을 넘지 못하면 null을 돌려준다.
-     * null이어야 PostService.kt의 `metadata.pageContent ?: fallbackContent` 엘비스와
+     * null이어야 PostWriteProcessor.kt의 `metadata.pageContent ?: fallbackContent` 엘비스와
      * PostAiBackfillRunner의 RSS 폴백이 발동한다 - 빈 문자열("")을 돌려주면 non-null이라
      * 그 폴백이 영영 안 걸린다(2026-09 이전의 결함).
      */
@@ -209,7 +209,7 @@ class UrlMetadataExtractor(
         // (3) 본문이 껍데기(네비·푸터·봇 차단 안내)뿐일 때의 폴백. JSON-LD articleBody는 기사
         //     전문을 담는 사이트가 있어 진짜 정보 이득이고, description류는 이미 Gemini 프롬프트의
         //     '설명' 필드로 따로 들어가므로(GeminiService.analyzeContent) 정보 이득은 없다 -
-        //     그럼에도 넣는 이유는 PostService의 `aiStatus = if (pageContent != null) PENDING`
+        //     그럼에도 넣는 이유는 PostWriteProcessor의 `aiStatus = if (pageContent != null) PENDING`
         //     게이트를 통과시켜 태그·카테고리·AI 제목만이라도 건지기 위해서다.
         val jsonLd = jsonLdNodes(doc)
         val fallback = listOfNotNull(

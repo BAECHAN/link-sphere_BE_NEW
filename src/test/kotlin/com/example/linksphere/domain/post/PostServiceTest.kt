@@ -98,11 +98,12 @@ class PostServiceTest {
     // 확인하고 무엇을 저장하는가"를 예전과 같은 단언으로 본다
     @BeforeEach
     fun setUp() {
+        val postInteractionPort = PostInteractionAdapter(bookmarkRepository, bookmarkFolderItemRepository, bookmarkFolderRepository, postReactionRepository)
         postService =
             PostService(
                 postRepository = postRepository,
                 categoryService = categoryService,
-                postInteractionPort = PostInteractionAdapter(bookmarkRepository, bookmarkFolderItemRepository, bookmarkFolderRepository, postReactionRepository),
+                postInteractionPort = postInteractionPort,
                 postViewRepository = postViewRepository,
                 postResponseAssembler = postResponseAssembler,
                 eventPublisher = eventPublisher,
@@ -112,7 +113,8 @@ class PostServiceTest {
                 postSearchFlow = PostSearchFlow(geminiService),
                 memberService = memberService,
                 linkPreviewService = linkPreviewService,
-                advisoryLock = advisoryLock,
+                // 등록·수정의 저장 규칙도 실제 구현에 mock 저장소를 물려 예전과 같은 단언으로 본다
+                postWriteProcessor = PostWriteProcessor(postRepository, categoryService, postInteractionPort, postResponseAssembler, eventPublisher, advisoryLock),
                 rateLimitService = rateLimitService,
             )
     }
@@ -578,6 +580,7 @@ class PostServiceTest {
         val savedPost = TablePost(id = postId, userId = userId, url = url, title = "실제 영상 제목", isPrivate = false)
 
         `when`(postRepository.findById(postId)).thenReturn(Optional.of(post))
+        `when`(postRepository.findByIdForUpdate(postId)).thenReturn(post)
         `when`(urlMetadataExtractor.extract(url)).thenReturn(
             UrlMetadata(title = "실제 영상 제목", description = null, ogImage = null, tags = emptyList(), pageContent = null),
         )
@@ -602,6 +605,7 @@ class PostServiceTest {
         val savedPost = TablePost(id = postId, userId = userId, url = url, title = "기존 좋은 제목", isPrivate = false)
 
         `when`(postRepository.findById(postId)).thenReturn(Optional.of(post))
+        `when`(postRepository.findByIdForUpdate(postId)).thenReturn(post)
         `when`(urlMetadataExtractor.extract(url)).thenReturn(
             UrlMetadata(title = "- YouTube", description = null, ogImage = null, tags = emptyList(), pageContent = null),
         )
@@ -623,6 +627,7 @@ class PostServiceTest {
         val post = TablePost(id = postId, userId = userId, url = url, title = "기존 좋은 제목", isPrivate = true)
 
         `when`(postRepository.findById(postId)).thenReturn(Optional.of(post))
+        `when`(postRepository.findByIdForUpdate(postId)).thenReturn(post)
         `when`(urlMetadataExtractor.extract(url)).thenReturn(
             UrlMetadata(title = "- YouTube", description = null, ogImage = null, tags = emptyList(), pageContent = null),
         )
@@ -655,6 +660,7 @@ class PostServiceTest {
         val savedPost = post
 
         `when`(postRepository.findById(postId)).thenReturn(Optional.of(post))
+        `when`(postRepository.findByIdForUpdate(postId)).thenReturn(post)
         `when`(urlMetadataExtractor.extract(url)).thenReturn(
             UrlMetadata(
                 title = "새 제목",
@@ -694,6 +700,7 @@ class PostServiceTest {
         val savedPost = post
 
         `when`(postRepository.findById(postId)).thenReturn(Optional.of(post))
+        `when`(postRepository.findByIdForUpdate(postId)).thenReturn(post)
         `when`(urlMetadataExtractor.extract(url)).thenReturn(
             UrlMetadata(
                 title = "새 제목",
@@ -737,6 +744,7 @@ class PostServiceTest {
         val savedPost = post
 
         `when`(postRepository.findById(postId)).thenReturn(Optional.of(post))
+        `when`(postRepository.findByIdForUpdate(postId)).thenReturn(post)
         `when`(urlMetadataExtractor.extract(newUrl)).thenReturn(
             UrlMetadata(
                 title = "새 링크 제목",
@@ -771,6 +779,7 @@ class PostServiceTest {
         val savedPost = post
 
         `when`(postRepository.findById(postId)).thenReturn(Optional.of(post))
+        `when`(postRepository.findByIdForUpdate(postId)).thenReturn(post)
         val savedPostCaptor = ArgumentCaptor.forClass(TablePost::class.java)
         `when`(postRepository.save(savedPostCaptor.capture())).thenReturn(savedPost)
         stubAssemblerResponse(postId)
@@ -817,6 +826,7 @@ class PostServiceTest {
                 ogImageThumbnail = "https://linksphere.click/og-thumbnails/old.jpg",
             )
         `when`(postRepository.findById(postId)).thenReturn(Optional.of(post))
+        `when`(postRepository.findByIdForUpdate(postId)).thenReturn(post)
         `when`(urlMetadataExtractor.extract(newUrl)).thenReturn(
             UrlMetadata(title = "새 제목", description = null, ogImage = "https://new.example.com/og.png", tags = emptyList(), pageContent = null),
         )
@@ -841,6 +851,7 @@ class PostServiceTest {
         val url = "https://example.com/a"
         val post = TablePost(id = postId, userId = userId, url = url, title = "기존 제목")
         `when`(postRepository.findById(postId)).thenReturn(Optional.of(post))
+        `when`(postRepository.findByIdForUpdate(postId)).thenReturn(post)
         `when`(urlMetadataExtractor.extract(url)).thenReturn(
             UrlMetadata(title = "새 제목", description = null, ogImage = "https://example.com/og.png", tags = emptyList(), pageContent = null),
         )
@@ -861,6 +872,7 @@ class PostServiceTest {
         val thumbnail = "https://linksphere.click/og-thumbnails/a.jpg"
         val post = TablePost(id = postId, userId = userId, url = url, title = "기존 제목", ogImage = "https://example.com/og.png", ogImageThumbnail = thumbnail)
         `when`(postRepository.findById(postId)).thenReturn(Optional.of(post))
+        `when`(postRepository.findByIdForUpdate(postId)).thenReturn(post)
         // 제목만 비운 재수집은 빈 칸만 채운다 - 다른 og 이미지가 와도 기존 값을 그대로 둔다
         `when`(urlMetadataExtractor.extract(url)).thenReturn(
             UrlMetadata(title = "새 제목", description = null, ogImage = "https://example.com/other.png", tags = emptyList(), pageContent = null),

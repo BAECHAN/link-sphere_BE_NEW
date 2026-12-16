@@ -1,5 +1,6 @@
 package com.example.linksphere.domain.feed
 
+import com.example.linksphere.domain.linkpreview.LinkPreviewService
 import com.example.linksphere.domain.post.AiStatus
 import com.example.linksphere.domain.post.PostCreateRequest
 import com.example.linksphere.domain.post.PostResponse
@@ -29,6 +30,8 @@ class FeedItemProcessorTest {
     @Mock private lateinit var feedItemRepository: FeedItemRepository
 
     @Mock private lateinit var postService: PostService
+
+    @Mock private lateinit var linkPreviewService: LinkPreviewService
 
     @InjectMocks private lateinit var feedItemProcessor: FeedItemProcessor
 

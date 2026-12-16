@@ -11,6 +11,7 @@ import com.example.linksphere.global.job.JobPublisher
 import com.example.linksphere.global.storage.UploadedImageUrls
 import com.example.linksphere.infra.fcm.FcmNotificationService
 import com.example.linksphere.support.PostgresIntegrationTest
+import com.zaxxer.hikari.HikariDataSource
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertDoesNotThrow
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -26,10 +27,12 @@ import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.TransactionDefinition
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.transaction.support.TransactionTemplate
 import java.util.UUID
+import javax.sql.DataSource
 
-// 댓글 후처리 뒷일은 댓글을 읽은 뒤 크롤링하는 동안 트랜잭션을 연 채로 있다. 그 사이 다른 요청이 같은 댓글을 고치거나 지우고
+// 댓글 후처리 뒷일이 댓글을 읽고 크롤링하는 데 몇 초가 걸린다. 그 사이 다른 요청이 같은 댓글을 고치거나 지우고
 // 커밋했을 때 뒷일의 저장이 그 변경을 덮지 않는지 실제 Postgres로 본다(docs/plans/2026-11-29-comment-link-preview-pending.md
 // Phase 1). "크롤링 도중"은 크롤러 대역이 불리는 순간 새 트랜잭션(REQUIRES_NEW)으로 수정·삭제를 커밋해 만든다
 // (BookmarkFolderRepositoryIntegrationTest와 같은 방식). 두 커밋이 실제로 겹쳐야 하므로 테스트 트랜잭션 밖에서 돌고 끝나면 지운다.
@@ -43,6 +46,8 @@ class CommentPostProcessConcurrencyIntegrationTest {
     @Autowired private lateinit var commentPostProcessService: CommentPostProcessService
 
     @Autowired private lateinit var transactionManager: PlatformTransactionManager
+
+    @Autowired private lateinit var dataSource: DataSource
 
     @Autowired private lateinit var jdbc: JdbcTemplate
 
@@ -137,6 +142,24 @@ class CommentPostProcessConcurrencyIntegrationTest {
         assertEquals("제목만", row["link_title"])
         assertNull(row["link_description"])
         assertNull(row["link_og_image"])
+    }
+
+    @Test
+    fun `크롤링하는 동안 DB 연결을 쥐지 않는다`() {
+        val commentId = insertComment("본문 $LINK", LINK)
+        val heldWhileCrawling = mutableListOf<Pair<Boolean, Int>>()
+        `when`(urlMetadataExtractor.extract(LINK)).thenAnswer {
+            heldWhileCrawling.add(
+                TransactionSynchronizationManager.isActualTransactionActive() to
+                    dataSource.unwrap(HikariDataSource::class.java).hikariPoolMXBean.activeConnections,
+            )
+            CRAWLED
+        }
+
+        runJob(commentId)
+
+        assertEquals(listOf(false to 0), heldWhileCrawling)
+        assertEquals(CRAWLED.title, rowOf(commentId)["link_title"])
     }
 
     /** 크롤러가 [url]을 읽는 동안 [concurrentChange]가 다른 트랜잭션으로 커밋되게 하고, 크롤링 결과로 [meta]를 돌려준다. */

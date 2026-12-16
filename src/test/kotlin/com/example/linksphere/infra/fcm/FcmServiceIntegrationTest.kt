@@ -22,8 +22,8 @@ import org.springframework.transaction.annotation.Transactional
 import org.springframework.transaction.support.TransactionTemplate
 import java.util.UUID
 
-// 댓글 후처리 잡(CommentPostProcessService.processCommentJob)은 한 트랜잭션 안에서 알림(FcmService.sendToUser)과 링크
-// 프리뷰 갱신을 한다. FcmService가 그 트랜잭션에 참여한 채 DB 작업에 실패하면, 예외는 FcmService가 삼켜도 Hibernate가 그
+// 알림(FcmService.sendToUser)을 다른 쓰기와 한 트랜잭션에서 부르는 경우다. 댓글 후처리 잡(CommentPostProcessService)이 2026-12-16까지
+// 링크 프리뷰 갱신과 함께 그렇게 불렀다. FcmService가 그 트랜잭션에 참여한 채 DB 작업에 실패하면, 예외는 FcmService가 삼켜도 Hibernate가 그
 // 트랜잭션을 롤백 전용으로 표시해 커밋이 UnexpectedRollbackException으로 실패한다 - 링크 프리뷰까지 사라지고 Lambda
 // 비동기 재시도로 알림이 다시 나간다. FCM의 DB 작업을 별도 트랜잭션(REQUIRES_NEW)으로 떼어 놓았는지 실제 Postgres로 본다.
 //

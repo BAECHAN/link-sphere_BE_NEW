@@ -91,6 +91,7 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── PostLifecycleEvents.kt       # 글 삭제 직전 이벤트(다른 패키지가 듣고 자기 데이터를 정리)
 │   │   ├── PostAIService.kt             # AI 분석 비동기 처리
 │   │   ├── PostAiResultProcessor.kt     # 그 분석이 글을 읽고 쓰는 짧은 트랜잭션(저장 직전에 잠그고 다시 읽음)
+│   │   ├── PostWriteProcessor.kt        # 글 등록·수정이 읽고 쓰는 짧은 트랜잭션(크롤링은 그 밖에서, 저장 직전에 다시 확인)
 │   │   ├── AiAnalysisJobHandler.kt      # ai-analysis 잡 처리기(JobHandler)
 │   │   ├── PostResponseAssembler.kt     # 목록·상세 응답 조립(작성자·좋아요·북마크·댓글수 batch fetch)
 │   │   ├── PostCategoryClassifier.kt    # AI 카테고리 분류
@@ -153,7 +154,7 @@ src/main/kotlin/com/example/linksphere/
 │   ├── feed/                            # RSS 피드 자동 수집 (봇 계정, 컨트롤러 없음)
 │   │   ├── FeedCrawlService.kt          # Stage A: 피드 fetch → 후보 URL 5건씩 뒷일로 맡김
 │   │   ├── FeedCrawlJobHandler.kt / FeedItemJobHandler.kt  # feed-crawl·feed-item 잡 처리기
-│   │   ├── FeedItemProcessor.kt         # Stage B: claim → createPost (항목당 독립 트랜잭션)
+│   │   ├── FeedItemProcessor.kt         # Stage B: 원문 미리 읽기 → claim → createPost (항목당 독립 트랜잭션)
 │   │   ├── FeedParser.kt                # Jsoup xmlParser로 RSS 2.0 / Atom 파싱
 │   │   ├── FeedUrlNormalizer.kt         # 중복 판정용 URL 정규화 (dedupe 키 전용)
 │   │   ├── FeedSourceRepository.kt / FeedItemRepository.kt

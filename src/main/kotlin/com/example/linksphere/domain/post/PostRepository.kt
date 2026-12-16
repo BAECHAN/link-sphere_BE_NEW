@@ -33,8 +33,8 @@ interface PostRepository :
     JpaRepository<TablePost, UUID>,
     PostRepositoryCustom {
 
-    // 글을 잠그고 최신 값을 읽는다(SELECT ... FOR UPDATE). AI 분석 결과를 쓰기 직전에 쓴다(PostAiResultProcessor) - 트랜잭션이
-    // 끝날 때까지 이 글의 수정·삭제가 기다리므로, 잠근 채로 외부 API를 부르지 않는다.
+    // 글을 잠그고 최신 값을 읽는다(SELECT ... FOR UPDATE). AI 분석 결과와 글 수정을 저장하기 직전에 쓴다(PostAiResultProcessor,
+    // PostWriteProcessor.update) - 트랜잭션이 끝날 때까지 이 글의 수정·삭제가 기다리므로, 잠근 채로 외부 API를 부르지 않는다.
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM TablePost p WHERE p.id = :id")
     fun findByIdForUpdate(@Param("id") id: UUID): TablePost?
@@ -105,7 +105,7 @@ interface PostRepository :
     fun findAllWithoutEmbeddingCreatedBefore(@Param("before") before: LocalDateTime): List<TablePost>
 
     // og_image_thumbnail도 embedding처럼 TablePost에 insertable/updatable=false라 아래 두 네이티브 UPDATE로만 쓴다.
-    // 글 수정이 og_image를 바꿀 때 같은 트랜잭션에서 옛 사본 주소를 비운다(PostService.updatePost)
+    // 글 수정이 og_image를 바꿀 때 같은 트랜잭션에서 옛 사본 주소를 비운다(PostWriteProcessor.update)
     @Modifying
     @Query(value = "UPDATE posts SET og_image_thumbnail = NULL WHERE id = :id", nativeQuery = true)
     fun clearOgImageThumbnail(@Param("id") id: UUID)

@@ -29,8 +29,7 @@ class LinkPreviewService(
         ?.takeIf { it.fetchedAt.isAfter(Instant.now().minus(FRESH_FOR)) }
         ?.toMetadata()
 
-    /** 캐시가 있으면 그대로, 없거나 만료됐으면 크롤링해 저장한 뒤 돌려준다. URL 검증은 호출부 몫이다. */
-    @Transactional
+    /** 캐시가 있으면 그대로, 없거나 만료됐으면 크롤링해 저장한 뒤 돌려준다. URL 검증은 호출부 몫이다. 크롤링하는 동안 트랜잭션을 열지 않는다. */
     fun get(url: String): UrlMetadata {
         findFresh(url)?.let { return it }
 

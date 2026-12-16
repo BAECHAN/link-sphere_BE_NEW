@@ -8,7 +8,7 @@
 > **읽고 나면**: 이 문서만 보고 피드 소스를 추가/제거하거나, 수집 주기·건수를 조정하거나,
 > 버그를 재현·수정할 수 있다 (§9 참고).
 >
-> **마지막 검토**: 2026-11-07(운영 파라미터 표의 실행 주기 변경 방법만 고침). 2026-11-06(룰 변경을 infra PR로 한다는 서술만 고침). 2026-11-05(룰 값을 CDK 코드가 기록한다는 서술만 고침). 2026-09-29 (EventBridge 룰이 `account-purge`와 공유되는 사실,
+> **마지막 검토**: 2026-12-16(봇이 원문을 먼저 읽는 단계만 더함: 1장, Stage B 그림과 이유, 코드 표). 2026-11-07(운영 파라미터 표의 실행 주기 변경 방법만 고침). 2026-11-06(룰 변경을 infra PR로 한다는 서술만 고침). 2026-11-05(룰 값을 CDK 코드가 기록한다는 서술만 고침). 2026-09-29 (EventBridge 룰이 `account-purge`와 공유되는 사실,
 > Stage C의 임베딩 생성 단계, 오래된 절 참조 정정 반영)
 
 ## 1. RSS가 뭔가요?
@@ -40,8 +40,8 @@ RSS는 새로운 기술이 아니라, 블로그나 뉴스 사이트가 오래전
 1. 4일에 한 번 정해진 시각에 스케줄러가 9개 블로그의 RSS 주소에 요청을 보낸다
 2. 응답으로 온 XML을 파싱해 "제목 + 링크"만 뽑는다
 3. 아직 등록 안 된 링크라면, **사람이 "링크 등록" 버튼을 눌렀을 때 호출되는 것과
-   완전히 동일한 함수**(`PostService.createPost`)를 봇이 대신 호출한다 — 이 함수
-   안에서 그 링크 하나를 실제로 크롤링해 본문을 가져온다(아래 순서도 Stage B 참고)
+   완전히 동일한 함수**(`PostService.createPost`)를 봇이 대신 호출한다 — 이
+   함수는 봇이 바로 앞에서 크롤링해 둔 그 링크의 본문을 쓴다(아래 순서도 Stage B 참고)
 
 앱 입장에서는 "봇이 대신 등록 버튼을 눌러준 것"과 다르지 않다. AI가 글을
 지어내지도, 임의의 사이트를 통째로 긁어오지도 않는다 — RSS로는 발행자가 이미
@@ -64,9 +64,9 @@ flowchart TD
   A4 -->|없음| B1
 
   subgraph SB["Stage B · 등록 = 웹크롤링"]
-    B1["feed_items claim"] --> B2["PostService.createPost<br/>사람이 등록할 때와 동일 함수"]
-    B2 --> B3["SSRF 검증"]
-    B3 --> B4["원문 페이지 GET<br/>og:* + 본문 5,000자"]
+    B1["원문 페이지 GET(SSRF 검증 포함)<br/>og:* + 본문 5,000자<br/>link_previews에 10분 보관"] --> B2["feed_items claim"]
+    B2 --> B3["PostService.createPost<br/>사람이 등록할 때와 동일 함수"]
+    B3 --> B4["SSRF 검증 · 보관한 원문 사용"]
     B4 --> B5["posts INSERT · ai_status=PENDING"]
   end
 
@@ -157,11 +157,16 @@ EventBridge cron(0 22 */4 * ? *)   # UTC 22:00 = KST 07:00, 4일마다
   · 남은 항목(최대 5건)을 self-invoke 1회로 전달
         │  {"linksphereJob":"feed-item","event":{"items":[…최대 5건…]}}
 [Stage B] FeedCrawlService.processFeedItemJob(event)
+  · 항목마다 원문을 먼저 읽어 link_previews에 둔다(FeedItemProcessor.prefetch, 트랜잭션 없음)
   · 항목마다 독립 트랜잭션 — feed_items claim → PostService.createPost(botId, ...)
         │
 [Stage C] "ai-analysis"  ← 기존 경로, 코드 변경 없음 (요약·태그·카테고리 저장 뒤
                              임베딩 생성·저장까지 포함, docs/AI-ASYNC-PROCESSING.md §2 참고)
 ```
+
+원문을 먼저 읽는 이유(2026-12-16): claim과 글 저장은 함께 커밋되거나 함께 되돌아가야 해서 한 트랜잭션인데, 그 안에서 외부 사이트를
+읽으면 응답을 기다리는 내내 DB 연결을 쥔다. `createPost`는 10분 이내의 미리보기 결과가 있으면 크롤링하지 않으므로, 봇이 트랜잭션 밖에서
+그 결과를 만들어 둔다. 이미 claim된 주소는 읽지 않는다. 읽기에 실패한 결과도 10분 동안 남아, 그사이 같은 주소를 등록하는 사람에게도 쓰인다.
 
 ### 5.1 chunk를 5건으로 자른 이유
 
@@ -295,11 +300,11 @@ PR을 올린다. 병합하면 시험 단계를 거쳐 운영에 적용된다. `a
 | RSS/Atom 파싱 | `domain/feed/FeedParser.kt` |
 | 중복 판정 키 생성 | `domain/feed/FeedUrlNormalizer.kt` |
 | self-invoke 페이로드 조립 | `global/job/JobPublisher.kt`(`JobMessage`) → `infra/aws/LambdaJobPublisher.kt` → `infra/aws/LambdaSelfInvoker.kt`(AWS Lambda Invoke API 호출). 받는 쪽은 `domain/feed/FeedItemJobHandler.kt` |
-| Stage B 본체(claim → createPost) | `domain/feed/FeedItemProcessor.kt` |
+| Stage B 본체(원문 미리 읽기 → claim → createPost) | `domain/feed/FeedItemProcessor.kt` |
 | 원장 테이블 엔티티·쿼리 | `domain/feed/TableFeedSource.kt`/`TableFeedItem.kt`, `FeedSourceRepository.kt`/`FeedItemRepository.kt` |
 | 로컬 E2E 실행 도구 | `tools/FeedCrawlRunner.kt` |
 | AI 요약 백필(로컬 1회성) | `tools/PostAiBackfillRunner.kt` — 대상 조건·원인은 [AI-ASYNC-PROCESSING.md](./AI-ASYNC-PROCESSING.md) 5.4절 참고 |
-| 테스트 | `src/test/kotlin/.../domain/feed/` — `FeedCrawlServiceTest`·`FeedItemProcessorTest`·`FeedParserTest`·`FeedUrlNormalizerTest` |
+| 테스트 | `src/test/kotlin/.../domain/feed/` — `FeedCrawlServiceTest`·`FeedItemProcessorTest`·`FeedItemTransactionIntegrationTest`·`FeedParserTest`·`FeedUrlNormalizerTest` |
 | 최초 스키마·시딩 | `src/main/resources/sql/create_feed_sources.sql` |
 
 전체 파일 트리는 [`README.md`](../README.md)의 `domain/feed/` 절 참고 — 여기서는

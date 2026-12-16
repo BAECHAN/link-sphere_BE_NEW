@@ -19,7 +19,7 @@ import java.util.UUID
  * (CategoryService·MemberService는 post·interaction을 참조하지 않아 써도 된다 - 카테고리 이름은 category에, 작성자는 member에 묻는다).
  * 좋아요·북마크와 댓글 수는 post가 정한 약속(PostInteractionPort·PostCommentPort)으로 묻고 저장소만 참조하는 구현이 답한다.
  *
- * 트랜잭션은 스스로 열지 않는다 - 항상 이미 트랜잭션이 열려 있는 PostService/BookmarkFolderService의
+ * 트랜잭션은 스스로 열지 않는다 - 항상 이미 트랜잭션이 열려 있는 PostService/PostWriteProcessor/BookmarkFolderService의
  * 메서드 안에서 호출되는 것을 전제로 한다(Spring은 같은 스레드의 트랜잭션 컨텍스트를 공유하므로
  * 이 클래스에 @Transactional이 없어도 호출부의 트랜잭션 안에서 그대로 실행된다).
  */
