@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.data.domain.Limit
 import org.springframework.jdbc.core.JdbcTemplate
+import java.sql.Timestamp
 import java.time.LocalDateTime
 import java.util.UUID
 
@@ -121,7 +122,8 @@ class CommentRepositoryIntegrationTest {
             post,
             author,
             isDeleted,
-            createdAt,
+            // LocalDateTime을 그대로 넘기면 DB 세션 시간대로 해석된다(CI는 UTC). 앱(Hibernate)처럼 JVM 시간대를 붙여 보낸다
+            Timestamp.valueOf(createdAt),
         )
     }
 }
