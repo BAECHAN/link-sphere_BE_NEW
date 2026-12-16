@@ -25,7 +25,7 @@
 | **AI**         | Google Gemini API (gemini-2.5-flash, 실패 시 gemini-3.1-flash-lite로 폴백) |
 | **검색/임베딩** | Gemini Embedding (gemini-embedding-2) + pgvector(hibernate-vector), 키워드+의미 하이브리드 검색 |
 | **Push**       | Firebase Cloud Messaging (firebase-admin 9.12.0) |
-| **Storage**    | Supabase Storage (이미지 업로드)                  |
+| **Storage**    | S3 (이미지 업로드), Supabase Storage (2026-12-16 전에 올린 이미지) |
 | **Mail**       | AWS SES (비밀번호 찾기·이메일 인증)               |
 | **API Docs**   | SpringDoc OpenAPI 2.10.1 (Swagger UI: 로컬, GitHub Pages 읽기 전용) |
 | **Infra**      | AWS Lambda (SnapStart) + CRaC                     |
@@ -158,14 +158,11 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── FeedSourceRepository.kt / FeedItemRepository.kt
 │   │   └── TableFeedSource.kt / TableFeedItem.kt
 │   └── upload/                          # 이미지 업로드
-│       ├── ImageUploadController.kt     # 새 방식 — 격리 버킷에 받고 검사를 통과한 것만 공개
+│       ├── ImageUploadController.kt     # 격리 버킷에 받고 검사를 통과한 것만 공개
 │       ├── ImageUploadService.kt
 │       ├── ImageUploadDTO.kt
 │       ├── UploadedImageRepository.kt / TableUploadedImage.kt
 │       ├── UploadedImageCleaner.kt      # 쓰지 않게 된 이미지의 사본과 기록 삭제(댓글 삭제 이벤트·정리 잡)
-│       ├── UploadController.kt          # 옛 방식 — Supabase 서명 URL 발급
-│       ├── UploadDTO.kt
-│       ├── UploadService.kt
 │       ├── OrphanImageGcService.kt      # 어디서도 참조하지 않는 스토리지 이미지 회수(EventBridge 잡)
 │       └── OrphanImageGcJobHandler.kt   # orphan-image-gc 잡 처리기
 ├── global/
@@ -180,7 +177,7 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── KeysetQuery.kt               # cursor 목록 조회(WHERE·파생 테이블 형태)
 │   │   ├── BatchJobLimits.kt            # 배치 잡 공용 마감(90초) — 예약 배치 3종과 og 이미지 사본 소급
 │   │   ├── TransactionCallbacks.kt      # 커밋 뒤 실행 등록(afterCommit)
-│   │   └── SupabaseStorageService.kt    # Supabase 이미지 업로드
+│   │   └── SupabaseStorageService.kt    # 2026-12-16 전에 올린 Supabase 이미지의 목록 조회·삭제
 │   ├── ratelimit/
 │   │   ├── RateLimitService.kt          # bucketKey·limit·window 기반 범용 고정윈도 카운터
 │   │   ├── RateLimitRepository.kt
@@ -360,7 +357,6 @@ Bookmark Folder 섹션 참고.
 | ------ | ---------------------- | -------------------------------------------------------- | ---- |
 | `POST` | `/upload/image`        | 이미지 업로드 시작. 격리 버킷에 올릴 주소를 준다            | ✅   |
 | `POST` | `/upload/image/{uploadId}/complete` | 검사 결과 확인. `READY`가 될 때까지 부른다 | ✅   |
-| `POST` | `/upload/signed-url`   | Supabase Storage 이미지 업로드용 서명 URL 발급 (실제 업로드는 클라이언트가 직접) | ✅   |
 
 ### 📚 Swagger UI
 

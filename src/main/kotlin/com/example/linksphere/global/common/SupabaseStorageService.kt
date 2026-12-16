@@ -13,8 +13,11 @@ import org.springframework.web.client.RestTemplate
 import java.time.Duration
 import java.time.Instant
 import java.time.OffsetDateTime
-import java.util.UUID
 
+/**
+ * 2026-12-16 전에 올린 이미지가 남아 있는 Supabase Storage. 새 이미지는 여기에 올리지 않는다(`ImageUploadService`) -
+ * 남은 이미지를 우리 것으로 알아보고 지우는 일만 한다.
+ */
 @Service
 class SupabaseStorageService(
     @Value("\${supabase.url}") private val supabaseUrl: String,
@@ -24,8 +27,8 @@ class SupabaseStorageService(
     private val logger = LoggerFactory.getLogger(SupabaseStorageService::class.java)
 
     // 기본 생성자 RestTemplate()은 연결·읽기 타임아웃이 없다(spring-web 6.2.14 SimpleClientHttpRequestFactory는
-    // 값이 -1이면 설정하지 않는다) - Supabase가 응답을 멈추면 업로드 서명 요청이 Lambda 제한시간(120초)까지
-    // 붙잡혔다. 요청 경로 최악 13초 < CloudFront origin 30초, 고아 이미지 GC 최악 90+13초 < 120초가 되게 잡았다
+    // 값이 -1이면 설정하지 않는다) - Supabase가 응답을 멈추면 부른 쪽이 Lambda 제한시간(120초)까지
+    // 붙잡힌다. 요청 경로 최악 13초 < CloudFront origin 30초, 고아 이미지 GC 최악 90+13초 < 120초가 되게 잡았다
     // (실측 지연 데이터는 없는 판단값, docs/plans/2026-10-25-be-architecture-audit.md PR-S).
     private val restTemplate =
         RestTemplate(
@@ -36,10 +39,6 @@ class SupabaseStorageService(
         )
     private val publicUrlPrefix = "$supabaseUrl/storage/v1/object/public/$bucketName/"
 
-    data class SignedUploadUrl(val uploadUrl: String, val token: String, val publicUrl: String)
-
-    private data class SignUploadUrlApiResponse(val url: String, val token: String)
-
     /** 버킷 객체 하나. createdAt은 폴더 같은 가상 항목이면 비어 있다. */
     data class StoredObject(val publicUrl: String, val createdAt: Instant?)
 
@@ -47,55 +46,6 @@ class SupabaseStorageService(
         val name: String,
         @JsonProperty("created_at") val createdAt: String? = null,
     )
-
-    /**
-     * 클라이언트가 이 스토리지로 직접 업로드할 수 있는 서명된 URL을 발급한다.
-     * (Signed Upload URL — https://supabase.com/docs/reference/kotlin/v1/storage-from-createsigneduploadurl)
-     *
-     * 이 서명 발급 자체는 service role 키로 인증하지만, 반환된 uploadUrl/token은 그 자체가
-     * 인증 수단이라 클라이언트는 별도 키 없이 이 값만으로 실제 업로드(PUT)를 수행할 수 있다 —
-     * service role 키가 클라이언트에 노출되지 않는다.
-     */
-    fun createSignedUploadUrl(fileExtension: String): SignedUploadUrl {
-        val uniqueFileName = "${UUID.randomUUID()}.$fileExtension"
-        val signUrl = "$supabaseUrl/storage/v1/object/upload/sign/$bucketName/$uniqueFileName"
-
-        val headers = HttpHeaders()
-        headers.set("Authorization", "Bearer $supabaseKey")
-        headers.set("apikey", supabaseKey)
-        headers.contentType = MediaType.APPLICATION_JSON
-        val requestEntity = HttpEntity("{}", headers)
-
-        try {
-            val response =
-                restTemplate.exchange(
-                    signUrl,
-                    HttpMethod.POST,
-                    requestEntity,
-                    SignUploadUrlApiResponse::class.java,
-                )
-            val body =
-                response.body
-                    ?: throw RuntimeException("Signed upload URL response body was empty")
-
-            return SignedUploadUrl(
-                uploadUrl = "$supabaseUrl/storage/v1${body.url}",
-                token = body.token,
-                publicUrl = "$supabaseUrl/storage/v1/object/public/$bucketName/$uniqueFileName",
-            )
-        } catch (e: org.springframework.web.client.HttpStatusCodeException) {
-            logger.error(
-                "HTTP error while creating signed upload URL. Status: {}, Body: {}",
-                e.statusCode,
-                e.responseBodyAsString,
-                e,
-            )
-            throw RuntimeException("Failed to create signed upload URL")
-        } catch (e: Exception) {
-            logger.error("Error while creating signed upload URL. Message: {}", e.message, e)
-            throw RuntimeException("Failed to create signed upload URL: ${e.message}")
-        }
-    }
 
     /** 이 버킷의 공개 URL 형태(`.../object/public/$bucketName/...`)인지 여부. 외부 링크는 false. */
     fun isManagedUrl(url: String): Boolean = url.startsWith(publicUrlPrefix)
@@ -139,7 +89,7 @@ class SupabaseStorageService(
 
         while (true) {
             // prefix는 필수다 - 빠지면 400 "body must have required property 'prefix'"(2026-10-05 실측).
-            // 업로드 파일은 버킷 루트에 "<uuid>.<확장자>"로 놓이므로 빈 문자열(루트)로 연다.
+            // 파일은 버킷 루트에 "<uuid>.<확장자>"로 놓이므로 빈 문자열(루트)로 연다.
             val body =
                 mapOf(
                     "prefix" to "",

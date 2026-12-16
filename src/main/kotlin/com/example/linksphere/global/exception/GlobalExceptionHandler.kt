@@ -56,17 +56,6 @@ class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(response)
     }
 
-    @ExceptionHandler(UnsupportedImageTypeException::class)
-    fun handleUnsupportedImageTypeException(e: UnsupportedImageTypeException): ResponseEntity<ErrorResponse> {
-        val response =
-            ErrorResponse(
-                status = HttpStatus.BAD_REQUEST.value(),
-                code = "UNSUPPORTED_IMAGE_TYPE",
-                message = e.message ?: "Unsupported image type",
-            )
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response)
-    }
-
     @ExceptionHandler(InvalidImageException::class)
     fun handleInvalidImageException(e: InvalidImageException): ResponseEntity<ErrorResponse> = ResponseEntity.badRequest().body(
         ErrorResponse(status = HttpStatus.BAD_REQUEST.value(), code = e.code, message = e.message.orEmpty()),

@@ -371,6 +371,19 @@
 
 ### Removed
 
+- `upload` 확장자만 보던 옛 업로드 API `/upload/signed-url` 제거
+  <details><summary>배경·구현</summary>
+
+  파일 이름의 확장자만 보고 Supabase에 바로 올릴 주소를 주던 API다. FE는 내용을 검사하는 `POST /upload/image`로 옮겨 배포됐고(FE #738),
+  이 경로가 남아 있으면 로그인한 사람이 직접 불러 검사를 건너뛸 수 있다. 계획은 일주일 지켜본 뒤 지우기로 했지만, 지켜볼 사용자가 없어
+  사용자가 바로 지우기로 정했다(2026-12-16). 이 API만 내던 오류 코드 `UNSUPPORTED_IMAGE_TYPE`도 없어진다. `SupabaseStorageService`는
+  옛 이미지를 알아보고 지우는 일과 고아 이미지 정리의 목록 조회만 남긴다. 옛 이미지의 표시·삭제·백업은 그대로다. 계획은 FE
+  `docs/plans/2026-12-15-image-upload-main.md` PR 7.
+  (`UploadController.kt`(삭제), `UploadService.kt`(삭제), `UploadDTO.kt`(삭제), `UnsupportedImageTypeException.kt`(삭제),
+  `SupabaseStorageService.kt`, `GlobalExceptionHandler.kt`, `ImageUploadController.kt`)
+
+  </details>
+
 - `post`·`interaction`·`comment` 목록의 `page` 조회와 옛 응답 필드 제거, `page`는 무시
   <details><summary>배경·구현</summary>
 
@@ -392,6 +405,9 @@
 
 ### Migration
 
+- FE 의존: `/upload/signed-url` 제거는 새 업로드 API로 올리는 FE(#738, 2026-12-16 배포)가 나간 뒤에만 배포한다. 그 전 번들을 띄워 둔 탭은
+  이미지를 올릴 때 실패 안내가 뜨고, 새로고침하면 회복한다. 이 버전 뒤로는 FE만 #738 전으로 되돌릴 수 없다. 되돌리려면 BE를 먼저 되돌린다. FE는
+  생성 스펙을 다시 만든다 — 안 하면 다음 날 `openapi-drift-check` 이슈가 열린다.
 - DB 먼저: 이 버전을 배포하기 **전에** `sql/create_uploaded_images.sql`을 실행한다(2026-12-15 사용자가 실행함). `uploaded_images` 표 하나를 더하고 기존 표는
   바꾸지 않는다. 표 없이 나가면 새 API `/upload/image`가 500이고 고아 이미지 정리 잡이 실패한다. 나머지는 그대로다. infra의 격리 버킷과 검사 함수도 먼저 배포돼 있어야
   한다(`docs/DEPLOY.md` 15장). FE 의존 없음: 새 API를 부르는 FE는 이 배포 뒤에 나간다.
