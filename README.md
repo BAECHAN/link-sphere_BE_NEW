@@ -504,11 +504,12 @@ git config core.hooksPath .githooks
 ### 배포 프로세스 요약
 
 1. **GitHub Push**: `main` 브랜치에 코드가 푸시됩니다.
-2. **GitHub Actions**: `./gradlew ktlintCheck test integrationTest shadowJar`로 검사·단위 테스트·통합 테스트 통과 후 fat JAR를 빌드하고 **AWS S3**에 업로드합니다.
-3. **Lambda 코드 업데이트**: S3의 새 JAR를 참조하도록 Lambda 함수를 업데이트합니다.
-4. **버전 발행**: `publish-version`으로 **SnapStart 스냅샷**을 생성합니다.
-5. **연속 호출 검증**: 방금 발행한 버전을 5회 연속 직접 호출해 전부 `statusCode 200`인지 확인하고, cursor로 첫 쪽과 다음 쪽도 읽고, 로그아웃 응답의 삭제 쿠키와 HSTS를 확인합니다. 하나라도 실패하면 아래 승격 없이 워크플로우가 실패합니다.
-6. **alias 업데이트**: 검증을 통과했을 때만 `prod` alias가 새 버전을 가리키도록 교체합니다.
+2. **검사와 DB 변경**: `./gradlew ktlintCheck test integrationTest shadowJar`로 검사합니다. 운영에 실행할 SQL이 있으면 사람의 승인을 받은 뒤 Flyway로 실행합니다. 실패하거나 거절하면 배포하지 않습니다.
+3. **JAR 빌드**: fat JAR를 빌드하고 **AWS S3**에 업로드합니다.
+4. **Lambda 코드 업데이트**: S3의 새 JAR를 참조하도록 Lambda 함수를 업데이트합니다.
+5. **버전 발행**: `publish-version`으로 **SnapStart 스냅샷**을 생성합니다.
+6. **연속 호출 검증**: 방금 발행한 버전을 5회 연속 직접 호출해 전부 `statusCode 200`인지 확인하고, cursor로 첫 쪽과 다음 쪽도 읽고, 로그아웃 응답의 삭제 쿠키와 HSTS를 확인합니다. 하나라도 실패하면 아래 승격 없이 워크플로우가 실패합니다.
+7. **alias 업데이트**: 검증을 통과했을 때만 `prod` alias가 새 버전을 가리키도록 교체합니다.
 
 자세한 배포 과정은 [**docs/DEPLOY.md**](./docs/DEPLOY.md) 문서를 참고해주세요.
 

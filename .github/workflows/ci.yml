@@ -61,10 +61,17 @@ jobs:
       - name: DB 마이그레이션 규칙 확인
         # 병합된 번호 파일의 수정·삭제, 이미 있는 번호, 옛 sql/ 폴더의 새 파일을 막는다. 그대로 병합되면 Flyway가 배포 때
         # 멈춘다(docs/DEPLOY.md 16장). workflow_dispatch처럼 base_ref가 없으면 비교할 base가 없어 건너뛴다.
+        # migration-not-applied 라벨은 수정·삭제만 통과시킨다 - 실행이 실패한 파일을 고칠 길이 없으면 뒤의 배포가 모두 막힌다.
+        # 라벨을 붙인 뒤 이 job만 다시 실행해도 되게, 이벤트에 담긴 라벨이 아니라 지금 라벨을 읽는다.
         if: github.base_ref != ''
         env:
           BASE_REF: ${{ github.base_ref }}
-        run: scripts/check-migrations.sh "origin/$BASE_REF"
+          GH_TOKEN: ${{ github.token }}
+          LABELS_API: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels
+        run: |
+          ALLOW_EDIT="$(gh api "$LABELS_API" --jq 'any(.[]; .name == "migration-not-applied")')"
+          export ALLOW_EDIT
+          scripts/check-migrations.sh "origin/$BASE_REF"
 
       - name: Set up JDK 17
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
