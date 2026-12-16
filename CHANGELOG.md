@@ -476,6 +476,9 @@
 
 ### Migration
 
+- DB: `sql/add_post_fk_indexes.sql`을 Supabase SQL Editor나 세션 풀러(5432)로 한 번 실행한다. 글을 지울 때 쓰이는 인덱스 3개
+  (`bookmarks`·`post_views`·`feed_items`의 `post_id`)를 만든다. 코드와 서로 기대지 않아 배포 앞뒤 어느 때 실행해도 되고, 없어도 결과는
+  같다. 되돌릴 때는 인덱스만 지운다. FE 의존 없음. 계획은 `docs/plans/2026-12-16-db-catalog-rules.md`.
 - FE 의존: `/upload/signed-url` 제거는 새 업로드 API로 올리는 FE(#738, 2026-12-16 배포)가 나간 뒤에만 배포한다. 그 전 번들을 띄워 둔 탭은
   이미지를 올릴 때 실패 안내가 뜨고, 새로고침하면 회복한다. 이 버전 뒤로는 FE만 #738 전으로 되돌릴 수 없다. 되돌리려면 BE를 먼저 되돌린다. FE는
   생성 스펙을 다시 만든다 — 안 하면 다음 날 `openapi-drift-check` 이슈가 열린다.

@@ -121,6 +121,28 @@ class AccountPurgeResidueIntegrationTest {
         assertEquals(1, liveSessions(stayer))
     }
 
+    // 표를 새로 만들고 탈퇴 처리를 잊으면 개인 데이터가 남는데, 위 테스트는 목록에 있는 표만 봐서 알려 주지 못한다
+    @Test
+    fun `회원 번호가 든 표는 모두 탈퇴 때 지울지 남길지 정해져 있다`() {
+        val memberTables =
+            jdbc.queryForList(
+                """
+                SELECT table_name FROM information_schema.columns
+                WHERE table_schema = 'public' AND column_name IN ('user_id', 'member_id')
+                UNION
+                SELECT conrelid::regclass::text FROM pg_constraint
+                WHERE contype = 'f' AND confrelid = 'public.members'::regclass
+                """.trimIndent(),
+                String::class.java,
+            ).toSortedSet()
+
+        assertEquals(
+            (PURGED_TABLES + KEPT_TABLES).toSortedSet(),
+            memberTables,
+            "탈퇴 때 지울 표면 *MemberEventListener에서 지우고 PURGED_TABLES에, 남길 표면 이유를 적어 KEPT_TABLES에 더한다",
+        )
+    }
+
     private fun rows(table: String, member: UUID): Int = jdbc.queryForObject("SELECT count(*) FROM $table WHERE user_id = ?", Int::class.java, member)!!
 
     private fun liveSessions(member: UUID): Int = jdbc.queryForObject("SELECT count(*) FROM member_sessions WHERE member_id = ? AND revoked_at IS NULL", Int::class.java, member)!!
@@ -133,5 +155,19 @@ class AccountPurgeResidueIntegrationTest {
         // 영구 삭제가 비워야 하는 테이블. 회원 데이터를 담는 테이블이 새로 생기면 여기에 더한다
         private val PURGED_TABLES =
             listOf("bookmark_folder_items", "bookmark_folders", "bookmarks", "post_reactions", "comment_reactions", "post_views", "fcm_tokens")
+
+        // 회원 번호가 들었지만 영구 삭제 뒤에도 남기는 테이블
+        private val KEPT_TABLES =
+            listOf(
+                // 작성자만 "탈퇴한 사용자"로 바뀌고 글은 남는다(docs/ACCOUNT-DELETION.md)
+                "posts",
+                "comments",
+                // 이미지가 댓글과 함께 남는다. 아무도 쓰지 않게 되면 탈퇴와 별개로 지운다(UploadedImageCleaner·OrphanImageGcService)
+                "uploaded_images",
+                // 세션은 모두 끊고 행은 남긴다 - 회원 번호·토큰 해시·세션 묶음 번호·시각만 있다
+                "member_sessions",
+                // 메일 링크 기록 - 회원 번호·토큰 해시·용도·시각 같은 값만 있고 지우는 코드가 없다
+                "member_action_tokens",
+            )
     }
 }
