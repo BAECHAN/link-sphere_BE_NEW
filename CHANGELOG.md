@@ -11,6 +11,17 @@
 
 ### Added
 
+- `infra` 운영 DB의 구조가 저장소와 같은지 매일 비교하고, 다르면 이슈를 여는 검사 추가
+  <details><summary>배경·구현</summary>
+
+  표를 바꾸는 SQL은 사람이 운영에 직접 실행하고, 테스트용 `schema.sql`은 손으로 맞춰 왔다. 그래서 실행을 빠뜨리거나 운영만 고쳐도 알 수
+  없었다. 이제 빈 DB에 `schema.sql`을 실행해 만든 구조와 운영의 구조를 같은 `pg_dump`로 떠서 비교한다. 백업과 같은 읽기 전용 계정을
+  쓰고, 행 데이터는 읽지 않는다. 계정별 권한, 표의 주인, `public` 밖의 스키마는 비교하지 않는다. 스키마 이력을 Flyway로 옮기기 전에 기준점이
+  운영과 같은지 확인하는 첫 단계다. 사용법은 `docs/DEPLOY.md` 16장, 계획은 `docs/plans/2026-12-16-schema-migrations.md`.
+  (`scripts/db/compare-schema.sh`(신규), `.github/workflows/schema-drift-check.yml`(신규))
+
+  </details>
+
 - `upload` 올렸지만 등록하지 않은 이미지를 지우는 API `DELETE /upload/image/{uploadId}` 추가
   <details><summary>배경·구현</summary>
 

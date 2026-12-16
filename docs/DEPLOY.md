@@ -1,6 +1,6 @@
 # AWS Lambda SnapStart 배포 가이드
 
-> 마지막 검토: 2026-12-16 (11장 `MIN_AGE` 이유와 15장 "지울 때"에 등록하지 않은 이미지를 지우는 API만 더함. `warmUpAwsSdk()` 설명에 이미지 업로드 연습만 더함). 2026-11-25 (14장 og 이미지 사본을 더하고, "Lambda 실행 구조"의 잡 목록과 "SnapStart 동작 흐름"의 데우는 클라이언트만 고침). 2026-11-20 (환경변수 표의 `APP_FRONTEND_URL` 설명만 고침 — 미리보기 봇용 OG HTML의 `og:url`). 2026-11-16 (spring.factories 절에 "`minimize()`를 쓰지 않는 이유"만 더함). 2026-11-12 (13번 검증의 호출 구성만 고침). 2026-11-11 (SES 승인 전 영향 문단의 `PostService`·`CommentService` 줄 번호만 고침). 2026-11-10 (서빙 경로를 serverless-java-container로 옮긴 것에 맞춰 "Lambda 실행 구조", "요청 경로를 serverless-java-container로 처리하는 이유", "SnapStart 동작 흐름", spring.factories 절, 13번 검증, 시행착오 3·5·7의 메모만 고침. 2026-11-07에는 같은 절에 비교 실험 결과와 깨진 주소의 운영 측정만 더함. 2026-11-06에는 AWS 설정 변경 경로와 명령 실행 위치만 다시 봄. 같은 날 "MockMvc 방식을 사용하는 이유", "init 단계에서 워밍업을 실행하는 이유", "메모리 2048MB인 이유"만 다시 봄. 2026-11-05에는 TLS 인자·임시 조회 이메일 제외·덤프 처리·로그 가림·cursor 스모크 테스트·요청 경로·Lambda 실행 역할·백업 보존 설정·CDK 안내만 다시 봄. 전체 검토는 2026-10-30)
+> 마지막 검토: 2026-12-16 (16장 DB 구조 비교를 더하고 13-4와 Secrets 표에 함께 쓰는 것만 적음. 11장 `MIN_AGE` 이유와 15장 "지울 때"에 등록하지 않은 이미지를 지우는 API만 더함. `warmUpAwsSdk()` 설명에 이미지 업로드 연습만 더함). 2026-11-25 (14장 og 이미지 사본을 더하고, "Lambda 실행 구조"의 잡 목록과 "SnapStart 동작 흐름"의 데우는 클라이언트만 고침). 2026-11-20 (환경변수 표의 `APP_FRONTEND_URL` 설명만 고침 — 미리보기 봇용 OG HTML의 `og:url`). 2026-11-16 (spring.factories 절에 "`minimize()`를 쓰지 않는 이유"만 더함). 2026-11-12 (13번 검증의 호출 구성만 고침). 2026-11-11 (SES 승인 전 영향 문단의 `PostService`·`CommentService` 줄 번호만 고침). 2026-11-10 (서빙 경로를 serverless-java-container로 옮긴 것에 맞춰 "Lambda 실행 구조", "요청 경로를 serverless-java-container로 처리하는 이유", "SnapStart 동작 흐름", spring.factories 절, 13번 검증, 시행착오 3·5·7의 메모만 고침. 2026-11-07에는 같은 절에 비교 실험 결과와 깨진 주소의 운영 측정만 더함. 2026-11-06에는 AWS 설정 변경 경로와 명령 실행 위치만 다시 봄. 같은 날 "MockMvc 방식을 사용하는 이유", "init 단계에서 워밍업을 실행하는 이유", "메모리 2048MB인 이유"만 다시 봄. 2026-11-05에는 TLS 인자·임시 조회 이메일 제외·덤프 처리·로그 가림·cursor 스모크 테스트·요청 경로·Lambda 실행 역할·백업 보존 설정·CDK 안내만 다시 봄. 전체 검토는 2026-10-30)
 
 ## 아키텍처 개요
 
@@ -1127,6 +1127,7 @@ docker rm -f bk-rehearsal
 - **덤프 이미지 바꾸기**: 워크플로의 `PG_IMAGE`는 다이제스트로 고정돼 있다(DB 접속 문자열을 받는 컨테이너라 태그가 바뀌어도
   모르게 다른 이미지가 돌지 않게). 올릴 때는 `docker buildx imagetools inspect pgvector/pgvector:pg17`의 `Digest` 값으로
   바꾼다. pg_dump는 서버보다 메이저 버전이 같거나 높아야 하므로, Supabase가 Postgres 18로 올라가면 태그도 `pg18`로 바꾼다.
+  구조 비교(16장)의 `schema-drift-check.yml`도 같은 값을 쓰므로 함께 바꾼다.
 - **새 테이블**: `postgres`로 만들면 기본 권한으로 자동으로 백업된다. 세션처럼 계속 바뀌는 데이터면 워크플로의
   `--exclude-table-data`에 더한다.
 
@@ -1218,6 +1219,47 @@ flowchart LR
 되돌린다. FE만 되돌리면 이미지를 올릴 수 없다. 표는 두어도 된다. 지우면(`DROP TABLE uploaded_images;`) 이미 공개된
 파일의 목록이 사라져 정리 잡이 그 파일을 찾지 못하므로, BE를 되돌린 뒤 남은 이미지가 없을 때만 지운다.
 
+### 16. 운영과 저장소의 DB 구조 비교
+
+[`schema-drift-check.yml`](../.github/workflows/schema-drift-check.yml)이 매일 03:47 KST에 운영 DB의 구조가 저장소의
+`src/test/resources/db/schema.sql`과 같은지 본다. `schema.sql`에 적은 변경을 운영에 실행하지 않았거나, 운영만 직접 고친 것을
+잡는다.
+
+```mermaid
+flowchart LR
+  P[("운영 DB")] -->|"pg_dump, 구조만<br/>(backup_reader)"| D["줄 단위 비교"]
+  F["schema.sql"] -->|"빈 컨테이너에 실행"| C[("빈 DB")]
+  C -->|"같은 pg_dump"| D
+  D -->|"같음"| OK["열린 이슈를 닫음"]
+  D -->|"다름"| I["이슈를 엶<br/>(라벨 schema-drift)"]
+```
+
+- **비교하는 것**: `public` 스키마의 표·열·열 순서·기본값·제약·인덱스·RLS·설명. 행 데이터는 읽지 않는다.
+- **비교하지 않는 것**: 계정별 권한(GRANT), 표의 주인, `public` 밖의 스키마. 데이터만 바꾸는 SQL을 실행했는지도 알 수 없다.
+- **놓치는 경우**: SQL 파일을 병합하고 `schema.sql` 반영과 운영 실행을 둘 다 빠뜨리면, 양쪽이 모두 옛 구조라 같다고 나온다.
+- 계정과 시크릿은 백업과 같은 것을 쓴다(13-1). 새로 준비할 것은 없다.
+
+지금 바로 비교하려면 로컬 터미널에서 실행한다:
+
+```bash
+gh workflow run "Schema Drift Check" --repo BAECHAN/link-sphere_BE_NEW --ref main
+```
+
+#### 이슈가 열렸을 때
+
+실행 로그의 diff에서 `-`로 시작하는 줄은 저장소에만, `+`로 시작하는 줄은 운영에만 있다. 줄 부호만으로는 원인을 알 수 없다.
+지우는 SQL을 운영에 실행하지 않았어도 `+` 줄이 나오기 때문이다. 그 차이를 담은 `sql/` 파일이 병합돼 있는지부터 찾는다.
+
+| 상황 | 할 일 |
+| --- | --- |
+| 병합된 `sql/` 파일에 그 변경이 있고 운영에 실행하지 않았다 | 운영에 실행한다 |
+| `sql/` 파일은 운영에 실행했는데 `schema.sql`에 없다 | `schema.sql`에 옮긴다 |
+| `sql/` 파일이 없다 | 운영을 직접 고친 것이다. 의도한 변경이면 `sql/` 파일과 `schema.sql`에 옮기고, 아니면 운영을 되돌린다 |
+| 열 순서만 다르다 | 이름으로 읽는 앱에는 영향이 없다. `schema.sql`을 운영 순서에 맞춘다 |
+| `비교 실패`로 끝난다 | 구조가 다르다는 뜻이 아니다. 운영 덤프가 실패했으면 13-4의 "덤프" 행을 보고, 아니면 로그의 바로 위 오류를 본다 |
+
+다음 비교에서 같아지면 이슈는 자동으로 닫힌다.
+
 ---
 
 ## GitHub 설정
@@ -1227,7 +1269,7 @@ flowchart LR
 | Secret 이름 | 설명 |
 |-------------|------|
 | `AWS_ROLE_ARN` | OIDC로 맡을 IAM 역할 ARN (위 "AWS 초기 설정" 1번) |
-| `BACKUP_DATABASE_URL` | `db-backup.yml`의 덤프 접속 문자열 — 읽기 전용 `backup_reader`, 세션 풀러 5432 (위 13-1) |
+| `BACKUP_DATABASE_URL` | `db-backup.yml`의 덤프와 `schema-drift-check.yml`의 구조 비교에 쓰는 접속 문자열 — 읽기 전용 `backup_reader`, 세션 풀러 5432 (위 13-1) |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | Firebase 서비스 계정 JSON 전문 |
 | `HISTORY_DISPATCH_TOKEN` | `history-dispatch.yml`이 FE 레포에 `repository_dispatch`(`be-history-update`)를 보낼 때 쓰는 개인 액세스 토큰 — 기본 `GITHUB_TOKEN`은 다른 레포에 쓸 수 없어서 따로 둔다. classic 토큰이면 `repo` 범위가 필요하다([GitHub REST 문서](https://docs.github.com/en/rest/repos/repos#create-a-repository-dispatch-event)) |
 
