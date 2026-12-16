@@ -90,6 +90,7 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── PostInteractionPort.kt       # 글 응답의 좋아요·북마크와 글 등록 때의 북마크 저장을 묻는 약속(interaction이 구현)
 │   │   ├── PostLifecycleEvents.kt       # 글 삭제 직전 이벤트(다른 패키지가 듣고 자기 데이터를 정리)
 │   │   ├── PostAIService.kt             # AI 분석 비동기 처리
+│   │   ├── PostAiResultProcessor.kt     # 그 분석이 글을 읽고 쓰는 짧은 트랜잭션(저장 직전에 잠그고 다시 읽음)
 │   │   ├── AiAnalysisJobHandler.kt      # ai-analysis 잡 처리기(JobHandler)
 │   │   ├── PostResponseAssembler.kt     # 목록·상세 응답 조립(작성자·좋아요·북마크·댓글수 batch fetch)
 │   │   ├── PostCategoryClassifier.kt    # AI 카테고리 분류

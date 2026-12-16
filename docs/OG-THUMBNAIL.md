@@ -83,7 +83,7 @@ flowchart TD
 | 글 삭제(og 이미지 있음) | (행이 지워짐) | 이전 주소의 사본 지우기 |
 | 비공개 전환, og 이미지가 그대로인 수정 | — | 없음 |
 
-"바뀜"은 앞뒤 공백 값을 null로 보고 비교한다(`PostService.kt:364`). 사본 지우기 실패는 로그만 남기고 요청을 막지 않는다 — 남은
+"바뀜"은 앞뒤 공백 값을 null로 보고 비교한다(`PostService.kt:365`). 사본 지우기 실패는 로그만 남기고 요청을 막지 않는다 — 남은
 파일은 아무 글도 가리키지 않을 뿐이다.
 
 ### 5-2. 늦게 끝난 잡을 버리는 방법
@@ -92,13 +92,13 @@ flowchart TD
 
 - **이름에 원본 주소가 들어간다**: `<글 id>-<원본 주소 SHA-256 앞 12자>.<jpg|png>`. 원본이 바뀌면 이름도 바뀌어, 한 번 올린 이름의
   내용은 바뀌지 않는다(그래서 `immutable` 캐시를 단다). 같은 잡이 두 번 돌아도 같은 이름을 덮어쓴다.
-- **저장 직전에 원본을 다시 본다**: 컬럼은 `UPDATE … WHERE id = :id AND og_image = :ogImage`(`PostRepository.kt:111`)로만 채운다.
+- **저장 직전에 원본을 다시 본다**: 컬럼은 `UPDATE … WHERE id = :id AND og_image = :ogImage`(`PostRepository.kt:119`)로만 채운다.
   0행이면 그 사이 주소가 바뀌었거나 글이 지워진 것이라 막 올린 사본을 지운다(`OgThumbnailService.kt:121`). 수정 트랜잭션이 사본
   주소를 비우는 UPDATE가 행 잠금을 잡고 있으면 잡의 UPDATE는 기다렸다가 커밋된 새 `og_image`로 조건을 다시 본다(Postgres READ
   COMMITTED의 UPDATE 재확인 — 이 문서에서 원문을 인용하지 않았다).
 - 옛 사본은 컬럼 값이 아니라 이전 주소로 이름을 다시 계산해 지운다. 수정이 글을 읽은 뒤 커밋하기 전에 A 잡이 사본을 올렸으면
   컬럼으로는 그 사본을 모르기 때문이다. 확장자는 원본을 받아 봐야 알아서 둘 다 지운다.
-- 엔티티(`TablePost.kt:53`)의 이 컬럼은 `insertable = false, updatable = false`다. 글 수정이 엔티티를 저장해도 잡이 채운 값을 옛
+- 엔티티(`TablePost.kt:56`)의 이 컬럼은 `insertable = false, updatable = false`다. 글 수정이 엔티티를 저장해도 잡이 채운 값을 옛
   값으로 덮지 않는다(`embedding`과 같은 이유).
 
 ### 5-3. 받기와 줄이기 규칙
@@ -196,17 +196,17 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
 | 순서도 단계 | 파일 | 재배포 필요 |
 | --- | --- | --- |
 | 등록 때 이벤트 | `domain/post/PostService.kt:148` | 예 |
-| 수정 때 비교·사본 주소 비우기·이벤트 | `domain/post/PostService.kt:364-366`, `:386-387` | 예 |
-| 삭제 때 이벤트 | `domain/post/PostService.kt:422` | 예 |
+| 수정 때 비교·사본 주소 비우기·이벤트 | `domain/post/PostService.kt:365-367`, `:388-389` | 예 |
+| 삭제 때 이벤트 | `domain/post/PostService.kt:424` | 예 |
 | 커밋 뒤 옛 사본 지우기·잡 맡기기 | `domain/post/OgThumbnailService.kt:68`(`handleOgImageChanged`) | 예 |
 | 잡 처리기 | `domain/post/OgThumbnailJobHandler.kt` | 예 |
 | 받기·줄이기·크기 비교·저장·조건부 UPDATE | `domain/post/OgThumbnailService.kt:82`(`createThumbnail`), `:113`(크기 비교), `:135`(`fetch`) | 예 |
 | 안전 연결(이미지용) | `domain/linkpreview/UrlMetadataExtractor.kt:317`(`safeConnectImage`), `:341`(리다이렉트 검증 루프) | 예 |
 | 줄이기·형식 | `domain/post/OgThumbnailResizer.kt:44`(`resize`) | 예 |
 | 저장 | `global/storage/ThumbnailStorage.kt`, `infra/aws/S3ThumbnailStorage.kt` | 예 |
-| 조회·갱신 쿼리 | `domain/post/PostRepository.kt:103-123` | 예 |
+| 조회·갱신 쿼리 | `domain/post/PostRepository.kt:111-131` | 예 |
 | 소급 | `domain/post/OgThumbnailBackfillService.kt:44`, `OgThumbnailBackfillJobHandler.kt` | 예 |
-| 응답 필드 | `domain/post/PostDTO.kt:71`, `PostResponseAssembler.kt:107` | 예 |
+| 응답 필드 | `domain/post/PostDTO.kt:72`, `PostResponseAssembler.kt:107` | 예 |
 | FE가 사본을 고르는 곳 | FE `PostCard`(FE 계획 PR 4) | FE 별도 배포 |
 
 **이렇게 고치려면**

@@ -52,8 +52,8 @@ class MemberService(private val memberRepository: MemberRepository) {
         // 다시 던져 FE가 항상 같은 code를 받게 한다.
         //
         // save()가 아니라 saveAndFlush()여야 한다 - id가 @GeneratedValue UUID라 save()는 persist만 하고 INSERT를
-        // 커밋 때로 미뤄, 제약 위반이 이 try 밖(커밋)에서 나 DUPLICATE_RESOURCE로 나갔다(MemberServiceIntegrationTest,
-        // PostAIService.processAiJob의 saveAndFlush와 같은 이유).
+        // 커밋 때로 미뤄, 제약 위반이 이 try 밖(커밋)에서 나 DUPLICATE_RESOURCE로 나갔다
+        // (MemberServiceIntegrationTest).
         try {
             return AccountResponse.from(memberRepository.saveAndFlush(newMember))
         } catch (e: DataIntegrityViolationException) {

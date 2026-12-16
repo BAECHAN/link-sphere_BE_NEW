@@ -158,6 +158,7 @@ class PostService(
                     description = metadata.description,
                     content = pageContent,
                     existingTags = metadata.tags,
+                    url = url,
                 ),
             )
         }
@@ -379,6 +380,7 @@ class PostService(
                     description = post.description, // 제목 비움 경로에선 기존 설명이 맞다
                     content = pageContent,
                     existingTags = post.tags.orEmpty(), // metadata.tags(=호스트 하나)를 넘기면 태그 손실
+                    url = post.url,
                 ),
             )
         }

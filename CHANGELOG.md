@@ -336,6 +336,13 @@
 
 ### Fixed
 
+- `post` AI 분석이 끝나면 그 사이에 바꾼 비공개 설정·제목·링크가 되돌아가던 문제
+  <details><summary>배경·구현</summary>
+
+  분석 작업은 트랜잭션 하나 안에서 글을 읽고, Gemini 응답을 기다리고, 처음 읽은 글을 저장했다. Hibernate의 기본 UPDATE는 갱신 가능한 컬럼을 모두 써서, 기다리는 사이에 커밋된 수정을 옛값으로 덮었다. 2026-12-16 실제 Postgres 테스트로 비공개 설정·제목·링크·조회수가 되돌아가는 것과, 직접 쓴 제목이 AI 제목으로 바뀌고 직접 고른 카테고리에 AI가 고른 것이 더해지는 것을 재현했다. 반대로 글을 읽어 둔 수정 요청이 그 사이 끝난 요약을 지우는 경우도 재현했다. 운영에서 일어난 적이 있는지는 확인하지 않았다. 이제 Gemini를 기다리는 동안 트랜잭션을 열지 않고, 저장 직전에 글을 잠그고 다시 읽어 최신 값으로 판단한다. 링크가 바뀌었거나 글이 지워졌으면 결과를 버린다. `TablePost`는 바뀐 컬럼만 쓴다(`@DynamicUpdate`). 임베딩을 만드는 동안 같은 글의 저장이 기다리던 것도 함께 없어졌다. API 계약과 DB 구조는 그대로다. 상세는 `docs/AI-ASYNC-PROCESSING.md` §6. (`PostAiResultProcessor.kt`(신규), `PostAIService.kt`, `PostRepository.findByIdForUpdate`, `TablePost.kt`, `PostDTO.kt`, `PostService.kt`, `PostAiJobConcurrencyIntegrationTest.kt`(신규), 계획 `docs/plans/2026-12-16-ai-job-overwrite.md`, [PR #243](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/243))
+
+  </details>
+
 - `comment` 링크를 그대로 둔 댓글 수정에서 링크 카드의 제목·썸네일이 사라지던 문제
   <details><summary>배경·구현</summary>
 

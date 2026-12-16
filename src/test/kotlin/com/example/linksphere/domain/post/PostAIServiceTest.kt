@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.ArgumentMatchers
 import org.mockito.ArgumentMatchers.anyString
-import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
@@ -29,7 +28,10 @@ class PostAIServiceTest {
 
     @Mock private lateinit var jobPublisher: JobPublisher
 
-    @InjectMocks private lateinit var postAIService: PostAIService
+    // 저장 규칙은 PostAiResultProcessor에 있어, 목으로 바꾸지 않고 같은 목 저장소로 만든 실물을 끼운다
+    private val postAIService by lazy {
+        PostAIService(postRepository, geminiService, postCategoryClassifier, jobPublisher, PostAiResultProcessor(postRepository))
+    }
 
     private val userId = UUID.randomUUID()
 
@@ -49,6 +51,11 @@ class PostAIServiceTest {
     // 남기는 우회 함수를 이 테스트 파일 안에서만 둔다.
     private fun <T> eqNotNull(value: T): T = ArgumentMatchers.eq(value) ?: value
 
+    private fun stubPost(postId: UUID, target: TablePost) {
+        `when`(postRepository.findById(postId)).thenReturn(Optional.of(target))
+        `when`(postRepository.findByIdForUpdate(postId)).thenReturn(target)
+    }
+
     private fun event(postId: UUID) = PostCreatedEvent(
         postId = postId,
         userId = userId,
@@ -62,7 +69,7 @@ class PostAIServiceTest {
     fun `processAiJob은 제목이 빈약하면 AI 제목으로 교체한다`() {
         val postId = UUID.randomUUID()
         val target = post(title = "https://example.com/article")
-        `when`(postRepository.findById(postId)).thenReturn(Optional.of(target))
+        stubPost(postId, target)
         `when`(geminiService.analyzeContentAsync("", null, "본문 내용"))
             .thenReturn(CompletableFuture.completedFuture(AiAnalysisResult(summary = "요약", tags = emptyList(), title = "AI가 지은 제목")))
 
@@ -75,7 +82,7 @@ class PostAIServiceTest {
     fun `processAiJob은 제목이 정상이면 AI 제목이 있어도 바꾸지 않는다`() {
         val postId = UUID.randomUUID()
         val target = post(title = "이미 좋은 제목입니다")
-        `when`(postRepository.findById(postId)).thenReturn(Optional.of(target))
+        stubPost(postId, target)
         `when`(geminiService.analyzeContentAsync("이미 좋은 제목입니다", null, "본문 내용"))
             .thenReturn(CompletableFuture.completedFuture(AiAnalysisResult(summary = "요약", tags = emptyList(), title = "AI가 지은 제목")))
 
@@ -88,7 +95,7 @@ class PostAIServiceTest {
     fun `processAiJob은 설명이 없으면 AI 설명으로 채운다`() {
         val postId = UUID.randomUUID()
         val target = post(title = "이미 좋은 제목입니다", description = null)
-        `when`(postRepository.findById(postId)).thenReturn(Optional.of(target))
+        stubPost(postId, target)
         `when`(geminiService.analyzeContentAsync("이미 좋은 제목입니다", null, "본문 내용"))
             .thenReturn(CompletableFuture.completedFuture(AiAnalysisResult(summary = "요약", tags = emptyList(), description = "AI가 지은 설명")))
 
@@ -101,7 +108,7 @@ class PostAIServiceTest {
     fun `processAiJob은 설명이 있으면 AI 설명이 있어도 바꾸지 않는다`() {
         val postId = UUID.randomUUID()
         val target = post(title = "이미 좋은 제목입니다", description = "크롤링된 설명")
-        `when`(postRepository.findById(postId)).thenReturn(Optional.of(target))
+        stubPost(postId, target)
         `when`(geminiService.analyzeContentAsync("이미 좋은 제목입니다", null, "본문 내용"))
             .thenReturn(CompletableFuture.completedFuture(AiAnalysisResult(summary = "요약", tags = emptyList(), description = "AI가 지은 설명")))
 
@@ -114,7 +121,7 @@ class PostAIServiceTest {
     fun `processAiJob은 요약이 비어도 태그를 저장하고 COMPLETED로 남긴다`() {
         val postId = UUID.randomUUID()
         val target = post(title = "이미 좋은 제목입니다")
-        `when`(postRepository.findById(postId)).thenReturn(Optional.of(target))
+        stubPost(postId, target)
         `when`(geminiService.analyzeContentAsync("이미 좋은 제목입니다", null, "본문 내용"))
             .thenReturn(CompletableFuture.completedFuture(AiAnalysisResult(summary = null, tags = listOf("AI", "학습"))))
 
@@ -129,7 +136,7 @@ class PostAIServiceTest {
     fun `processAiJob은 요약이 비어도 빈약한 제목은 AI 제목으로 교체한다`() {
         val postId = UUID.randomUUID()
         val target = post(title = "https://example.com/article")
-        `when`(postRepository.findById(postId)).thenReturn(Optional.of(target))
+        stubPost(postId, target)
         `when`(geminiService.analyzeContentAsync("", null, "본문 내용"))
             .thenReturn(CompletableFuture.completedFuture(AiAnalysisResult(summary = null, tags = emptyList(), title = "AI가 지은 제목")))
 
@@ -143,10 +150,9 @@ class PostAIServiceTest {
     fun `processAiJob은 아무것도 못 건지면 FAILED로 남긴다`() {
         val postId = UUID.randomUUID()
         val target = post(title = "이미 좋은 제목입니다")
-        `when`(postRepository.findById(postId)).thenReturn(Optional.of(target))
+        stubPost(postId, target)
         `when`(geminiService.analyzeContentAsync("이미 좋은 제목입니다", null, "본문 내용"))
             .thenReturn(CompletableFuture.completedFuture(AiAnalysisResult(summary = null, tags = emptyList())))
-        `when`(postRepository.saveAndFlush(target)).thenReturn(target)
 
         postAIService.processAiJob(event(postId))
 
@@ -157,7 +163,7 @@ class PostAIServiceTest {
     fun `processAiJob은 빈 요약으로 기존 aiSummary를 덮지 않는다`() {
         val postId = UUID.randomUUID()
         val target = post(title = "이미 좋은 제목입니다").apply { aiSummary = "기존 요약" }
-        `when`(postRepository.findById(postId)).thenReturn(Optional.of(target))
+        stubPost(postId, target)
         `when`(geminiService.analyzeContentAsync("이미 좋은 제목입니다", null, "본문 내용"))
             .thenReturn(CompletableFuture.completedFuture(AiAnalysisResult(summary = null, tags = listOf("새태그"))))
 
@@ -170,7 +176,7 @@ class PostAIServiceTest {
     fun `processAiJob은 성공하면 임베딩을 저장한다`() {
         val postId = UUID.randomUUID()
         val target = post(title = "이미 좋은 제목입니다")
-        `when`(postRepository.findById(postId)).thenReturn(Optional.of(target))
+        stubPost(postId, target)
         `when`(geminiService.analyzeContentAsync("이미 좋은 제목입니다", null, "본문 내용"))
             .thenReturn(CompletableFuture.completedFuture(AiAnalysisResult(summary = "요약", tags = emptyList())))
         val embedding = FloatArray(768) { 0.1f }
@@ -185,7 +191,7 @@ class PostAIServiceTest {
     fun `processAiJob은 임베딩이 실패해도 이미 저장된 요약 결과를 되돌리지 않는다`() {
         val postId = UUID.randomUUID()
         val target = post(title = "이미 좋은 제목입니다")
-        `when`(postRepository.findById(postId)).thenReturn(Optional.of(target))
+        stubPost(postId, target)
         `when`(geminiService.analyzeContentAsync("이미 좋은 제목입니다", null, "본문 내용"))
             .thenReturn(CompletableFuture.completedFuture(AiAnalysisResult(summary = "요약", tags = emptyList())))
         `when`(geminiService.embedDocument(anyString())).thenThrow(RuntimeException("Gemini 임베딩 API 오류"))
@@ -200,7 +206,7 @@ class PostAIServiceTest {
     fun `processAiJob은 임베딩이 null이면 저장을 시도하지 않는다`() {
         val postId = UUID.randomUUID()
         val target = post(title = "이미 좋은 제목입니다")
-        `when`(postRepository.findById(postId)).thenReturn(Optional.of(target))
+        stubPost(postId, target)
         `when`(geminiService.analyzeContentAsync("이미 좋은 제목입니다", null, "본문 내용"))
             .thenReturn(CompletableFuture.completedFuture(AiAnalysisResult(summary = "요약", tags = emptyList())))
         `when`(geminiService.embedDocument(anyString())).thenReturn(null)

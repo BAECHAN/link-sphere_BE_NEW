@@ -81,6 +81,20 @@ class JobWiringTest {
         )
     }
 
+    // url은 2026-12-16에 더했다. 배포 순간에는 이전 버전이 맡긴 url 없는 JSON도 온다
+    @Test
+    fun `AI 분석 JSON은 본문을 크롤링한 링크를 맨 뒤에 싣고 없어도 읽힌다`() {
+        val postId = UUID.fromString("00000000-0000-4000-8000-000000000001")
+        val userId = UUID.fromString("00000000-0000-4000-8000-000000000002")
+        val event = PostCreatedEvent(postId, userId, "제목", null, "본문", listOf("a"), "https://example.com/1")
+        val withoutUrl =
+            """{"postId":"$postId","userId":"$userId","title":"제목","description":null,"content":"본문","existingTags":["a"]"""
+
+        assertEquals("""$withoutUrl,"url":"https://example.com/1"}""", mapper.writeValueAsString(event))
+        assertEquals(event, mapper.readValue("""$withoutUrl,"url":"https://example.com/1"}""", PostCreatedEvent::class.java))
+        assertEquals(event.copy(url = null), mapper.readValue("$withoutUrl}", PostCreatedEvent::class.java))
+    }
+
     @Test
     fun `기본값은 같은 프로세스 처리이고 로컬 도구 프로필은 모두 생략이다`() {
         val documents = YamlPropertySourceLoader().load("application", ClassPathResource("application.yml"))
