@@ -297,7 +297,7 @@ flowchart TD
   `controllersMustNotDependOnEntities`가 막는다.
 
 - **컨트롤러 레이트리밋** — 한도는 사용자 요청 경로에만 걸어야 한다. 봇(`FeedItemProcessor`)은 `PostService`를 직접
-  부르므로, 한도를 Service에 두면 봇까지 막힌다(`PostController` companion 주석). 그래서 글 등록·링크 미리보기·업로드 서명·
+  부르므로, 한도를 Service에 두면 봇까지 막힌다(`PostController` companion 주석). 그래서 글 등록·링크 미리보기·이미지 업로드 시작·
   이메일 중복 검사는 컨트롤러가 `rateLimitService.consume(...)`을 먼저 부른다. 검색 임베딩 한도는 컨트롤러가 `tryConsume`으로
   만들어 넘기고 임베딩이 필요한 요청에서만 쓴다(넘어도 막지 않고 키워드 검색으로 강등한다). 로그인·가입·비밀번호 재설정처럼 Service
   안에서 판정이 갈리는 한도는 지금처럼 Service에서 건다. 조회 기록의 조회자 판단(`PostService.recordView`)도 Service에 둔다 —
@@ -405,7 +405,6 @@ return ApiResponse(HttpStatus.OK.value(), "Link preview", postService.previewLin
 | `RateLimitExceededException` | 429 | `RATE_LIMIT_EXCEEDED`, 이미지 업로드는 `UPLOAD_LIMIT_PER_MINUTE` / `UPLOAD_LIMIT_PER_HOUR` (`e.code`, 모두 + `Retry-After`) |
 | `InvalidInputException` | 400 | `INVALID_INPUT` |
 | `InvalidUrlException` | 400 | `INVALID_URL` / `URL_UNRESOLVABLE` / `URL_NOT_ALLOWED` (`e.code`) |
-| `UnsupportedImageTypeException` | 400 | `UNSUPPORTED_IMAGE_TYPE` |
 | `InvalidImageException` | 400 | `INVALID_IMAGE` / `IMAGE_TOO_LARGE` / `IMAGE_TOO_COMPLEX` / `IMAGE_TOO_MANY_FRAMES` (`e.code`, 거절 이유로 정한다. 이유는 업로드를 시작할 때 BE가, 올린 뒤에는 검사 함수가 낸다) |
 | `UploadedImageNotFoundException` | 404 | `UPLOADED_IMAGE_NOT_FOUND`(남의 업로드도 같다) |
 | `IllegalArgumentException`(라이브러리발만) | 400 | `INVALID_INPUT` |
@@ -722,7 +721,7 @@ for (id in ids) {
   null 반환 → 호출부가 폴백한다. 키 설정은 `@Value("\${키:}")` 기본값으로 비어 있어도 부팅되게 한다. AWS SDK 클라이언트는
   SnapStart 때문에 `by lazy`(`MailService`)이고, SDK 초기화는 `LambdaHandler.warmUpAwsSdk`가 스냅샷 전에 한다(새 클라이언트는 그 인자에 더한다). 요청 안에서 부르는 AWS SDK 호출은 `apiCallTimeout`으로 한 번의 호출(재시도 포함)을 끊는다(`S3ThumbnailStorage`). 응답 파싱은 `internal` 순수 함수로 떼어 테스트한다.
 - **안티패턴**: 기본 생성자 `RestTemplate()` — 타임아웃이 없다(spring-web 6.2.14 `SimpleClientHttpRequestFactory`는
-  timeout이 -1이면 설정하지 않음, 2026-10-25 업스트림 소스로 확인). `SupabaseStorageService`가 이것으로 업로드 서명
+  timeout이 -1이면 설정하지 않음, 2026-10-25 업스트림 소스로 확인). `SupabaseStorageService`가 이것을 써서 옛 업로드 서명
   요청이 끝없이 멈췄다 — 지금은 팩토리에 타임아웃을 건 `RestTemplate`이다(§9).
 
 ### 7-12. 상수와 설정

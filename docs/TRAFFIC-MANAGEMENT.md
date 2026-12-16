@@ -25,7 +25,7 @@ flowchart TD
   L -->|"10칸이 다 차면: Function URL 429"| C
   L --> A["Spring 앱"]
   A --> P{"어느 요청?"}
-  P -->|"POST /post · POST /upload/signed-url · POST /upload/image"| R["RateLimitService.consume<br/>auth_rate_limits upsert 후 재조회"]
+  P -->|"POST /post · POST /upload/image"| R["RateLimitService.consume<br/>auth_rate_limits upsert 후 재조회"]
   R -->|"한도 초과: 429 + Retry-After<br/>RATE_LIMIT_EXCEEDED(이미지 업로드는 한도별 code)"| C
   R -->|"한도 안"| S["정상 처리"]
   P -->|"GET /post?search="| T["RateLimitService.tryConsume<br/>IP별 10분 60회"]
@@ -183,7 +183,7 @@ Google SRE 책은 과부하 대응으로 기능을 낮춰 응답하는 방법(gr
 | 버킷 키 | 단위 | 쓰는 곳 |
 |---|---|---|
 | `post-create:member:<회원ID>` | 회원 | 글 등록 |
-| `upload:member:<회원ID>` | 회원 | 업로드 URL 발급, 이미지 업로드 시작(두 API가 같은 몫을 나눠 쓴다) |
+| `upload:member:<회원ID>` | 회원 | 이미지 업로드 시작 |
 | `upload-burst:member:<회원ID>` | 회원 | 이미지 업로드 시작 |
 | `link-preview:member:<회원ID>` | 회원 | 링크 미리보기(작성 중) |
 | `search-embed:ip:<IP>` | IP | 검색 임베딩 |
@@ -203,8 +203,7 @@ Google SRE 책은 과부하 대응으로 기능을 낮춰 응답하는 방법(gr
 |---|---|---|
 | 글 등록 | 회원당 1시간 20회 | `domain/post/PostController.kt:32-33` |
 | 검색 임베딩 | IP당 10분 60회 (초과 시 키워드 검색으로 강등) | `domain/post/PostController.kt:37-38` |
-| 업로드 URL 발급(옛 방식) | 회원당 1시간 30회 | `domain/upload/UploadController.kt:26-27` |
-| 이미지 업로드 시작 | 회원당 1분 10장(`UPLOAD_LIMIT_PER_MINUTE`), 1시간 30장(`UPLOAD_LIMIT_PER_HOUR`). 1분 한도를 먼저 세어, 막힌 시도는 한 시간 몫을 쓰지 않는다. 새 API를 쓰는 FE는 안내 문구에 두 숫자를 적으므로 함께 고친다 | `domain/upload/ImageUploadController.kt` |
+| 이미지 업로드 시작 | 회원당 1분 10장(`UPLOAD_LIMIT_PER_MINUTE`), 1시간 30장(`UPLOAD_LIMIT_PER_HOUR`). 1분 한도를 먼저 세어, 막힌 시도는 한 시간 몫을 쓰지 않는다. FE는 안내 문구에 두 숫자를 적으므로 함께 고친다 | `domain/upload/ImageUploadController.kt` |
 | 링크 미리보기 | 회원당 1시간 60회 (URL 입력마다 1회 크롤링, 결과는 10분 캐시) | `domain/post/LinkPreviewController.kt:27-28` |
 | 목록 `size` | 최대 50 (글 목록·북마크 폴더 글·내 댓글) | `global/common/Paging.kt:12` |
 | 로그인 실패 | 이메일당 15분 5회, IP당 15분 20회 | `domain/auth/AuthService.kt:38-44` |

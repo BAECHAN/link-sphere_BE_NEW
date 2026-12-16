@@ -18,9 +18,8 @@ private val URL_REGEX = Regex("""https?://\S+""")
  * 룰을 feed-crawl·account-purge와 공유) → LambdaHandler("orphan-image-gc")와 로컬 도구
  * OrphanImageCleanupRunner가 함께 쓴다.
  *
- * 업로드는 클라이언트가 Supabase에 직접 하고 서버는 그 사실을 모른다. 그래서 업로드는 성공했는데
- * 댓글·프로필 저장이 실패하거나, 커밋 후 스토리지 삭제가 실패하거나, 아바타를 바꿔 옛 파일이 남는
- * 경우를 이 참조 스캔이 최종적으로 회수한다. Supabase Storage에는 현재 객체를 자동 만료하는 규칙이
+ * 업로드는 성공했는데 댓글·프로필 저장이 실패하거나, 커밋 후 스토리지 삭제가 실패하거나, 아바타를 바꿔 옛 파일이 남는
+ * 경우를 이 참조 스캔이 최종적으로 회수한다. 버킷 객체는 2026-12-16 전에 올린 이미지다. Supabase Storage에는 현재 객체를 자동 만료하는 규칙이
  * 없어(lifecycle은 이전 버전 만료만 지원) 직접 정리해야 한다(docs/plans/2026-10-05-image-upload-lifecycle.md).
  *
  * 검사를 거친 새 이미지(FE 버킷 uploads/)는 버킷 대신 업로드 기록(`uploaded_images`)에서 찾는다 - 버킷 목록 조회 권한이 필요 없고,
@@ -45,8 +44,7 @@ class OrphanImageGcService(
     private val logger = LoggerFactory.getLogger(OrphanImageGcService::class.java)
 
     companion object {
-        // 업로드는 제출 직전에 일어나고 서명 업로드 URL은 2시간 유효하다(Supabase createSignedUploadUrl
-        // 문서) - 24시간이 지났는데 아무도 쓰지 않으면 제출이 실패했거나 버려진 파일이다.
+        // 업로드는 제출 직전에 일어나고 올릴 주소는 10분 유효하다(S3ImageStorage) - 24시간이 지났는데 아무도 쓰지 않으면 제출이 실패했거나 버려진 파일이다.
         val MIN_AGE: Duration = Duration.ofHours(24)
         const val MAX_DELETE_PER_RUN = 500
         private const val DELETE_CHUNK_SIZE = 100

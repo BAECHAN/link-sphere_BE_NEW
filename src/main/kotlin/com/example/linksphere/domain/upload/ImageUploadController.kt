@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController
 import java.time.Duration
 import java.util.UUID
 
-@Tag(name = "업로드")
+@Tag(name = "업로드", description = "이미지 업로드 시작과 검사 결과 확인")
 @RestController
 class ImageUploadController(
     private val imageUploadService: ImageUploadService,
@@ -25,7 +25,7 @@ class ImageUploadController(
 
     companion object {
         // 검사 함수는 API와 동시 실행 자리 10개를 나눠 쓴다. 한 사람이 자리를 다 차지하지 못하게 1분 한도를 따로 둔다.
-        // 새 API를 쓰는 FE는 안내 문구에 두 숫자를 적는다(FE src/shared/config/texts.ts). 바꾸면 함께 고친다.
+        // FE는 안내 문구에 두 숫자를 적는다(FE src/shared/config/texts.ts). 바꾸면 함께 고친다.
         private val BURST_WINDOW = Duration.ofMinutes(1)
         private const val BURST_LIMIT = 10
         private val HOURLY_WINDOW = Duration.ofHours(1)
