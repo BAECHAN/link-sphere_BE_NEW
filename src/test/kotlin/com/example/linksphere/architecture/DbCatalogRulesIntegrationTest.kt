@@ -10,9 +10,10 @@ import org.springframework.jdbc.core.JdbcTemplate
 
 /**
  * 표 구조가 지켜야 할 규칙을 Postgres 카탈로그(DB가 자기 구조를 적어 둔 시스템 표)로 검사한다
- * (docs/plans/2026-12-16-db-catalog-rules.md). SQL을 사람이 써서 운영에 실행하므로, 빠뜨린 것을 실행하기 전에 알려 준다.
+ * (docs/plans/2026-12-16-db-catalog-rules.md). SQL은 사람이 쓰므로, 빠뜨린 것을 운영에 실행하기 전에 알려 준다.
  *
- * 보는 것은 src/test/resources/db/schema.sql로 만든 DB다. 운영에 SQL을 실행하지 않았거나 운영만 따로 고친 것은 잡지 못한다.
+ * 보는 것은 번호 붙은 SQL(src/main/resources/db/migration)로 만든 DB다. 운영만 따로 고친 것은 잡지 못한다 -
+ * 그것은 schema-drift-check.yml이 매일 비교한다.
  *
  * 일부러 어긴 것은 이유와 함께 예외 목록에 둔다. 목록은 실제 위반과 정확히 같아야 한다 - 고친 뒤 목록에서 빼지 않아도
  * 실패하므로 낡은 예외가 남지 않는다. 회원 데이터를 담는 표의 탈퇴 처리는 AccountPurgeResidueIntegrationTest가 본다.
@@ -31,7 +32,7 @@ class DbCatalogRulesIntegrationTest {
 
         // 카탈로그를 잘못 읽어 0건으로 통과하지 않게 한다
         assertTrue("posts" in tables, "표 목록을 읽지 못했다: $tables")
-        assertEquals(emptySet<String>(), unlocked, "ALTER TABLE <표> ENABLE ROW LEVEL SECURITY; 를 SQL 파일과 schema.sql에 더한다")
+        assertEquals(emptySet<String>(), unlocked, "ALTER TABLE <표> ENABLE ROW LEVEL SECURITY; 를 새 번호의 SQL 파일에 더한다")
     }
 
     // Postgres는 외래 키에 인덱스를 만들어 주지 않는다. 없으면 가리키는 행을 지울 때마다 이 표 전체를 읽는다.
@@ -90,8 +91,18 @@ class DbCatalogRulesIntegrationTest {
         assertEquals(
             MemberRole.entries.map { it.name }.toSet(),
             allowed,
-            "운영의 members_role_check를 먼저 고치고 schema.sql을 맞춘다(docs/BE-ARCHITECTURE.md \"역할을 추가하려면\")",
+            "members_role_check를 새 번호의 SQL 파일에서 고친다(docs/BE-ARCHITECTURE.md \"역할을 추가하려면\")",
         )
+    }
+
+    // Flyway는 실행 기록을 두는 flyway 스키마를 search_path 맨 앞에 넣는다(11.7.2 PostgreSQLConnection.changeCurrentSchemaTo).
+    // SQL에 스키마를 적지 않고 CREATE TABLE posts_x라고만 쓰면 public이 아니라 여기에 생긴다
+    @Test
+    fun `flyway 스키마에는 실행 기록 표만 있다`() {
+        val relations =
+            strings("SELECT relname FROM pg_class WHERE relnamespace = 'flyway'::regnamespace AND relkind NOT IN ('i', 'I')")
+
+        assertEquals(setOf("flyway_schema_history"), relations, "SQL 파일에서 표 이름을 public.<표>로 적는다")
     }
 
     private fun strings(sql: String): Set<String> = jdbc.queryForList(sql.trimIndent(), String::class.java).toSortedSet()

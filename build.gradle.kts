@@ -194,6 +194,12 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-testcontainers")
     testImplementation("org.testcontainers:postgresql")
 
+    // 통합 테스트의 DB를 운영과 같은 번호 붙은 SQL(src/main/resources/db/migration)로 만든다. 운영에서는 앱이 실행하지 않고
+    // scripts/db/flyway.sh가 실행하므로 testImplementation에만 둔다 - 운영 JAR에 들어가면 Spring Boot가 기동할 때마다
+    // 실행한다. 버전은 Spring Boot BOM이 관리한다(scripts/db/flyway.sh의 이미지 버전을 여기에 맞춘다).
+    testImplementation("org.flywaydb:flyway-core")
+    testImplementation("org.flywaydb:flyway-database-postgresql")
+
     // SpringDoc OpenAPI (Swagger) 라이브러리 추가 — UI 에셋 제외한 API 스펙만 포함
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-api:2.10.1")
 

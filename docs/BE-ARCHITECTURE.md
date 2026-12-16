@@ -500,10 +500,10 @@ fun getPosts(authentication: Authentication?, ...): ApiResponse<PostPageResponse
 - **엔드포인트를 권한으로 막으려면**: `Permission`에 값을 추가 → 가질 역할의 `permissions`에 넣기 → 컨트롤러 메서드에
   `@PreAuthorize("hasAuthority('<권한>')")` → `@Operation` 설명에 `403 ACCESS_DENIED` → `AccountPermissionSecurityTest`
   형태로 역할별 통과·403 테스트. `@PreAuthorize`는 `@EnableMethodSecurity`(`SecurityConfig`)가 켜 둔 상태다.
-- **역할을 추가하려면**: ① 운영 DB의 CHECK 제약 `members_role_check`를 새 값까지 넓히고 ② 테스트용 `schema.sql`의 같은 제약을
-  맞추고 ③ `MemberRole`에 값을 추가해 배포한다. 제약을 넓히지 않으면 회원에게 새 역할을 주는 SQL이 실패한다. 반대로 enum에 없는
-  값이 DB에 들어가면 그 회원을 읽을 때 enum 변환이 실패하므로, 새 역할을 DB에 쓰는 것은 배포 뒤에 한다. `schema.sql`과 `MemberRole`이
-  다르면 `DbCatalogRulesIntegrationTest`가 실패한다. 운영 제약을 넓혔는지는 테스트가 보지 못한다.
+- **역할을 추가하려면**: ① 새 번호의 SQL(`src/main/resources/db/migration/`)로 CHECK 제약 `members_role_check`를 새 값까지
+  넓히고 ② `MemberRole`에 값을 추가해 배포한다. 제약을 넓히지 않으면 회원에게 새 역할을 주는 SQL이 실패한다. 반대로 enum에 없는
+  값이 DB에 들어가면 그 회원을 읽을 때 enum 변환이 실패하므로, 새 역할을 DB에 쓰는 것은 배포 뒤에 한다. 제약과 `MemberRole`이
+  다르면 `DbCatalogRulesIntegrationTest`가 실패한다.
 
 ---
 
@@ -818,7 +818,7 @@ FE와 BE가 같은 테스트 원칙을 쓰면서 층 구성과 도구를 다르�
 | Service 단위 | `@ExtendWith(MockitoExtension::class)` + `@Mock` + `@InjectMocks` (MockK·AssertJ는 쓰지 않음) | `domain/interaction/InteractionServiceTest.kt` |
 | Controller | `@WebMvcTest(excludeFilters = [SecurityFilterChain…])` + `@MockitoBean` + `@WithMockUser(username = <UUID 문자열>)` + `csrf()` | `domain/interaction/InteractionControllerTest.kt` |
 | 보안 규칙·사용자 추출 | `@WebMvcTest` + `@Import(SecurityConfig, CustomAuthenticationEntryPoint, CustomAccessDeniedHandler)` + `MemberSessionService` mock으로 `X-Access-Token` 판정 | `domain/comment/CommentControllerTest.kt`, `domain/post/PostSecurityTest.kt` |
-| 실제 Postgres | `@PostgresIntegrationTest`(`@DataJpaTest` + Testcontainers `pgvector:pg17` + 운영 덤프 `schema.sql` + `@Tag("integration")`) | `support/PostgresIntegrationTest.kt` |
+| 실제 Postgres | `@PostgresIntegrationTest`(`@DataJpaTest` + Testcontainers `pgvector:pg17` + Flyway가 실행하는 번호 붙은 SQL `db/migration/` + `@Tag("integration")`) | `support/PostgresIntegrationTest.kt` |
 | 커밋 동작·동시성 | 위 + `@Import(Service)` + `@Transactional(propagation = NOT_SUPPORTED)` | `domain/auth/MemberSessionServiceIntegrationTest.kt` |
 | DB 구조 규칙 | `@PostgresIntegrationTest`에서 Postgres 카탈로그를 읽어 검사(RLS·외래 키 인덱스·시각 열 타입·역할 제약). 일부러 어긴 것은 이유와 함께 예외 목록에 둔다 | `architecture/DbCatalogRulesIntegrationTest.kt` |
 | 순수 함수 | 일반 클래스에서 직접 호출 | `domain/linkpreview/WeakTitleDetectorTest.kt` |
@@ -876,7 +876,7 @@ FE와 BE가 같은 테스트 원칙을 쓰면서 층 구성과 도구를 다르�
 ### 새 도메인
 
 - [ ] `domain/<단수 소문자>/`에 평면 구조: `Table*` · `*Repository` · `*DTO` · `*Service` · `*Controller` (`/new-domain`)
-- [ ] 엔티티 PK는 앱에서 만든 UUID(§7-13), 새 테이블 SQL은 `src/main/resources/sql/`, 통합 테스트용 `schema.sql` 갱신
+- [ ] 엔티티 PK는 앱에서 만든 UUID(§7-13), 새 테이블 SQL은 `src/main/resources/db/migration/`에 다음 번호로(`docs/DEPLOY.md` 16장). 표 이름은 `public.<표>`로 적는다
 - [ ] 새 테이블 SQL에는 `ENABLE ROW LEVEL SECURITY`, 외래 키 열의 인덱스, `TIMESTAMPTZ` 시각 열을 넣는다(`DbCatalogRulesIntegrationTest`)
 - [ ] 회원 번호가 든 테이블이면 탈퇴 때 지울지 정한다 — 지우면 `*MemberEventListener`, 남기면 이유(`AccountPurgeResidueIntegrationTest`)
 - [ ] 다른 도메인 Service를 참조해 순환이 생기면 조립기로 뺀다(§3)

@@ -465,12 +465,13 @@ git config core.hooksPath .githooks
 ```
 
 - `integrationTest`는 `@PostgresIntegrationTest`(`src/test/kotlin/com/example/linksphere/support/PostgresIntegrationTest.kt`)를
-  붙인 테스트만 돌린다. 운영과 같은 스키마(`src/test/resources/db/schema.sql`, 운영 덤프)를 pgvector Postgres 17
-  컨테이너에 올려 네이티브 SQL·일괄 DELETE·FK cascade·동시 요청을 실제로 실행한다.
+  붙인 테스트만 돌린다. 운영과 같은 스키마(번호 붙은 SQL `src/main/resources/db/migration/`)를 Flyway가 pgvector
+  Postgres 17 컨테이너에 만들어 네이티브 SQL·일괄 DELETE·FK cascade·동시 요청을 실제로 실행한다.
 - CI `check` 잡과 배포 워크플로 모두 둘 다 돌린다.
 - PR CI는 바뀐 `src/main/kotlin` 파일의 커버리지와 테스트가 실행하지 않는 줄을 PR 댓글로 보인다(정보용, 머지를 막지
   않음 — `docs/CI-CHECK-GATE.md` §4.2).
-- 운영 스키마를 바꾸면(`src/main/resources/sql/`) `schema.sql` 머리 주석의 방법으로 다시 덤프해 본문을 바꾼다.
+- DB 구조를 바꿀 때는 `src/main/resources/db/migration/`에 다음 번호의 SQL을 더한다(`docs/DEPLOY.md` 16장). `src/main/resources/sql/`은
+  번호를 붙이기 전의 기록이라 더 늘리지 않는다.
 
 ---
 

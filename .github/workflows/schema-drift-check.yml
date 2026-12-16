@@ -1,12 +1,17 @@
 name: Schema Drift Check
 
-# 운영 DB의 구조가 저장소의 schema.sql과 같은지 매일 비교한다(scripts/db/compare-schema.sh, docs/DEPLOY.md 16장).
-# schema.sql에 적은 변경을 운영에 실행하지 않았거나 운영만 직접 고친 것을 잡는다. 형태는 db-backup.yml(읽기 전용 계정, 라벨
+# 운영 DB의 구조가 번호 붙은 SQL(src/main/resources/db/migration)로 만든 구조와 같은지 매일 비교한다(scripts/db/compare-schema.sh,
+# docs/DEPLOY.md 16장). 운영만 직접 고친 것을 잡는다. 형태는 db-backup.yml(읽기 전용 계정, 라벨
 # 이슈 열고 닫기)을 따른다. 레포가 공개라 로그도 공개다 - 행 데이터는 남지 않지만, 운영에만 있는 구조는 차이로 로그에 나온다.
 on:
   schedule:
     - cron: '47 18 * * *' # 매일 18:47 UTC = 03:47 KST. db-backup.yml(18:23)과 겹치지 않게 띄운다
   workflow_dispatch:
+    inputs:
+      target:
+        description: '(선택) 운영의 실행 기록 대신 이 번호까지 실행한 구조와 비교한다. 보통은 비워 둔다'
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -34,6 +39,7 @@ jobs:
           DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
           # db-backup.yml의 PG_IMAGE와 같은 값이다. 함께 올린다(docs/DEPLOY.md 13-4).
           PG_IMAGE: pgvector/pgvector:pg17@sha256:7d0a41464797aeb9862dfdc0bbf1526b82cfd324cdd8036df19e3545f4a9ccb8
+          TARGET: ${{ inputs.target }}
         run: |
           code=0
           scripts/db/compare-schema.sh || code=$?
@@ -46,11 +52,11 @@ jobs:
 
           exit "$code"
 
-  # 이슈 쓰기 권한은 DB 접속 문자열을 다루는 job과 분리한다(db-backup.yml과 같은 형태). 다른 브랜치를 골라 수동으로 비교한
-  # 결과가 main의 이슈를 열거나 닫지 않게 main에서만 돈다.
+  # 이슈 쓰기 권한은 DB 접속 문자열을 다루는 job과 분리한다(db-backup.yml과 같은 형태). 다른 브랜치나 번호를 골라 수동으로
+  # 비교한 결과가 main의 이슈를 열거나 닫지 않게, main에서 번호 없이 비교했을 때만 돈다.
   report:
     needs: compare
-    if: always() && github.ref == 'refs/heads/main' && (needs.compare.result == 'success' || needs.compare.result == 'failure')
+    if: always() && github.ref == 'refs/heads/main' && !inputs.target && (needs.compare.result == 'success' || needs.compare.result == 'failure')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

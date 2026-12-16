@@ -1,66 +1,13 @@
--- 통합 테스트(@Tag("integration"))용 스키마 - 운영 Supabase Postgres의 public 스키마 덤프를 그대로 쓴다.
--- 테스트 컨테이너(pgvector/pgvector:pg17)가 뜰 때 Testcontainers가 이 파일을 실행한다.
+-- 기준점: 2026-12-16에 확인한 운영 DB의 구조(public 스키마).
 --
--- 덤프: 2026-10-14, 운영 서버 PostgreSQL 17.6, pg_dump 17.11
---   docker run --rm -e PGPASSWORD postgres:17 pg_dump "postgresql://<사용자>@<풀러 호스트>:5432/postgres"
---     --schema-only --schema=public --no-owner --no-privileges
---   (5432는 Supavisor 세션 모드. 운영 앱이 쓰는 6543 트랜잭션 모드가 아니다)
+-- 운영에서는 실행하지 않는다. 운영 DB는 이 구조를 이미 갖고 있어 "1번까지 적용됨"이라는 기록만 남긴다(baseline,
+-- docs/DEPLOY.md 16장). 빈 DB를 만드는 테스트와 구조 비교만 이 파일을 실행한다.
 --
--- 덤프에서 뺀 것(평범한 Postgres 컨테이너에서 실행되지 않거나 필요 없는 것)
---   \restrict / \unrestrict  - pg_dump 17이 덤프마다 넣는 psql 전용 보호 명령(무작위 키). JDBC로는 실행되지 않는다
---   CREATE SCHEMA public      - 컨테이너에 이미 있다
+-- 본문은 pg_dump 17.11의 출력이다(--schema-only --schema=public --no-owner --no-privileges). 덤프가 앞에 붙이는 세션 설정은
+-- 뺐다 - search_path를 비우는 줄이 남으면 같은 연결로 이어서 실행하는 다음 번호에 영향을 준다. members_role_check만 원래 SQL
+-- 모양으로 적었다 - 덤프가 낸 식을 다시 실행하면 허용하는 값은 같아도 저장되는 식의 모양이 달라져 구조 비교에서 차이로 나온다.
 --
--- 덤프 뒤 손으로 넣은 것(읽기 전용 계정 adhoc_readonly는 members 권한이 없어 pg_dump가 막힌다 - BE docs/DEPLOY.md §12)
---   2026-10-26 bookmark_folders.pinned_at - add_bookmark_folders_pinned_at.sql을 운영에 적용한 뒤 pg_catalog로 7번째 컬럼·
---              timestamp without time zone·NULL 허용·기본값 없음을 확인하고 pg_dump가 내는 형식대로 넣었다
---   2026-11-25 posts.og_image_thumbnail - add_posts_og_image_thumbnail.sql을 운영에 적용했다. text·NULL 허용·기본값 없음은 그
---              파일 그대로이고, 마지막 컬럼 자리는 ADD COLUMN이 끝에 붙인다는 동작으로 넣었다(pg_catalog로 위치를 확인하지 않았다)
---   2026-12-16 members_role_check - 운영에 이미 있던 제약이다. 운영 pg_get_constraintdef가 낸 정의 그대로 넣었다
---   2026-12-16 bookmarks·feed_items·post_views의 post_id 인덱스 - add_post_fk_indexes.sql과 같은 내용이다
---
--- 아래 "테스트 전용 앞부분"은 운영(Supabase)에만 있는 것을 같은 이름으로 만들어 덤프 본문을 고치지 않는다
---   extensions 스키마의 vector  - posts.embedding이 extensions.vector(768)다
---   auth.uid()                  - bookmarks.user_id의 DEFAULT다(앱은 항상 user_id를 넣으므로 NULL을 돌려줘도 된다)
---   역할의 search_path          - 앱 역할 postgres(풀러 사용자 postgres.<ref>)가 "$user", public, extensions라 운영 쿼리는
---                                 vector·<=>를 스키마 없이 쓴다(PostSearchQuery.resolveSemanticMatches). 2026-10-31 운영
---                                 pg_db_role_setting으로 확인했다(SQL Editor 조회, 사용자 실행)
---
--- 갱신: 운영 스키마를 src/main/resources/sql/ 파일로 바꾸면 위 명령으로 다시 덤프해 아래 본문을 통째로 바꾸고,
--- 머리 주석의 날짜·버전과 "뺀 것"을 다시 확인한다(docs/plans/2026-10-14-integration-test.md). 다시 덤프하면 "손으로 넣은 것"은 지운다.
-
--- ── 테스트 전용 앞부분 ──────────────────────────────────────────
-CREATE SCHEMA IF NOT EXISTS extensions;
-CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA extensions;
-CREATE SCHEMA IF NOT EXISTS auth;
-CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS 'SELECT NULL::uuid';
-ALTER ROLE CURRENT_USER SET search_path = "$user", public, extensions;
-
--- ── 운영 덤프 본문 ──────────────────────────────────────────────
---
--- PostgreSQL database dump
---
-
-
--- Dumped from database version 17.6
--- Dumped by pg_dump version 17.11 (Debian 17.11-1.pgdg13+2)
-
-SET statement_timeout = 0;
-SET lock_timeout = 0;
-SET idle_in_transaction_session_timeout = 0;
-SET transaction_timeout = 0;
-SET client_encoding = 'UTF8';
-SET standard_conforming_strings = on;
-SELECT pg_catalog.set_config('search_path', '', false);
-SET check_function_bodies = false;
-SET xmloption = content;
-SET client_min_messages = warning;
-SET row_security = off;
-
---
--- Name: public; Type: SCHEMA; Schema: -; Owner: -
---
-
-
+-- 병합된 번호 파일은 고치지 않는다. 구조를 바꿀 때는 다음 번호의 파일을 새로 만든다.
 
 --
 -- Name: SCHEMA public; Type: COMMENT; Schema: -; Owner: -
@@ -68,10 +15,6 @@ SET row_security = off;
 
 COMMENT ON SCHEMA public IS 'standard public schema';
 
-
-SET default_tablespace = '';
-
-SET default_table_access_method = heap;
 
 --
 -- Name: auth_rate_limits; Type: TABLE; Schema: public; Owner: -
@@ -295,7 +238,7 @@ CREATE TABLE public.members (
     deleted_at timestamp with time zone,
     email_verified boolean DEFAULT true NOT NULL,
     deletion_requested_at timestamp with time zone,
-    CONSTRAINT members_role_check CHECK (((role)::text = ANY ((ARRAY['USER'::character varying, 'DEMO'::character varying])::text[])))
+    CONSTRAINT members_role_check CHECK (role IN ('USER', 'DEMO'))
 );
 
 
@@ -359,6 +302,20 @@ CREATE TABLE public.posts (
 --
 
 COMMENT ON COLUMN public.posts.is_private IS '게시물 비공개 여부 (false: 전체 공개, true: 나만 보기)';
+
+
+--
+-- Name: uploaded_images; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.uploaded_images (
+    id uuid NOT NULL,
+    member_id uuid NOT NULL,
+    status character varying(20) NOT NULL,
+    reason character varying(40),
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    completed_at timestamp with time zone
+);
 
 
 --
@@ -513,6 +470,14 @@ ALTER TABLE ONLY public.post_views
 
 
 --
+-- Name: uploaded_images pk_uploaded_images; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.uploaded_images
+    ADD CONSTRAINT pk_uploaded_images PRIMARY KEY (id);
+
+
+--
 -- Name: post_categories post_categories_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -621,6 +586,13 @@ CREATE INDEX idx_bookmarks_post_id ON public.bookmarks USING btree (post_id);
 
 
 --
+-- Name: idx_bookmarks_user_created_at_post; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_bookmarks_user_created_at_post ON public.bookmarks USING btree (user_id, created_at DESC, post_id DESC);
+
+
+--
 -- Name: idx_bookmarks_user_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -646,6 +618,13 @@ CREATE INDEX idx_comments_parent_id ON public.comments USING btree (parent_id);
 --
 
 CREATE INDEX idx_comments_post_id ON public.comments USING btree (post_id);
+
+
+--
+-- Name: idx_comments_user_created_at_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_comments_user_created_at_id ON public.comments USING btree (user_id, created_at DESC, id DESC);
 
 
 --
@@ -747,24 +726,17 @@ CREATE INDEX idx_posts_created_at_id ON public.posts USING btree (created_at DES
 
 
 --
--- Name: idx_bookmarks_user_created_at_post; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_bookmarks_user_created_at_post ON public.bookmarks USING btree (user_id, created_at DESC, post_id DESC);
-
-
---
--- Name: idx_comments_user_created_at_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_comments_user_created_at_id ON public.comments USING btree (user_id, created_at DESC, id DESC);
-
-
---
 -- Name: idx_posts_is_private; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_posts_is_private ON public.posts USING btree (is_private);
+
+
+--
+-- Name: idx_uploaded_images_created; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_uploaded_images_created ON public.uploaded_images USING btree (created_at);
 
 
 --
@@ -923,6 +895,14 @@ ALTER TABLE ONLY public.post_views
 
 
 --
+-- Name: uploaded_images fk_uploaded_images_member; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.uploaded_images
+    ADD CONSTRAINT fk_uploaded_images_member FOREIGN KEY (member_id) REFERENCES public.members(id) ON DELETE CASCADE;
+
+
+--
 -- Name: post_categories post_categories_category_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1054,26 +1034,8 @@ ALTER TABLE public.post_views ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.posts ENABLE ROW LEVEL SECURITY;
 
--- 이미지 업로드 기록 - 스키마 생성
+--
+-- Name: uploaded_images; Type: ROW SECURITY; Schema: public; Owner: -
+--
 
--- 1. 업로드 주소 하나에 행 하나다. 검사가 끝나면 status와 completed_at을 채운다
-CREATE TABLE IF NOT EXISTS public.uploaded_images (
-    id           UUID        NOT NULL, -- 공개 주소의 파일 이름. 앱이 만든다
-    member_id    UUID        NOT NULL,
-    status       VARCHAR(20) NOT NULL, -- PENDING, READY, REJECTED
-    reason       VARCHAR(40),          -- 거절 이유: NOT_IMAGE, TOO_LARGE, TOO_MANY_PIXELS, TOO_MANY_FRAMES, TOO_SLOW
-    created_at   TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    completed_at TIMESTAMPTZ,
-    CONSTRAINT pk_uploaded_images PRIMARY KEY (id),
-    CONSTRAINT fk_uploaded_images_member FOREIGN KEY (member_id) REFERENCES public.members (id) ON DELETE CASCADE
-);
-
--- 2. 하루 지난 PENDING을 지우는 정리 작업용 인덱스
-CREATE INDEX IF NOT EXISTS idx_uploaded_images_created ON public.uploaded_images (created_at);
-
--- 3. 다른 표와 같이 Supabase 공개 API에서 읽지 못하게 한다
 ALTER TABLE public.uploaded_images ENABLE ROW LEVEL SECURITY;
-
---
--- PostgreSQL database dump complete
---

@@ -102,7 +102,13 @@ start_db() {
   done
 
   docker exec serving-db psql -U postgres -X -q -c 'CREATE DATABASE seed_template'
-  docker exec -i serving-db psql -U postgres -d seed_template -X -q -v ON_ERROR_STOP=1 <"$ROOT/src/test/resources/db/schema.sql" >/dev/null
+  docker exec -i serving-db psql -U postgres -d seed_template -X -q -v ON_ERROR_STOP=1 <"$ROOT/src/test/resources/db/prelude.sql" >/dev/null
+
+  # 번호 순서대로 실행한다(V2 다음에 V10이 오지 않게 sort -V)
+  find "$ROOT/src/main/resources/db/migration" -name 'V*.sql' | sort -V | while IFS= read -r migration; do
+    docker exec -i serving-db psql -U postgres -d seed_template -X -q -v ON_ERROR_STOP=1 <"$migration" >/dev/null
+  done
+
   docker exec -i serving-db psql -U postgres -d seed_template -X -q -v ON_ERROR_STOP=1 <"$DIR/seed.sql" >/dev/null
 }
 

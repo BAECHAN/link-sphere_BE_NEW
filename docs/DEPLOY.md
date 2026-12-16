@@ -1,6 +1,6 @@
 # AWS Lambda SnapStart 배포 가이드
 
-> 마지막 검토: 2026-12-16 (16장 DB 구조 비교를 더하고 13-4와 Secrets 표에 함께 쓰는 것만 적음. 11장 `MIN_AGE` 이유와 15장 "지울 때"에 등록하지 않은 이미지를 지우는 API만 더함. `warmUpAwsSdk()` 설명에 이미지 업로드 연습만 더함). 2026-11-25 (14장 og 이미지 사본을 더하고, "Lambda 실행 구조"의 잡 목록과 "SnapStart 동작 흐름"의 데우는 클라이언트만 고침). 2026-11-20 (환경변수 표의 `APP_FRONTEND_URL` 설명만 고침 — 미리보기 봇용 OG HTML의 `og:url`). 2026-11-16 (spring.factories 절에 "`minimize()`를 쓰지 않는 이유"만 더함). 2026-11-12 (13번 검증의 호출 구성만 고침). 2026-11-11 (SES 승인 전 영향 문단의 `PostService`·`CommentService` 줄 번호만 고침). 2026-11-10 (서빙 경로를 serverless-java-container로 옮긴 것에 맞춰 "Lambda 실행 구조", "요청 경로를 serverless-java-container로 처리하는 이유", "SnapStart 동작 흐름", spring.factories 절, 13번 검증, 시행착오 3·5·7의 메모만 고침. 2026-11-07에는 같은 절에 비교 실험 결과와 깨진 주소의 운영 측정만 더함. 2026-11-06에는 AWS 설정 변경 경로와 명령 실행 위치만 다시 봄. 같은 날 "MockMvc 방식을 사용하는 이유", "init 단계에서 워밍업을 실행하는 이유", "메모리 2048MB인 이유"만 다시 봄. 2026-11-05에는 TLS 인자·임시 조회 이메일 제외·덤프 처리·로그 가림·cursor 스모크 테스트·요청 경로·Lambda 실행 역할·백업 보존 설정·CDK 안내만 다시 봄. 전체 검토는 2026-10-30)
+> 마지막 검토: 2026-12-16 (16장 DB 마이그레이션과 구조 비교를 더하고 12장 쓰기 안내, 13장 백업 범위·복구 4번·13-4, Secrets 표만 맞춤. 11장 `MIN_AGE` 이유와 15장 "지울 때"에 등록하지 않은 이미지를 지우는 API만 더함. `warmUpAwsSdk()` 설명에 이미지 업로드 연습만 더함). 2026-11-25 (14장 og 이미지 사본을 더하고, "Lambda 실행 구조"의 잡 목록과 "SnapStart 동작 흐름"의 데우는 클라이언트만 고침). 2026-11-20 (환경변수 표의 `APP_FRONTEND_URL` 설명만 고침 — 미리보기 봇용 OG HTML의 `og:url`). 2026-11-16 (spring.factories 절에 "`minimize()`를 쓰지 않는 이유"만 더함). 2026-11-12 (13번 검증의 호출 구성만 고침). 2026-11-11 (SES 승인 전 영향 문단의 `PostService`·`CommentService` 줄 번호만 고침). 2026-11-10 (서빙 경로를 serverless-java-container로 옮긴 것에 맞춰 "Lambda 실행 구조", "요청 경로를 serverless-java-container로 처리하는 이유", "SnapStart 동작 흐름", spring.factories 절, 13번 검증, 시행착오 3·5·7의 메모만 고침. 2026-11-07에는 같은 절에 비교 실험 결과와 깨진 주소의 운영 측정만 더함. 2026-11-06에는 AWS 설정 변경 경로와 명령 실행 위치만 다시 봄. 같은 날 "MockMvc 방식을 사용하는 이유", "init 단계에서 워밍업을 실행하는 이유", "메모리 2048MB인 이유"만 다시 봄. 2026-11-05에는 TLS 인자·임시 조회 이메일 제외·덤프 처리·로그 가림·cursor 스모크 테스트·요청 경로·Lambda 실행 역할·백업 보존 설정·CDK 안내만 다시 봄. 전체 검토는 2026-10-30)
 
 ## 아키텍처 개요
 
@@ -828,8 +828,8 @@ aws events put-targets \
 ### 12. 운영 DB 임시 조회 전용 읽기 계정 (Supabase) — 적용 완료 (2026-10-20)
 
 사람이나 Claude 세션이 운영 DB를 **임시로 조회**할 때는 SELECT만 되는 `adhoc_readonly` 계정을 쓴다. 앱 계정
-(`application-secret.yml`의 `postgres.<ref>`)이나 트랜잭션 풀러 6543으로 임시 조회하지 않는다. 쓰기(마이그레이션,
-`tools/*Runner`의 `--commit`·`--delete`)는 지금처럼 사용자가 기존 계정으로 직접 한다(`docs/ACCOUNT-DELETION.md` §10-3).
+(`application-secret.yml`의 `postgres.<ref>`)이나 트랜잭션 풀러 6543으로 임시 조회하지 않는다. `tools/*Runner`의 `--commit`·`--delete` 같은
+쓰기는 사용자가 기존 계정으로 직접 한다(`docs/ACCOUNT-DELETION.md` §10-3). DB 구조 변경은 사용자의 승인을 받아 GitHub Actions가 실행한다(16장).
 
 ```bash
 /opt/homebrew/opt/libpq/bin/psql "service=linksphere-ro" -c "select count(*) from posts"
@@ -866,7 +866,7 @@ _"서로 다른 조합(사용자+데이터베이스+모드)이 연결하면 새 
 | 설정 | 값 | 이유 |
 | --- | --- | --- |
 | 권한 | `public` 전 테이블 SELECT, 단 `members.password`·`members.email`·`fcm_tokens.token` 제외(두 테이블은 컬럼 단위) | 조회 결과가 세션 기록에 남는다 — 비밀번호 해시·이메일·기기 토큰 원문은 임시 조회에 필요 없다. 이메일로 회원을 찾아야 하면 Supabase 콘솔을 쓴다(2026-11-05, `docs/DATA-PROTECTION.md`) |
-| `BYPASSRLS` | 켬 | 공개 테이블 전부 RLS가 켜져 있고 정책이 0개라(`src/test/resources/db/schema.sql`) 없으면 0행이다. Supabase [Prisma 가이드](https://supabase.com/docs/guides/database/prisma)의 전용 계정도 `bypassrls` |
+| `BYPASSRLS` | 켬 | 공개 테이블 전부 RLS가 켜져 있고 정책이 0개라(`src/main/resources/db/migration/V1__baseline.sql`) 없으면 0행이다. Supabase [Prisma 가이드](https://supabase.com/docs/guides/database/prisma)의 전용 계정도 `bypassrls` |
 | `default_transaction_read_only` | `on`(계정 기본값) | 보조 장치 — `SET`으로 끌 수 있어 실제 차단은 권한이 한다 |
 | `statement_timeout` | `30s`(계정 기본값) | 무거운 임시 조회가 운영 DB를 오래 잡지 않게 |
 | 접속 모드 | 풀러 세션 모드 5432 | 위 문서는 직접 연결(5432)을 권하지만 직접 연결(`db.<ref>`)은 IPv4 애드온 없이 IPv6 전용이다(시행착오 9장). [Supavisor 용어 설명](https://supabase.com/docs/guides/troubleshooting/supavisor-and-connection-terminology-explained-9pr_ZO)은 세션 모드가 _"풀러가 실제 커넥션 하나를 클라이언트 연결 하나에만 내주도록 강제한다"_ (번역)고 쓴다 — 계정 분리와 함께 세션 설정이 남의 요청에 섞이지 않는다 |
@@ -898,7 +898,7 @@ grant select (id, user_id, platform, created_at, updated_at, session_family_id) 
 
 ### 13. DB·Storage 백업과 복구 — 적용 완료 (2026-11-02)
 
-[`db-backup.yml`](../.github/workflows/db-backup.yml)이 매일 03:23 KST에 운영 DB(public 스키마)와 Storage 이미지를 비공개
+[`db-backup.yml`](../.github/workflows/db-backup.yml)이 매일 03:23 KST에 운영 DB(public 스키마와 16장의 실행 기록 `flyway` 스키마)와 Storage 이미지를 비공개
 S3 버킷 `link-sphere-db-backup`에 백업한다. 받은 덤프는 그 자리에서 빈 컨테이너에 복원해 쓸 수 있는지까지 확인한다. 그 전에는
 레포 어디에도 백업이 없었고, 고아 이미지 GC(11장)는 Storage 객체를 되돌릴 수 없게 지운다.
 
@@ -914,18 +914,20 @@ Supabase가 대신 해 주지 않는 이유는 [Supabase 백업 문서](https://
 
 ```mermaid
 flowchart TD
-  T["매일 18:23 UTC (03:23 KST)<br/>또는 수동 실행"] --> D["pg_dump (backup_reader, 세션 풀러 5432)<br/>public 스키마, 세션·토큰·rate limit 데이터 제외"]
+  T["매일 18:23 UTC (03:23 KST)<br/>또는 수동 실행"] --> D["pg_dump (backup_reader, 세션 풀러 5432)<br/>public·flyway 스키마, 세션·토큰·rate limit 데이터 제외"]
   D --> R["빈 pgvector 컨테이너에 pg_restore<br/>테이블 수 = 덤프 목차, 핵심 4테이블 행 있음"]
   R -->|실패| F["job 실패 → 이슈(라벨 db-backup)"]
   R -->|통과| U["S3 db/UTC날짜.dump 업로드"]
   U --> S["복원한 DB에서 참조 이미지 URL 추출<br/>storage/에 없는 것만 받아 올림"]
-  S -->|통과| OK["열린 db-backup 이슈 닫기"]
   S -->|실패| F
+  S -->|통과| M["마이그레이션 실행 기록이 들어 있는지 확인"]
+  M -->|없음| F
+  M -->|있음| OK["열린 db-backup 이슈 닫기"]
 ```
 
 | 대상 | 위치 | 보관 |
 | --- | --- | --- |
-| DB public 스키마 전체(구조 + 데이터). 단 `member_sessions`·`member_action_tokens`·`auth_rate_limits`는 구조만 | `s3://link-sphere-db-backup/db/<UTC 날짜>.dump`(pg_dump custom 형식) | 30일. 버전 관리라 지운 뒤에도 이전 버전으로 30일 더 남는다 |
+| DB public 스키마 전체와 마이그레이션 실행 기록 `flyway` 스키마(구조 + 데이터). 단 `member_sessions`·`member_action_tokens`·`auth_rate_limits`는 구조만 | `s3://link-sphere-db-backup/db/<UTC 날짜>.dump`(pg_dump custom 형식) | 30일. 버전 관리라 지운 뒤에도 이전 버전으로 30일 더 남는다 |
 | Storage `comments` 버킷 중 댓글 본문·회원 아바타가 참조하는 이미지 | `s3://link-sphere-db-backup/storage/comments/<파일>` | 무기한 — GC가 원본을 지워도 남는다 |
 | 검사를 거친 새 이미지(FE 버킷 `uploads/`, 15장) 중 참조하는 것의 원본. 크기별 사본(`_800`·`_160`)은 뺀다 | `s3://link-sphere-db-backup/storage/uploads/<id>.webp` | 위와 같다 |
 
@@ -1057,7 +1059,8 @@ aws s3 ls s3://link-sphere-db-backup/ --recursive
    컨테이너 안에서 처리하고, 로컬에 받았으면 복구가 끝난 뒤 지운다(`docs/DATA-PROTECTION.md`).
 2. **대상 DB 준비** — 새 Supabase 프로젝트(또는 같은 프로젝트의 비운 public)의 SQL Editor에서
    `create extension if not exists vector with schema extensions;`. `posts.embedding`이 `extensions.vector`다.
-   `bookmarks.user_id`의 기본값 `auth.uid()`는 Supabase 프로젝트에 원래 있다(운영 스키마가 이미 이 함수를 쓴다).
+   `bookmarks.user_id`의 기본값 `auth.uid()`는 Supabase 프로젝트에 원래 있다(운영 스키마가 이미 이 함수를 쓴다). 같은 프로젝트면
+   `drop schema if exists flyway cascade;`도 실행한다. 덤프가 이 스키마를 만들기 때문에, 남아 있으면 복원 전체가 취소된다.
 3. **복원** — Supabase에는 public 스키마가 이미 있어 덤프 목차에서 스키마 항목만 빼고 복원한다(2026-11-02 public이 있는
    DB로 로컬 리허설해 18개 테이블 복원 확인). 접속은 새 프로젝트의 세션 풀러 5432, `postgres` 사용자다.
 
@@ -1066,8 +1069,10 @@ aws s3 ls s3://link-sphere-db-backup/ --recursive
    docker run --rm -e DATABASE_URL='<새 DB 접속 문자열>' -v "$PWD:/backup:ro" pgvector/pgvector:pg17 sh -c 'pg_restore --dbname="$DATABASE_URL" --use-list=/backup/toc.list --no-owner --no-privileges --exit-on-error --single-transaction /backup/<날짜>.dump'
    ```
 
-4. **권한·RLS 확인** — 역할은 덤프에 없으니 12장 `adhoc_readonly`와 13-1의 `backup_reader` SQL을 다시 실행한다. RLS
-   켜짐은 덤프에 들어 있어 복원된다. 아래 조회가 0행이어야 한다(RLS가 꺼진 테이블은 anon 키로 읽힌다):
+4. **권한·RLS 확인** — 역할은 덤프에 없으니 12장 `adhoc_readonly`와 13-1의 `backup_reader`, 16-1 ①의 SQL을 다시 실행한다.
+   이미 복원된 실행 기록에는 `grant select on flyway.flyway_schema_history to backup_reader, adhoc_readonly;`도 준다.
+   실행 기록이 없는 옛 덤프(2026-12-16 이전)였으면 이 줄 대신 16-1 ④와 ⑤를 한다. 프로젝트가 바뀌었으면 16-1 ③의 시크릿도 바꾼다.
+   RLS 켜짐은 덤프에 들어 있어 복원된다. 아래 조회가 0행이어야 한다(RLS가 꺼진 테이블은 anon 키로 읽힌다):
    `select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity;`
 5. **Storage** — DB만 잃었으면 원본 객체는 그대로다. 프로젝트가 바뀌었으면 공개 버킷 `comments`를 만들고
    `aws s3 sync s3://link-sphere-db-backup/storage/comments ./comments`(13-3의 lookup 역할 자격증명으로)로 받은 파일을 같은 이름으로 올린다(대시보드
@@ -1123,6 +1128,7 @@ docker rm -f bk-rehearsal
 | 복원 검증 | 운영에 새 의존(다른 확장·스키마)이 생겼다 — 13-3 리허설로 재현하고 워크플로의 사전 준비 SQL에 더한다 |
 | 덤프 업로드 | 버킷·정책 이름 — 13-1 ⑤의 `simulate-principal-policy` |
 | Storage 이미지 백업 | 레포 Variable `SUPABASE_URL`·`SUPABASE_BUCKET`이 없거나 틀렸다(13-1 ②). 아니면 DB가 참조하는 이미지가 Storage나 FE 버킷 `uploads/`에 없다(깨진 이미지) — 실패 개수만 로그에 있다 |
+| 마이그레이션 실행 기록 확인 | 그날의 DB·이미지 백업은 이미 올라갔다. 16-1 ①(스키마와 권한)과 ④(기준점 기록)를 했는지 본다 |
 
 - **덤프 이미지 바꾸기**: 워크플로의 `PG_IMAGE`는 다이제스트로 고정돼 있다(DB 접속 문자열을 받는 컨테이너라 태그가 바뀌어도
   모르게 다른 이미지가 돌지 않게). 올릴 때는 `docker buildx imagetools inspect pgvector/pgvector:pg17`의 `Digest` 값으로
@@ -1219,25 +1225,93 @@ flowchart LR
 되돌린다. FE만 되돌리면 이미지를 올릴 수 없다. 표는 두어도 된다. 지우면(`DROP TABLE uploaded_images;`) 이미 공개된
 파일의 목록이 사라져 정리 잡이 그 파일을 찾지 못하므로, BE를 되돌린 뒤 남은 이미지가 없을 때만 지운다.
 
-### 16. 운영과 저장소의 DB 구조 비교
+### 16. DB 마이그레이션 (Flyway) — 도입 중
 
-[`schema-drift-check.yml`](../.github/workflows/schema-drift-check.yml)이 매일 03:47 KST에 운영 DB의 구조가 저장소의
-`src/test/resources/db/schema.sql`과 같은지 본다. `schema.sql`에 적은 변경을 운영에 실행하지 않았거나, 운영만 직접 고친 것을
-잡는다.
+**마이그레이션**은 DB 구조를 바꾸는 SQL 파일이고, **Flyway**는 그 파일을 번호 순서대로 한 번씩 실행하고 DB 안의 표에 기록하는 도구다.
+계획과 고른 이유는 `docs/plans/2026-12-16-schema-migrations.md`에 있다.
+
+| 무엇 | 어디 |
+| --- | --- |
+| 번호 붙은 SQL | `src/main/resources/db/migration/V<번호>__<영문 설명>.sql`. `V1__baseline.sql`은 2026-12-16의 운영 구조다 |
+| 실행 기록 | 운영 DB의 `flyway.flyway_schema_history`. 12장 계정으로 읽을 수 있다 |
+| 실행하는 것 | `scripts/db/flyway.sh`. 운영에는 GitHub Actions가 `production-db` 환경의 승인을 받은 뒤에만 실행한다 |
+| 테스트 | 통합 테스트가 같은 파일을 1번부터 실행해 DB를 만든다 |
+| 번호를 붙이기 전의 SQL | `src/main/resources/sql/`. 지난 기록이라 다시 실행하지 않는다 |
+
+앱은 기동할 때 마이그레이션을 실행하지 않는다. Flyway는 테스트 의존성이라 운영 JAR에 들어가지 않는다.
+
+> **지금은 2번 이후의 파일을 병합하지 않는다.** 운영에 실행하는 단계를 `deploy.yml`에 넣는 것이 계획의 PR 3이다. 그 전에 병합하면 SQL이
+> 실행되지 않은 채 코드만 나간다.
+
+**SQL 파일을 쓸 때**
+
+- 번호는 `main`의 마지막 번호보다 큰 다음 번호다. 병합된 파일은 고치거나 지우지 않는다(CI `check`의 `scripts/check-migrations.sh`가 막는다).
+- 표 이름은 `public.posts`처럼 스키마까지 적는다. 이름만 적어 새 표를 만들면 실행 기록용 `flyway` 스키마에 생긴다
+  (`DbCatalogRulesIntegrationTest`가 막는다).
+- 파일 하나가 트랜잭션 하나로 실행된다. 중간에 실패하면 그 파일은 전부 되돌려지고 기록도 남지 않는다.
+
+#### 16-1. 준비 (최초 1회, 사용자)
+
+①~③은 이 구성을 병합하기 전에, ④·⑤는 병합한 뒤 다음 03:23 KST(매일 백업) 전에 한다. ④가 늦으면 백업과 구조 비교가 실패로 끝나 이슈가
+열린다. 그래도 DB와 이미지 백업은 올라가고, 앱은 영향을 받지 않는다.
+
+① **실행 기록을 둘 스키마** — Supabase SQL Editor에서 `postgres`로 실행한다. 읽기 전용 계정 둘이 기록을 읽어야 구조 비교와 백업이 된다.
+
+```sql
+create schema if not exists flyway;
+grant usage on schema flyway to backup_reader, adhoc_readonly;
+alter default privileges for role postgres in schema flyway grant select on tables to backup_reader, adhoc_readonly;
+```
+
+② **`production-db` 환경** — GitHub 저장소 Settings → Environments. 2026-12-16에 만들었다. 다시 만들 때는 승인자(Required reviewers)를
+사용자로, 배포 브랜치를 `main`으로 제한하고, 관리자 우회를 끈다. "Prevent self-review"는 켜지 않는다(시작한 사람과 승인하는 사람이 같다).
+없는 환경을 가리키는 워크플로를 실행하면 GitHub가 [승인 없는 환경을 새로 만들므로](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments),
+지웠으면 ④ 전에 반드시 다시 만든다.
+
+③ **환경 시크릿 3개** — 로컬 터미널에서 한 줄씩 실행하면 `Paste your secret`이 뜬다. 값을 `--body`로 넘기지 않는다(셸 기록에 남는다).
+
+| 시크릿 | 값 |
+| --- | --- |
+| `FLYWAY_URL` | `jdbc:postgresql://<풀러 호스트>:5432/postgres?sslmode=require`. 호스트를 찾는 곳은 13-1 ②의 표와 같다 |
+| `FLYWAY_USER` | `postgres.<ref>`. 표의 주인이라야 구조를 바꿀 수 있다 |
+| `FLYWAY_PASSWORD` | 그 계정의 비밀번호(앱이 쓰는 것과 같다). 비밀번호를 바꾸면 여기도 바꾼다 |
+
+```bash
+gh secret set FLYWAY_URL --env production-db --repo BAECHAN/link-sphere_BE_NEW
+gh secret set FLYWAY_USER --env production-db --repo BAECHAN/link-sphere_BE_NEW
+gh secret set FLYWAY_PASSWORD --env production-db --repo BAECHAN/link-sphere_BE_NEW
+```
+
+④ **기준점 기록** — Actions 탭 → "DB Admin" → Run workflow에서 `baseline`을 고르고 승인한다. SQL은 실행하지 않고 "1번까지
+적용됨"이라는 행만 남긴다. 로그에 `Successfully baselined schema with version: 1`이 나오면 된다.
+
+⑤ **확인** — "Schema Drift Check"와 "DB Backup"을 한 번씩 수동으로 실행해 둘 다 성공하는지 본다.
+
+```bash
+gh workflow run "Schema Drift Check" --repo BAECHAN/link-sphere_BE_NEW --ref main
+gh workflow run "DB Backup" --repo BAECHAN/link-sphere_BE_NEW --ref main
+```
+
+#### 16-2. 운영과 저장소의 구조 비교
+
+[`schema-drift-check.yml`](../.github/workflows/schema-drift-check.yml)이 매일 03:47 KST에 운영 DB의 구조가 번호 붙은 SQL로 만든
+구조와 같은지 본다. Supabase 화면 등에서 운영만 직접 고친 것을 잡는다.
 
 ```mermaid
 flowchart LR
-  P[("운영 DB")] -->|"pg_dump, 구조만<br/>(backup_reader)"| D["줄 단위 비교"]
-  F["schema.sql"] -->|"빈 컨테이너에 실행"| C[("빈 DB")]
-  C -->|"같은 pg_dump"| D
+  P[("운영 DB")] -->|"적용된 번호"| N["그 번호까지"]
+  F["번호 붙은 SQL"] --> N
+  N -->|"빈 컨테이너에 실행"| C[("빈 DB")]
+  C -->|"pg_dump, 구조만"| D["줄 단위 비교"]
+  P -->|"같은 pg_dump<br/>(backup_reader)"| D
   D -->|"같음"| OK["열린 이슈를 닫음"]
   D -->|"다름"| I["이슈를 엶<br/>(라벨 schema-drift)"]
 ```
 
-- **비교하는 것**: `public` 스키마의 표·열·열 순서·기본값·제약·인덱스·RLS·설명. 행 데이터는 읽지 않는다.
-- **비교하지 않는 것**: 계정별 권한(GRANT), 표의 주인, `public` 밖의 스키마. 데이터만 바꾸는 SQL을 실행했는지도 알 수 없다.
-- **놓치는 경우**: SQL 파일을 병합하고 `schema.sql` 반영과 운영 실행을 둘 다 빠뜨리면, 양쪽이 모두 옛 구조라 같다고 나온다.
-- 계정과 시크릿은 백업과 같은 것을 쓴다(13-1). 새로 준비할 것은 없다.
+- **비교하는 것**: `public` 스키마의 표·열·열 순서·기본값·제약·인덱스·RLS·설명. 앱 데이터는 읽지 않는다.
+- **비교하지 않는 것**: 계정별 권한(GRANT), 표의 주인, `public` 밖의 스키마, 데이터만 바꾸는 SQL의 결과.
+- 병합됐지만 운영에 아직 실행하지 않은 번호는 차이로 치지 않는다.
+- 계정과 시크릿은 백업과 같은 것을 쓴다(13-1).
 
 지금 바로 비교하려면 로컬 터미널에서 실행한다:
 
@@ -1245,18 +1319,13 @@ flowchart LR
 gh workflow run "Schema Drift Check" --repo BAECHAN/link-sphere_BE_NEW --ref main
 ```
 
-#### 이슈가 열렸을 때
-
-실행 로그의 diff에서 `-`로 시작하는 줄은 저장소에만, `+`로 시작하는 줄은 운영에만 있다. 줄 부호만으로는 원인을 알 수 없다.
-지우는 SQL을 운영에 실행하지 않았어도 `+` 줄이 나오기 때문이다. 그 차이를 담은 `sql/` 파일이 병합돼 있는지부터 찾는다.
+**이슈가 열렸을 때** — 실행 로그의 diff에서 `-`로 시작하는 줄은 저장소에만, `+`로 시작하는 줄은 운영에만 있다.
 
 | 상황 | 할 일 |
 | --- | --- |
-| 병합된 `sql/` 파일에 그 변경이 있고 운영에 실행하지 않았다 | 운영에 실행한다 |
-| `sql/` 파일은 운영에 실행했는데 `schema.sql`에 없다 | `schema.sql`에 옮긴다 |
-| `sql/` 파일이 없다 | 운영을 직접 고친 것이다. 의도한 변경이면 `sql/` 파일과 `schema.sql`에 옮기고, 아니면 운영을 되돌린다 |
-| 열 순서만 다르다 | 이름으로 읽는 앱에는 영향이 없다. `schema.sql`을 운영 순서에 맞춘다 |
-| `비교 실패`로 끝난다 | 구조가 다르다는 뜻이 아니다. 운영 덤프가 실패했으면 13-4의 "덤프" 행을 보고, 아니면 로그의 바로 위 오류를 본다 |
+| 구조가 다르다 | 운영을 직접 고친 것이다. 남길 변경이면 같은 내용을 다음 번호의 SQL로 옮긴다. 운영에 이미 있어도 실패하지 않게 `IF NOT EXISTS` 등을 붙인다. 남기지 않을 변경이면 운영에서 되돌린다 |
+| 값은 같은데 식의 모양만 다르다 | 덤프가 낸 식을 SQL에 그대로 옮긴 경우다. 원래 쓴 모양(`role IN (...)`)으로 적는다 |
+| `비교 실패`로 끝난다 | 구조가 다르다는 뜻이 아니다. 운영 덤프가 실패했으면 13-4의 "덤프" 행을 보고, 실행 기록을 읽지 못했으면 16-1 ①·④를 했는지 본다. 그 밖에는 로그의 바로 위 오류를 본다 |
 
 다음 비교에서 같아지면 이슈는 자동으로 닫힌다.
 
@@ -1271,6 +1340,7 @@ gh workflow run "Schema Drift Check" --repo BAECHAN/link-sphere_BE_NEW --ref mai
 | `AWS_ROLE_ARN` | OIDC로 맡을 IAM 역할 ARN (위 "AWS 초기 설정" 1번) |
 | `BACKUP_DATABASE_URL` | `db-backup.yml`의 덤프와 `schema-drift-check.yml`의 구조 비교에 쓰는 접속 문자열 — 읽기 전용 `backup_reader`, 세션 풀러 5432 (위 13-1) |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | Firebase 서비스 계정 JSON 전문 |
+| `FLYWAY_URL`·`FLYWAY_USER`·`FLYWAY_PASSWORD` | 운영 DB 구조를 바꾸는 계정. 저장소가 아니라 `production-db` **환경** 시크릿이라 승인받은 작업만 읽는다 (위 16-1) |
 | `HISTORY_DISPATCH_TOKEN` | `history-dispatch.yml`이 FE 레포에 `repository_dispatch`(`be-history-update`)를 보낼 때 쓰는 개인 액세스 토큰 — 기본 `GITHUB_TOKEN`은 다른 레포에 쓸 수 없어서 따로 둔다. classic 토큰이면 `repo` 범위가 필요하다([GitHub REST 문서](https://docs.github.com/en/rest/repos/repos#create-a-repository-dispatch-event)) |
 
 ### Variables (평문 저장)
