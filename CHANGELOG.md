@@ -9,6 +9,8 @@
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-16
+
 ### Added
 
 - `infra` DB 구조를 바꾸는 SQL을 배포할 때 승인받아 실행하고, 성공해야 코드를 배포함
@@ -2756,7 +2758,8 @@
   - `bookmark_folders` 테이블 생성 (`user_id` + `name` UNIQUE)
   - `bookmarks` 테이블에 `folder_id` 컬럼 및 FK(`ON DELETE SET NULL`) 추가
 
-[Unreleased]: https://github.com/BAECHAN/link-sphere_BE_NEW/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/BAECHAN/link-sphere_BE_NEW/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/BAECHAN/link-sphere_BE_NEW/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/BAECHAN/link-sphere_BE_NEW/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/BAECHAN/link-sphere_BE_NEW/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/BAECHAN/link-sphere_BE_NEW/compare/v0.8.0...v0.9.0
