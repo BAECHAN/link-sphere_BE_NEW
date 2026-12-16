@@ -31,6 +31,7 @@ import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient
 import software.amazon.awssdk.regions.Region
 import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.S3Configuration
+import software.amazon.awssdk.services.s3.model.S3Exception
 import software.amazon.awssdk.services.s3.presigner.S3Presigner
 import java.net.URI
 import java.net.http.HttpClient
@@ -123,6 +124,21 @@ class ImageUploadIntegrationTest {
         val firstCompletedAt = row(upload.uploadId)["completed_at"]
         assertEquals(ready, service.complete(member, upload.uploadId))
         assertEquals(firstCompletedAt, row(upload.uploadId)["completed_at"])
+    }
+
+    @Test
+    fun `사본 하나를 못 옮기면 PENDING으로 남고 다음 확인 때 다시 옮긴다`() {
+        val upload = service.createUpload(member, ImageUploadRequest("image/png", png.size.toLong()))
+        repository.flush()
+        listOf("", "_160").forEach { write("processed/${upload.uploadId}/image$it.webp", "webp$it") }
+        write("processed/${upload.uploadId}/result.json", """{"status":"READY"}""")
+
+        assertThrows(S3Exception::class.java) { service.complete(member, upload.uploadId) }
+        assertEquals("PENDING", row(upload.uploadId)["status"])
+
+        write("processed/${upload.uploadId}/image_800.webp", "webp_800")
+        assertEquals("READY", service.complete(member, upload.uploadId).status)
+        assertEquals(3, s3.listObjectsV2 { it.bucket(SITE).prefix("uploads/${upload.uploadId}") }.keyCount())
     }
 
     @Test

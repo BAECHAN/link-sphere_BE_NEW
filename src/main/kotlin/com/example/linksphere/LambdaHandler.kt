@@ -15,6 +15,7 @@ import com.amazonaws.services.lambda.runtime.LambdaLogger
 import com.amazonaws.services.lambda.runtime.RequestStreamHandler
 import com.example.linksphere.global.common.EmailMaskingLogCustomizer
 import com.example.linksphere.global.job.JobRunner
+import com.example.linksphere.infra.aws.S3ImageStorage
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import org.slf4j.MDC
@@ -186,11 +187,13 @@ class LambdaHandler : RequestStreamHandler {
          *
          * 서비스 호출은 로컬의 준비된 응답으로 돌고 HTTP 클라이언트만 네트워크를 1번 쓴다. 자격 증명·IAM 권한이
          * 필요 없다(https://docs.aws.amazon.com/sdk-for-java/latest/developer-guide/sdk-warmup.html). 실제
-         * 클라이언트는 그대로 by lazy라 복원 뒤에 만들어진다. 효과 측정은 docs/PERFORMANCE.md 4.6 참고.
+         * 클라이언트는 그대로 by lazy라 복원 뒤에 만들어진다. 효과 측정은 docs/PERFORMANCE.md 4.6 참고. 이미지 업로드가 쓰는 동작은
+         * SdkWarmUp이 지나지 않아 따로 연습한다(4.7).
          */
         private fun warmUpAwsSdk() {
             try {
                 SdkWarmUp.warmUp(LambdaClient::class.java, SesClient::class.java, S3Client::class.java)
+                S3ImageStorage.rehearse()
             } catch (e: Exception) {
                 logger.warn("AWS SDK warm-up failed: {}", e.message)
             }

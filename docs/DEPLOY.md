@@ -1,6 +1,6 @@
 # AWS Lambda SnapStart 배포 가이드
 
-> 마지막 검토: 2026-11-25 (14장 og 이미지 사본을 더하고, "Lambda 실행 구조"의 잡 목록과 "SnapStart 동작 흐름"의 데우는 클라이언트만 고침). 2026-11-20 (환경변수 표의 `APP_FRONTEND_URL` 설명만 고침 — 미리보기 봇용 OG HTML의 `og:url`). 2026-11-16 (spring.factories 절에 "`minimize()`를 쓰지 않는 이유"만 더함). 2026-11-12 (13번 검증의 호출 구성만 고침). 2026-11-11 (SES 승인 전 영향 문단의 `PostService`·`CommentService` 줄 번호만 고침). 2026-11-10 (서빙 경로를 serverless-java-container로 옮긴 것에 맞춰 "Lambda 실행 구조", "요청 경로를 serverless-java-container로 처리하는 이유", "SnapStart 동작 흐름", spring.factories 절, 13번 검증, 시행착오 3·5·7의 메모만 고침. 2026-11-07에는 같은 절에 비교 실험 결과와 깨진 주소의 운영 측정만 더함. 2026-11-06에는 AWS 설정 변경 경로와 명령 실행 위치만 다시 봄. 같은 날 "MockMvc 방식을 사용하는 이유", "init 단계에서 워밍업을 실행하는 이유", "메모리 2048MB인 이유"만 다시 봄. 2026-11-05에는 TLS 인자·임시 조회 이메일 제외·덤프 처리·로그 가림·cursor 스모크 테스트·요청 경로·Lambda 실행 역할·백업 보존 설정·CDK 안내만 다시 봄. 전체 검토는 2026-10-30)
+> 마지막 검토: 2026-12-16 (`warmUpAwsSdk()` 설명에 이미지 업로드 연습만 더함). 2026-11-25 (14장 og 이미지 사본을 더하고, "Lambda 실행 구조"의 잡 목록과 "SnapStart 동작 흐름"의 데우는 클라이언트만 고침). 2026-11-20 (환경변수 표의 `APP_FRONTEND_URL` 설명만 고침 — 미리보기 봇용 OG HTML의 `og:url`). 2026-11-16 (spring.factories 절에 "`minimize()`를 쓰지 않는 이유"만 더함). 2026-11-12 (13번 검증의 호출 구성만 고침). 2026-11-11 (SES 승인 전 영향 문단의 `PostService`·`CommentService` 줄 번호만 고침). 2026-11-10 (서빙 경로를 serverless-java-container로 옮긴 것에 맞춰 "Lambda 실행 구조", "요청 경로를 serverless-java-container로 처리하는 이유", "SnapStart 동작 흐름", spring.factories 절, 13번 검증, 시행착오 3·5·7의 메모만 고침. 2026-11-07에는 같은 절에 비교 실험 결과와 깨진 주소의 운영 측정만 더함. 2026-11-06에는 AWS 설정 변경 경로와 명령 실행 위치만 다시 봄. 같은 날 "MockMvc 방식을 사용하는 이유", "init 단계에서 워밍업을 실행하는 이유", "메모리 2048MB인 이유"만 다시 봄. 2026-11-05에는 TLS 인자·임시 조회 이메일 제외·덤프 처리·로그 가림·cursor 스모크 테스트·요청 경로·Lambda 실행 역할·백업 보존 설정·CDK 안내만 다시 봄. 전체 검토는 2026-10-30)
 
 ## 아키텍처 개요
 
@@ -120,7 +120,7 @@ Cookie 객체로 변환, `secure(true)`, 쿼리의 `+`를 공백으로 변환(20
    - LambdaHandler.companion.init { } 실행
    - Spring Boot 시작 (serverless-java-container가 서블릿 컨텍스트와 필터를 등록)
    - warmUp() 실행 — 읽기 전용 엔드포인트로 실제 요청을 흘려보냄
-   - warmUpAwsSdk() 실행 — LambdaClient·SesClient·S3Client를 SdkWarmUp으로 데움(운영 함수·메일·버킷은 부르지 않음)
+   - warmUpAwsSdk() 실행 — LambdaClient·SesClient·S3Client를 SdkWarmUp으로 데우고 이미지 업로드의 S3 동작을 가짜 응답으로 연습함(운영 함수·메일·버킷은 부르지 않음)
    - SnapStart가 이 상태를 스냅샷으로 저장
 
 2. 요청 수신 (cold start):
@@ -145,7 +145,7 @@ Cookie 객체로 변환, `secure(true)`, 쿼리의 `+`를 공백으로 변환(20
 - 워밍업은 **읽기 전용·`permitAll` 엔드포인트만** 사용한다 (부작용 방지)
 - 실패해도 부팅은 계속한다 — 배포 시점에 DB가 닿지 않아도 Lambda는 기동되어야 한다
 - HikariCP 풀은 Spring Boot의 `HikariCheckpointRestoreLifecycle`이 체크포인트 직전에 멈추고 커넥션을 닫으므로(복원 때 다시 연다) init 단계의 DB 워밍업과 충돌하지 않는다. **순서를 바꾸지 말 것** — 워밍업은 체크포인트 전에 끝나야 한다
-- `warmUpAwsSdk()`는 서비스 호출을 로컬의 준비된 응답으로 돌리고 HTTP 클라이언트만 STS 주소로 GET을 1번 보낸다. 자격 증명·IAM 권한이 필요 없고, 실패해도 부팅은 계속한다. AWS SDK 클라이언트를 새로 쓰면 인자에 더한다([PERFORMANCE.md](./PERFORMANCE.md) §4.6)
+- `warmUpAwsSdk()`는 서비스 호출을 로컬의 준비된 응답으로 돌리고 HTTP 클라이언트만 STS 주소로 GET을 1번 보낸다. 자격 증명·IAM 권한이 필요 없고, 실패해도 부팅은 계속한다. AWS SDK 클라이언트를 새로 쓰면 인자에 더한다([PERFORMANCE.md](./PERFORMANCE.md) §4.6). 이미지 업로드의 S3 동작은 이어서 `S3ImageStorage.rehearse()`가 네트워크 없이 연습한다(§4.7)
 
 ### Shadow JAR에서 spring.factories를 append하는 이유
 

@@ -179,6 +179,19 @@
 
 ### Changed
 
+- `upload` 쉬다 깬 뒤 첫 이미지의 S3 동작을 미리 연습하고 사본 3개를 동시에 복사함
+  <details><summary>배경·구현</summary>
+
+  쉬다 깬 뒤 처음 올린 이미지는 4.9초와 5.3초 걸려(2026-12-16 운영 2장, 업로드 기록 기준) 목표 5초를 넘기도 했다. 업로드 주소
+  만들기·검사 결과 읽기·복사를 스냅샷 전에 가짜 응답으로 한 번씩 연습하고(`S3ImageStorage.rehearse`), 하나씩 하던 사본
+  3개의 복사를 동시에 한다. 셋이 모두 끝난 뒤 답하고, 하나가 실패하면 전처럼 `PENDING`으로 남아 다음 확인 때 다시 복사한다. 연습이
+  실패하면 경고만 남기고 부팅을 계속한다. 인스턴스마다 첫 주소 만들기와 첫 복사의 구간 시간을 로그로 남긴다. API·DB·권한은 그대로다.
+  운영에서 얼마나 줄었는지는 배포 뒤 재서 판정한다. 측정값과 기준은 `docs/PERFORMANCE.md` 4.7, 계획은
+  `docs/plans/2026-12-16-image-upload-speed.md`.
+  (`S3ImageStorage.kt`, `LambdaHandler.kt`, `S3ImageStorageTest.kt`(신규))
+
+  </details>
+
 - `post` 글 목록의 로그인 전용 `filter`를 토큰 없이 보내면 401 `NOT_LOGGED_IN`으로 거절
   <details><summary>배경·구현</summary>
 
