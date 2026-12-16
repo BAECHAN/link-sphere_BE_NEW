@@ -128,7 +128,13 @@ class PostAIService(
             )
         }
 
-        val embeddingText = postAiResultProcessor.saveResult(postId, target, analysisResult, mergedTags, categoryFuture?.join().orEmpty())
+        // 카테고리 분류도 요약과 독립된 실패 단위다 - 실패하면 카테고리만 비워 두고 이미 받은 요약은 저장한다.
+        val categoryIds =
+            runCatching { categoryFuture?.join().orEmpty() }
+                .onFailure { e -> logger.warn("[AI] 카테고리 분류 실패(요약은 유지) - postId: $postId", e) }
+                .getOrDefault(emptyList())
+
+        val embeddingText = postAiResultProcessor.saveResult(postId, target, analysisResult, mergedTags, categoryIds)
 
         if (embeddingText != null) {
             logger.info("[AI] 분석 완료 - postId: $postId, summaryLength: ${newSummary?.length ?: 0}, tagCount: ${mergedTags.size}")

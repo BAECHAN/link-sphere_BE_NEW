@@ -16,6 +16,7 @@ import org.mockito.Mockito.`when`
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Import
 import org.springframework.dao.DataAccessException
+import org.springframework.http.HttpStatus
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.transaction.PlatformTransactionManager
@@ -24,6 +25,7 @@ import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.transaction.support.TransactionTemplate
+import org.springframework.web.client.HttpServerErrorException
 import java.sql.SQLException
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
@@ -210,6 +212,24 @@ class PostAiJobConcurrencyIntegrationTest {
 
         assertEquals(true, row()["is_private"])
         assertEquals("FAILED", row()["ai_status"])
+    }
+
+    // 카테고리가 빈 글은 요약과 분류를 따로 부른다 - 분류만 실패했다고 이미 받은 요약을 버리지 않는다
+    @Test
+    fun `카테고리 분류만 실패하면 카테고리만 비우고 나머지를 저장한다`() {
+        analyze()
+        `when`(postCategoryClassifier.classifyAsync(TITLE, null, TAGS))
+            .thenReturn(CompletableFuture.failedFuture(HttpServerErrorException(HttpStatus.SERVICE_UNAVAILABLE)))
+        `when`(geminiService.embedDocument(anyString())).thenReturn(FloatArray(768) { 0.1f })
+
+        runJob()
+
+        val row = row()
+        assertEquals("요약", row["ai_summary"])
+        assertEquals("크롤링,새태그", row["tags"])
+        assertEquals("COMPLETED", row["ai_status"])
+        assertEquals(true, row["has_embedding"])
+        assertEquals(emptyList<Long>(), savedCategoryIds())
     }
 
     @Test

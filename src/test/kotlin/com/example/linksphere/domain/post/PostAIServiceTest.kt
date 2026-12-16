@@ -235,6 +235,43 @@ class PostAIServiceTest {
     }
 
     @Test
+    fun `processAiJob은 카테고리 분류가 실패하면 경고를 남기고 요약을 저장한다`(output: CapturedOutput) {
+        val postId = UUID.randomUUID()
+        val target = post(title = "이미 좋은 제목입니다").apply { categoryIds.clear() }
+        stubPost(postId, target)
+        `when`(geminiService.analyzeContentAsync("이미 좋은 제목입니다", null, "본문 내용"))
+            .thenReturn(CompletableFuture.completedFuture(AiAnalysisResult(summary = "요약", tags = listOf("새태그"))))
+        `when`(postCategoryClassifier.classifyAsync("이미 좋은 제목입니다", null, emptyList()))
+            .thenReturn(CompletableFuture.failedFuture(RuntimeException("Gemini 분류 API 오류")))
+
+        postAIService.processAiJob(event(postId))
+
+        assertEquals("요약", target.aiSummary)
+        assertEquals(listOf("새태그"), target.tags)
+        assertEquals(AiStatus.COMPLETED, target.aiStatus)
+        assertEquals(emptySet<Long>(), target.categoryIds)
+        val warning = output.all.lines().single { it.contains("카테고리 분류 실패(요약은 유지) - postId: $postId") }
+        assertTrue(warning.contains("WARN"), warning)
+        assertFalse(output.all.contains("[AI] 분석 실패"), output.all)
+    }
+
+    @Test
+    fun `processAiJob은 요약과 카테고리 분류가 모두 실패하면 FAILED로 남긴다`() {
+        val postId = UUID.randomUUID()
+        val target = post(title = "이미 좋은 제목입니다").apply { categoryIds.clear() }
+        stubPost(postId, target)
+        `when`(geminiService.analyzeContentAsync("이미 좋은 제목입니다", null, "본문 내용"))
+            .thenReturn(CompletableFuture.failedFuture(RuntimeException("Gemini 요약 API 오류")))
+        `when`(postCategoryClassifier.classifyAsync("이미 좋은 제목입니다", null, emptyList()))
+            .thenReturn(CompletableFuture.failedFuture(RuntimeException("Gemini 분류 API 오류")))
+
+        postAIService.processAiJob(event(postId))
+
+        assertEquals(AiStatus.FAILED, target.aiStatus)
+        assertEquals(null, target.aiSummary)
+    }
+
+    @Test
     fun `processAiJob은 저장할 때 요약과 태그를 로그에 남기지 않는다`(output: CapturedOutput) {
         val withSummary = UUID.randomUUID()
         val withoutSummary = UUID.randomUUID()

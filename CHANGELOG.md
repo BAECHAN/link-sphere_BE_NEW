@@ -375,6 +375,18 @@
 
 ### Fixed
 
+- `post` 카테고리 분류가 실패하면 AI 요약까지 버려지던 문제
+  <details><summary>배경·구현</summary>
+
+  카테고리가 없는 글은 요약과 분류를 따로 Gemini에 묻는다. [PR #243](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/243)부터는 분류
+  호출이 503이나 시간 초과로 실패하면 이미 받은 요약·태그까지 버리고 글이 `FAILED`가 됐다. 2026-12-16 실제 Postgres 테스트로 재현했고,
+  운영에서 이 문제로 요약을 잃은 글은 보이지 않았다. 이제 분류가 실패하면 카테고리만 비우고 요약·태그·임베딩을 저장하며, 경고 로그를
+  남긴다. 요약이 실패하면 지금처럼 `FAILED`다. API 계약과 DB 구조는 그대로다. 상세는 `docs/AI-ASYNC-PROCESSING.md` §6.5, 계획은
+  `docs/plans/2026-12-16-classify-failure-keeps-summary.md`.
+  (`PostAIService.kt`, `PostAIServiceTest.kt`, `PostAiJobConcurrencyIntegrationTest.kt`)
+
+  </details>
+
 - `post` 외국어 페이지의 AI 요약이 가끔 영어·일본어로 나오던 문제
   <details><summary>배경·구현</summary>
 
