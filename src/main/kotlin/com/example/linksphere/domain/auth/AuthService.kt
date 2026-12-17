@@ -4,6 +4,7 @@ import com.example.linksphere.domain.member.AccountResponse
 import com.example.linksphere.domain.member.EmailNormalizer
 import com.example.linksphere.domain.member.MemberService
 import com.example.linksphere.domain.member.PasswordAttemptLimiter
+import com.example.linksphere.domain.member.PasswordStrengthPolicy
 import com.example.linksphere.domain.member.SignupRequest
 import com.example.linksphere.global.common.SecureToken
 import com.example.linksphere.global.common.TransactionCallbacks
@@ -58,6 +59,9 @@ class AuthService(
 
     @Transactional
     fun signup(request: SignupRequest, clientIp: String?): AccountResponse {
+        // IP 한도보다 먼저 본다 - 비밀번호를 고쳐 다시 내는 사람의 가입 횟수를 깎지 않는다
+        PasswordStrengthPolicy.check(request.password, request.email)
+
         val ipBucket = clientIp?.let { "signup:ip:$it" }
         rateLimitService.consume(ipBucket, SIGNUP_IP_LIMIT, SIGNUP_IP_WINDOW)
 
@@ -216,6 +220,10 @@ class AuthService(
     @Transactional
     fun changePassword(id: UUID, request: ChangePasswordRequest): AuthResult {
         val member = memberService.getCredentials(id)
+
+        // 횟수를 세기 전에 본다 - 현재 비밀번호와 상관없는 거절이 실패로 세지지 않는다
+        PasswordStrengthPolicy.check(request.newPassword, member.email)
+
         val attempt = passwordAttemptLimiter.consumeConfirmation(id)
 
         if (!passwordEncoder.matches(request.currentPassword, member.encodedPassword)) {

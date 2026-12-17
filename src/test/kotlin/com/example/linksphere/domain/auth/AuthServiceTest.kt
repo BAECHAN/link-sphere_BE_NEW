@@ -11,6 +11,7 @@ import com.example.linksphere.global.exception.InvalidActionTokenException
 import com.example.linksphere.global.exception.InvalidCredentialsException
 import com.example.linksphere.global.exception.PasswordLockedException
 import com.example.linksphere.global.exception.RateLimitExceededException
+import com.example.linksphere.global.exception.WeakPasswordException
 import com.example.linksphere.global.ratelimit.RateLimitService
 import com.example.linksphere.infra.mail.MailService
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -263,7 +264,7 @@ class AuthServiceTest {
 
     @Test
     fun `signup은 IP 버킷 한도를 소비(기록+확인)한 뒤 가입을 진행한다`() {
-        val request = SignupRequest("new@example.com", "password1!", "newuser")
+        val request = SignupRequest("new@example.com", "maple7!River", "newuser")
         `when`(passwordEncoder.encode(request.password)).thenReturn("encoded")
         `when`(memberService.signup(request.copy(password = "encoded")))
             .thenReturn(AccountResponse(id = UUID.randomUUID().toString(), email = request.email))
@@ -275,7 +276,7 @@ class AuthServiceTest {
 
     @Test
     fun `signup은 clientIp가 null이면 IP 버킷을 건드리지 않는다(RateLimitService의 null 무시에 위임)`() {
-        val request = SignupRequest("new@example.com", "password1!", "newuser")
+        val request = SignupRequest("new@example.com", "maple7!River", "newuser")
         `when`(passwordEncoder.encode(request.password)).thenReturn("encoded")
         `when`(memberService.signup(request.copy(password = "encoded")))
             .thenReturn(AccountResponse(id = UUID.randomUUID().toString(), email = request.email))
@@ -287,7 +288,7 @@ class AuthServiceTest {
 
     @Test
     fun `signup은 한도 초과 시 회원 가입 자체를 하지 않는다`() {
-        val request = SignupRequest("new@example.com", "password1!", "newuser")
+        val request = SignupRequest("new@example.com", "maple7!River", "newuser")
         `when`(rateLimitService.consume("signup:ip:203.0.113.1", 5, Duration.ofHours(1)))
             .thenThrow(RateLimitExceededException("Too many requests, please try again later"))
 
@@ -296,6 +297,28 @@ class AuthServiceTest {
         }
 
         verifyNoInteractions(memberService)
+    }
+
+    @Test
+    fun `signup은 쉬운 비밀번호면 IP 한도를 쓰지 않고 거절한다`() {
+        assertThrows(WeakPasswordException::class.java) {
+            authService.signup(SignupRequest("new@example.com", "password1!", "newuser"), "203.0.113.1")
+        }
+
+        verifyNoInteractions(rateLimitService, memberService)
+    }
+
+    @Test
+    fun `changePassword는 쉬운 비밀번호면 현재 비밀번호 횟수를 쓰지 않고 거절한다`() {
+        val memberId = UUID.randomUUID()
+        `when`(memberService.getCredentials(memberId)).thenReturn(credentials(id = memberId, email = "maple@example.com", password = "encoded"))
+
+        // 이메일 앞부분이 들어 있다 - 로그인한 회원의 이메일까지 보는지 확인한다
+        assertThrows(WeakPasswordException::class.java) {
+            authService.changePassword(memberId, ChangePasswordRequest(currentPassword = "current", newPassword = "maple7!River"))
+        }
+
+        verifyNoInteractions(passwordAttemptLimiter, memberSessionService)
     }
 
     @Test
@@ -349,7 +372,7 @@ class AuthServiceTest {
 
     @Test
     fun `signup은 성공하면 인증메일용 토큰을 저장하고 메일은 커밋 뒤에 보낸다`() {
-        val request = SignupRequest("new@example.com", "password1!", "newuser")
+        val request = SignupRequest("new@example.com", "maple7!River", "newuser")
         val savedMember = AccountResponse(id = UUID.randomUUID().toString(), email = request.email)
         `when`(passwordEncoder.encode(request.password)).thenReturn("encoded")
         `when`(memberService.signup(request.copy(password = "encoded"))).thenReturn(savedMember)
@@ -363,7 +386,7 @@ class AuthServiceTest {
 
     @Test
     fun `signup은 인증메일 준비가 실패해도 가입 자체는 성공한다`() {
-        val request = SignupRequest("new@example.com", "password1!", "newuser")
+        val request = SignupRequest("new@example.com", "maple7!River", "newuser")
         val savedMember = AccountResponse(id = UUID.randomUUID().toString(), email = request.email)
         `when`(passwordEncoder.encode(request.password)).thenReturn("encoded")
         `when`(memberService.signup(request.copy(password = "encoded"))).thenReturn(savedMember)

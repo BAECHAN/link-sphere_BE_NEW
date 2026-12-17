@@ -11,6 +11,7 @@ import com.example.linksphere.global.exception.InvalidCredentialsException
 import com.example.linksphere.global.exception.PasswordLockedException
 import com.example.linksphere.global.exception.RateLimitExceededException
 import com.example.linksphere.global.exception.SessionMismatchException
+import com.example.linksphere.global.exception.WeakPasswordException
 import com.example.linksphere.global.ratelimit.RateLimitService
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import org.junit.jupiter.api.Test
@@ -82,6 +83,22 @@ class AuthControllerTest {
             .andExpect(status().isCreated)
             .andExpect(jsonPath("$.status").value(201))
             .andExpect(jsonPath("$.data.nickname").value("testuser"))
+    }
+
+    @Test
+    @WithMockUser
+    fun `signup은 쉬운 비밀번호면 400 WEAK_PASSWORD로 응답한다`() {
+        val request = SignupRequest("test@example.com", "password1!", "testuser")
+        `when`(authService.signup(request, null)).thenThrow(WeakPasswordException())
+
+        mockMvc.perform(
+            post("/auth/signup")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(jacksonObjectMapper().writeValueAsString(request))
+                .with(csrf()),
+        )
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.code").value("WEAK_PASSWORD"))
     }
 
     @Test

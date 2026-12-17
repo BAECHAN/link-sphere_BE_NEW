@@ -225,12 +225,12 @@ Google SRE 책은 과부하 대응으로 기능을 낮춰 응답하는 방법(gr
 | 이미지 업로드 시작 | 회원당 1분 10장(`UPLOAD_LIMIT_PER_MINUTE`), 1시간 30장(`UPLOAD_LIMIT_PER_HOUR`). 1분 한도를 먼저 세어, 막힌 시도는 한 시간 몫을 쓰지 않는다. 올린 뒤 등록하지 않거나 지운 이미지도 센다(`DELETE /upload/image/{uploadId}`는 몫을 돌려주지 않는다). FE는 안내 문구에 두 숫자를 적으므로 함께 고친다 | `domain/upload/ImageUploadController.kt` |
 | 링크 미리보기 | 회원당 1시간 60회 (URL 입력마다 1회 크롤링, 결과는 10분 캐시) | `domain/post/LinkPreviewController.kt:27-28` |
 | 목록 `size` | 최대 50 (글 목록·북마크 폴더 글·내 댓글) | `global/common/Paging.kt:12` |
-| 로그인 실패 | 이메일당 연속 5회면 잠금(429 `PASSWORD_LOCKED`, 비밀번호 재설정으로만 풀림), IP당 15분 20회 | `domain/member/PasswordAttemptLimiter.kt:30`, `domain/auth/AuthService.kt:44-45` |
+| 로그인 실패 | 이메일당 연속 5회면 잠금(429 `PASSWORD_LOCKED`, 비밀번호 재설정으로만 풀림), IP당 15분 20회 | `domain/member/PasswordAttemptLimiter.kt:30`, `domain/auth/AuthService.kt:45-46` |
 | 현재 비밀번호 확인(비밀번호 변경·탈퇴 합산) | 회원당 연속 5회면 잠금. 로그인과 따로 센다 | `domain/member/PasswordAttemptLimiter.kt:30` |
-| 가입 | IP당 1시간 5회 | `domain/auth/AuthService.kt:49-50` |
-| 인증메일 재발송 | 이메일당 1시간 3회, IP당 1시간 10회 | `domain/auth/AuthService.kt:53-56` |
-| 비밀번호 재설정 요청 | 이메일당 1시간 3회, IP당 1시간 10회 | `domain/auth/PasswordResetService.kt:39-42` |
-| 이메일 중복 검사 | IP당 1시간 60회 (초과하면 FE는 확인 전 상태로 돌아가고 실제 중복은 가입 때 409) | `domain/auth/AuthController.kt:56-57` |
+| 가입 | IP당 1시간 5회 | `domain/auth/AuthService.kt:50-51` |
+| 인증메일 재발송 | 이메일당 1시간 3회, IP당 1시간 10회 | `domain/auth/AuthService.kt:54-57` |
+| 비밀번호 재설정 요청 | 이메일당 1시간 3회, IP당 1시간 10회 | `domain/auth/PasswordResetService.kt:40-43` |
+| 이메일 중복 검사 | IP당 1시간 60회 (초과하면 FE는 확인 전 상태로 돌아가고 실제 중복은 가입 때 409) | `domain/auth/AuthController.kt:57-58` |
 | 조회수 집계 | 같은 글을 회원(비로그인은 IP)당 24시간 창에 1회 (넘으면 429가 아니라 조회수를 올리지 않음. 창은 UTC 0시에 바뀜) | `domain/post/PostService.kt:47-48` |
 
 (경로는 `src/main/kotlin/com/example/linksphere/` 기준)
@@ -295,6 +295,35 @@ flowchart TD
 - **423으로 답하기**: 옛 화면은 423을 몰라 이유 없이 "로그인에 실패했어요."만 보여 준다. 429면 옛 화면도 "요청이 많아요. 잠시 후 다시
   시도해주세요."라고 막혔다는 것은 알린다.
 - **남은 시간(`Retry-After`) 싣기**: 기다려도 풀리지 않으므로 뺐다.
+
+### 7-1-2. 쉬운 비밀번호 막기 (2026-12-17 사용자 결정)
+
+횟수를 막아도 비밀번호가 `password1!`이면 다섯 번 안에 맞힐 수 있다. 가입·비밀번호 변경·재설정에서 **새로 정하는** 비밀번호가 추측하기
+쉬우면 400 `WEAK_PASSWORD`로 거절한다(`PasswordStrengthPolicy`). 이미 쓰는 비밀번호는 쉬워도 그대로 로그인된다.
+
+| 막는 것(대소문자 구분 없음) | 예 | 국내 안내서가 든 것 |
+|---|---|---|
+| 같은 글자 3개 이상 연속 | `aaa97x5!` | 반복 문자(KISA) |
+| 3글자 이상 덩어리가 바로 반복 | `135135a!` | 반복 문자(KISA) |
+| 숫자·알파벳·키보드 줄에서 이어지는 4글자(거꾸로 포함) | `blue1234!`, `Qwer97!!` | 연속 숫자·키보드 연속(KISA, ISMS-P) |
+| 이메일 앞부분(4글자 이상)을 포함 | `hong@…`의 `Hong97!!` | 아이디와 비슷한 것(KISA, ISMS-P) |
+| 흔한 단어에 숫자·특수문자만 붙임(`@`→a처럼 바꾼 것 포함) | `password1!`, `P@ssw0rd!` | 사전 단어, 앞뒤에만 붙인 숫자, 비슷한 글자로 바꿈(KISA) |
+
+- 근거는 안전성 확보조치 기준 안내서(2026.11, PDF 153쪽, 7-1-1과 같은 사본),
+  [KISA 패스워드 선택 및 이용 안내서](https://www.kisa.or.kr/2060305/form?postSeq=2)(2019),
+  [ISMS-P 인증기준 안내서](https://isms-p.or.kr/ntcn/rcsrm/selectGnrlRcsrmList.do)(2023.11, 인쇄 쪽 94)다. ISMS-P 인증은 우리 의무가
+  아니라 참고다. **3글자·4글자 같은 경계와 단어 60개는 우리가 정한 값이다.**
+- 8자 이상, 영문·숫자·특수문자를 섞는 규칙은 그대로다(`PasswordPattern`).
+- FE `PasswordUtil.isWeak`가 같은 규칙으로 입력 중에 알린다. 재설정 화면은 이메일을 몰라 이메일이 든 비밀번호만 서버가 거절한 뒤에 알린다. 한쪽을 바꾸면 다른 쪽과 두 테스트의 예시 표를 함께 고친다. 서버가 최종 판단한다.
+- 가입은 IP 한도보다, 변경은 현재 비밀번호 횟수보다 먼저 본다. 쉬운 비밀번호라고 거절된 시도가 가입 횟수나 실패 횟수를 깎지 않는다.
+  그래서 현재 비밀번호가 틀렸거나 이미 잠겼어도 새 비밀번호가 쉬우면 400이 먼저 나간다.
+- 재설정은 거절하면 트랜잭션이 취소돼 메일 링크가 쓰이지 않은 채로 남는다. 같은 링크로 다시 할 수 있다.
+
+기각한 안과 하지 않는 것:
+
+- **화면에서만 막기**: API를 직접 부르면 지나간다. **서버에서만 막기**: 화면의 조건이 모두 초록인데 눌러야 거절된다.
+- **15자 이상으로 늘리고 조합 규칙 없애기**: NIST 기준이다. 국내 예시와 맞지 않아 사용자가 하지 않기로 했다.
+- **유출된 비밀번호 목록과 대조하기**: 안내서가 예로 들지만 외부 서비스에 물어봐야 해서 이번에는 넣지 않았다.
 
 ### 7-2. 엣지·알람 (레포 밖, AWS 콘솔에서 관리)
 

@@ -3,10 +3,12 @@ package com.example.linksphere.domain.auth
 import com.example.linksphere.domain.member.AccountDeletionService
 import com.example.linksphere.domain.member.MemberService
 import com.example.linksphere.domain.member.PasswordAttemptLimiter
+import com.example.linksphere.domain.member.PasswordStrengthPolicy
 import com.example.linksphere.domain.member.SignupRequest
 import com.example.linksphere.global.common.SecureToken
 import com.example.linksphere.global.exception.InvalidCredentialsException
 import com.example.linksphere.global.exception.PasswordLockedException
+import com.example.linksphere.global.exception.WeakPasswordException
 import com.example.linksphere.global.ratelimit.RateLimitService
 import com.example.linksphere.infra.mail.MailService
 import com.example.linksphere.support.PostgresIntegrationTest
@@ -142,6 +144,27 @@ class PasswordAttemptLimitIntegrationTest {
         assertNotNull(changePassword(NEW))
     }
 
+    // 거절하면 트랜잭션이 취소돼 링크도 쓰지 않은 것이 된다 - 실제 DB여야 보인다(§7-1-2)
+    @Test
+    fun `쉬운 비밀번호로 재설정하면 거절하고 같은 링크로 다시 할 수 있다`() {
+        val token = issueResetToken()
+
+        assertThrows(WeakPasswordException::class.java) { passwordResetService.confirmReset(token, "qwer1234!") }
+        assertNotNull(login(RIGHT))
+
+        passwordResetService.confirmReset(token, NEW)
+
+        assertNotNull(login(NEW))
+    }
+
+    // 쉬운 비밀번호는 새로 정할 때만 막는다 - 규칙이 생기기 전에 정한 회원이 로그인하지 못하면 안 된다
+    @Test
+    fun `이미 쓰고 있는 쉬운 비밀번호로는 그대로 로그인된다`() {
+        assertThrows(WeakPasswordException::class.java) { PasswordStrengthPolicy.check(RIGHT, email) }
+
+        assertNotNull(login(RIGHT))
+    }
+
     // 없는 이메일만 다르게 답하면 가입 여부가 드러난다
     @Test
     fun `없는 이메일도 똑같이 세고 똑같이 잠근다`() {
@@ -158,10 +181,10 @@ class PasswordAttemptLimitIntegrationTest {
         repeat(4) { assertWrong { authService.login(LoginRequest(NOT_A_MEMBER, WRONG), null) } }
         assertLocked { authService.login(LoginRequest(NOT_A_MEMBER, WRONG), null) }
 
-        val joined = UUID.fromString(authService.signup(SignupRequest(NOT_A_MEMBER, RIGHT, "joined"), null).id)
+        val joined = UUID.fromString(authService.signup(SignupRequest(NOT_A_MEMBER, NEW, "joined"), null).id)
         `when`(memberSessionService.createSession(joined)).thenReturn(IssuedSession("access", "refresh", 604800L))
 
-        assertNotNull(authService.login(LoginRequest(NOT_A_MEMBER, RIGHT), null))
+        assertNotNull(authService.login(LoginRequest(NOT_A_MEMBER, NEW), null))
     }
 
     // 비밀번호를 공개한 계정이라 누가 틀려도 다른 방문자를 막지 않는다(MemberRole.sharedCredentials)

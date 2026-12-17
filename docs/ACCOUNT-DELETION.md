@@ -135,8 +135,8 @@ Context 절 참고). 한국 개인정보보호법의 "지체 없이 파기" 원�
 - 가입은 옛 행을 찾지 않고 늘 새 행을 만든다(`domain/member/MemberService.kt:39`,
   id는 `domain/member/TableMember.kt:13`의 `@GeneratedValue` UUID).
 - 이메일로 회원을 찾는 곳은 가입 중복 확인(`MemberService.kt:22,173`)·로그인
-  (`domain/auth/AuthService.kt:154`)·인증 메일 재발송(`AuthService.kt:93`)·비밀번호
-  재설정(`domain/auth/PasswordResetService.kt:55`)뿐이다. 퍼지가 옛 행의 이메일을
+  (`domain/auth/AuthService.kt:158`)·인증 메일 재발송(`AuthService.kt:97`)·비밀번호
+  재설정(`domain/auth/PasswordResetService.kt:56`)뿐이다. 퍼지가 옛 행의 이메일을
   `deleted-<id>@deleted.invalid`로 바꾸므로(`domain/member/AccountDeletionService.kt:82`) 어느
   경로에도 옛 행이 걸리지 않는다.
 - 글·댓글은 옛 회원 id를 계속 가리키며 "탈퇴한 사용자"로 보인다(§5-1). 북마크·폴더·
@@ -144,10 +144,10 @@ Context 절 참고). 한국 개인정보보호법의 "지체 없이 파기" 원�
   상태로 시작한다.
 - 댓글에 든 이미지도 댓글과 함께 남는다. 프로필 사진은 퍼지 때 주소가 지워져, 파일과 업로드 기록(`uploaded_images`)을 고아 이미지 정리
   잡(`orphan-image-gc`, 4일마다)이 지운다([`DEPLOY.md`](./DEPLOY.md) 11장).
-- 같은 이메일로 이어지는 것은 이메일 해시를 키로 쓰는 레이트리밋 카운터뿐이다 — 인증 메일 발송 1시간 창(`AuthService.kt:53,90`)과
+- 같은 이메일로 이어지는 것은 이메일 해시를 키로 쓰는 레이트리밋 카운터뿐이다 — 인증 메일 발송 1시간 창(`AuthService.kt:54,94`)과
   비밀번호 재설정 요청 1시간 창. 계정 데이터와는 무관하고, 창이 시작한 지 하루가 넘은 행은 퍼지 잡이 함께 지운다(최대 약 5일,
   [`DATA-PROTECTION.md`](./DATA-PROTECTION.md) §7). 비밀번호를 이어서 틀린 기록(`password_attempts`)은 퍼지가 그 회원의 것을
-  지우고(`AccountDeletionService.kt:76`), 같은 이메일로 다시 가입할 때도 지운다(`AuthService.kt:70`). 새 계정이 잠긴 채 시작하지 않는다.
+  지우고(`AccountDeletionService.kt:76`), 같은 이메일로 다시 가입할 때도 지운다(`AuthService.kt:74`). 새 계정이 잠긴 채 시작하지 않는다.
 - 퍼지 뒤에도 옛 이메일이 잠시 남는 사본은 DB 덤프(최대 약 60일)와 앱 로그다. 로그는 2026-11-05부터 이메일을 가리고 90일 뒤
   지운다(가리기 전 로그는 늦어도 2027-01-31에 사라진다).
 - 회귀 테스트: `AccountResignupIntegrationTest`(실제 Postgres, §9).
@@ -216,7 +216,7 @@ Context 절 참고). 한국 개인정보보호법의 "지체 없이 파기" 원�
 - 포인트·쿠폰이 없어 혜택 악용 동기가 없다.
 - 정지·차단 같은 제재 기능이 없다(역할은 `USER`·`DEMO`뿐,
   `domain/member/MemberRole.kt`).
-- 반복 가입 스팸은 IP당 시간당 5회 가입 제한(`AuthService.kt:50,62`)과 이메일 인증
+- 반복 가입 스팸은 IP당 시간당 5회 가입 제한(`AuthService.kt:51,66`)과 이메일 인증
   전에는 글·댓글을 못 쓰게 하는 게이트(`domain/member/EmailVerificationGate.kt`)가
   이미 막는다.
 
@@ -250,7 +250,7 @@ AND deleted_at IS NULL` 조건)도 같은 파일에 있다.
 | 탈퇴 신청(1단계) | `domain/member/AccountDeletionService.kt`의 `requestDeletion` — 비밀번호 대조(틀린 횟수는 비밀번호 변경과 합쳐 세고, 이어서 5번이면 잠근다. [`TRAFFIC-MANAGEMENT.md`](./TRAFFIC-MANAGEMENT.md) 7-1-1)·유예 시작 뒤 `MemberDeletionRequestedEvent`를 낸다 | 예 |
 | 신청 때 세션 폐기·알림 토큰 삭제 | `domain/auth/SessionMemberEventListener.kt`, `infra/fcm/FcmTokenMemberEventListener.kt`(같은 트랜잭션) | 예 |
 | 탈퇴 신청 API | `domain/auth/AuthController.kt`의 `deleteAccount` — `ACCOUNT_DELETE` 권한이 없는 역할(데모 계정)은 서비스에 닿기 전에 403 `ACCESS_DENIED`(`docs/BE-ARCHITECTURE.md` §5 "역할·권한") | 예 |
-| 로그인 시 자동 복구 | `domain/auth/AuthService.kt:149-192`의 `login`(비밀번호 일치 후 `memberService.cancelPendingDeletion` 호출) | 예 |
+| 로그인 시 자동 복구 | `domain/auth/AuthService.kt:153-196`의 `login`(비밀번호 일치 후 `memberService.cancelPendingDeletion` 호출) | 예 |
 | 복구 여부를 FE에 전달 | `domain/auth/AuthDTO.kt`의 `TokenResponse.deletionCancelled` | 예 |
 | 경합 처리용 조건부 UPDATE 3개 | `domain/member/MemberRepository.kt:45-65`(`findIdsPendingPurge`·`cancelDeletionRequest`·`claimForPurge`) | 예 |
 | 유예 만료 확정 + 실제 익명화(2단계) | `domain/member/AccountDeletionService.kt`의 `purge` — 회원 행을 익명화한 뒤 `MemberPurgedEvent`를 낸다 | 예 |
