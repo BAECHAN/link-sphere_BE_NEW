@@ -41,11 +41,6 @@ interface RateLimitRepository : JpaRepository<TableRateLimit, RateLimitId> {
     )
     fun findHitCount(@Param("bucketKey") bucketKey: String?, @Param("windowStart") windowStart: Instant?): Int?
 
-    // RateLimitService.clear 전용. 지난 창의 행까지 함께 지운다.
-    @Modifying
-    @Query(value = "DELETE FROM auth_rate_limits WHERE bucket_key IN (:bucketKeys)", nativeQuery = true)
-    fun deleteByBucketKeyIn(@Param("bucketKeys") bucketKeys: Collection<String>): Int
-
     // RateLimitService.purgeExpired 전용. idx_auth_rate_limits_window를 탄다.
     @Modifying
     @Query(value = "DELETE FROM auth_rate_limits WHERE window_start < :cutoff", nativeQuery = true)

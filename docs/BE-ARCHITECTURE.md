@@ -7,7 +7,7 @@
 > **읽고 나면**: 요청이 어느 코드를 거치는지, 레이어끼리 무엇을 참조하고 어떤 타입을 주고받는지(§3) 따라갈 수 있고, 자동 검사(§2)와 선례 패턴(§7)에 맞춰 새 코드를 쓸 수 있다.
 > 지금 코드가 규칙과 어긋나는 곳은 §9에 모아 두었다 — 그쪽을 본떠 쓰지 않는다.
 >
-> **마지막 검토**: 2026-12-16 (§7-5의 잠그고 다시 읽기 항목에 댓글과 잠그는 순서만 더함). 이전 2026-12-16 (§1 패키지 그래프의 member → ratelimit, §3 컨트롤러 레이트리밋 항목만 고침 — 비밀번호 시도와 링크를 다시 읽는 글 수정의 한도를 더함). 이전 2026-12-16 (§5 "역할을 추가하려면", §8 표의 DB 구조 규칙 행, §10 "새 도메인" 항목만 고침 — DB 구조를 검사하는 테스트를 더함). 이전 2026-12-16 (§1 잡 표의 `feed-item`, §3 접미사 표의 `*Processor` 행, §6의 선언 위치와 외부 호출 항목, §7-5·§7-14의 저장 클래스와 크롤링 횟수, §9 표의 외부 호출 행만 고침 — 크롤링하는 동안 DB 연결을 놓음). 이전 2026-12-16 (§7-6에 등록하지 않은 이미지를 지우는 API만 더함). 이전 2026-12-16 (§3 접미사 표의 `*Processor` 행, §6의 외부 호출 항목, §7-5의 원본이 바뀌는 잡 항목, §9 표의 외부 호출 행만 고침 — AI 분석이 그 사이의 글 수정을 덮지 않게 함). 이전 2026-12-15 (§1 패키지 역할·그래프의 `global/storage`, §4 code 표의 이미지 업로드 세 행만 고침 — 내용으로 검사하는 이미지 업로드 API를 더함). 이전 2026-11-30 (§1 잡 표의 `comment-postprocess` 맡기는 조건만 고침 — 댓글 수정은 다시 크롤링할 외부 링크가 있을 때만 뒷일을 맡김). 이전 2026-11-25 (§1 그림·잡 표·패키지 역할·그래프, §7-5·§7-7·§7-11만 고침 — og 이미지 사본 잡 두 개와 사본 저장 인터페이스 `global/storage`를 더함). 이전 2026-11-23 (§4 code 표의 `LoginRequiredException` 행, §5 공개 GET 항목, §7-8 id 집합 필터 문장만 고침 — 토큰 없이 보낸 로그인 전용 `filter`를 401로 거절함). 이전 2026-11-19 (§2 반환 규칙 행과 §4 성공 응답의 HTML 예외만 고침 — 메신저 미리보기 봇용 OG HTML 엔드포인트를 더함). 같은 날 앞서 (§7-8·§7-10의 `PostLookupService` 항목만 고침 — 댓글의 우리 글 링크 카드를 글에서 직접 읽게 함). 이전 2026-11-18 (§7-8의 id 집합 필터 항목만 고침 — `filter=isLiked`가 최근 좋아요 10,000개만 넘기게 함). 같은 날 앞서 (§4 실패 표의 `BOOKMARK_LIMIT_EXCEEDED` 행과 §7 상수 항목의 `BookmarkLimits`만 고침 — 회원당 북마크 저장 한도를 더함). 이전 2026-11-17 (§2 검사 표와 §3의 다른 도메인 금지 항목만 고침 — `@Query` 문자열에 적은 다른 패키지의 엔티티·테이블 이름 검사를 더함). 이전 2026-11-16 (§2·§3의 위반 수, §5 역할·권한 흐름, §6 메서드 이름만 고침 — auth가 회원 테이블을 조인하지 않고 역할을 member에 묻게 함). 같은 날 앞서 (§1 그래프, §2·§3의 위반 수, §3 접미사 표, §7-5만 고침 — 탈퇴 로직을 member로 옮기고 다른 패키지의 데이터는 동기 이벤트를 듣는 쪽이 지우게 함). 같은 날 앞서 (§1 패키지 역할·그래프, §2 검사 표, §3 global → domain 예외, §9 순환 간선만 고침 — `ErrorResponse`를 `global/exception`으로 옮기고 `SecurityConfig`가 auth 필터의 구체 타입을 모르게 함). 같은 날 앞서 (§1 잡 표·패키지 역할·그래프, §3 접미사 표, §7-5, §9 순환 간선만 고침 — 뒷일 전달을 `global/job`으로 옮김). 이전 2026-11-15 (§1 패키지 그래프, §8 순수 함수 테스트 예시 경로, "남은 것"의 linkpreview 항목만 고침. 같은 날 §11 도구 선택 표의 Detekt 행도 고침). 이전 2026-11-12 (§4 실패 표의 `page=-1` 예, §7-8 N+1의 `countQuery` 예, §7-9 페이징의 `page` 서술만 고침, 같은 날 `page` 400 코드 제거를 반영). 이전 2026-11-11 (§3 컨트롤러·Service에 두는 한도와 §7-3 조회 기록만 고침). 이전 2026-11-10 (§1 요청 파이프라인의 서빙 경로만 고침), 2026-11-07
+> **마지막 검토**: 2026-12-17 (§1 잡 표의 `account-purge`와 패키지 그래프의 member → ratelimit, §3 컨트롤러 레이트리밋, §4의 오류 응답과 code 표, §7-12의 예시만 고침 — 비밀번호를 이어서 5번 틀리면 잠금). 이전 2026-12-16 (§7-5의 잠그고 다시 읽기 항목에 댓글과 잠그는 순서만 더함). 이전 2026-12-16 (§1 패키지 그래프의 member → ratelimit, §3 컨트롤러 레이트리밋 항목만 고침 — 비밀번호 시도와 링크를 다시 읽는 글 수정의 한도를 더함). 이전 2026-12-16 (§5 "역할을 추가하려면", §8 표의 DB 구조 규칙 행, §10 "새 도메인" 항목만 고침 — DB 구조를 검사하는 테스트를 더함). 이전 2026-12-16 (§1 잡 표의 `feed-item`, §3 접미사 표의 `*Processor` 행, §6의 선언 위치와 외부 호출 항목, §7-5·§7-14의 저장 클래스와 크롤링 횟수, §9 표의 외부 호출 행만 고침 — 크롤링하는 동안 DB 연결을 놓음). 이전 2026-12-16 (§7-6에 등록하지 않은 이미지를 지우는 API만 더함). 이전 2026-12-16 (§3 접미사 표의 `*Processor` 행, §6의 외부 호출 항목, §7-5의 원본이 바뀌는 잡 항목, §9 표의 외부 호출 행만 고침 — AI 분석이 그 사이의 글 수정을 덮지 않게 함). 이전 2026-12-15 (§1 패키지 역할·그래프의 `global/storage`, §4 code 표의 이미지 업로드 세 행만 고침 — 내용으로 검사하는 이미지 업로드 API를 더함). 이전 2026-11-30 (§1 잡 표의 `comment-postprocess` 맡기는 조건만 고침 — 댓글 수정은 다시 크롤링할 외부 링크가 있을 때만 뒷일을 맡김). 이전 2026-11-25 (§1 그림·잡 표·패키지 역할·그래프, §7-5·§7-7·§7-11만 고침 — og 이미지 사본 잡 두 개와 사본 저장 인터페이스 `global/storage`를 더함). 이전 2026-11-23 (§4 code 표의 `LoginRequiredException` 행, §5 공개 GET 항목, §7-8 id 집합 필터 문장만 고침 — 토큰 없이 보낸 로그인 전용 `filter`를 401로 거절함). 이전 2026-11-19 (§2 반환 규칙 행과 §4 성공 응답의 HTML 예외만 고침 — 메신저 미리보기 봇용 OG HTML 엔드포인트를 더함). 같은 날 앞서 (§7-8·§7-10의 `PostLookupService` 항목만 고침 — 댓글의 우리 글 링크 카드를 글에서 직접 읽게 함). 이전 2026-11-18 (§7-8의 id 집합 필터 항목만 고침 — `filter=isLiked`가 최근 좋아요 10,000개만 넘기게 함). 같은 날 앞서 (§4 실패 표의 `BOOKMARK_LIMIT_EXCEEDED` 행과 §7 상수 항목의 `BookmarkLimits`만 고침 — 회원당 북마크 저장 한도를 더함). 이전 2026-11-17 (§2 검사 표와 §3의 다른 도메인 금지 항목만 고침 — `@Query` 문자열에 적은 다른 패키지의 엔티티·테이블 이름 검사를 더함). 이전 2026-11-16 (§2·§3의 위반 수, §5 역할·권한 흐름, §6 메서드 이름만 고침 — auth가 회원 테이블을 조인하지 않고 역할을 member에 묻게 함). 같은 날 앞서 (§1 그래프, §2·§3의 위반 수, §3 접미사 표, §7-5만 고침 — 탈퇴 로직을 member로 옮기고 다른 패키지의 데이터는 동기 이벤트를 듣는 쪽이 지우게 함). 같은 날 앞서 (§1 패키지 역할·그래프, §2 검사 표, §3 global → domain 예외, §9 순환 간선만 고침 — `ErrorResponse`를 `global/exception`으로 옮기고 `SecurityConfig`가 auth 필터의 구체 타입을 모르게 함). 같은 날 앞서 (§1 잡 표·패키지 역할·그래프, §3 접미사 표, §7-5, §9 순환 간선만 고침 — 뒷일 전달을 `global/job`으로 옮김). 이전 2026-11-15 (§1 패키지 그래프, §8 순수 함수 테스트 예시 경로, "남은 것"의 linkpreview 항목만 고침. 같은 날 §11 도구 선택 표의 Detekt 행도 고침). 이전 2026-11-12 (§4 실패 표의 `page=-1` 예, §7-8 N+1의 `countQuery` 예, §7-9 페이징의 `page` 서술만 고침, 같은 날 `page` 400 코드 제거를 반영). 이전 2026-11-11 (§3 컨트롤러·Service에 두는 한도와 §7-3 조회 기록만 고침). 이전 2026-11-10 (§1 요청 파이프라인의 서빙 경로만 고침), 2026-11-07
 
 시스템 전체(CloudFront·S3·Lambda·배포 파이프라인)는 FE 레포
 [`docs/SYSTEM-ARCHITECTURE.md`](https://github.com/BAECHAN/link-sphere_FE_NEW/blob/main/docs/SYSTEM-ARCHITECTURE.md)가,
@@ -47,7 +47,7 @@ flowchart TD
 | `comment-postprocess` | 댓글 등록·답글 커밋 뒤, 수정은 다시 크롤링할 외부 링크가 있을 때만(링크가 바뀌었거나 크롤링으로 얻은 저장값이 없을 때) 그 커밋 뒤 `CommentPostProcessService.handleCommentPostProcess` → `JobPublisher` | `CommentPostProcessJobHandler` → `CommentPostProcessService.processCommentJob`(FCM 알림·링크 프리뷰) |
 | `feed-crawl` | EventBridge `link-sphere-feed-crawl` 룰 | `FeedCrawlJobHandler` → `FeedCrawlService.collectAndDispatch` → `JobPublisher` |
 | `feed-item` | `FeedCrawlService`(5건씩) | `FeedItemJobHandler` → `FeedCrawlService.processFeedItemJob` → 항목마다 `FeedItemProcessor.prefetch`(원문 미리 읽기)·`processFeedItem` → `PostService.createPost` → 다시 `ai-analysis` |
-| `account-purge` | 같은 EventBridge 룰 | `AccountPurgeJobHandler` → `AccountPurgeService.purgeExpired`, `RateLimitService.purgeExpired` |
+| `account-purge` | 같은 EventBridge 룰 | `AccountPurgeJobHandler` → `AccountPurgeService.purgeExpired`, `RateLimitService.purgeExpired`, `PasswordAttemptLimiter.purgeExpired` |
 | `orphan-image-gc` | 같은 EventBridge 룰(`dryRun` 지원) | `OrphanImageGcJobHandler` → `OrphanImageGcService.collect` |
 | `og-thumbnail` | 글 등록·og 이미지 주소 변경 커밋 뒤 `OgThumbnailService.handleOgImageChanged` → `JobPublisher` | `OgThumbnailJobHandler` → `OgThumbnailService.createThumbnail` |
 | `og-thumbnail-backfill` | 사람이 CloudShell에서 직접(`limit`·`cursor`, [DEPLOY.md](./DEPLOY.md) 14장) | `OgThumbnailBackfillJobHandler` → `OgThumbnailBackfillService.run` → 글마다 `createThumbnail` |
@@ -143,7 +143,6 @@ flowchart LR
   domain_linkpreview --> global_common
   domain_linkpreview --> infra_youtube
   domain_member --> global_common
-  domain_member --> global_ratelimit
   domain_post --> domain_category
   domain_post --> domain_linkpreview
   domain_post --> domain_member
@@ -303,7 +302,7 @@ flowchart TD
   이메일 중복 검사는 컨트롤러가 `rateLimitService.consume(...)`을 먼저 부른다. 검색 임베딩 한도는 컨트롤러가 `tryConsume`으로
   만들어 넘기고 임베딩이 필요한 요청에서만 쓴다(넘어도 막지 않고 키워드 검색으로 강등한다). 로그인·가입·비밀번호 재설정처럼 Service
   안에서 판정이 갈리는 한도는 지금처럼 Service에서 건다. 링크를 다시 읽는 글 수정(`PostService.updatePost`)도 저장된 링크와 비교해야
-  알 수 있어 Service에서 센다. 비밀번호를 맞혀 보는 시도는 로그인·비밀번호 변경·탈퇴가 모두 `PasswordAttemptLimiter`(member)로 센다. 조회 기록의 조회자 판단(`PostService.recordView`)도 Service에 둔다 —
+  알 수 있어 Service에서 센다. 비밀번호를 맞혀 보는 시도는 로그인·비밀번호 변경·탈퇴가 모두 `PasswordAttemptLimiter`(member)로 센다(시간 창이 아니라 이어서 틀린 횟수라 별도 표를 쓴다). 조회 기록의 조회자 판단(`PostService.recordView`)도 Service에 둔다 —
   요청을 막는 한도가 아니라 조회수를 올릴지 정하는 규칙이고, 봇은 이 메서드를 부르지 않는다(§7-3).
 - **다른 도메인 Repository·엔티티 직접 사용 금지** — 예전에는 interaction의 `BookmarkRepositoryImpl`이 post의 `TablePost`를 조인했다.
   2단계(`docs/plans/2026-11-16-be-structure-stage2.md`)에서 그 패키지의 Service에 묻는 방식으로 바꿔 0곳이 됐고(2026-11-17, 처음 57곳),
@@ -364,7 +363,8 @@ return ApiResponse(HttpStatus.OK.value(), "Link preview", postService.previewLin
 
 ### 실패 — 예외를 던지고 핸들러가 `ErrorResponse(status, code, message)`로 바꾼다
 
-`code`는 대문자 SNAKE_CASE(`FOLDER_NOT_FOUND`)로, FE가 분기에 쓰는 계약이다. `message`는 로그·디버깅용이다.
+`code`는 대문자 SNAKE_CASE(`FOLDER_NOT_FOUND`)로, FE가 분기에 쓰는 계약이다. `message`는 로그·디버깅용이다. 비밀번호를 틀린
+응답에는 몇 번째인지(`failedAttempts`)와 몇 번이면 잠기는지(`maxAttempts`)가 더 붙는다. 값이 없으면 칸 자체를 싣지 않는다.
 
 예외 선택 기준:
 
@@ -401,7 +401,8 @@ return ApiResponse(HttpStatus.OK.value(), "Link preview", postService.previewLin
 | `SessionMismatchException` | 409 | `SESSION_MISMATCH` |
 | `ForbiddenException` | 403 | `FORBIDDEN` |
 | `EmailNotVerifiedException` | 403 | `EMAIL_NOT_VERIFIED` |
-| `InvalidCredentialsException` | 401 | `INVALID_CREDENTIALS` |
+| `InvalidCredentialsException` | 401 | `INVALID_CREDENTIALS`(몇 번째 틀림인지 함께. 데모 계정은 뺀다) |
+| `PasswordLockedException` | 429 | `PASSWORD_LOCKED`(이어서 5번 틀려 잠김. 기다려도 안 풀려 `Retry-After`가 없다) |
 | `InvalidTokenException` | 401 | `INVALID_REFRESH_TOKEN` |
 | `InvalidActionTokenException` | 401 | `INVALID_ACTION_TOKEN` |
 | `LoginRequiredException` | 401 | `NOT_LOGGED_IN`(공개 엔드포인트가 로그인이 필요한 요청을 비로그인으로 받음 — 보안 진입점의 "토큰 없음"과 같은 code·메시지, §5) |
@@ -745,7 +746,7 @@ for (id in ids) {
 
 - **언제**: 한도·기간·크기처럼 바꿀 수 있는 숫자를 코드에 둘 때.
 - **정석**: 서비스 `companion object`의 `private const val` + **왜 그 값인지 주석**
-  (`PasswordAttemptLimiter.DAY_LIMIT` — 하루 100회를 고른 이유).
+  (`RateLimitService.RETENTION` — 지우는 기준을 하루로 둔 이유).
 - 외부 키·URL만 `@Value`로 주입한다. `@ConfigurationProperties`는 쓰지 않는다.
 - 다른 클래스가 참조해야 하는 값만 공개 상수로 둔다(`AccountDeletionService.GRACE_PERIOD`).
 - 여러 클래스가 같은 제약을 공유하면 그 제약을 이름으로 가진 `object`에 둔다 — 배치 잡 90초 마감은

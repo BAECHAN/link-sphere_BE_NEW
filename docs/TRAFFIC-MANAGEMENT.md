@@ -6,7 +6,7 @@
 >
 > **읽고 나면**: 요청 한도 값을 바꾸거나 새 엔드포인트에 한도를 걸 수 있고, WAF·알람 콘솔 작업을 이 문서만 보고 할 수 있다
 >
-> **마지막 검토**: 2026-12-16 (5-3, 6절 버킷 표, 7-1 표의 로그인·비밀번호·글 수정 행과 줄 번호, 7-1-1, 8장의 코드 위치만 고침 — 비밀번호 시도를 표준에 맞춰 셈). 2026-12-16 (7-1 조회수 집계의 `PostService.kt` 줄 번호만 고침). 2026-12-16 (7-1 표의 이미지 업로드 한도 설명만 고침). 2026-12-16 (7-1 표의 `AuthService` 줄 번호만 고침). 2026-11-16 (7-1 표의 `AuthService`·`PasswordResetService` 줄 번호와 10장의 메서드 이름만 고침). 2026-11-15 (7-1 조회수 집계의 `PostService.kt` 줄 번호만 고침). 2026-11-12 (7-1의 글 등록·검색 임베딩 줄 번호, 10장의 검색 카운터 서술만 고침). 2026-11-11 (조회수 집계의 버킷 키·한도 행과 5-5, 6절의 행 삭제 조건, 7-1의 글 등록·업로드 줄 번호만 고침). 2026-11-10 (5-6의 서빙 경로 서술과 `LambdaHandler.kt` 줄 번호만 고침). 2026-11-07에는 코드화 범위 서술과 8-2 앱 500 지표 필터만 다시 봄
+> **마지막 검토**: 2026-12-17 (5-3, 6절, 7-1 표의 로그인·비밀번호·가입 행, 7-1-1, 8장의 코드 위치, 12장 용어만 고침 — 비밀번호를 이어서 5번 틀리면 잠금). 2026-12-16 (5-3, 6절 버킷 표, 7-1 표의 로그인·비밀번호·글 수정 행과 줄 번호, 7-1-1, 8장의 코드 위치만 고침 — 비밀번호 시도를 표준에 맞춰 셈). 2026-12-16 (7-1 조회수 집계의 `PostService.kt` 줄 번호만 고침). 2026-12-16 (7-1 표의 이미지 업로드 한도 설명만 고침). 2026-12-16 (7-1 표의 `AuthService` 줄 번호만 고침). 2026-11-16 (7-1 표의 `AuthService`·`PasswordResetService` 줄 번호와 10장의 메서드 이름만 고침). 2026-11-15 (7-1 조회수 집계의 `PostService.kt` 줄 번호만 고침). 2026-11-12 (7-1의 글 등록·검색 임베딩 줄 번호, 10장의 검색 카운터 서술만 고침). 2026-11-11 (조회수 집계의 버킷 키·한도 행과 5-5, 6절의 행 삭제 조건, 7-1의 글 등록·업로드 줄 번호만 고침). 2026-11-10 (5-6의 서빙 경로 서술과 `LambdaHandler.kt` 줄 번호만 고침). 2026-11-07에는 코드화 범위 서술과 8-2 앱 500 지표 필터만 다시 봄
 
 ## 1. 쉬운 설명
 
@@ -114,14 +114,15 @@ Postgres 카운터(`RateLimitService`)를 쓰고 있어 그대로 확장했다.
 앞 요청이 끝날 때까지 줄을 서고, 각자 정확한 누적값을 본다. 한도를 넘어 예외가 나면 그 트랜잭션의
 기록은 롤백된다 — 카운터는 한도에 머물러 계속 막는다.
 
-기록을 바꾸는 메서드(`recordHit`·`consume`·`tryConsume`·`clear`)는 모두 **별도 트랜잭션(`REQUIRES_NEW`)** 으로
+기록을 바꾸는 메서드(`recordHit`·`consume`·`tryConsume`)는 모두 **별도 트랜잭션(`REQUIRES_NEW`)** 으로
 돈다. 호출부가 기록 직후 예외를 던져도(로그인 실패, 가입 중복 등) 카운터는 이미 커밋돼 남는다.
 호출부 트랜잭션에 합류하던 시절엔 그 롤백에 기록까지 지워져 로그인 실패 한도가 한 번도 세지지
 않았다(10장).
 
-비밀번호 시도는 "실패만 센다"는 규칙인데도 `consume`으로 먼저 센다(2026-12-16). 비밀번호를 대조하기 전에 세고, 맞으면
-`clear`로 지워 이어서 틀린 횟수만 남긴다(`PasswordAttemptLimiter`, 7-1-1). 그 전에는 로그인도 옛 방식이라 4개를 동시에 보내면 남은
-몫보다 많이 대조할 수 있었다(통합 테스트로 확인: 2번 남았을 때 4번 모두 대조).
+비밀번호 시도는 "실패만 센다"는 규칙인데도 먼저 센다(2026-12-16). 비밀번호를 대조하기 전에 세고, 맞으면 지워 이어서 틀린 횟수만
+남긴다(`PasswordAttemptLimiter`, 7-1-1). 그 전에는 로그인도 옛 방식이라 4개를 동시에 보내면 남은 몫보다 많이 대조할 수 있었다(통합
+테스트로 확인: 2번 남았을 때 4번 모두 대조). 2026-12-17부터는 시간이 지나도 남아야 해서 이 카운터가 아니라 별도 표
+`password_attempts`에 센다. 올리고 읽기를 한 문장(`INSERT … ON CONFLICT … RETURNING`)으로 하는 것과 별도 트랜잭션은 같다.
 
 로그인의 **IP 한도만** 옛 방식을 유지한다. 한 IP를 여러 사람이 함께 쓰므로 한 사람이 성공했다고 지울 수 없고, 먼저 세면 성공한
 로그인까지 쌓인다. 남는 병렬 우회 위험은 WAF IP 제한이 IP당 5분 1000회 넘게, 몇 분 이상 이어지는 경우만
@@ -180,7 +181,7 @@ Google SRE 책은 과부하 대응으로 기능을 낮춰 응답하는 방법(gr
 
 ## 6. 데이터 모델
 
-새 테이블은 없다. 기존 `auth_rate_limits`(정본 DDL:
+시간 창으로 세는 한도는 기존 `auth_rate_limits`(정본 DDL:
 [`src/main/resources/sql/create_auth_rate_limits.sql`](../src/main/resources/sql/create_auth_rate_limits.sql))에
 버킷 키 접두사만 늘었다.
 
@@ -188,8 +189,7 @@ Google SRE 책은 과부하 대응으로 기능을 낮춰 응답하는 방법(gr
 |---|---|---|
 | `post-create:member:<회원ID>` | 회원 | 글 등록 |
 | `post-recrawl:member:<회원ID>` | 회원 | 링크를 다시 읽는 글 수정 |
-| `login-fail:<이메일 해시>`, `login-fail-day:<이메일 해시>` | 이메일 | 로그인 시도(15분, 하루) |
-| `password-confirm:<회원ID>`, `password-confirm-day:<회원ID>` | 회원 | 비밀번호 변경·탈퇴의 현재 비밀번호 확인(15분, 하루) |
+| `login-fail:ip:<IP>` | IP | 로그인 실패(15분) |
 | `upload:member:<회원ID>` | 회원 | 이미지 업로드 시작 |
 | `upload-burst:member:<회원ID>` | 회원 | 이미지 업로드 시작 |
 | `link-preview:member:<회원ID>` | 회원 | 링크 미리보기(작성 중) |
@@ -201,6 +201,17 @@ Google SRE 책은 과부하 대응으로 기능을 낮춰 응답하는 방법(gr
 윈도가 시작한 지 하루가 넘은 행은 `account-purge` 잡이 지운다(2026-11-05, 키에 이메일 해시·IP 원문, 조회수 집계 키에는 글 id까지
 들어가 쌓아 둘 이유가 없다. `docs/DATA-PROTECTION.md` §7). 가장 긴 윈도가 24시간이라 끝난 윈도만 지워지고, 잡 주기가 4일이라 최대 약
 5일 남는다.
+
+비밀번호를 이어서 틀린 횟수는 시간이 지나도 남아야 해서 따로 둔다(2026-12-17, `password_attempts`,
+[`V4__create_password_attempts.sql`](../src/main/resources/db/migration/V4__create_password_attempts.sql)).
+
+| `attempt_key` | 단위 | 쓰는 곳 |
+|---|---|---|
+| `login-fail:<이메일 해시>` | 이메일 | 로그인 |
+| `password-confirm:<회원ID>` | 회원 | 비밀번호 변경·탈퇴의 현재 비밀번호 확인 |
+
+행은 맞히거나, 메일로 비밀번호를 재설정하거나, 그 이메일로 가입하거나, 탈퇴가 끝나면 지워진다. 나머지는 같은 잡이 마지막으로 틀린 지 30일이
+지나면 지우되, 지금 있는 회원의 잠금은 남긴다(`PasswordAttemptRepository.deleteStale`).
 
 ## 7. 운영 파라미터
 
@@ -214,8 +225,8 @@ Google SRE 책은 과부하 대응으로 기능을 낮춰 응답하는 방법(gr
 | 이미지 업로드 시작 | 회원당 1분 10장(`UPLOAD_LIMIT_PER_MINUTE`), 1시간 30장(`UPLOAD_LIMIT_PER_HOUR`). 1분 한도를 먼저 세어, 막힌 시도는 한 시간 몫을 쓰지 않는다. 올린 뒤 등록하지 않거나 지운 이미지도 센다(`DELETE /upload/image/{uploadId}`는 몫을 돌려주지 않는다). FE는 안내 문구에 두 숫자를 적으므로 함께 고친다 | `domain/upload/ImageUploadController.kt` |
 | 링크 미리보기 | 회원당 1시간 60회 (URL 입력마다 1회 크롤링, 결과는 10분 캐시) | `domain/post/LinkPreviewController.kt:27-28` |
 | 목록 `size` | 최대 50 (글 목록·북마크 폴더 글·내 댓글) | `global/common/Paging.kt:12` |
-| 로그인 실패 | 이메일당 15분 5회·하루 100회, IP당 15분 20회 | `domain/member/PasswordAttemptLimiter.kt:22-27`, `domain/auth/AuthService.kt:44-45` |
-| 현재 비밀번호 확인(비밀번호 변경·탈퇴 합산) | 회원당 15분 5회·하루 100회. 로그인과 따로 센다 | `domain/member/PasswordAttemptLimiter.kt:22-27` |
+| 로그인 실패 | 이메일당 연속 5회면 잠금(429 `PASSWORD_LOCKED`, 비밀번호 재설정으로만 풀림), IP당 15분 20회 | `domain/member/PasswordAttemptLimiter.kt:30`, `domain/auth/AuthService.kt:44-45` |
+| 현재 비밀번호 확인(비밀번호 변경·탈퇴 합산) | 회원당 연속 5회면 잠금. 로그인과 따로 센다 | `domain/member/PasswordAttemptLimiter.kt:30` |
 | 가입 | IP당 1시간 5회 | `domain/auth/AuthService.kt:49-50` |
 | 인증메일 재발송 | 이메일당 1시간 3회, IP당 1시간 10회 | `domain/auth/AuthService.kt:53-56` |
 | 비밀번호 재설정 요청 | 이메일당 1시간 3회, IP당 1시간 10회 | `domain/auth/PasswordResetService.kt:39-42` |
@@ -230,26 +241,60 @@ Google SRE 책은 과부하 대응으로 기능을 낮춰 응답하는 방법(gr
 글 등록 한도는 `Idempotency-Key` 조회 뒤에 쓴다(2026-11-04) — 응답이 끊겨 같은 키로 다시 보낸 요청은 한도를 깎지 않고, 20번째
 글의 재전송이 429로 보이지 않는다. 인증 메일·재설정 요청은 회원 조회보다 한도가 먼저인 기존 순서라 재전송도 1회를 쓴다.
 
-### 7-1-1. 비밀번호 시도 한도를 이렇게 정한 이유 (2026-12-16 사용자 결정)
+### 7-1-1. 비밀번호를 이어서 5번 틀리면 잠그는 이유 (2026-12-17 사용자 결정)
 
-"15분 5번"은 표준이 정한 숫자가 아니다. 아래에서 **우리가 정한 값**과 표준이 말하는 것을 나눠 적는다.
+한 계정의 비밀번호를 **이어서 5번** 틀리면 잠근다. 시간이 지나도 풀리지 않고, 비밀번호 찾기 메일로 새로 정해야 풀린다. 2026-12-16에는
+OWASP·NIST만 보고 "15분 5번, 하루 100번"으로 정했는데, 국내 기준과 맞지 않아 하루 만에 바꿨다
+([`plans/2026-12-17-password-lockout-domestic.md`](plans/2026-12-17-password-lockout-domestic.md)). 법률 의견이 아니라 개발자가 원문을 읽고 내린 판단이다.
 
-| 항목 | 표준·업계 | 우리 |
+```mermaid
+flowchart TD
+  A["비밀번호 입력"] --> B{"이미 5번 틀렸나"}
+  B -->|"예"| X["429 PASSWORD_LOCKED"]
+  B -->|"아니오"| C["횟수를 올리고 대조"]
+  C -->|"맞음"| D["횟수를 지우고 진행"]
+  C -->|"1~4번째 틀림"| E["401 INVALID_CREDENTIALS<br/>failedAttempts 2, maxAttempts 5"]
+  C -->|"5번째 틀림"| X
+  X --> F["메일로 비밀번호를 새로 정함"] --> D
+```
+
+| 항목 | 국내 기준 | 우리 |
 |---|---|---|
-| 무엇으로 세나 | 실패 횟수는 IP가 아니라 계정에 붙인다([OWASP Authentication](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html) "Account Lockout") | 계정으로 센다. IP 한도는 여러 계정을 훑는 것을 막는 보조다 |
-| 몇 번 | OWASP는 숫자를 주지 않는다. [AWS Cognito](https://docs.aws.amazon.com/cognito/latest/developerguide/authentication-flow-things-to-know.html)와 [ASP.NET Core Identity](https://github.com/dotnet/aspnetcore/blob/main/src/Identity/Extensions.Core/src/LockoutOptions.cs)는 5번부터 막는다 | **15분 5번**(우리가 정한 값) |
-| 전체 상한 | [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b/authenticators/) §3.2.2는 연속 실패를 100번 이하로 막고, 넘으면 그 인증 수단을 끄라고 한다 | **하루 100번**. 끄지 않고 UTC 자정(한국 오전 9시)까지 막는다. 닿은 뒤에는 남은 시간을 자정까지로 알린다 |
-| 성공하면 | NIST는 앞선 실패를 더 세지 말라고 권한다 | 지운다 |
-| 잠긴 주인의 길 | OWASP는 잠금이 남의 계정을 막는 데 쓰이지 않게 하고, 잠겨도 비밀번호 찾기를 허용하는 방법을 든다 | 비밀번호를 재설정하면 로그인과 현재 비밀번호 확인의 기록을 모두 지운다 |
+| 틀린 횟수로 막기 | [안전성 확보조치 기준](https://www.law.go.kr/LSW/admRulInfoP.do?admRulSeq=2100000281400) 제5조 6항은 일정 횟수 이상 인증에 실패하면 접근을 제한하라고 한다. 횟수는 정하지 않는다 | **연속 5번**(우리가 정한 값). 맞히면 앞서 틀린 횟수를 지운다 |
+| 다시 들여보내기 | [그 안내서 2026.11](https://pipc.go.kr/np/cop/bbs/selectBoardArticle.do?bbsId=BS217&mCode=G010030000&nttId=12611)(PDF 73쪽, [사본](https://pieinc.co.kr/guide/download/personal-information-safety-measures-guide)으로 읽음)은 정당한 사람인지 확인한 뒤에 풀라고 한다 | 가입한 메일로 받은 링크에서 비밀번호를 새로 정해야 풀린다. 시간으로는 풀지 않는다 |
+| 몇 번 틀렸는지 | 정한 것을 찾지 못했다 | 첫 번째부터 응답에 싣는다(`failedAttempts`, `maxAttempts`) |
 
-**NIST를 그대로 지키지는 않는다.** 하루가 지나면 다시 100번을 시도할 수 있다. 인증 수단을 꺼 두면 100번 틀리는 것만으로 남의 계정을
-영구히 잠글 수 있어, 풀어 주는 절차가 없는 이 앱에서는 하루 상한을 골랐다.
+국내 기준이 정하지 않은 곳은 해외 기준으로 채웠다.
 
-**현재 비밀번호 확인을 로그인과 따로 세는 이유**: 켜 둔 기기에서 누가 찍어 봐도 주인이 다른 기기에서 로그인할 수 있어야 한다. Cognito도
-비밀번호 변경에 별도 한도(사용자당 1시간 5번, [quotas](https://docs.aws.amazon.com/cognito/latest/developerguide/quotas.html))를 둔다.
+- **계정으로 센다.** 실패 횟수는 IP가 아니라 계정에 붙인다([OWASP Authentication](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html) "Account Lockout").
+  IP 한도(15분 20번)는 여러 계정을 훑는 것을 막는 보조다.
+- **5번은 흔한 값이다.** [ASP.NET Core Identity](https://github.com/dotnet/aspnetcore/blob/main/src/Identity/Extensions.Core/src/LockoutOptions.cs)도
+  5번부터 막는다(그쪽은 시간이 지나면 풀린다).
+- **없는 이메일도 똑같이 세고 똑같이 답한다.** 다르게 답하면 누가 가입했는지 드러난다.
 
-기각한 안: 틀릴 때마다 대기 시간을 두 배로 늘리기(Cognito 방식). 실수한 사람에게 편하지만 잠금 시각을 담을 저장 구조를 새로 만들어야
-한다. 데모 계정은 비밀번호를 공개했으므로 계정 한도를 걸지 않고 IP만 센다(`MemberRole.sharedCredentials`).
+**로그인과 현재 비밀번호 확인(변경·탈퇴)을 따로 세는 이유**: 켜 둔 기기에서 누가 찍어 봐도 주인이 다른 기기에서 로그인할 수 있어야
+한다. 메일로 비밀번호를 재설정하면 둘 다 풀린다. 로그인한 채 비밀번호를 바꾸는 것은 메일 확인이 아니라서 로그인 잠금을 풀지 않는다. 로그인이
+잠긴 주인이 켜 둔 기기에서 비밀번호를 바꾸면 다른 기기는 로그아웃되고, 그 기기에서는 메일로 재설정해야 들어간다.
+
+**가입하면 그 이메일의 횟수를 지운다.** 없는 이메일도 세므로, 가입한 줄 알고 5번 틀린 뒤 가입하면 새 계정이 처음부터 잠겨 있게 된다.
+
+받아들인 위험과 예외:
+
+- 남이 이메일만 알면 5번 틀려 주인의 로그인을 잠글 수 있다. 이미 로그인한 기기는 그대로 쓰고, 메일로 바로 풀 수 있다.
+- 메일을 받을 수 없는 주소로 가입한 회원은 스스로 풀 수 없다. 원래 비밀번호를 찾을 수 없는 계정이라 요청이 오면 운영자가 확인한다.
+- 데모 계정은 비밀번호를 공개했으므로 잠그지 않고 IP만 센다(`MemberRole.sharedCredentials`). 횟수도 싣지 않는다. 다만 대조 전에 세었다가
+  지우므로, 6명 이상이 같은 순간에 로그인하면 한 번 `PASSWORD_LOCKED`를 받을 수 있다. 다시 누르면 된다.
+- 오래 지켜보면 가입한 이메일인지 짐작할 수 있다. 30일이 지나면 없는 이메일의 잠금은 지워지고 회원의 잠금은 남는다. 또 횟수가 저절로
+  0으로 돌아가면 주인이 그사이 로그인했다는 뜻이다.
+- 대조하다 서버가 죽은 요청도 틀린 것으로 남는다. 다음에 맞히면 지워진다.
+
+기각한 안:
+
+- **시간이 지나면 풀기**(15분, 하루): 안내서의 "본인 확인 뒤에 풀기"와 어긋난다.
+- **`auth_rate_limits`에 함께 두기**: 하루 지난 행을 지우는 표라 잠금이 저절로 풀린다.
+- **423으로 답하기**: 옛 화면은 423을 몰라 이유 없이 "로그인에 실패했어요."만 보여 준다. 429면 옛 화면도 "요청이 많아요. 잠시 후 다시
+  시도해주세요."라고 막혔다는 것은 알린다.
+- **남은 시간(`Retry-After`) 싣기**: 기다려도 풀리지 않으므로 뺐다.
 
 ### 7-2. 엣지·알람 (레포 밖, AWS 콘솔에서 관리)
 
@@ -282,8 +327,8 @@ CloudWatch Logs로 보낼 때 [CloudWatch 요금](https://aws.amazon.com/cloudwa
 
 | 순서도 단계 | 파일 |
 |---|---|
-| 한도 계산 (`consume`·`tryConsume`·`checkNotExceeded`)과 지우기(`clear`) | `global/ratelimit/RateLimitService.kt` |
-| 비밀번호 시도 한도 (로그인·현재 비밀번호 확인) | `domain/member/PasswordAttemptLimiter.kt` |
+| 한도 계산 (`consume`·`tryConsume`·`checkNotExceeded`) | `global/ratelimit/RateLimitService.kt` |
+| 비밀번호 잠금 (로그인·현재 비밀번호 확인) | `domain/member/PasswordAttemptLimiter.kt`, 횟수 저장은 `domain/member/PasswordAttemptRepository.kt` |
 | 카운터 upsert·재조회 | `global/ratelimit/RateLimitRepository.kt` (`incrementHit`, `findHitCount`) |
 | 429 응답 + `Retry-After` | `global/exception/GlobalExceptionHandler.kt` (`handleRateLimitExceededException`) |
 | 실제 요청자 IP | `global/common/ClientIpResolver.kt` |
@@ -641,6 +686,7 @@ CloudFront 보안 대시보드에서 10-02부터 차단이 늘고 국가가 다�
 | CT 로그 (Certificate Transparency) | 공개 TLS 인증서 발급 내역을 누구나 볼 수 있게 쌓아 두는 공개 로그. 스캐너가 이것으로 새 도메인을 찾는다(9-4) |
 | 고정 윈도 | 시간을 1시간·10분 같은 칸으로 자르고 칸마다 따로 세는 방식. 칸이 바뀌면 0부터 다시 센다 |
 | 버킷 키 | 무엇을 단위로 세는지 나타내는 문자열(`<기능>:<단위>:<값>`) |
+| 잠금 (lockout) | 비밀번호를 이어서 틀린 계정의 대조를 멈추는 것. 여기서는 시간이 지나도 안 풀리고 메일로 비밀번호를 새로 정해야 풀린다(7-1-1) |
 | consume / tryConsume | 기록과 확인을 한 번에 하는 `RateLimitService` 메서드. 초과 시 전자는 429, 후자는 false |
 | 강등 (graceful degradation) | 막는 대신 비싼 부분을 빼고 응답하는 것 |
 | `Retry-After` | 몇 초 뒤 다시 시도하라는 HTTP 응답 헤더([RFC 9110 §10.2.3](https://www.rfc-editor.org/rfc/rfc9110#field.retry-after)) |

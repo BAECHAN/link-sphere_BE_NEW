@@ -1,6 +1,6 @@
 # AWS Lambda SnapStart 배포 가이드
 
-> 마지막 검토: 2026-12-16 (16장 DB 마이그레이션(전과 후 비교 포함)과 구조 비교를 더하고 12장 쓰기 안내, 13장 백업 범위·복구 2~4번·13-4, "배포 흐름", Secrets 표만 맞춤. 11장 `MIN_AGE` 이유와 15장 "지울 때"에 등록하지 않은 이미지를 지우는 API만 더함. `warmUpAwsSdk()` 설명에 이미지 업로드 연습만 더함). 2026-11-25 (14장 og 이미지 사본을 더하고, "Lambda 실행 구조"의 잡 목록과 "SnapStart 동작 흐름"의 데우는 클라이언트만 고침). 2026-11-20 (환경변수 표의 `APP_FRONTEND_URL` 설명만 고침 — 미리보기 봇용 OG HTML의 `og:url`). 2026-11-16 (spring.factories 절에 "`minimize()`를 쓰지 않는 이유"만 더함). 2026-11-12 (13번 검증의 호출 구성만 고침). 2026-11-11 (SES 승인 전 영향 문단의 `PostService`·`CommentService` 줄 번호만 고침). 2026-11-10 (서빙 경로를 serverless-java-container로 옮긴 것에 맞춰 "Lambda 실행 구조", "요청 경로를 serverless-java-container로 처리하는 이유", "SnapStart 동작 흐름", spring.factories 절, 13번 검증, 시행착오 3·5·7의 메모만 고침. 2026-11-07에는 같은 절에 비교 실험 결과와 깨진 주소의 운영 측정만 더함. 2026-11-06에는 AWS 설정 변경 경로와 명령 실행 위치만 다시 봄. 같은 날 "MockMvc 방식을 사용하는 이유", "init 단계에서 워밍업을 실행하는 이유", "메모리 2048MB인 이유"만 다시 봄. 2026-11-05에는 TLS 인자·임시 조회 이메일 제외·덤프 처리·로그 가림·cursor 스모크 테스트·요청 경로·Lambda 실행 역할·백업 보존 설정·CDK 안내만 다시 봄. 전체 검토는 2026-10-30)
+> 마지막 검토: 2026-12-17 (13장 백업 범위에 구조만 백업하는 `password_attempts`를 더하고 13-3 행 수 비교에서 뺌). 2026-12-16 (16장 DB 마이그레이션(전과 후 비교 포함)과 구조 비교를 더하고 12장 쓰기 안내, 13장 백업 범위·복구 2~4번·13-4, "배포 흐름", Secrets 표만 맞춤. 11장 `MIN_AGE` 이유와 15장 "지울 때"에 등록하지 않은 이미지를 지우는 API만 더함. `warmUpAwsSdk()` 설명에 이미지 업로드 연습만 더함). 2026-11-25 (14장 og 이미지 사본을 더하고, "Lambda 실행 구조"의 잡 목록과 "SnapStart 동작 흐름"의 데우는 클라이언트만 고침). 2026-11-20 (환경변수 표의 `APP_FRONTEND_URL` 설명만 고침 — 미리보기 봇용 OG HTML의 `og:url`). 2026-11-16 (spring.factories 절에 "`minimize()`를 쓰지 않는 이유"만 더함). 2026-11-12 (13번 검증의 호출 구성만 고침). 2026-11-11 (SES 승인 전 영향 문단의 `PostService`·`CommentService` 줄 번호만 고침). 2026-11-10 (서빙 경로를 serverless-java-container로 옮긴 것에 맞춰 "Lambda 실행 구조", "요청 경로를 serverless-java-container로 처리하는 이유", "SnapStart 동작 흐름", spring.factories 절, 13번 검증, 시행착오 3·5·7의 메모만 고침. 2026-11-07에는 같은 절에 비교 실험 결과와 깨진 주소의 운영 측정만 더함. 2026-11-06에는 AWS 설정 변경 경로와 명령 실행 위치만 다시 봄. 같은 날 "MockMvc 방식을 사용하는 이유", "init 단계에서 워밍업을 실행하는 이유", "메모리 2048MB인 이유"만 다시 봄. 2026-11-05에는 TLS 인자·임시 조회 이메일 제외·덤프 처리·로그 가림·cursor 스모크 테스트·요청 경로·Lambda 실행 역할·백업 보존 설정·CDK 안내만 다시 봄. 전체 검토는 2026-10-30)
 
 ## 아키텍처 개요
 
@@ -929,7 +929,7 @@ flowchart TD
 
 | 대상 | 위치 | 보관 |
 | --- | --- | --- |
-| DB public 스키마 전체와 마이그레이션 실행 기록 `flyway` 스키마(구조 + 데이터). 단 `member_sessions`·`member_action_tokens`·`auth_rate_limits`는 구조만 | `s3://link-sphere-db-backup/db/<UTC 날짜>.dump`(pg_dump custom 형식) | 30일. 버전 관리라 지운 뒤에도 이전 버전으로 30일 더 남는다 |
+| DB public 스키마 전체와 마이그레이션 실행 기록 `flyway` 스키마(구조 + 데이터). 단 `member_sessions`·`member_action_tokens`·`auth_rate_limits`·`password_attempts`는 구조만(복구하면 비밀번호 잠금도 풀린다) | `s3://link-sphere-db-backup/db/<UTC 날짜>.dump`(pg_dump custom 형식) | 30일. 버전 관리라 지운 뒤에도 이전 버전으로 30일 더 남는다 |
 | Storage `comments` 버킷 중 댓글 본문·회원 아바타가 참조하는 이미지 | `s3://link-sphere-db-backup/storage/comments/<파일>` | 무기한 — GC가 원본을 지워도 남는다 |
 | 검사를 거친 새 이미지(FE 버킷 `uploads/`, 15장) 중 참조하는 것의 원본. 크기별 사본(`_800`·`_160`)은 뺀다 | `s3://link-sphere-db-backup/storage/uploads/<id>.webp` | 위와 같다 |
 
@@ -1110,14 +1110,14 @@ AWS_ACCESS_KEY_ID=$K AWS_SECRET_ACCESS_KEY=$S AWS_SESSION_TOKEN=$T aws s3 cp --o
 until docker exec bk-rehearsal pg_isready -q -h 127.0.0.1 -U postgres; do sleep 2; done
 docker exec bk-rehearsal psql -q -U postgres -v ON_ERROR_STOP=1 -c "CREATE SCHEMA extensions; CREATE EXTENSION vector WITH SCHEMA extensions; CREATE SCHEMA auth; CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS 'SELECT NULL::uuid'; DROP SCHEMA public CASCADE;"
 docker exec bk-rehearsal pg_restore -U postgres -d postgres --exit-on-error --single-transaction --no-owner --no-privileges /tmp/db.dump
-Q="select tablename || ' ' || (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from %I.%I', schemaname, tablename), false, true, '')))[1]::text from pg_tables where schemaname = 'public' and tablename not in ('member_sessions', 'member_action_tokens', 'auth_rate_limits') and has_any_column_privilege(format('%I.%I', schemaname, tablename), 'SELECT') order by 1"
+Q="select tablename || ' ' || (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from %I.%I', schemaname, tablename), false, true, '')))[1]::text from pg_tables where schemaname = 'public' and tablename not in ('member_sessions', 'member_action_tokens', 'auth_rate_limits', 'password_attempts') and has_any_column_privilege(format('%I.%I', schemaname, tablename), 'SELECT') order by 1"
 diff <(docker exec bk-rehearsal psql -U postgres -At -c "$Q") <(/opt/homebrew/opt/libpq/bin/psql "service=linksphere-ro" -At -c "$Q") && echo "행 수 모두 같음"
 docker rm -f bk-rehearsal
 ```
 
 - `until` 줄은 진짜 서버가 TCP를 열 때까지 기다린다(초기화 중에 뜨는 임시 서버는 소켓만 연다).
 - `pg_restore`는 성공하면 아무것도 출력하지 않는다.
-- 마지막 비교는 데이터를 덤프하지 않는 세 테이블을 뺀 테이블마다 행 수를 세어 운영과 나란히 본다. 운영은 12장 읽기 전용
+- 마지막 비교는 데이터를 덤프하지 않는 네 테이블을 뺀 테이블마다 행 수를 세어 운영과 나란히 본다. 운영은 12장 읽기 전용
   계정으로만 읽는다. 백업 뒤에 바뀐 테이블만 다르게 나와야 한다. 행 수는 화면에서만 보고 이슈·PR에 옮기지 않는다(공개 레포).
 
 #### 13-4. 실패했을 때와 바꿀 때

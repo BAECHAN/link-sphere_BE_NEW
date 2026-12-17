@@ -5,7 +5,7 @@ import com.example.linksphere.domain.auth.SessionMemberEventListener
 import com.example.linksphere.domain.comment.CommentMemberEventListener
 import com.example.linksphere.domain.interaction.InteractionMemberEventListener
 import com.example.linksphere.domain.post.PostMemberEventListener
-import com.example.linksphere.global.ratelimit.RateLimitService
+import com.example.linksphere.global.common.SecureToken
 import com.example.linksphere.infra.fcm.FcmTokenMemberEventListener
 import com.example.linksphere.support.PostgresIntegrationTest
 import jakarta.persistence.EntityManager
@@ -35,7 +35,6 @@ import java.util.UUID
 @Import(
     AccountDeletionService::class,
     PasswordAttemptLimiter::class,
-    RateLimitService::class,
     MemberSessionService::class,
     MemberService::class,
     SessionMemberEventListener::class,
@@ -122,6 +121,20 @@ class AccountPurgeResidueIntegrationTest {
         assertEquals(0, liveSessions(leaver))
         PURGED_TABLES.forEach { assertEquals(1, rows(it, stayer), it) }
         assertEquals(1, liveSessions(stayer))
+    }
+
+    // password_attempts는 회원 번호 열이 없어 아래 표 검사에 걸리지 않는다
+    @Test
+    fun `영구 삭제는 그 회원의 비밀번호 실패 기록도 지우고 남의 기록은 둔다`() {
+        val attempts = { email: String, member: UUID -> listOf("login-fail:${SecureToken.hash(email)}", "password-confirm:$member") }
+        val leaverKeys = attempts("leaver@example.com", leaver)
+        val stayerKeys = attempts("stayer@example.com", stayer)
+        accountDeletionService.requestDeletion(leaver, RAW_PASSWORD)
+        (leaverKeys + stayerKeys).forEach { jdbc.update("INSERT INTO password_attempts (attempt_key, failed_count, last_failed_at) VALUES (?, 5, now())", it) }
+
+        accountDeletionService.purge(leaver, Instant.now().plusSeconds(1))
+
+        assertEquals(stayerKeys.toSet(), jdbc.queryForList("SELECT attempt_key FROM password_attempts", String::class.java).toSet())
     }
 
     // 표를 새로 만들고 탈퇴 처리를 잊으면 개인 데이터가 남는데, 위 테스트는 목록에 있는 표만 봐서 알려 주지 못한다

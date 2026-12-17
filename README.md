@@ -65,6 +65,9 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── MemberDTO.kt                 # 가입·계정 수정 요청과 계정 응답(SignupRequest·UpdateAccountRequest·AccountResponse)
 │   │   ├── MemberCredentials.kt         # auth에 내주는 전용 객체(로그인·비밀번호 확인에 필요한 값만, TableMember 대신)
 │   │   ├── MemberProfile.kt             # post·comment에 내주는 전용 객체(작성자로 보이는 닉네임·이미지, 탈퇴한 회원은 null)
+│   │   ├── PasswordAttemptLimiter.kt    # 비밀번호를 이어서 5번 틀리면 잠금(로그인과 변경·탈퇴를 따로 셈)
+│   │   ├── PasswordAttemptRepository.kt # 그 횟수를 올리고 읽기·지우기(테이블 password_attempts)
+│   │   ├── TablePasswordAttempt.kt
 │   │   ├── PasswordPattern.kt           # 가입·비밀번호 변경·재설정이 공유하는 비밀번호 정규식
 │   │   ├── EmailNormalizer.kt           # 이메일 비교·저장 전 정규화(trim·소문자)
 │   │   ├── EmailVerificationGate.kt     # 이메일 인증 전 회원의 글·댓글·답글 작성과 링크 미리보기 차단
@@ -183,7 +186,7 @@ src/main/kotlin/com/example/linksphere/
 │   ├── ratelimit/
 │   │   ├── RateLimitService.kt          # bucketKey·limit·window 기반 범용 고정윈도 카운터
 │   │   ├── RateLimitRepository.kt
-│   │   └── TableRateLimit.kt            # 카운터 행(인증·요청 한도와 조회수 집계가 함께 씀, 테이블 auth_rate_limits)
+│   │   └── TableRateLimit.kt            # 카운터 행(시간 창으로 세는 요청 한도와 조회수 집계가 함께 씀, 테이블 auth_rate_limits)
 │   ├── storage/                         # og 이미지 사본·업로드 이미지 저장 인터페이스(구현은 infra/aws)
 │   │   ├── ImageStorage.kt
 │   │   ├── UploadedImageUrls.kt         # 공개 주소 ↔ 이미지 id
@@ -207,8 +210,8 @@ src/main/kotlin/com/example/linksphere/
 │   │       └── RequestAuthenticationFilter.kt  # 요청 인증 필터 타입 — 구현은 auth의 SessionAuthenticationFilter
 │   └── exception/
 │       ├── GlobalExceptionHandler.kt    # 예외 → ErrorResponse(status, code, message)
-│       ├── ErrorResponse.kt             # 오류 응답 봉투
-│       └── *Exception.kt                # 커스텀 예외 17개 — status·code 표는 docs/BE-ARCHITECTURE.md §4
+│       ├── ErrorResponse.kt             # 오류 응답 봉투(비밀번호를 틀린 응답에는 횟수도 담음)
+│       └── *Exception.kt                # 커스텀 예외 24개 — status·code 표는 docs/BE-ARCHITECTURE.md §4
 ├── tools/                               # 로컬 1회성 CLI 7개(@Profile CommandLineRunner) — AI·임베딩·OG 이미지·언어 백필, 일본어 글 점검, 고아 이미지 정리, 피드 수동 수집
 └── infra/
     ├── ai/

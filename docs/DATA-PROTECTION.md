@@ -8,7 +8,7 @@
 > **읽고 나면**: 이메일 컬럼을 왜 암호화하지 않는지 설명할 수 있고, 언제 다시 검토해야 하는지 알며, 로그 가림·행 삭제·보존
 > 기간·중복 검사 한도를 고칠 수 있다.
 >
-> **마지막 검토**: 2026-12-16 (§6 레이트리밋 키와 §7 행 보존의 줄 번호만 고침 — 비밀번호 시도 키를 더함). 2026-12-16 (§5-3에 AI 분석 로그 행만 더함). 2026-12-16 (§5-2 업로드 기록이 지워지는 때만 고침). 2026-12-16 (§5-3에 로그인 응답 시간 행만 더함). 2026-12-15 (§9 운영 재확인 결과만 더함). 2026-11-11 (조회 기록 키와 레이트리밋 행 보존 서술, 행 삭제 주기의 룰 이름만 고침). 2026-11-10 (`LambdaHandler.kt` 줄 번호만 고침). 2026-11-06 로그 보존 기간을 바꾸는 경로만 고침. 2026-11-05 최초 작성
+> **마지막 검토**: 2026-12-17 (§5-2·§5-3·§6·§7·§8에 비밀번호 실패 기록 `password_attempts`를 더하고 그 줄 번호만 고침). 2026-12-16 (§6 레이트리밋 키와 §7 행 보존의 줄 번호만 고침 — 비밀번호 시도 키를 더함). 2026-12-16 (§5-3에 AI 분석 로그 행만 더함). 2026-12-16 (§5-2 업로드 기록이 지워지는 때만 고침). 2026-12-16 (§5-3에 로그인 응답 시간 행만 더함). 2026-12-15 (§9 운영 재확인 결과만 더함). 2026-11-11 (조회 기록 키와 레이트리밋 행 보존 서술, 행 삭제 주기의 룰 이름만 고침). 2026-11-10 (`LambdaHandler.kt` 줄 번호만 고침). 2026-11-06 로그 보존 기간을 바꾸는 경로만 고침. 2026-11-05 최초 작성
 
 ## 1. 쉬운 설명
 
@@ -24,6 +24,7 @@ flowchart LR
   L -->|"sslmode=require<br/>TLS 없으면 연결 실패"| D[("Supabase<br/>members.email 평문")]
   L -->|"이메일 형태를 &lt;email&gt;로 가림<br/>90일 뒤 삭제"| C["CloudWatch 로그"]
   L -->|"이메일 해시·IP 키<br/>하루 지난 행은 잡이 삭제"| R[("auth_rate_limits")]
+  L -->|"이메일 해시·회원 id와 틀린 횟수<br/>30일 지난 행은 잡이 삭제, 잠금은 남김"| W[("password_attempts")]
   D -->|"SSE-S3, 30일 + 이전 버전 30일"| S["S3 덤프"]
   S -->|"CloudShell·컨테이너 안에서만 복구"| P["복구 작업 환경"]
   D -->|"email SELECT 권한 없음"| A["임시 조회 계정"]
@@ -99,6 +100,7 @@ flowchart LR
 | 비밀번호 | bcrypt 일방향 해시(제7조 제1항) | TLS | 퍼지 때까지 |
 | 이메일 원문 `members.email` | 평문, Supabase 저장소 암호화에 의존 | TLS | 탈퇴 유예 14일 뒤 잡이 `deleted-<id>@deleted.invalid`로 치환 |
 | 이메일 해시·IP `auth_rate_limits.bucket_key` | 솔트 없는 SHA-256, IP 원문. 조회 기록 키에는 IP와 본 글 id가 함께 든다. **개인정보로 다룬다** | TLS | 하루 지난 행을 잡이 삭제, 최대 약 5일. 덤프에는 구조만 들어감 |
+| 비밀번호 실패 기록 `password_attempts.attempt_key` | 솔트 없는 이메일 SHA-256 또는 회원 id, 틀린 횟수와 마지막 시각. 가입하지 않은 이메일도 남는다. **개인정보로 다룬다** | TLS | 맞히거나 메일로 비밀번호를 재설정하면 바로. 나머지는 30일 지난 행을 잡이 삭제(최대 약 34일). 회원의 잠금만 풀리거나 탈퇴가 끝날 때까지. 덤프에는 구조만 들어감 |
 | 앱 로그 | 이메일 형태를 `<email>`로 가림. 로컬 텍스트 로그는 제외 | AWS 내부 | 90일 |
 | DB 덤프 | SSE-S3 | HTTPS | 30일 + 이전 버전 30일(최대 약 60일) |
 | FCM 토큰 | 평문(현행 유지, §11) | TLS | 해제·탈퇴 때까지 |
@@ -113,6 +115,7 @@ flowchart LR
 | 앱 로그 | 값 처리기 한 곳에서 가림 | 이메일이 아닌 식별자(닉네임 등)는 안 가림. 가리기 전 8건은 늦어도 2027-01-31에 사라짐 |
 | AI 분석 로그의 글 내용 | 글 제목·본문·요약·태그·Gemini 답을 남기지 않고 모델·시간·글자 수·토큰 수만 남긴다(`GeminiService.logResponse`, 2026-12-16). 비공개 글도 분석하므로 막았다 | 크롤링 로그에는 글 주소가 남는다(실패 원인을 찾는 데 쓴다, 사용자 결정). 그 전 로그는 배포 90일 뒤 모두 사라짐 |
 | 레이트리밋 행 | 하루 지난 행 삭제 | 삭제 전 최대 약 5일은 남음. 솔트가 없어 후보 주소가 있으면 대조 가능. 그동안 어느 IP가 어느 글을 열었는지도 남음(조회 기록 키, 2026-11-11) |
+| 비밀번호 실패 기록 | 30일 지난 행 삭제, 탈퇴가 끝나면 그 회원의 행 삭제 | 솔트가 없어 후보 주소가 있으면 대조 가능. 그 이메일로 로그인을 시도한 사람이 있었다는 것이 남음 |
 | DB 전송 구간 | `sslmode=require`(TLS 없으면 연결 실패) | 인증서는 검증하지 않음. 풀러 인증서가 기본 신뢰 저장소로 검증되지 않아(`openssl` 검증 코드 19) `verify-full`은 CA 인증서를 따로 배포해야 한다. 범위 밖 |
 | 임시 조회 | `members.email` 권한 회수 | 이메일로 회원을 찾으려면 Supabase 콘솔 |
 | 이메일 중복 검사 API | IP당 1시간 60회 | IP를 돌리면 우회됨. 가입 여부 응답 자체는 그대로(가입 화면 UX) |
@@ -128,15 +131,22 @@ flowchart LR
 
 ## 6. 데이터 모델
 
-스키마는 바꾸지 않았다. 원본은 `src/main/resources/db/migration/V1__baseline.sql`이고, `auth_rate_limits`의 키 형태는 다음과 같다.
+원본은 `src/main/resources/db/migration/`이다. `auth_rate_limits`의 키 형태는 다음과 같다.
 
 | `bucket_key` | 개인정보 여부 |
 | --- | --- |
-| `login-fail:<sha256(email)>`, `login-fail-day:…`, `email-verify:…`, `password-reset:…` | 이메일 파생값(솔트 없음) |
+| `email-verify:<sha256(email)>`, `password-reset:…` | 이메일 파생값(솔트 없음) |
 | `*:ip:<IP>` (`email-availability:ip:<IP>` 포함) | IP 원문 |
-| `*:member:<회원ID>`, `password-confirm:<회원ID>`, `password-confirm-day:<회원ID>` | 회원 id |
+| `*:member:<회원ID>` | 회원 id |
 | `post-view:<글ID>:ip:<IP>` | IP 원문 + 그 IP가 연 글 id. 비로그인 조회를 하루에 한 번만 세려고 둔다 |
 | `post-view:<글ID>:member:<회원ID>` | 회원 id + 연 글 id. 같은 사실이 `post_views`에 이미 있다 |
+
+`password_attempts`(2026-12-17, `V4__create_password_attempts.sql`)의 키는 두 가지다.
+
+| `attempt_key` | 개인정보 여부 |
+| --- | --- |
+| `login-fail:<sha256(email)>` | 이메일 파생값(솔트 없음) |
+| `password-confirm:<회원ID>` | 회원 id |
 
 ## 7. 운영 파라미터
 
@@ -146,7 +156,8 @@ flowchart LR
 | --- | --- | --- | --- |
 | 이메일 정규식 | `[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}` | `global/common/EmailMaskingLogCustomizer.kt:23` | `user@localhost`처럼 TLD가 없으면 안 가린다 |
 | `sslmode` | `require` | `LambdaHandler.kt:107` | 기본값 `PREFER`는 평문으로 넘어갈 수 있다. `verify-full`은 §11 |
-| 레이트리밋 행 보존 | 1일 | `global/ratelimit/RateLimitService.kt:41` | 가장 긴 창(조회 기록·비밀번호 시도 24시간)과 같다. 삭제 조건이 "창 시작이 1일보다 오래됨"이라 끝난 창만 지워진다. 더 긴 창을 쓰면 늘린다 |
+| 레이트리밋 행 보존 | 1일 | `global/ratelimit/RateLimitService.kt:41` | 가장 긴 창(조회 기록 24시간)과 같다. 삭제 조건이 "창 시작이 1일보다 오래됨"이라 끝난 창만 지워진다. 더 긴 창을 쓰면 늘린다 |
+| 비밀번호 실패 기록 보존 | 30일 | `domain/member/PasswordAttemptLimiter.kt:31` | 우리가 정한 값. 가입하지 않은 이메일의 해시가 계속 쌓이지 않게 한다. 회원의 잠금은 지우지 않는다(지우면 저절로 풀린다) |
 | 행 삭제 주기 | 4일 | `link-sphere-feed-crawl` EventBridge 룰의 `account-purge` 타겟(레포 밖, [`DEPLOY.md`](./DEPLOY.md) 10장) | 새 룰 없이 기존 잡에 얹었다. 그래서 최대 약 5일 |
 | 중복 검사 한도 | IP당 1시간 60회 | `domain/auth/AuthController.kt:56-57` | 계측값이 아닌 판단. 링크 미리보기 한도와 같은 값이고 FE는 500ms 디바운스로 호출한다 |
 | 로그 보존 | 90일 | CloudWatch 설정(레포 밖). 그룹 4개: `/aws/lambda/link-sphere-api`, `/aws/lambda/link-sphere-be-lambda`, `/aws/apprunner/link-sphere-be/c09223138fad464093519b142e13daf3/application`, 같은 경로의 `/service` | 사고를 늦게 발견해도 볼 수 있는 기간으로 잡은 판단. 지난 로그는 되돌릴 수 없다 |
@@ -157,7 +168,7 @@ flowchart LR
 | --- | --- |
 | 로그 가림 | `global/common/EmailMaskingLogCustomizer.kt`, 등록은 `LambdaHandler.kt:106` |
 | TLS 강제 | `LambdaHandler.kt:107` |
-| 행 삭제 | `RateLimitService.purgeExpired`(`:91`) → `RateLimitRepository.deleteOlderThan`, 호출은 `LambdaHandler.kt:336` |
+| 행 삭제 | `RateLimitService.purgeExpired`(`:90`) → `RateLimitRepository.deleteOlderThan`, `PasswordAttemptLimiter.purgeExpired`(`:67`) → `PasswordAttemptRepository.deleteStale`. 둘 다 `domain/auth/AccountPurgeJobHandler.kt:23`이 부른다 |
 | 중복 검사 한도 | `AuthController.checkEmailAvailability` |
 | 임시 조회 권한 | Supabase, SQL은 [`DEPLOY.md`](./DEPLOY.md) 12장 |
 

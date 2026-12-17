@@ -3,9 +3,10 @@ package com.example.linksphere.domain.auth
 import com.example.linksphere.domain.member.AccountDeletionService
 import com.example.linksphere.domain.member.MemberService
 import com.example.linksphere.domain.member.PasswordAttemptLimiter
+import com.example.linksphere.domain.member.SignupRequest
 import com.example.linksphere.global.common.SecureToken
 import com.example.linksphere.global.exception.InvalidCredentialsException
-import com.example.linksphere.global.exception.RateLimitExceededException
+import com.example.linksphere.global.exception.PasswordLockedException
 import com.example.linksphere.global.ratelimit.RateLimitService
 import com.example.linksphere.infra.mail.MailService
 import com.example.linksphere.support.PostgresIntegrationTest
@@ -13,7 +14,6 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertThrows
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.`when`
@@ -30,13 +30,12 @@ import org.springframework.transaction.annotation.Transactional
 import java.sql.Timestamp
 import java.time.Duration
 import java.time.Instant
-import java.time.temporal.ChronoUnit
 import java.util.UUID
 import java.util.concurrent.Callable
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 
-// 비밀번호 시도 제한을 실제 Postgres로 본다(docs/plans/2026-12-16-password-attempt-limits.md). 실패한 요청은 롤백되는데 횟수는
+// 비밀번호 시도 제한을 실제 Postgres로 본다(docs/plans/2026-12-17-password-lockout-domestic.md). 실패한 요청은 롤백되는데 횟수는
 // 남아야 하고(REQUIRES_NEW) 동시 요청은 행 잠금으로 줄을 서야 해서 mock으로는 볼 수 없다. 커밋이 필요하므로 테스트 트랜잭션
 // 밖에서 돌고 끝나면 지운다.
 @PostgresIntegrationTest
@@ -64,6 +63,8 @@ class PasswordAttemptLimitIntegrationTest {
 
     @Autowired private lateinit var accountDeletionService: AccountDeletionService
 
+    @Autowired private lateinit var passwordAttemptLimiter: PasswordAttemptLimiter
+
     @Autowired private lateinit var passwordEncoder: PasswordEncoder
 
     @Autowired private lateinit var jdbc: JdbcTemplate
@@ -77,24 +78,42 @@ class PasswordAttemptLimitIntegrationTest {
 
     @BeforeEach
     fun seed() {
-        waitOutWindowEnd()
         insertMember(role = "USER")
         `when`(memberSessionService.createSession(memberId)).thenReturn(IssuedSession("access", "refresh", 604800L))
     }
 
     @AfterEach
     fun cleanUp() {
-        jdbc.update("DELETE FROM members WHERE id = ?", memberId)
+        jdbc.update("DELETE FROM member_action_tokens")
+        jdbc.update("DELETE FROM members WHERE email IN (?, ?)", email, NOT_A_MEMBER)
         jdbc.update("DELETE FROM auth_rate_limits")
+        jdbc.update("DELETE FROM password_attempts")
     }
 
     @Test
-    fun `로그인은 5번 틀리면 맞는 비밀번호도 막고 남은 시간을 알린다`() {
-        repeat(5) { assertWrong { login(WRONG) } }
+    fun `로그인은 네 번째까지 몇 번째 실패인지 알리고 다섯 번째에 잠근다`() {
+        val counts = (1..4).map { assertWrong { login(WRONG) } }
 
-        val blocked = assertThrows(RateLimitExceededException::class.java) { login(RIGHT) }
+        assertEquals((1..4).map { it to 5 }, counts)
+        assertLocked { login(WRONG) }
+    }
 
-        assertTrue(blocked.retryAfterSeconds!! in 1..Duration.ofMinutes(15).seconds)
+    @Test
+    fun `잠긴 뒤에는 맞는 비밀번호로도 로그인할 수 없다`() {
+        lockLogin()
+
+        assertLocked { login(RIGHT) }
+    }
+
+    // 안전성 확보조치 기준 안내서 - 다시 들어오게 할 때는 정당한 사람인지 확인한다. 시간이 지났다고 풀지 않는다
+    @Test
+    fun `시간이 지나도 잠금이 저절로 풀리지 않는다`() {
+        lockLogin()
+        lockConfirmation()
+        jdbc.update("UPDATE password_attempts SET last_failed_at = now() - interval '400 days'")
+
+        assertLocked { login(RIGHT) }
+        assertLocked { changePassword(RIGHT) }
     }
 
     @Test
@@ -102,14 +121,12 @@ class PasswordAttemptLimitIntegrationTest {
         repeat(4) { assertWrong { login(WRONG) } }
         login(RIGHT)
 
-        repeat(4) { assertWrong { login(WRONG) } }
-
-        assertNotNull(login(RIGHT))
+        assertEquals(1 to 5, assertWrong { login(WRONG) })
     }
 
     @Test
-    fun `비밀번호를 재설정하면 막힌 로그인이 바로 풀린다`() {
-        repeat(5) { assertWrong { login(WRONG) } }
+    fun `비밀번호를 재설정하면 잠긴 로그인이 바로 풀린다`() {
+        lockLogin()
 
         passwordResetService.confirmReset(issueResetToken(), NEW)
 
@@ -117,37 +134,54 @@ class PasswordAttemptLimitIntegrationTest {
     }
 
     @Test
-    fun `비밀번호를 재설정하면 막힌 현재 비밀번호 확인도 풀린다`() {
-        repeat(5) { assertWrong { changePassword(WRONG) } }
+    fun `비밀번호를 재설정하면 잠긴 현재 비밀번호 확인도 풀린다`() {
+        lockConfirmation()
 
         passwordResetService.confirmReset(issueResetToken(), NEW)
 
         assertNotNull(changePassword(NEW))
     }
 
+    // 없는 이메일만 다르게 답하면 가입 여부가 드러난다
     @Test
-    fun `없는 이메일도 5번 틀리면 똑같이 막는다`() {
-        repeat(5) { assertWrong { authService.login(LoginRequest("nobody@example.com", WRONG), null) } }
+    fun `없는 이메일도 똑같이 세고 똑같이 잠근다`() {
+        val attempt = { authService.login(LoginRequest(NOT_A_MEMBER, WRONG), null) }
 
-        assertThrows(RateLimitExceededException::class.java) { authService.login(LoginRequest("nobody@example.com", WRONG), null) }
+        assertEquals((1..4).map { it to 5 }, (1..4).map { assertWrong { attempt() } })
+        assertLocked { attempt() }
+        assertLocked { attempt() }
+    }
+
+    // 가입한 줄 알고 여러 번 틀린 뒤 가입하는 사람이 있다. 지우지 않으면 가입하자마자 잠겨 있다
+    @Test
+    fun `잠긴 이메일로 가입하면 바로 로그인할 수 있다`() {
+        repeat(4) { assertWrong { authService.login(LoginRequest(NOT_A_MEMBER, WRONG), null) } }
+        assertLocked { authService.login(LoginRequest(NOT_A_MEMBER, WRONG), null) }
+
+        val joined = UUID.fromString(authService.signup(SignupRequest(NOT_A_MEMBER, RIGHT, "joined"), null).id)
+        `when`(memberSessionService.createSession(joined)).thenReturn(IssuedSession("access", "refresh", 604800L))
+
+        assertNotNull(authService.login(LoginRequest(NOT_A_MEMBER, RIGHT), null))
     }
 
     // 비밀번호를 공개한 계정이라 누가 틀려도 다른 방문자를 막지 않는다(MemberRole.sharedCredentials)
     @Test
-    fun `데모 계정은 여러 번 틀려도 잠기지 않는다`() {
+    fun `데모 계정은 여러 번 틀려도 잠기지 않고 횟수도 알리지 않는다`() {
         jdbc.update("UPDATE members SET role = 'DEMO' WHERE id = ?", memberId)
-        repeat(8) { assertWrong { login(WRONG) } }
+
+        repeat(8) { assertEquals(null to null, assertWrong { login(WRONG) }) }
 
         assertNotNull(login(RIGHT))
     }
 
     @Test
-    fun `비밀번호 변경과 탈퇴는 틀린 횟수를 합쳐 5번까지 허용한다`() {
+    fun `비밀번호 변경과 탈퇴는 틀린 횟수를 합쳐 다섯 번째에 잠근다`() {
         repeat(3) { assertWrong { changePassword(WRONG) } }
-        repeat(2) { assertWrong { accountDeletionService.requestDeletion(memberId, WRONG) } }
+        assertEquals(4 to 5, assertWrong { accountDeletionService.requestDeletion(memberId, WRONG) })
 
-        assertThrows(RateLimitExceededException::class.java) { changePassword(RIGHT) }
-        assertThrows(RateLimitExceededException::class.java) { accountDeletionService.requestDeletion(memberId, RIGHT) }
+        assertLocked { accountDeletionService.requestDeletion(memberId, WRONG) }
+        assertLocked { changePassword(RIGHT) }
+        assertLocked { accountDeletionService.requestDeletion(memberId, RIGHT) }
         assertEquals(null, jdbc.queryForObject("SELECT deletion_requested_at FROM members WHERE id = ?", Timestamp::class.java, memberId))
     }
 
@@ -156,48 +190,15 @@ class PasswordAttemptLimitIntegrationTest {
         repeat(4) { assertWrong { changePassword(WRONG) } }
         changePassword(RIGHT, newPassword = NEW)
 
-        repeat(4) { assertWrong { changePassword(WRONG) } }
-
-        assertNotNull(changePassword(NEW))
+        assertEquals(1 to 5, assertWrong { changePassword(WRONG) })
     }
 
     // 켜 둔 기기에서 누가 현재 비밀번호를 찍어 봐도 주인이 다른 기기에서 로그인할 수 있어야 한다
     @Test
-    fun `현재 비밀번호 확인이 막혀도 로그인은 막히지 않는다`() {
-        repeat(5) { assertWrong { changePassword(WRONG) } }
+    fun `현재 비밀번호 확인이 잠겨도 로그인은 잠기지 않는다`() {
+        lockConfirmation()
 
         assertNotNull(login(RIGHT))
-    }
-
-    @Test
-    fun `하루에 100번 틀린 계정은 15분이 지나도 그날은 막는다`() {
-        insertDayHits("login-fail-day:${SecureToken.hash(email)}", 100)
-        insertDayHits("password-confirm-day:$memberId", 100)
-
-        val blocked = assertThrows(RateLimitExceededException::class.java) { login(RIGHT) }
-
-        assertTrue(blocked.retryAfterSeconds!! <= Duration.ofDays(1).seconds)
-        assertThrows(RateLimitExceededException::class.java) { changePassword(RIGHT) }
-    }
-
-    // 15분 창을 먼저 보면 여섯 번째부터 "15분 안에 풀린다"고 잘못 알린다
-    @Test
-    fun `하루 상한에 닿은 뒤에는 계속 눌러도 남은 시간을 자정까지로 알린다`() {
-        insertDayHits("login-fail-day:${SecureToken.hash(email)}", 100)
-
-        val waits = (1..7).map { assertThrows(RateLimitExceededException::class.java) { login(RIGHT) }.retryAfterSeconds!! }
-
-        assertTrue(waits.max() - waits.min() < 60) { waits.toString() }
-    }
-
-    // UTC 자정에는 15분 창과 하루 창의 시작이 같아, 같은 이름을 쓰면 한 행을 두 번 올린다
-    @Test
-    fun `15분 기록과 하루 기록은 서로 다른 행에 센다`() {
-        assertWrong { login(WRONG) }
-
-        val hits = jdbc.queryForList("SELECT bucket_key, hit_count FROM auth_rate_limits").associate { it["bucket_key"] to it["hit_count"] }
-
-        assertEquals(mapOf<Any?, Any?>("login-fail:${SecureToken.hash(email)}" to 1, "login-fail-day:${SecureToken.hash(email)}" to 1), hits)
     }
 
     // 연결 풀이 5개이고(application.yml) 로그인 하나가 최대 2개를 쓰므로 4개까지만 겹친다
@@ -220,19 +221,66 @@ class PasswordAttemptLimitIntegrationTest {
             start.countDown()
             val errors = results.map { it.get() }
 
-            assertEquals(2, errors.count { it is InvalidCredentialsException }) { errors.toString() }
-            assertEquals(2, errors.count { it is RateLimitExceededException })
+            // 네 번째는 횟수를 알리고, 다섯 번째는 대조한 뒤 잠그고, 나머지 둘은 대조하지 않고 막는다
+            assertEquals(1, errors.count { it is InvalidCredentialsException }) { errors.toString() }
+            assertEquals(3, errors.count { it is PasswordLockedException })
+            assertEquals(5, jdbc.queryForObject("SELECT failed_count FROM password_attempts", Int::class.java))
         } finally {
             executor.shutdownNow()
         }
+    }
+
+    @Test
+    fun `정리 잡은 30일 지난 행을 지우되 회원의 잠금은 남긴다`() {
+        lockLogin()
+        lockConfirmation()
+        repeat(4) { assertWrong { authService.login(LoginRequest(NOT_A_MEMBER, WRONG), null) } }
+        assertLocked { authService.login(LoginRequest(NOT_A_MEMBER, WRONG), null) }
+        jdbc.update("UPDATE password_attempts SET last_failed_at = ?", Timestamp.from(Instant.now().minus(Duration.ofDays(31))))
+
+        assertEquals(1, passwordAttemptLimiter.purgeExpired())
+
+        assertLocked { login(RIGHT) }
+        assertLocked { changePassword(RIGHT) }
+        assertEquals(1 to 5, assertWrong { authService.login(LoginRequest(NOT_A_MEMBER, WRONG), null) })
+    }
+
+    @Test
+    fun `정리 잡은 잠기지 않은 회원의 오래된 횟수를 지우고 최근 횟수는 남긴다`() {
+        repeat(2) { assertWrong { login(WRONG) } }
+        repeat(2) { assertWrong { changePassword(WRONG) } }
+        jdbc.update(
+            "UPDATE password_attempts SET last_failed_at = ? WHERE attempt_key LIKE 'login-fail:%'",
+            Timestamp.from(Instant.now().minus(Duration.ofDays(31))),
+        )
+
+        assertEquals(1, passwordAttemptLimiter.purgeExpired())
+
+        assertEquals(1 to 5, assertWrong { login(WRONG) })
+        assertEquals(3 to 5, assertWrong { changePassword(WRONG) })
     }
 
     private fun login(password: String) = authService.login(LoginRequest(email, password), null)
 
     private fun changePassword(current: String, newPassword: String = NEW) = authService.changePassword(memberId, ChangePasswordRequest(current, newPassword))
 
-    private fun assertWrong(attempt: () -> Unit) {
-        assertThrows(InvalidCredentialsException::class.java) { attempt() }
+    private fun lockLogin() {
+        repeat(4) { assertWrong { login(WRONG) } }
+        assertLocked { login(WRONG) }
+    }
+
+    private fun lockConfirmation() {
+        repeat(4) { assertWrong { changePassword(WRONG) } }
+        assertLocked { changePassword(WRONG) }
+    }
+
+    /** 몇 번째 실패인지와 잠그는 횟수를 돌려준다. */
+    private fun assertWrong(attempt: () -> Unit): Pair<Int?, Int?> = assertThrows(InvalidCredentialsException::class.java) { attempt() }.let { it.failedAttempts to it.maxAttempts }
+
+    private fun assertLocked(attempt: () -> Unit) {
+        val locked = assertThrows(PasswordLockedException::class.java) { attempt() }
+
+        assertEquals(5 to 5, locked.failedAttempts to locked.maxAttempts)
     }
 
     private fun insertMember(role: String) {
@@ -244,11 +292,6 @@ class PasswordAttemptLimitIntegrationTest {
             passwordEncoder.encode(RIGHT),
             role,
         )
-    }
-
-    private fun insertDayHits(bucketKey: String, hits: Int) {
-        val today = Instant.now().truncatedTo(ChronoUnit.DAYS)
-        jdbc.update("INSERT INTO auth_rate_limits (bucket_key, window_start, hit_count) VALUES (?, ?, ?)", bucketKey, Timestamp.from(today), hits)
     }
 
     private fun issueResetToken(): String {
@@ -263,19 +306,10 @@ class PasswordAttemptLimitIntegrationTest {
         return raw
     }
 
-    // 15분 창이 시계에 맞춰 바뀌어, 바뀌는 순간에 걸치면 횟수가 0부터 다시 세어진다. 얼마 안 남았으면 다음 창에서 시작한다
-    private fun waitOutWindowEnd() {
-        val window = Duration.ofMinutes(15).seconds
-        val remaining = window - Instant.now().epochSecond % window
-
-        if (remaining < 10) {
-            Thread.sleep((remaining + 1) * 1000)
-        }
-    }
-
     companion object {
         private const val RIGHT = "password1!"
         private const val WRONG = "wrong-password1!"
         private const val NEW = "newPassword1!"
+        private const val NOT_A_MEMBER = "nobody@example.com"
     }
 }
