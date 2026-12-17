@@ -9,6 +9,21 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `comment` 지운 댓글이 되살아나거나 지운 댓글에 답글이 달리던 문제
+  <details><summary>배경·구현</summary>
+
+  한 기기에서 댓글을 지우는 순간 다른 기기에서 수정을 저장하면 지운 댓글이 다시 보였다. 수정이 지우기 전에 읽어 둔 값으로 행을 덮었기
+  때문이다. 또 화면을 열어 둔 사이 지워진 댓글에 답글을 쓰면 그대로 등록됐고, 답글을 다는 순간 부모가 지워지면 답글이 일반 댓글로
+  올라오거나 서버 오류가 났다. 이제 수정과 삭제는 그 댓글을, 답글은 부모 댓글을 잠그고 최신 값을 읽는다. 지운 댓글에 다는 답글은 404
+  `COMMENT_NOT_FOUND`로 거절하고, 화면은 이미 "답글을 달 댓글이 삭제됐어요."로 안내한다. 이미 등록된 답글을 응답만 못 받아 다시 보낸
+  요청에는 처음 답글을 돌려준다. 글 삭제와 서로 기다리지 않도록 답글은 글을 먼저 붙잡고 부모를 잠근다. 계획은
+  `docs/plans/2026-12-16-password-attempt-limits.md` Phase 3.
+  (`CommentService.kt`, `CommentRepository.kt`, `PostLookupService.holdAgainstDeletion`, `PostRepository.kt`, `CommentController.kt`)
+
+  </details>
+
 ### Security
 
 - `auth` 비밀번호 변경과 탈퇴에도 틀린 횟수를 제한하고, 로그인 제한을 보완함

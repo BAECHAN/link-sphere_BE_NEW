@@ -260,8 +260,11 @@ class CommentService(
     ): CommentResponse {
         validateContent(content, images)
 
+        // 글 → 댓글 순서로 잠근다(글 삭제와 같은 순서, PostLookupService.holdAgainstDeletion)
+        commentRepository.findPostIdById(parentId)?.let { postLookupService.holdAgainstDeletion(it) }
+
         val parent =
-            commentRepository.findByIdOrNull(parentId)
+            commentRepository.findByIdForUpdate(parentId)
                 ?: throw CommentNotFoundException(parentId)
 
         // Depth Check (Max Depth 1)
@@ -278,6 +281,14 @@ class CommentService(
         val member = memberService.getProfile(userId)
 
         val finalContent = buildFinalContent(content, images)
+
+        // 지운 댓글에는 답글을 달 수 없다. 이미 등록된 답글을 다시 보낸 요청이면 그 답글을 돌려준다(응답만 못 받은 경우).
+        if (parent.isDeleted) {
+            val registered = idempotencyKey?.let { commentRepository.findByUserIdAndIdempotencyKey(userId, it) }
+                ?: throw CommentNotFoundException(parentId)
+
+            return toCommentResponse(registered, member)
+        }
 
         // createComment와 같은 규칙이고 대상만 부모 댓글이다.
         if (idempotencyKey != null && images.isNullOrEmpty()) {
@@ -343,7 +354,7 @@ class CommentService(
     @Transactional
     fun deleteComment(commentId: UUID, userId: UUID) {
         val comment =
-            commentRepository.findByIdOrNull(commentId)
+            commentRepository.findByIdForUpdate(commentId)
                 ?: throw CommentNotFoundException(commentId)
 
         if (comment.userId != userId) {
@@ -450,7 +461,7 @@ class CommentService(
         validateContent(content, images)
 
         val comment =
-            commentRepository.findByIdOrNull(commentId)
+            commentRepository.findByIdForUpdate(commentId)
                 ?: throw CommentNotFoundException(commentId)
 
         if (comment.userId != userId) {

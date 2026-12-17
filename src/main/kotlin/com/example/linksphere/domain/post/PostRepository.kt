@@ -39,6 +39,11 @@ interface PostRepository :
     @Query("SELECT p FROM TablePost p WHERE p.id = :id")
     fun findByIdForUpdate(@Param("id") id: UUID): TablePost?
 
+    // 글이 지워지는 것만 막는 가장 약한 잠금(PostLookupService.holdAgainstDeletion). 댓글을 INSERT할 때 외래 키 검사가 글에 거는 것과 같아,
+    // 서로 다른 답글끼리는 기다리지 않는다. 글이 없으면 null이다.
+    @Query(value = "SELECT 1 FROM posts WHERE id = :id FOR KEY SHARE", nativeQuery = true)
+    fun lockForKeyShare(@Param("id") id: UUID): Int?
+
     fun findAllByUserIdAndAiSummaryIsNull(userId: UUID): List<TablePost>
 
     // "내 댓글" 목록이 원글 제목을 묻는다(PostLookupService.findVisibleTitles). 공개 조건은 PostVisibility·목록 쿼리와 같다 -
