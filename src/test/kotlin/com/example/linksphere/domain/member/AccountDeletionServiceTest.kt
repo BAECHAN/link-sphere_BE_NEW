@@ -61,6 +61,20 @@ class AccountDeletionServiceTest {
     }
 
     @Test
+    fun `requestDeletion은 대조하는 사이 비밀번호가 바뀌었으면 아무것도 바꾸지 않는다`() {
+        val memberId = UUID.randomUUID()
+        val member = TableMember(id = memberId, email = "test@example.com", password = "encoded", nickname = "tester")
+        `when`(memberRepository.findById(memberId)).thenReturn(Optional.of(member))
+        `when`(passwordEncoder.matches("correct", "encoded")).thenReturn(true)
+        `when`(memberRepository.lockAndFindPassword(memberId)).thenReturn("resetEncoded")
+
+        assertThrows(InvalidCredentialsException::class.java) { service.requestDeletion(memberId, "correct") }
+
+        assertNull(member.deletionRequestedAt)
+        verifyNoInteractions(eventPublisher)
+    }
+
+    @Test
     fun `requestDeletion은 한도를 넘으면 비밀번호를 대조하지 않는다`() {
         val memberId = UUID.randomUUID()
         val member = TableMember(id = memberId, email = "test@example.com", password = "encoded", nickname = "tester")
@@ -78,6 +92,7 @@ class AccountDeletionServiceTest {
         val member = TableMember(id = memberId, email = "test@example.com", password = "encoded", nickname = "tester", image = "https://example.com/a.png")
         `when`(memberRepository.findById(memberId)).thenReturn(Optional.of(member))
         `when`(passwordEncoder.matches("correct", "encoded")).thenReturn(true)
+        `when`(memberRepository.lockAndFindPassword(memberId)).thenReturn("encoded")
 
         service.requestDeletion(memberId, "correct")
 
@@ -97,6 +112,7 @@ class AccountDeletionServiceTest {
         val member = TableMember(id = memberId, email = "test@example.com", password = "encoded", nickname = "tester", deletionRequestedAt = original)
         `when`(memberRepository.findById(memberId)).thenReturn(Optional.of(member))
         `when`(passwordEncoder.matches("correct", "encoded")).thenReturn(true)
+        `when`(memberRepository.lockAndFindPassword(memberId)).thenReturn("encoded")
 
         service.requestDeletion(memberId, "correct")
 
@@ -112,6 +128,7 @@ class AccountDeletionServiceTest {
         val member = TableMember(id = memberId, email = "test@example.com", password = "encoded", nickname = "tester")
         `when`(memberRepository.findById(memberId)).thenReturn(Optional.of(member))
         `when`(passwordEncoder.matches("correct", "encoded")).thenReturn(true)
+        `when`(memberRepository.lockAndFindPassword(memberId)).thenReturn("encoded")
         doThrow(IllegalStateException("listener failed")).`when`(eventPublisher).publishEvent(MemberDeletionRequestedEvent(memberId))
 
         assertThrows(IllegalStateException::class.java) { service.requestDeletion(memberId, "correct") }

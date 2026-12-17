@@ -4,6 +4,7 @@ import com.example.linksphere.global.exception.DuplicateMemberException
 import com.example.linksphere.global.exception.DuplicateNicknameException
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 import java.util.UUID
@@ -145,6 +146,24 @@ class MemberService(private val memberRepository: MemberRepository) {
         memberRepository.save(member)
     }
 
+    /**
+     * 부르는 쪽 트랜잭션이 끝날 때까지 이 회원의 세션을 바꾸는 다른 요청을 기다리게 한다. 세션을 끊거나 갱신하기 전에 부른다 -
+     * 모두 끊는 UPDATE는 시작할 때 커밋돼 있던 행만 보므로, 겹친 갱신이 만든 새 세션이 빠져나간다
+     * (SessionRevocationConcurrencyIntegrationTest). 세션 행보다 항상 먼저 잠가야 서로 기다리지 않는다.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    fun holdSessions(id: UUID) {
+        memberRepository.lockAndFindPassword(id)
+    }
+
+    /**
+     * holdSessions처럼 기다리게 한 뒤, 대조에 쓴 [encodedPassword]가 지금도 저장된 값인지 알려 준다. 대조하는 동안 비밀번호가
+     * 재설정됐으면 false다 - 옛 비밀번호로 통과한 요청이 재설정 뒤에 세션을 만들거나 비밀번호를 덮지 않게 한다. 대조는 느려서
+     * 잠그기 전에 끝낸다.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    fun holdSessionsIfPasswordUnchanged(id: UUID, encodedPassword: String): Boolean = memberRepository.lockAndFindPassword(id) == encodedPassword
+
     // 이메일 인증 확인(AuthService.confirmEmailVerification)이 토큰을 소비한 뒤 호출한다.
     @Transactional
     fun markEmailVerified(id: UUID) {
@@ -156,7 +175,7 @@ class MemberService(private val memberRepository: MemberRepository) {
 
     // 로그인 성공 시(AuthService.login) 탈퇴 유예 중인 회원의 신청을 취소한다. AuthService가
     // TableMember 필드를 직접 건드리지 않는다는 규칙(changePassword와 같은 이유)을 지킨다.
-    // false면 애초에 유예 중이 아니었거나, 퍼지가 먼저 그 회원을 가져간 것이다 - 어느
+    // false면 애초에 유예 중이 아니었거나, 다른 로그인이 먼저 취소한 것이다 - 어느
     // 쪽인지는 호출부가 로그인 때 읽은 MemberCredentials.deletionRequestedAt으로 구분한다.
     @Transactional
     fun cancelPendingDeletion(id: UUID): Boolean = memberRepository.cancelDeletionRequest(id) == 1

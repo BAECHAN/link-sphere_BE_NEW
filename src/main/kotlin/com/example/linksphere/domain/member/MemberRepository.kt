@@ -18,6 +18,11 @@ interface MemberRepository : JpaRepository<TableMember, UUID> {
     @Query("SELECT m.role FROM TableMember m WHERE m.id = :id")
     fun findRoleById(@Param("id") id: UUID?): MemberRole?
 
+    // 회원을 잠그고 지금 저장된 비밀번호 해시를 읽는다(MemberService.holdSessions). 엔티티로 읽으면 앞에서 읽어 둔 옛값이 돌아온다.
+    // FOR UPDATE보다 약한 잠금이라, 이 회원의 글·댓글을 INSERT할 때 외래 키 검사가 거는 잠금과는 서로 기다리지 않는다.
+    @Query(value = "SELECT password FROM members WHERE id = :id FOR NO KEY UPDATE", nativeQuery = true)
+    fun lockAndFindPassword(@Param("id") id: UUID): String?
+
     // 글 목록의 닉네임 필터(MemberService.findIdsByNicknameContaining). pattern은 호출부가 소문자로 만든 `%글자%`다.
     // 탈퇴 신청 중인 회원은 실제 닉네임이 아직 남아 있어 이 조건이 없으면 검색에 걸린다. 익명화가 끝난 회원은
     // nickname이 null이라 LIKE에 걸리지 않는다(TableMember.isWithdrawn과 같은 기준).
@@ -49,9 +54,9 @@ interface MemberRepository : JpaRepository<TableMember, UUID> {
     fun findIdsPendingPurge(@Param("cutoff") cutoff: Instant?, pageable: Pageable): List<UUID>
 
     // 로그인 성공 시 탈퇴 신청을 취소한다(AuthService.login). WHERE 조건이 있는 조건부
-    // UPDATE 자체가 퍼지(claimForPurge)와의 경합을 가르는 DB 레벨 락 역할을 한다 -
-    // MemberSessionRepository.consumeRefreshIfActive와 같은 패턴. 영향받은 행 수가 0이면
-    // 이미 퍼지가 먼저 그 회원을 가져간 것이다(호출부가 로그인 실패로 처리한다).
+    // UPDATE라 취소할 신청이 있었는지를 영향받은 행 수로 알 수 있다. 퍼지(claimForPurge)와
+    // 겹치면 로그인이 먼저 회원을 잠그거나(퍼지가 0행), 퍼지가 바꾼 비밀번호에 걸려 여기까지
+    // 오지 않는다(MemberService.holdSessionsIfPasswordUnchanged).
     @Modifying
     @Query("UPDATE TableMember m SET m.deletionRequestedAt = NULL WHERE m.id = :id AND m.deletionRequestedAt IS NOT NULL AND m.deletedAt IS NULL")
     fun cancelDeletionRequest(@Param("id") id: UUID?): Int

@@ -11,7 +11,7 @@
 > 수정하거나, 유예 만료 정리 배치의 실행 주기를 바꾸거나, 버그를 재현·수정할 수
 > 있다(§8 참고).
 >
-> **마지막 검토**: 2026-12-17 (§5-3·§8의 줄 번호, 비밀번호 실패 기록, 탈퇴 신청의 잠금만 고침). 2026-12-16 (§5-3·§8의 줄 번호, 로그인 실패 카운터 서술, 탈퇴 신청의 시도 제한만 고침). 2026-12-16 (§5-3·§8의 `AuthService` 줄 번호만 고침). 2026-11-16 (§5-3·§8의 `AuthService`·`MemberService`·`MemberRepository`·`PasswordResetService` 줄 번호만 고침 — auth가 회원을 전용 객체로만 읽게 함). 같은 날 앞서 (§5-3·§7·§8의 탈퇴 서비스 위치와 줄 번호만 고침 — 탈퇴 로직을 member로 옮기고 다른 패키지의 데이터는 이벤트를 듣는 쪽이 지우게 함). 2026-11-11 (레이트리밋 행 삭제 조건 표현만 고침). 2026-11-10 (`LambdaHandler.kt` 줄 번호만 고침). 2026-11-05 (퍼지 뒤 남는 사본·레이트리밋 행 삭제 반영. §5-3 재가입 정책 2026-11-02, 최초 작성 2026-09-29)
+> **마지막 검토**: 2026-12-17 (§5-2, §11의 R4 항목과 유예 중 동시 로그인 항목, §5-3·§7·§8의 줄 번호만 고침 — 탈퇴 신청과 로그인을 한 번에 하나씩 처리). 같은 날 앞서 (§5-3·§8의 줄 번호, 비밀번호 실패 기록, 탈퇴 신청의 잠금만 고침). 2026-12-16 (§5-3·§8의 줄 번호, 로그인 실패 카운터 서술, 탈퇴 신청의 시도 제한만 고침). 2026-12-16 (§5-3·§8의 `AuthService` 줄 번호만 고침). 2026-11-16 (§5-3·§8의 `AuthService`·`MemberService`·`MemberRepository`·`PasswordResetService` 줄 번호만 고침 — auth가 회원을 전용 객체로만 읽게 함). 같은 날 앞서 (§5-3·§7·§8의 탈퇴 서비스 위치와 줄 번호만 고침 — 탈퇴 로직을 member로 옮기고 다른 패키지의 데이터는 이벤트를 듣는 쪽이 지우게 함). 2026-11-11 (레이트리밋 행 삭제 조건 표현만 고침). 2026-11-10 (`LambdaHandler.kt` 줄 번호만 고침). 2026-11-05 (퍼지 뒤 남는 사본·레이트리밋 행 삭제 반영. §5-3 재가입 정책 2026-11-02, 최초 작성 2026-09-29)
 
 ## 1. 쉬운 설명
 
@@ -105,15 +105,17 @@ Context 절 참고). 한국 개인정보보호법의 "지체 없이 파기" 원�
 
 로그인에 의한 복구(`AuthService.login`)와 예약 작업에 의한 퍼지
 (`AccountPurgeService.purgeExpired`)가 같은 회원을 동시에 건드릴 수 있다.
-둘 다 조건부 UPDATE로 "내가 먼저 처리할 권리를 얻었는가"를 원자적으로
-확정한다 — 앞서 있던 `MemberSessionRepository.consumeRefreshIfActive`의 세션
-재사용 탐지와 완전히 같은 발상이다.
+로그인은 비밀번호를 대조한 뒤 회원 행을 잠그고 비밀번호가 그대로인지 다시
+본다(`MemberService.holdSessionsIfPasswordUnchanged`). 퍼지는 조건부 UPDATE로 "내가
+먼저 처리할 권리를 얻었는가"를 확정하며 같은 행을 잠근다. 그래서 둘은 한 번에 하나씩 처리된다.
 
 | 시나리오 | 처리 |
 | --- | --- |
-| 퍼지가 먼저 확정한 뒤 로그인 시도 | `cancelDeletionRequest`가 0행 → 로그인 실패(`InvalidCredentialsException`, 실패 기록은 안 남김) |
+| 퍼지가 먼저 확정한 뒤 로그인 시도 | 퍼지가 비밀번호를 무작위 값으로 바꿔 틀린 비밀번호로 거절(`InvalidCredentialsException`) |
 | 로그인이 먼저 취소한 뒤 퍼지 실행 | `claimForPurge`가 0행 → 그 회원은 건너뜀(skipped로 집계) |
 | 대상 조회 뒤, claim 전에 로그인으로 복구됨 | `claimForPurge`의 WHERE가 재검증되므로 자동으로 걸러짐 |
+| 탈퇴 신청과 다른 기기의 로그인이 겹침 | 둘 다 회원 행을 잠그고 한 번에 하나씩 처리한다. 신청이 나중이면 그 로그인까지 끊기고, 로그인이 나중이면 탈퇴가 취소된다 |
+| 옛 비밀번호로 탈퇴를 신청하는 사이 비밀번호 재설정이 끝남 | 잠근 뒤 비밀번호가 바뀐 것을 보고 틀린 비밀번호와 똑같이 거절한다 |
 | 14일 지났지만 배치가 아직 안 돎(최대 4일, §7) | 로그인 복구는 여전히 허용 — "14일 안에 로그인하면 취소"라는 약속을 깨는 방향으로는 절대 안 틀리게 설계 |
 
 ### 5-3. 재가입 정책 (2026-11-02)
@@ -132,22 +134,22 @@ Context 절 참고). 한국 개인정보보호법의 "지체 없이 파기" 원�
 
 **새 계정이 옛 계정과 연결되지 않는 이유**
 
-- 가입은 옛 행을 찾지 않고 늘 새 행을 만든다(`domain/member/MemberService.kt:39`,
+- 가입은 옛 행을 찾지 않고 늘 새 행을 만든다(`domain/member/MemberService.kt:40`,
   id는 `domain/member/TableMember.kt:13`의 `@GeneratedValue` UUID).
-- 이메일로 회원을 찾는 곳은 가입 중복 확인(`MemberService.kt:22,173`)·로그인
-  (`domain/auth/AuthService.kt:158`)·인증 메일 재발송(`AuthService.kt:97`)·비밀번호
+- 이메일로 회원을 찾는 곳은 가입 중복 확인(`MemberService.kt:23,192`)·로그인
+  (`domain/auth/AuthService.kt:159`)·인증 메일 재발송(`AuthService.kt:98`)·비밀번호
   재설정(`domain/auth/PasswordResetService.kt:56`)뿐이다. 퍼지가 옛 행의 이메일을
-  `deleted-<id>@deleted.invalid`로 바꾸므로(`domain/member/AccountDeletionService.kt:82`) 어느
+  `deleted-<id>@deleted.invalid`로 바꾸므로(`domain/member/AccountDeletionService.kt:83`) 어느
   경로에도 옛 행이 걸리지 않는다.
 - 글·댓글은 옛 회원 id를 계속 가리키며 "탈퇴한 사용자"로 보인다(§5-1). 북마크·폴더·
-  좋아요·조회 기록은 퍼지 때 지워져(`AccountDeletionService.kt:91`의 `MemberPurgedEvent`를 듣는 리스너들, §8) 새 계정은 빈
+  좋아요·조회 기록은 퍼지 때 지워져(`AccountDeletionService.kt:92`의 `MemberPurgedEvent`를 듣는 리스너들, §8) 새 계정은 빈
   상태로 시작한다.
 - 댓글에 든 이미지도 댓글과 함께 남는다. 프로필 사진은 퍼지 때 주소가 지워져, 파일과 업로드 기록(`uploaded_images`)을 고아 이미지 정리
   잡(`orphan-image-gc`, 4일마다)이 지운다([`DEPLOY.md`](./DEPLOY.md) 11장).
-- 같은 이메일로 이어지는 것은 이메일 해시를 키로 쓰는 레이트리밋 카운터뿐이다 — 인증 메일 발송 1시간 창(`AuthService.kt:54,94`)과
+- 같은 이메일로 이어지는 것은 이메일 해시를 키로 쓰는 레이트리밋 카운터뿐이다 — 인증 메일 발송 1시간 창(`AuthService.kt:55,95`)과
   비밀번호 재설정 요청 1시간 창. 계정 데이터와는 무관하고, 창이 시작한 지 하루가 넘은 행은 퍼지 잡이 함께 지운다(최대 약 5일,
   [`DATA-PROTECTION.md`](./DATA-PROTECTION.md) §7). 비밀번호를 이어서 틀린 기록(`password_attempts`)은 퍼지가 그 회원의 것을
-  지우고(`AccountDeletionService.kt:76`), 같은 이메일로 다시 가입할 때도 지운다(`AuthService.kt:74`). 새 계정이 잠긴 채 시작하지 않는다.
+  지우고(`AccountDeletionService.kt:77`), 같은 이메일로 다시 가입할 때도 지운다(`AuthService.kt:75`). 새 계정이 잠긴 채 시작하지 않는다.
 - 퍼지 뒤에도 옛 이메일이 잠시 남는 사본은 DB 덤프(최대 약 60일)와 앱 로그다. 로그는 2026-11-05부터 이메일을 가리고 90일 뒤
   지운다(가리기 전 로그는 늦어도 2027-01-31에 사라진다).
 - 회귀 테스트: `AccountResignupIntegrationTest`(실제 Postgres, §9).
@@ -216,7 +218,7 @@ Context 절 참고). 한국 개인정보보호법의 "지체 없이 파기" 원�
 - 포인트·쿠폰이 없어 혜택 악용 동기가 없다.
 - 정지·차단 같은 제재 기능이 없다(역할은 `USER`·`DEMO`뿐,
   `domain/member/MemberRole.kt`).
-- 반복 가입 스팸은 IP당 시간당 5회 가입 제한(`AuthService.kt:51,66`)과 이메일 인증
+- 반복 가입 스팸은 IP당 시간당 5회 가입 제한(`AuthService.kt:52,67`)과 이메일 인증
   전에는 글·댓글을 못 쓰게 하는 게이트(`domain/member/EmailVerificationGate.kt`)가
   이미 막는다.
 
@@ -238,7 +240,7 @@ AND deleted_at IS NULL` 조건)도 같은 파일에 있다.
 
 | 값 | 실제 위치 |
 | --- | --- |
-| 유예기간(14일) | `AccountDeletionService.kt:41` (`GRACE_PERIOD`) — FE `texts.ts`의 안내 문구에도 같은 값이 중복돼 있다(자동 동기화 없음, §11 참고) |
+| 유예기간(14일) | `AccountDeletionService.kt:40` (`GRACE_PERIOD`) — FE `texts.ts`의 안내 문구에도 같은 값이 중복돼 있다(자동 동기화 없음, §11 참고) |
 | 정리 배치 실행 주기 | AWS 콘솔/CLI — 전용 EventBridge 룰이 아니라 기존 `link-sphere-feed-crawl` 룰(4일마다, `docs/DEPLOY.md` 8장)에 타겟만 추가했다(§10-2 시행착오 참고). 최악의 경우 유예 만료 후 최대 4일 더 지나야 실제 퍼지된다(14~18일) |
 | 퍼지 배치 한 번에 처리하는 최대 건수 | `AccountPurgeService.kt`의 `BATCH_SIZE`(200) |
 | 퍼지 배치 데드라인 | `BatchJobLimits.kt:10`의 `DEADLINE_MILLIS`(90초, 피드 크롤링·고아 이미지 회수 배치와 공용) — 넘기면 남은 건은 다음 실행으로 미룸 |
@@ -250,9 +252,9 @@ AND deleted_at IS NULL` 조건)도 같은 파일에 있다.
 | 탈퇴 신청(1단계) | `domain/member/AccountDeletionService.kt`의 `requestDeletion` — 비밀번호 대조(틀린 횟수는 비밀번호 변경과 합쳐 세고, 이어서 5번이면 잠근다. [`TRAFFIC-MANAGEMENT.md`](./TRAFFIC-MANAGEMENT.md) 7-1-1)·유예 시작 뒤 `MemberDeletionRequestedEvent`를 낸다 | 예 |
 | 신청 때 세션 폐기·알림 토큰 삭제 | `domain/auth/SessionMemberEventListener.kt`, `infra/fcm/FcmTokenMemberEventListener.kt`(같은 트랜잭션) | 예 |
 | 탈퇴 신청 API | `domain/auth/AuthController.kt`의 `deleteAccount` — `ACCOUNT_DELETE` 권한이 없는 역할(데모 계정)은 서비스에 닿기 전에 403 `ACCESS_DENIED`(`docs/BE-ARCHITECTURE.md` §5 "역할·권한") | 예 |
-| 로그인 시 자동 복구 | `domain/auth/AuthService.kt:153-196`의 `login`(비밀번호 일치 후 `memberService.cancelPendingDeletion` 호출) | 예 |
+| 로그인 시 자동 복구 | `domain/auth/AuthService.kt:154-197`의 `login`(비밀번호 일치 후 `memberService.cancelPendingDeletion` 호출) | 예 |
 | 복구 여부를 FE에 전달 | `domain/auth/AuthDTO.kt`의 `TokenResponse.deletionCancelled` | 예 |
-| 경합 처리용 조건부 UPDATE 3개 | `domain/member/MemberRepository.kt:45-65`(`findIdsPendingPurge`·`cancelDeletionRequest`·`claimForPurge`) | 예 |
+| 경합 처리용 조건부 UPDATE 3개 | `domain/member/MemberRepository.kt:50-70`(`findIdsPendingPurge`·`cancelDeletionRequest`·`claimForPurge`) | 예 |
 | 유예 만료 확정 + 실제 익명화(2단계) | `domain/member/AccountDeletionService.kt`의 `purge` — 회원 행을 익명화한 뒤 `MemberPurgedEvent`를 낸다 | 예 |
 | 영구 삭제 때 개인 전용 데이터 삭제 | 위 두 리스너 + `domain/interaction/InteractionMemberEventListener.kt`(폴더 아이템 → 폴더 → 북마크, 글 좋아요), `domain/comment/CommentMemberEventListener.kt`(댓글 좋아요), `domain/post/PostMemberEventListener.kt`(조회 기록). 하나가 실패하면 그 회원의 삭제 전체가 되돌려진다 | 예 |
 | 배치 진입점(회원별 트랜잭션 분리) | `domain/member/AccountPurgeService.kt`(잡 처리기 `AccountPurgeJobHandler`는 auth에 있다) | 예 |
@@ -360,10 +362,12 @@ AWS CLI 명령을 직접 실행해야 했다. 읽기 전용 조회(컬럼·인�
 - **14일 값의 중복**: FE `texts.ts`의 안내 문구와 BE `GRACE_PERIOD`
   양쪽에 따로 있다. 주석으로 짝을 표시해뒀을 뿐 자동으로 동기화하는
   장치는 없다.
-- **경합 시나리오 R4 수용**: 기기 A의 탈퇴 신청과 기기 B의 로그인이
-  밀리초 단위로 겹치면 B에 세션이 남을 수 있다 — 확률이 극히 낮고 퍼지 시
-  세션을 다시 전부 폐기하므로 의도적으로 손대지 않았다(`docs/plans/2026-09-29-account-deletion-grace-period.md`
-  "영향 범위" 절 참고).
+- **경합 시나리오 R4는 해결됨(2026-12-17)**: 기기 A의 탈퇴 신청과 기기 B의 로그인이 겹치면 B에 세션이 남을 수 있었다.
+  드물어서 받아들였지만(`docs/plans/2026-09-29-account-deletion-grace-period.md` "영향 범위"), 비밀번호 재설정에서 같은 문제를
+  고치며 함께 막았다(§5-2, `docs/plans/2026-12-17-session-revocation-race.md`).
+- **유예 중에 동시에 두 번 로그인하면 하나가 401**: 먼저 온 로그인이 탈퇴를 취소하면, 그 전에 회원을 읽어 둔
+  다른 로그인은 취소할 신청이 없어 거절된다(`AuthService.login`). 다시 로그인하면 된다. 처음부터 있던
+  동작이고 2026-12-17에 테스트로 재현했다.
 - **퍼지 완료 후에도 `deletion_requested_at`을 남겨둠**: 감사(audit) 목적으로
   지우지 않기로 했다 — 개인정보가 아니라 "언제 신청했는지"라는 메타데이터라
   GDPR류 삭제 의무와 충돌하지 않는다고 판단했다. 문제가 되면 `deleted_at`이

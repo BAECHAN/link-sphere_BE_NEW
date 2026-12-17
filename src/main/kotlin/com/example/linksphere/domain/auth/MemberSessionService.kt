@@ -68,7 +68,7 @@ class MemberSessionService(
      */
     fun findLiveFamilyIds(memberId: UUID): Set<UUID> = memberSessionRepository.findLiveFamilyIds(memberId, Instant.now()).toSet()
 
-    /** 로그인 성공 시 새 세션(새 회전 계열)을 만든다. */
+    /** 로그인 성공 시 새 세션(새 회전 계열)을 만든다. 부르기 전에 MemberService.holdSessionsIfPasswordUnchanged로 회원을 잠근다. */
     @Transactional
     fun createSession(memberId: UUID): IssuedSession {
         val now = Instant.now()
@@ -108,7 +108,7 @@ class MemberSessionService(
      * 감수하는 것: 정상 회전 직후 유예 안에 탈취된 직전 토큰이 쓰이면 계열이 두 갈래가 되고,
      * 이후 양쪽 다 자기 최신 토큰만 쓰므로 재사용 탐지 없이 절대 수명까지 갈 수 있다 -
      * Okta·Auth0·Supabase의 유예도 같은 성질이다. 로그아웃(계열)·전체 로그아웃·비밀번호
-     * 변경은 두 갈래를 모두 끊는다.
+     * 변경은 두 갈래를 모두 끊는다. 이 갱신과 겹쳐도 그렇게 되도록 셋 다 먼저 회원을 잠근다(MemberService.holdSessions).
      *
      * @param accessTokenHint refresh 요청의 X-Access-Token(FE가 원 요청이 보낸 토큰을 싣는다). 있으면 발급 직전에
      *   그 토큰의 회원이 이 refresh의 회원과 같은지 확인한다(assertSameMember).
@@ -118,6 +118,7 @@ class MemberSessionService(
         val current =
             memberSessionRepository.findByRefreshTokenHash(SecureToken.hash(rawRefreshToken))
                 ?: throw InvalidTokenException(INVALID_REFRESH_MESSAGE)
+        memberService.holdSessions(current.memberId)
 
         val now = Instant.now()
         if (current.refreshExpiresAt.isBefore(now)) {
@@ -171,8 +172,7 @@ class MemberSessionService(
         throw SessionMismatchException()
     }
 
-    // 한쪽 경계만 본다 - 진 요청의 now는 락 대기 전에 찍히고 Lambda 인스턴스 간 시계 오차도 있어
-    // revokedAt이 now보다 미래일 수 있다.
+    // 한쪽 경계만 본다 - Lambda 인스턴스 간 시계 오차로 revokedAt이 now보다 미래일 수 있다.
     private fun isReuseWithinLeeway(revokedAt: Instant, familyId: UUID, now: Instant): Boolean {
         if (revokedAt.isBefore(now.minus(REUSE_LEEWAY))) {
             return false
@@ -210,12 +210,14 @@ class MemberSessionService(
     fun revokeByRefreshToken(rawRefreshToken: String?) {
         if (rawRefreshToken.isNullOrBlank()) return
         val session = memberSessionRepository.findByRefreshTokenHash(SecureToken.hash(rawRefreshToken)) ?: return
+        memberService.holdSessions(session.memberId)
         memberSessionRepository.revokeActiveInFamily(session.familyId, Instant.now())
     }
 
     /** 로그아웃(전체 기기)·비밀번호변경·회원탈퇴에서 그 회원의 모든 세션을 끊을 때 쓴다. */
     @Transactional
     fun revokeAllForMember(memberId: UUID) {
+        memberService.holdSessions(memberId)
         memberSessionRepository.revokeAllActiveForMember(memberId, Instant.now())
     }
 

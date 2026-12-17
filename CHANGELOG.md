@@ -26,6 +26,19 @@
 
 ### Security
 
+- `auth` 비밀번호를 새로 정하는 순간 겹친 로그인이 끊기지 않고 남던 문제
+  <details><summary>배경·구현</summary>
+
+  비밀번호를 재설정하거나 바꾸면 모든 기기가 로그아웃돼야 하는데, 같은 순간에 처리된 요청이 만든 로그인은 빠져나가 최대 7일 남았다. 옛 비밀번호로
+  하던 로그인, 다른 기기의 로그인 갱신이 그랬다. 옛 비밀번호로 하던 비밀번호 변경은 재설정한 비밀번호를 덮을 수도 있었다. 이제 같은
+  회원의 로그인, 갱신, 로그아웃, 비밀번호 변경·재설정, 탈퇴 신청은 회원 행을 잠그고 한 번에 하나씩 처리한다. 비밀번호를 확인하는 사이 그
+  비밀번호가 바뀌었으면 틀린 비밀번호로 답한다. 탈퇴 신청과 다른 기기의 로그인이 겹쳐 로그인이 남던 것도 함께 막았다. 응답 형태와 DB 구조는
+  그대로다. 규칙은 `docs/BE-ARCHITECTURE.md` §7-2, 계획은 `docs/plans/2026-12-17-session-revocation-race.md`.
+  (`MemberRepository.kt`, `MemberService.kt`, `MemberSessionService.kt`, `AuthService.kt`, `AccountDeletionService.kt`,
+  [PR #272](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/272))
+
+  </details>
+
 - `auth` 비밀번호를 이어서 5번 틀리면 잠그고 메일로만 풀리게 함
   <details><summary>배경·구현</summary>
 

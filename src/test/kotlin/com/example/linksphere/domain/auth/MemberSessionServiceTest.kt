@@ -231,7 +231,7 @@ class MemberSessionServiceTest {
     }
 
     @Test
-    fun `rotate는 revokedAt이 now보다 조금 미래여도(락 대기·서버 간 시계 오차) 유예로 본다`() {
+    fun `rotate는 revokedAt이 now보다 조금 미래여도(서버 간 시계 오차) 유예로 본다`() {
         val rawToken = "clock-skew-token"
         val current = session(refreshTokenHash = SecureToken.hash(rawToken))
         `when`(memberSessionRepository.findByRefreshTokenHash(SecureToken.hash(rawToken))).thenReturn(current)

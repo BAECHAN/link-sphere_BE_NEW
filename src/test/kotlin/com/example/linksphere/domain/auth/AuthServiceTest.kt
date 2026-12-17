@@ -191,6 +191,7 @@ class AuthServiceTest {
         val member = credentials(id = memberId, email = request.email, password = "encoded")
         `when`(memberService.findCredentialsByEmailOrNull(request.email)).thenReturn(member)
         `when`(passwordEncoder.matches(request.password, member.encodedPassword)).thenReturn(true)
+        `when`(memberService.holdSessionsIfPasswordUnchanged(memberId, member.encodedPassword)).thenReturn(true)
         `when`(memberSessionService.createSession(memberId))
             .thenReturn(IssuedSession("access", "refresh", 604800L))
 
@@ -204,6 +205,24 @@ class AuthServiceTest {
         assertEquals(false, result.deletionCancelled)
     }
 
+    @Test
+    fun `login은 대조하는 사이 비밀번호가 바뀌었으면 틀린 비밀번호로 다룬다`() {
+        val request = LoginRequest("test@example.com", "password1!")
+        val memberId = UUID.randomUUID()
+        val member = credentials(id = memberId, email = request.email, password = "encoded")
+        `when`(memberService.findCredentialsByEmailOrNull(request.email)).thenReturn(member)
+        `when`(passwordEncoder.matches(request.password, "encoded")).thenReturn(true)
+        `when`(memberService.holdSessionsIfPasswordUnchanged(memberId, "encoded")).thenReturn(false)
+
+        assertThrows(InvalidCredentialsException::class.java) {
+            authService.login(request, "203.0.113.1")
+        }
+
+        verifyNoInteractions(memberSessionService)
+        verify(passwordAttemptLimiter, never()).clearLogin(request.email)
+        verify(rateLimitService).recordHit(ipBucket, Duration.ofMinutes(15))
+    }
+
     // 분기 순서가 바뀌면 안 된다 - 한도 확인 → 회원 조회 → 비밀번호 대조 → 탈퇴 신청 취소 → 세션 발급. 비밀번호보다 유예 확인이
     // 앞서면 "이 이메일이 탈퇴 유예 중"이라는 사실이 비밀번호 없이 드러난다
     @Test
@@ -213,6 +232,7 @@ class AuthServiceTest {
         val member = credentials(id = memberId, email = request.email, password = "encoded")
         `when`(memberService.findCredentialsByEmailOrNull(request.email)).thenReturn(member)
         `when`(passwordEncoder.matches(request.password, member.encodedPassword)).thenReturn(true)
+        `when`(memberService.holdSessionsIfPasswordUnchanged(memberId, member.encodedPassword)).thenReturn(true)
         `when`(memberSessionService.createSession(memberId))
             .thenReturn(IssuedSession("access", "refresh", 604800L))
 
@@ -234,6 +254,7 @@ class AuthServiceTest {
         val member = credentials(id = memberId, email = request.email, password = "encoded", deletionRequestedAt = Instant.now())
         `when`(memberService.findCredentialsByEmailOrNull(request.email)).thenReturn(member)
         `when`(passwordEncoder.matches(request.password, member.encodedPassword)).thenReturn(true)
+        `when`(memberService.holdSessionsIfPasswordUnchanged(memberId, member.encodedPassword)).thenReturn(true)
         `when`(memberService.cancelPendingDeletion(memberId)).thenReturn(true)
         `when`(memberSessionService.createSession(memberId))
             .thenReturn(IssuedSession("access", "refresh", 604800L))
@@ -245,12 +266,13 @@ class AuthServiceTest {
     }
 
     @Test
-    fun `login은 퍼지가 먼저 가져간 회원이면(cancelPendingDeletion이 false) 실패 기록 없이 로그인 실패로 처리한다`() {
+    fun `login은 다른 로그인이 먼저 탈퇴를 취소했으면(cancelPendingDeletion이 false) 실패 기록 없이 로그인 실패로 처리한다`() {
         val request = LoginRequest("test@example.com", "password1!")
         val memberId = UUID.randomUUID()
         val member = credentials(id = memberId, email = request.email, password = "encoded", deletionRequestedAt = Instant.now())
         `when`(memberService.findCredentialsByEmailOrNull(request.email)).thenReturn(member)
         `when`(passwordEncoder.matches(request.password, member.encodedPassword)).thenReturn(true)
+        `when`(memberService.holdSessionsIfPasswordUnchanged(memberId, member.encodedPassword)).thenReturn(true)
         `when`(memberService.cancelPendingDeletion(memberId)).thenReturn(false)
 
         assertThrows(InvalidCredentialsException::class.java) {
@@ -338,6 +360,25 @@ class AuthServiceTest {
     }
 
     @Test
+    fun `changePassword는 대조하는 사이 비밀번호가 바뀌었으면 아무것도 바꾸지 않는다`() {
+        val memberId = UUID.randomUUID()
+        val member = credentials(id = memberId, email = "test@example.com", password = "encoded")
+        val request = ChangePasswordRequest(currentPassword = "current", newPassword = "newPassword1!")
+        `when`(memberService.getCredentials(memberId)).thenReturn(member)
+        `when`(passwordEncoder.matches("current", "encoded")).thenReturn(true)
+        `when`(passwordEncoder.encode("newPassword1!")).thenReturn("newEncoded")
+        `when`(memberService.holdSessionsIfPasswordUnchanged(memberId, "encoded")).thenReturn(false)
+
+        assertThrows(InvalidCredentialsException::class.java) {
+            authService.changePassword(memberId, request)
+        }
+
+        verifyNoInteractions(memberSessionService)
+        verify(memberService, never()).changePassword(memberId, "newEncoded")
+        verify(passwordAttemptLimiter, never()).clearConfirmation(memberId)
+    }
+
+    @Test
     fun `changePassword는 한도를 넘으면 비밀번호를 대조하지 않는다`() {
         val memberId = UUID.randomUUID()
         val member = credentials(id = memberId, email = "test@example.com", password = "encoded")
@@ -358,6 +399,7 @@ class AuthServiceTest {
         val request = ChangePasswordRequest(currentPassword = "current", newPassword = "newPassword1!")
         `when`(memberService.getCredentials(memberId)).thenReturn(member)
         `when`(passwordEncoder.matches("current", "oldEncoded")).thenReturn(true)
+        `when`(memberService.holdSessionsIfPasswordUnchanged(memberId, "oldEncoded")).thenReturn(true)
         `when`(passwordEncoder.encode("newPassword1!")).thenReturn("newEncoded")
         `when`(memberSessionService.createSession(memberId))
             .thenReturn(IssuedSession("access", "refresh", 604800L))

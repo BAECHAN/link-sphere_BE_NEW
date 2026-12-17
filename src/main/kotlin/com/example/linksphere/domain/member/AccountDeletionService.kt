@@ -45,7 +45,8 @@ class AccountDeletionService(
         val member = memberRepository.findById(id).orElseThrow { IllegalStateException("Member not found with id: $id") }
         val attempt = passwordAttemptLimiter.consumeConfirmation(id)
 
-        if (!passwordEncoder.matches(rawPassword, member.password)) {
+        // 대조하는 동안 비밀번호가 재설정됐으면 옛 비밀번호다 - 틀린 것과 똑같이 다룬다(MemberService.holdSessionsIfPasswordUnchanged)
+        if (!passwordEncoder.matches(rawPassword, member.password) || memberRepository.lockAndFindPassword(id) != member.password) {
             throw PasswordAttemptLimiter.wrongPassword(attempt, "Password is incorrect")
         }
 
@@ -86,7 +87,7 @@ class AccountDeletionService(
         // deletedAt은 claimForPurge가 이미 세팅했다.
         memberRepository.save(member)
 
-        // 세션(유예 중 새 세션이 생겼을 가능성에 대한 방어, 경합 R4 - 정상 흐름에선 1단계에서 이미 전부 폐기돼 있다)과
+        // 세션(혹시 남았을 때를 위한 방어 - 1단계에서 이미 전부 폐기돼 있다)과
         // 북마크·폴더·좋아요·조회 기록·알림 토큰을 가진 패키지가 각자 지운다
         eventPublisher.publishEvent(MemberPurgedEvent(id))
         return true

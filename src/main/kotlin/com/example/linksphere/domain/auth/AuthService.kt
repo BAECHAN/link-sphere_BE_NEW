@@ -2,6 +2,7 @@ package com.example.linksphere.domain.auth
 
 import com.example.linksphere.domain.member.AccountResponse
 import com.example.linksphere.domain.member.EmailNormalizer
+import com.example.linksphere.domain.member.MemberCredentials
 import com.example.linksphere.domain.member.MemberService
 import com.example.linksphere.domain.member.PasswordAttemptLimiter
 import com.example.linksphere.domain.member.PasswordStrengthPolicy
@@ -163,7 +164,7 @@ class AuthService(
             throw PasswordAttemptLimiter.wrongPassword(attempt, "Invalid email or password")
         }
 
-        if (!passwordEncoder.matches(request.password, member.encodedPassword)) {
+        if (!isCurrentPassword(request.password, member)) {
             rateLimitService.recordHit(ipBucket, LOGIN_FAIL_IP_WINDOW)
 
             // 비밀번호를 공개한 공유 계정(데모)은 계정 잠금을 걸지 않는다 - 누구나 아는 비밀번호라 잠그면 방문자만 막힌다.
@@ -181,11 +182,11 @@ class AuthService(
         // 비밀번호가 일치한 뒤에만 유예 상태를 확인한다 - 먼저 확인하면 "이 이메일이 탈퇴
         // 유예 중"이라는 사실이 비밀번호 없이도 외부에 드러난다. cancelPendingDeletion은
         // 유예 중이 아니었으면 그냥 0행 업데이트로 끝나 false를 반환한다(정상 로그인).
-        // false인데 member.deletionRequestedAt이 채워져 있다면 AccountPurgeService가 먼저
-        // 그 회원을 가져간 것이다(경합 R1) - 실패 기록 없이 로그인 실패로 처리한다(퍼지된
-        // 회원의 비밀번호는 어차피 매칭 불가능한 값으로 바뀌어 있어 이 분기가 아니어도
-        // 결국 위의 matches()에서 걸린다, 여기 도달하는 건 매칭 UPDATE와 퍼지 UPDATE
-        // 사이의 아주 좁은 창일 때뿐이다).
+        // false인데 member.deletionRequestedAt이 채워져 있다면, 이 회원을 읽은 뒤 잠그기
+        // 전에 다른 로그인이 먼저 탈퇴를 취소한 것이다 - 실패 기록 없이 로그인 실패로
+        // 처리한다(다시 로그인하면 된다, docs/ACCOUNT-DELETION.md §11). 퍼지가 먼저 끝난
+        // 회원은 여기 오지 않는다 - 퍼지가 비밀번호를 바꿔 위의 isCurrentPassword에서
+        // 걸린다.
         val deletionCancelled = memberService.cancelPendingDeletion(member.id)
         if (!deletionCancelled && member.deletionRequestedAt != null) {
             throw InvalidCredentialsException("Invalid email or password")
@@ -226,16 +227,28 @@ class AuthService(
 
         val attempt = passwordAttemptLimiter.consumeConfirmation(id)
 
-        if (!passwordEncoder.matches(request.currentPassword, member.encodedPassword)) {
+        // 느린 계산이라 회원을 잠그기 전에 끝낸다
+        val newEncodedPassword = passwordEncoder.encode(request.newPassword)
+
+        if (!isCurrentPassword(request.currentPassword, member)) {
             throw PasswordAttemptLimiter.wrongPassword(attempt, "Current password is incorrect")
         }
 
         passwordAttemptLimiter.clearConfirmation(id)
 
-        memberService.changePassword(id, passwordEncoder.encode(request.newPassword))
+        memberService.changePassword(id, newEncodedPassword)
         memberSessionService.revokeAllForMember(id)
         val session = memberSessionService.createSession(id)
         return AuthResult(session.accessToken, session.refreshToken, session.refreshExpiresInSeconds)
+    }
+
+    // 대조하는 동안 비밀번호가 바뀌었으면 옛 비밀번호다 - 틀린 것과 똑같이 다룬다. 통과하면 이 트랜잭션이 회원을 잠근 채로 이어진다
+    private fun isCurrentPassword(rawPassword: String, member: MemberCredentials): Boolean {
+        if (!passwordEncoder.matches(rawPassword, member.encodedPassword)) {
+            return false
+        }
+
+        return memberService.holdSessionsIfPasswordUnchanged(member.id, member.encodedPassword)
     }
 
     fun isEmailAvailable(email: String): EmailAvailabilityResponse = EmailAvailabilityResponse(memberService.isEmailAvailable(email))
