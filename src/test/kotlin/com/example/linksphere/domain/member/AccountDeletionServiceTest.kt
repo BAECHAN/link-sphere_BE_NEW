@@ -1,7 +1,7 @@
 package com.example.linksphere.domain.member
 
 import com.example.linksphere.global.exception.InvalidCredentialsException
-import com.example.linksphere.global.exception.RateLimitExceededException
+import com.example.linksphere.global.exception.PasswordLockedException
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -65,9 +65,9 @@ class AccountDeletionServiceTest {
         val memberId = UUID.randomUUID()
         val member = TableMember(id = memberId, email = "test@example.com", password = "encoded", nickname = "tester")
         `when`(memberRepository.findById(memberId)).thenReturn(Optional.of(member))
-        `when`(passwordAttemptLimiter.consumeConfirmation(memberId)).thenThrow(RateLimitExceededException("Too many requests, please try again later"))
+        `when`(passwordAttemptLimiter.consumeConfirmation(memberId)).thenThrow(PasswordLockedException(failedAttempts = 5, maxAttempts = 5))
 
-        assertThrows(RateLimitExceededException::class.java) { service.requestDeletion(memberId, "correct") }
+        assertThrows(PasswordLockedException::class.java) { service.requestDeletion(memberId, "correct") }
 
         verifyNoInteractions(passwordEncoder, eventPublisher)
     }

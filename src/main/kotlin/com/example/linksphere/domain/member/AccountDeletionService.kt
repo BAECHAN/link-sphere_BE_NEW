@@ -1,7 +1,6 @@
 package com.example.linksphere.domain.member
 
 import com.example.linksphere.global.common.SecureToken
-import com.example.linksphere.global.exception.InvalidCredentialsException
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
@@ -44,10 +43,10 @@ class AccountDeletionService(
     @Transactional
     fun requestDeletion(id: UUID, rawPassword: String) {
         val member = memberRepository.findById(id).orElseThrow { IllegalStateException("Member not found with id: $id") }
-        passwordAttemptLimiter.consumeConfirmation(id)
+        val attempt = passwordAttemptLimiter.consumeConfirmation(id)
 
         if (!passwordEncoder.matches(rawPassword, member.password)) {
-            throw InvalidCredentialsException("Password is incorrect")
+            throw PasswordAttemptLimiter.wrongPassword(attempt, "Password is incorrect")
         }
 
         passwordAttemptLimiter.clearConfirmation(id)
@@ -74,6 +73,7 @@ class AccountDeletionService(
         if (claimed == 0) return false
 
         val member = memberRepository.findById(id).orElseThrow { IllegalStateException("Member not found with id: $id (claimed for purge)") }
+        passwordAttemptLimiter.forgetMember(id, member.email)
 
         // 이메일: RFC 2606이 예약한 .invalid TLD - 실제로 존재할 수 없는 도메인이라 재사용
         // 걱정 없이 유니크 제약을 만족시킨다. 비밀번호: 무작위 문자열을 인코딩한 값이라

@@ -8,6 +8,7 @@ import com.example.linksphere.global.exception.DuplicateMemberException
 import com.example.linksphere.global.exception.DuplicateNicknameException
 import com.example.linksphere.global.exception.InvalidActionTokenException
 import com.example.linksphere.global.exception.InvalidCredentialsException
+import com.example.linksphere.global.exception.PasswordLockedException
 import com.example.linksphere.global.exception.RateLimitExceededException
 import com.example.linksphere.global.exception.SessionMismatchException
 import com.example.linksphere.global.ratelimit.RateLimitService
@@ -33,6 +34,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.time.Duration
@@ -573,6 +575,55 @@ class AuthControllerTest {
                     ),
             )
     }
+
+    @Test
+    @WithMockUser
+    fun `비밀번호가 틀리면 몇 번째 실패인지와 잠그는 횟수를 함께 준다`() {
+        val request = LoginRequest("test@example.com", "wrongpassword")
+        `when`(authService.login(request, null))
+            .thenThrow(InvalidCredentialsException("Invalid email or password", failedAttempts = 2, maxAttempts = 5))
+
+        performLogin(request)
+            .andExpect(status().isUnauthorized)
+            .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"))
+            .andExpect(jsonPath("$.failedAttempts").value(2))
+            .andExpect(jsonPath("$.maxAttempts").value(5))
+    }
+
+    // 데모 계정처럼 세지 않을 때. null로 주면 화면이 "(null/null)"을 만들 수 있다
+    @Test
+    @WithMockUser
+    fun `횟수를 세지 않았으면 응답에 횟수를 넣지 않는다`() {
+        val request = LoginRequest("test@example.com", "wrongpassword")
+        `when`(authService.login(request, null)).thenThrow(InvalidCredentialsException("Invalid email or password"))
+
+        performLogin(request)
+            .andExpect(status().isUnauthorized)
+            .andExpect(jsonPath("$.failedAttempts").doesNotHaveJsonPath())
+            .andExpect(jsonPath("$.maxAttempts").doesNotHaveJsonPath())
+    }
+
+    // 기다려도 풀리지 않으므로 Retry-After를 주지 않는다
+    @Test
+    @WithMockUser
+    fun `잠긴 계정은 429 PASSWORD_LOCKED를 Retry-After 없이 준다`() {
+        val request = LoginRequest("test@example.com", "password1!")
+        `when`(authService.login(request, null)).thenThrow(PasswordLockedException(failedAttempts = 5, maxAttempts = 5))
+
+        performLogin(request)
+            .andExpect(status().isTooManyRequests)
+            .andExpect(header().doesNotExist("Retry-After"))
+            .andExpect(jsonPath("$.code").value("PASSWORD_LOCKED"))
+            .andExpect(jsonPath("$.failedAttempts").value(5))
+            .andExpect(jsonPath("$.maxAttempts").value(5))
+    }
+
+    private fun performLogin(request: LoginRequest) = mockMvc.perform(
+        post("/auth/login")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(jacksonObjectMapper().writeValueAsString(request))
+            .with(csrf()),
+    )
 
     @Test
     @WithMockUser

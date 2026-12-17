@@ -192,8 +192,24 @@ class GlobalExceptionHandler {
                 status = HttpStatus.UNAUTHORIZED.value(),
                 code = "INVALID_CREDENTIALS",
                 message = e.message ?: "Invalid credentials",
+                failedAttempts = e.failedAttempts,
+                maxAttempts = e.maxAttempts,
             )
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response)
+    }
+
+    // 423(Locked)이 아니라 429다 - 이 코드를 모르는 옛 화면도 429면 "시도가 너무 많다"고 안내한다
+    @ExceptionHandler(PasswordLockedException::class)
+    fun handlePasswordLockedException(e: PasswordLockedException): ResponseEntity<ErrorResponse> {
+        val response =
+            ErrorResponse(
+                status = HttpStatus.TOO_MANY_REQUESTS.value(),
+                code = "PASSWORD_LOCKED",
+                message = e.message ?: "Password locked",
+                failedAttempts = e.failedAttempts,
+                maxAttempts = e.maxAttempts,
+            )
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(response)
     }
 
     // 공개 엔드포인트가 로그인이 필요한 요청을 비로그인으로 받았을 때. 보안 진입점(CustomAuthenticationEntryPoint)의

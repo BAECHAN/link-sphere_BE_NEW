@@ -49,6 +49,7 @@ jobs:
               --exclude-table-data=public.member_sessions \
               --exclude-table-data=public.member_action_tokens \
               --exclude-table-data=public.auth_rate_limits \
+              --exclude-table-data=public.password_attempts \
               --file=/backup/db.dump'
 
       - name: 복원 검증 (빈 컨테이너에 복원 후 테이블 수·핵심 테이블 확인)

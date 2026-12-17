@@ -72,7 +72,8 @@ class AuthController(
         description = "accessToken 은 본문으로, refreshToken 은 HttpOnly·Secure·SameSite=Lax 쿠키(최대 7일)로 내려간다. " +
             "둘 다 서버가 발급한 불투명 토큰이다(JWT 아님) - member_sessions 테이블로 매 요청마다 진위를 판정한다. " +
             "탈퇴 유예(14일) 중인 계정이면 이 로그인으로 탈퇴 신청이 자동 취소되고 deletionCancelled=true가 내려간다. " +
-            "실패: 401 INVALID_CREDENTIALS · 429 RATE_LIMIT_EXCEEDED",
+            "실패: 401 INVALID_CREDENTIALS(failedAttempts번째로 틀림) · 429 PASSWORD_LOCKED(이어서 5번 틀림, 메일로 재설정해야 풀림) · " +
+            "429 RATE_LIMIT_EXCEEDED(같은 IP의 실패가 많음)",
     )
     @SecurityRequirements
     @PostMapping("/login")
@@ -162,7 +163,7 @@ class AuthController(
             "이 기기에는 새 세션이 발급된다(쿠키도 새로 세팅됨) - 다른 기기는 재로그인이 필요하다. " +
             "실패: 400 INVALID_INPUT · 401 INVALID_CREDENTIALS(현재 비밀번호 불일치) · " +
             "403 ACCESS_DENIED(데모 계정처럼 이 권한이 없는 역할) · " +
-            "429 RATE_LIMIT_EXCEEDED(변경과 탈퇴를 합쳐 현재 비밀번호를 15분에 5번 또는 하루 100번 틀림)",
+            "429 PASSWORD_LOCKED(변경과 탈퇴를 합쳐 현재 비밀번호를 이어서 5번 틀림, 메일로 재설정해야 풀림)",
     )
     @PreAuthorize("hasAuthority('ACCOUNT_PASSWORD_CHANGE')")
     @PatchMapping("/account/password")
@@ -187,7 +188,7 @@ class AuthController(
             "14일이 지나면 예약 작업이 계정을 익명화하고, 그때 북마크·좋아요·조회기록도 실제로 " +
             "삭제된다. 실패: 401 INVALID_CREDENTIALS(비밀번호 불일치) · " +
             "403 ACCESS_DENIED(데모 계정처럼 이 권한이 없는 역할) · " +
-            "429 RATE_LIMIT_EXCEEDED(변경과 탈퇴를 합쳐 현재 비밀번호를 15분에 5번 또는 하루 100번 틀림)",
+            "429 PASSWORD_LOCKED(변경과 탈퇴를 합쳐 현재 비밀번호를 이어서 5번 틀림, 메일로 재설정해야 풀림)",
     )
     @PreAuthorize("hasAuthority('ACCOUNT_DELETE')")
     @PostMapping("/account/deletion")

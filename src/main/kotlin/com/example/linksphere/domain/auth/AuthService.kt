@@ -66,6 +66,9 @@ class AuthService(
                 request.copy(password = passwordEncoder.encode(request.password)),
             )
 
+        // 가입한 줄 알고 여러 번 틀린 뒤 가입한 이메일은 이미 잠겨 있을 수 있다. 없던 회원이라 지킬 비밀번호가 없었다
+        passwordAttemptLimiter.clearLogin(account.email)
+
         // 발송(토큰 생성 포함)이 실패해도 가입 자체는 성공해야 한다 - MailService 자신도
         // 내부에서 예외를 삼키지만, 토큰 저장 등 그 앞단이 실패하는 경우까지 방어한다.
         try {
@@ -146,14 +149,14 @@ class AuthService(
     fun login(request: LoginRequest, clientIp: String?): AuthResult {
         val ipBucket = clientIp?.let { "login-fail:ip:$it" }
         rateLimitService.checkNotExceeded(ipBucket, LOGIN_FAIL_IP_LIMIT, LOGIN_FAIL_IP_WINDOW)
-        passwordAttemptLimiter.consumeLogin(request.email)
+        val attempt = passwordAttemptLimiter.consumeLogin(request.email)
 
         val member = memberService.findCredentialsByEmailOrNull(request.email)
         if (member == null) {
             // 대조를 건너뛰면 없는 이메일만 응답이 빨라 가입 여부가 드러난다 - 결과는 쓰지 않는다
             passwordEncoder.matches(request.password, absentMemberPassword)
             rateLimitService.recordHit(ipBucket, LOGIN_FAIL_IP_WINDOW)
-            throw InvalidCredentialsException("Invalid email or password")
+            throw PasswordAttemptLimiter.wrongPassword(attempt, "Invalid email or password")
         }
 
         if (!passwordEncoder.matches(request.password, member.encodedPassword)) {
@@ -163,9 +166,10 @@ class AuthService(
             // IP 버킷은 그대로 기록해 한 IP의 반복 대입은 계속 막는다(MemberRole.sharedCredentials).
             if (member.role.sharedCredentials) {
                 passwordAttemptLimiter.clearLogin(request.email)
+                throw InvalidCredentialsException("Invalid email or password")
             }
 
-            throw InvalidCredentialsException("Invalid email or password")
+            throw PasswordAttemptLimiter.wrongPassword(attempt, "Invalid email or password")
         }
 
         passwordAttemptLimiter.clearLogin(request.email)
@@ -212,10 +216,10 @@ class AuthService(
     @Transactional
     fun changePassword(id: UUID, request: ChangePasswordRequest): AuthResult {
         val member = memberService.getCredentials(id)
-        passwordAttemptLimiter.consumeConfirmation(id)
+        val attempt = passwordAttemptLimiter.consumeConfirmation(id)
 
         if (!passwordEncoder.matches(request.currentPassword, member.encodedPassword)) {
-            throw InvalidCredentialsException("Current password is incorrect")
+            throw PasswordAttemptLimiter.wrongPassword(attempt, "Current password is incorrect")
         }
 
         passwordAttemptLimiter.clearConfirmation(id)

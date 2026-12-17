@@ -26,16 +26,21 @@
 
 ### Security
 
-- `auth` 비밀번호 변경과 탈퇴에도 틀린 횟수를 제한하고, 로그인 제한을 보완함
+- `auth` 비밀번호를 이어서 5번 틀리면 잠그고 메일로만 풀리게 함
   <details><summary>배경·구현</summary>
 
-  로그인한 기기에서는 현재 비밀번호를 끝없이 찍어 볼 수 있었다. 이제 변경과 탈퇴를 합쳐 15분 5번, 하루 100번까지만 대조하고 넘으면
-  429 `RATE_LIMIT_EXCEEDED`다. 로그인과 따로 세므로 여기서 막혀도 다른 기기의 로그인은 된다. 로그인은 15분 5번을 그대로 두고 네 가지를
-  고쳤다. 하루 100번 상한을 더했고, 맞히면 앞서 틀린 횟수를 지우고, 비밀번호를 재설정하면 막힌 계정이 바로 풀리고, 동시에 보낸
-  요청도 한도를 넘지 못한다. 데모 계정은 지금처럼 계정 잠금을 걸지 않는다. DB 구조와 응답 형식은 그대로다. 숫자의 근거(OWASP·NIST와
-  다른 점 포함)는 `docs/TRAFFIC-MANAGEMENT.md` 7-1-1, 계획은 `docs/plans/2026-12-16-password-attempt-limits.md`.
-  (`PasswordAttemptLimiter.kt`(신규), `AuthService.kt`, `AccountDeletionService.kt`, `PasswordResetService.kt`, `RateLimitService.kt`,
-  `RateLimitRepository.kt`)
+  로그인은 15분에 5번까지만 막아 기다리면 다시 시도할 수 있었고, 로그인한 기기에서는 현재 비밀번호를 끝없이 찍어 볼 수 있었다. 개인정보의
+  안전성 확보조치 기준 안내서는 다시 들여보낼 때 정당한 사람인지 확인하라고 한다. 이제 로그인, 그리고 비밀번호 변경과 탈퇴를 합친 것을
+  따로 세어 이어서 5번 틀리면 잠근다. 시간이 지나도 풀리지 않고 비밀번호 찾기 메일로 새로 정하면 바로 풀린다. 맞히면 앞서 틀린 횟수를
+  지우고, 동시에 보낸 요청도 5번을 넘겨 대조하지 못한다. 틀린 응답(401 `INVALID_CREDENTIALS`)에는 몇 번째인지 `failedAttempts`와
+  `maxAttempts`를 싣고, 5번째부터는 429 `PASSWORD_LOCKED`다. 가입하지 않은 이메일도 똑같이 세고 똑같이 답하며, 그 이메일로 가입하면 횟수를 지운다. 데모 계정은 잠그지 않는다.
+  횟수는 새 표 `password_attempts`에 두고, 30일 지난 기록은 정리 잡이 지우되 회원의 잠금은 남긴다. 처음에는 OWASP·NIST에 맞춰 15분 5번과
+  하루 100번으로 배포했다가([PR #267](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/267)) 국내 기준으로 바꿨다. 근거와 기각한 안은
+  `docs/TRAFFIC-MANAGEMENT.md` 7-1-1, 계획은 `docs/plans/2026-12-17-password-lockout-domestic.md`.
+  (`PasswordAttemptLimiter.kt`, `PasswordAttemptRepository.kt`(신규), `TablePasswordAttempt.kt`(신규), `PasswordLockedException.kt`(신규),
+  `V4__create_password_attempts.sql`(신규), `AuthService.kt`, `AccountDeletionService.kt`,
+  `AccountPurgeJobHandler.kt`, `ErrorResponse.kt`, `GlobalExceptionHandler.kt`, `db-backup.yml`,
+  [PR #270](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/270))
 
   </details>
 
@@ -47,6 +52,13 @@
   (`PostService.kt`, `PostController.kt`)
 
   </details>
+
+### Migration
+
+- DB: `db/migration/V4__create_password_attempts.sql`. 병합하면 배포가 승인을 기다린다. 새 표 하나만 만들어 옛 코드와 다른 표에는 영향이
+  없다. 실행하는 동안 잠그는 표도 없다. 코드만 되돌려도 되고, 그때 새 표는 쓰이지 않고 남는다.
+- FE 의존: 몇 번째 틀렸는지와 잠금 안내를 보여 주는 FE를 먼저 배포한다. 거꾸로 나가도 로그인은 되지만, 잠긴 사람에게 "잠시 후 다시
+  시도"라고 안내해 기다려도 풀리지 않는 이유를 알 수 없다.
 
 ## [0.12.0] - 2026-12-16
 

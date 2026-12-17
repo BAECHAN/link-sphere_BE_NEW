@@ -22,7 +22,7 @@ import java.time.Instant
  * - consume / tryConsume: 시도 자체를 세는 경우. 먼저 기록(upsert)하고 같은 트랜잭션에서 다시
  *   읽는다 - Postgres가 upsert한 행을 커밋까지 잠가 병렬 요청이 차례로 줄을 서므로 위 경쟁이 없다.
  *
- * 기록을 바꾸는 메서드(recordHit·consume·tryConsume·clear)는 모두 REQUIRES_NEW다 - 호출부는 기록 직후
+ * 기록하는 메서드(recordHit·consume·tryConsume)는 모두 REQUIRES_NEW다 - 호출부는 기록 직후
  * 예외를 던지는 경우가 많다(로그인 실패 → InvalidCredentialsException, 가입 중복 →
  * DuplicateMemberException). 호출부 트랜잭션에 합류하면 그 롤백에 카운터 기록까지 함께
  * 취소돼, 겉으로는 한도가 있는데 실제로는 한 번도 세지지 않는다(2026-10-03 운영에서 로그인
@@ -36,7 +36,7 @@ class RateLimitService(private val repository: RateLimitRepository) {
     companion object {
         private const val EXCEEDED_MESSAGE = "Too many requests, please try again later"
 
-        // 지금 가장 긴 윈도(조회 기록·비밀번호 시도의 24시간)와 같다. purgeExpired는 윈도 시작이 이 값보다 오래된 행만 지워, 같으면 끝난
+        // 지금 가장 긴 윈도(조회 기록의 24시간)와 같다. purgeExpired는 윈도 시작이 이 값보다 오래된 행만 지워, 같으면 끝난
         // 윈도만 지워지고 진행 중인 윈도는 남는다. 더 긴 윈도를 쓰게 되면 그만큼 늘린다.
         private val RETENTION = Duration.ofDays(1)
     }
@@ -83,12 +83,6 @@ class RateLimitService(private val repository: RateLimitRepository) {
 
         val windowStart = floorToWindow(Instant.now(), window)
         return incrementAndGet(bucketKey, windowStart) <= limit
-    }
-
-    /** 이 버킷들의 기록을 지워 0번부터 다시 세게 한다 - 비밀번호를 맞힌 뒤처럼 앞선 시도를 더는 셀 이유가 없을 때. */
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    fun clear(bucketKeys: Collection<String>) {
-        repository.deleteByBucketKeyIn(bucketKeys)
     }
 
     /** 시작한 지 RETENTION이 넘은 윈도의 행을 지우고 지운 행 수를 돌려준다. */

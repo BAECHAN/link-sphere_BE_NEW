@@ -9,6 +9,7 @@ import com.example.linksphere.domain.member.SignupRequest
 import com.example.linksphere.global.common.SecureToken
 import com.example.linksphere.global.exception.InvalidActionTokenException
 import com.example.linksphere.global.exception.InvalidCredentialsException
+import com.example.linksphere.global.exception.PasswordLockedException
 import com.example.linksphere.global.exception.RateLimitExceededException
 import com.example.linksphere.global.ratelimit.RateLimitService
 import com.example.linksphere.infra.mail.MailService
@@ -103,9 +104,9 @@ class AuthServiceTest {
     fun `login은 한도 초과 시 회원 조회 자체를 하지 않는다`() {
         val request = LoginRequest("test@example.com", "password1!")
         `when`(passwordAttemptLimiter.consumeLogin(request.email))
-            .thenThrow(RateLimitExceededException("Too many requests, please try again later"))
+            .thenThrow(PasswordLockedException(failedAttempts = 5, maxAttempts = 5))
 
-        assertThrows(RateLimitExceededException::class.java) {
+        assertThrows(PasswordLockedException::class.java) {
             authService.login(request, "203.0.113.1")
         }
 
@@ -318,9 +319,9 @@ class AuthServiceTest {
         val memberId = UUID.randomUUID()
         val member = credentials(id = memberId, email = "test@example.com", password = "encoded")
         `when`(memberService.getCredentials(memberId)).thenReturn(member)
-        `when`(passwordAttemptLimiter.consumeConfirmation(memberId)).thenThrow(RateLimitExceededException("Too many requests, please try again later"))
+        `when`(passwordAttemptLimiter.consumeConfirmation(memberId)).thenThrow(PasswordLockedException(failedAttempts = 5, maxAttempts = 5))
 
-        assertThrows(RateLimitExceededException::class.java) {
+        assertThrows(PasswordLockedException::class.java) {
             authService.changePassword(memberId, ChangePasswordRequest(currentPassword = "current", newPassword = "newPassword1!"))
         }
 
