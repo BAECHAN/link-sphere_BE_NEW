@@ -99,8 +99,8 @@ class FeedCrawlService(
     fun processFeedItemJob(event: FeedItemJobEvent) {
         event.items.forEach { item ->
             runCatching {
-                feedItemProcessor.prefetch(item)
-                feedItemProcessor.processFeedItem(event.botId, item)
+                val prefetched = feedItemProcessor.prefetch(item)
+                feedItemProcessor.processFeedItem(event.botId, item, prefetched)
             }.onFailure { logger.error("[FeedCrawl] 항목 처리 실패 - url: ${item.url}", it) }
         }
     }

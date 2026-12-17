@@ -8,7 +8,7 @@
 > **읽고 나면**: 이 문서만 보고 피드 소스를 추가/제거하거나, 수집 주기·건수를 조정하거나,
 > 버그를 재현·수정할 수 있다 (§9 참고).
 >
-> **마지막 검토**: 2026-12-16(봇이 원문을 먼저 읽는 단계만 더함: 1장, Stage B 그림과 이유, 코드 표). 2026-11-07(운영 파라미터 표의 실행 주기 변경 방법만 고침). 2026-11-06(룰 변경을 infra PR로 한다는 서술만 고침). 2026-11-05(룰 값을 CDK 코드가 기록한다는 서술만 고침). 2026-09-29 (EventBridge 룰이 `account-purge`와 공유되는 사실,
+> **마지막 검토**: 2026-12-17(Stage B 그림과 먼저 읽는 이유만 고침 — 읽은 원문을 캐시 대신 직접 넘김). 2026-12-16(봇이 원문을 먼저 읽는 단계만 더함: 1장, Stage B 그림과 이유, 코드 표). 2026-11-07(운영 파라미터 표의 실행 주기 변경 방법만 고침). 2026-11-06(룰 변경을 infra PR로 한다는 서술만 고침). 2026-11-05(룰 값을 CDK 코드가 기록한다는 서술만 고침). 2026-09-29 (EventBridge 룰이 `account-purge`와 공유되는 사실,
 > Stage C의 임베딩 생성 단계, 오래된 절 참조 정정 반영)
 
 ## 1. RSS가 뭔가요?
@@ -64,9 +64,9 @@ flowchart TD
   A4 -->|없음| B1
 
   subgraph SB["Stage B · 등록 = 웹크롤링"]
-    B1["원문 페이지 GET(SSRF 검증 포함)<br/>og:* + 본문 5,000자<br/>link_previews에 10분 보관"] --> B2["feed_items claim"]
+    B1["원문 페이지 GET(SSRF 검증 포함)<br/>og:* + 본문 5,000자<br/>결과를 createPost에 넘김"] --> B2["feed_items claim"]
     B2 --> B3["PostService.createPost<br/>사람이 등록할 때와 동일 함수"]
-    B3 --> B4["SSRF 검증 · 보관한 원문 사용"]
+    B3 --> B4["SSRF 검증 · 넘겨받은 원문 사용"]
     B4 --> B5["posts INSERT · ai_status=PENDING"]
   end
 
@@ -157,16 +157,17 @@ EventBridge cron(0 22 */4 * ? *)   # UTC 22:00 = KST 07:00, 4일마다
   · 남은 항목(최대 5건)을 self-invoke 1회로 전달
         │  {"linksphereJob":"feed-item","event":{"items":[…최대 5건…]}}
 [Stage B] FeedCrawlService.processFeedItemJob(event)
-  · 항목마다 원문을 먼저 읽어 link_previews에 둔다(FeedItemProcessor.prefetch, 트랜잭션 없음)
-  · 항목마다 독립 트랜잭션 — feed_items claim → PostService.createPost(botId, ...)
+  · 항목마다 원문을 먼저 읽는다(FeedItemProcessor.prefetch, 트랜잭션 없음)
+  · 항목마다 독립 트랜잭션 — feed_items claim → PostService.createPost(botId, ..., 읽은 원문)
         │
 [Stage C] "ai-analysis"  ← 기존 경로, 코드 변경 없음 (요약·태그·카테고리 저장 뒤
                              임베딩 생성·저장까지 포함, docs/AI-ASYNC-PROCESSING.md §2 참고)
 ```
 
 원문을 먼저 읽는 이유(2026-12-16): claim과 글 저장은 함께 커밋되거나 함께 되돌아가야 해서 한 트랜잭션인데, 그 안에서 외부 사이트를
-읽으면 응답을 기다리는 내내 DB 연결을 쥔다. `createPost`는 10분 이내의 미리보기 결과가 있으면 크롤링하지 않으므로, 봇이 트랜잭션 밖에서
-그 결과를 만들어 둔다. 이미 claim된 주소는 읽지 않는다. 읽기에 실패한 결과도 10분 동안 남아, 그사이 같은 주소를 등록하는 사람에게도 쓰인다.
+읽으면 응답을 기다리는 내내 DB 연결을 쥔다. 그래서 봇이 트랜잭션 밖에서 읽고, 그 결과를 `createPost`에 직접 넘긴다(`prefetched`). 이미
+claim된 주소는 읽지 않는다. 처음에는 10분 캐시(`link_previews`)로 전했지만, 2026-12-17부터 읽지 못한 결과는 캐시에 남지 않아 트랜잭션
+안에서 다시 읽게 되므로 직접 넘긴다. 읽지 못했으면 지금처럼 피드의 제목과 본문으로 등록한다.
 
 ### 5.1 chunk를 5건으로 자른 이유
 

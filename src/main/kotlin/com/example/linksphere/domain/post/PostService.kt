@@ -79,12 +79,14 @@ class PostService(
     /**
      * 순서만 맡는다: 확인 → 크롤링 → 다시 확인하고 저장. DB는 PostWriteProcessor의 짧은 트랜잭션에서만 쓴다. 같은 주소의 등록이
      * 겹치면 둘 다 크롤링하지만 먼저 저장한 하나만 남는다(docs/plans/2026-12-16-crawl-outside-transaction.md).
+     * 트랜잭션 안에서 부르는 쪽(봇)은 미리 읽은 결과를 prefetched로 넘긴다 - 그러면 여기서 크롤링하지 않는다.
      */
     fun createPost(
         userId: UUID,
         request: PostCreateRequest,
         fallbackContent: String? = null,
         idempotencyKey: UUID? = null,
+        prefetched: UrlMetadata? = null,
     ): PostResponse {
         // 크롤링 등 비싼 작업을 하기 전에 먼저 확인한다 - 읽기·좋아요·북마크는 막지 않고
         // 글쓰기만 막는다(docs/plans/2026-09-28-auth-hardening.md "확정된 결정들" 참고).
@@ -97,11 +99,11 @@ class PostService(
             postWriteProcessor.findExisting(userId, url, idempotencyKey)?.let { return it }
         }
 
-        return postWriteProcessor.create(userId, url, request, crawl(url), fallbackContent, idempotencyKey)
+        return postWriteProcessor.create(userId, url, request, prefetched ?: crawl(url), fallbackContent, idempotencyKey)
     }
 
     // 작성 중 미리보기(10분 이내)가 있으면 그 결과를 그대로 쓴다 - 사용자가 본 미리보기와 저장되는
-    // 글이 같아지고 크롤링을 다시 하지 않는다. 없으면(미리보기 전 제출·만료) 크롤링한다.
+    // 글이 같아지고 크롤링을 다시 하지 않는다. 없으면(미리보기 전 제출·만료·미리보기 실패) 크롤링한다.
     private fun crawl(url: String): UrlMetadata = linkPreviewService.findFresh(url) ?: urlMetadataExtractor.extract(url)
 
     /**
@@ -286,7 +288,7 @@ class PostService(
     /**
      * 작성·수정 폼의 링크 미리보기. 등록과 같은 게이트(이메일 인증·URL 검증)를 먼저 통과해야 한다 -
      * 미리보기에서 "이 주소를 찾을 수 없어요"를 미리 보여주려는 것이기도 하다. 크롤링 결과는
-     * LinkPreviewService가 10분 캐시해 등록 때 재사용한다.
+     * LinkPreviewService가 10분 캐시해 등록 때 재사용한다(읽지 못한 결과는 캐시하지 않는다).
      */
     fun previewLink(userId: UUID, rawUrl: String): LinkPreviewResponse {
         memberService.requireEmailVerified(userId, "preview a link")

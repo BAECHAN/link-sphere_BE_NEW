@@ -20,6 +20,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.mockito.Mockito.times
+import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.Mockito.`when`
 import org.springframework.beans.factory.annotation.Autowired
@@ -144,6 +146,41 @@ class PostCrawlTransactionIntegrationTest {
         assertEquals(listOf(false to 0), heldWhileCrawling)
         assertEquals(CRAWLED.title, first.title)
         assertEquals(first, second)
+    }
+
+    // 실패를 캐시하면 10분 안에 등록한 글은 제목이 주소로 남고 AI 분석도 받지 못했다(docs/plans/2026-12-17-preview-retry-search-limit.md)
+    @Test
+    fun `미리보기가 실패한 링크는 등록할 때 다시 읽는다`() {
+        crawlFailsThenSucceeds(newUrl)
+        postService.previewLink(userId, newUrl)
+
+        val created = postService.createPost(userId, PostCreateRequest(url = newUrl))
+
+        verify(urlMetadataExtractor, times(2)).extract(newUrl)
+        assertEquals(CRAWLED.title, row(created.id)["title"])
+        assertEquals("PENDING", row(created.id)["ai_status"])
+    }
+
+    @Test
+    fun `미리보기가 실패한 링크는 수정할 때 다시 읽는다`() {
+        crawlFailsThenSucceeds(newUrl)
+        postService.previewLink(userId, newUrl)
+
+        postService.updatePost(postId, userId, PostUpdateRequest(url = newUrl))
+
+        verify(urlMetadataExtractor, times(2)).extract(newUrl)
+        assertEquals(CRAWLED.title, row()["title"])
+    }
+
+    @Test
+    fun `미리보기가 성공한 링크는 등록할 때 다시 읽지 않는다`() {
+        crawl(newUrl)
+        postService.previewLink(userId, newUrl)
+
+        val created = postService.createPost(userId, PostCreateRequest(url = newUrl))
+
+        verify(urlMetadataExtractor, times(1)).extract(newUrl)
+        assertEquals(CRAWLED.title, row(created.id)["title"])
     }
 
     // 수정이 크롤링하는 사이 AI가 카테고리를 채운다. 사용자가 고른 것만 남아야 한다
@@ -274,6 +311,11 @@ class PostCrawlTransactionIntegrationTest {
                 }
             CRAWLED
         }
+    }
+
+    private fun crawlFailsThenSucceeds(target: String) {
+        val failed = UrlMetadata(title = target, description = null, ogImage = null, tags = emptyList(), pageContent = null, readFailed = true)
+        `when`(urlMetadataExtractor.extract(target)).thenReturn(failed, CRAWLED)
     }
 
     /** 다른 연결이 지금 트랜잭션의 잠금을 기다리기 시작할 때까지 기다린다. pg_stat_activity로 보면 같은 트랜잭션에서 다시 읽어도 대기가 보이지 않았다. */

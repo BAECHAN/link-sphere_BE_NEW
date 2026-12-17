@@ -39,12 +39,15 @@ class MemberRepositoryIntegrationTest {
         assertEquals(setOf(upper.id, lower.id), memberRepository.findIdsByNicknamePattern("%kim%").toSet())
     }
 
-    // 입력의 `_`를 이스케이프하지 않는 것은 예전 동작 그대로다 - 한 글자 와일드카드로 동작한다
+    // 호출부(MemberService.findIdsByNicknameContaining)가 `!`로 이스케이프한 %·_는 와일드카드가 아니라 글자다
     @Test
-    fun `닉네임 패턴의 밑줄은 한 글자 와일드카드로 동작한다`() {
-        val member = memberRepository.saveAndFlush(TableMember(email = "w@example.com", password = "enc", nickname = "abc"))
+    fun `닉네임 패턴에서 이스케이프한 기호는 그 글자가 든 닉네임만 찾는다`() {
+        val underscore = memberRepository.saveAndFlush(TableMember(email = "w@example.com", password = "enc", nickname = "a_c"))
+        val percent = memberRepository.saveAndFlush(TableMember(email = "x@example.com", password = "enc", nickname = "a%c"))
+        memberRepository.saveAndFlush(TableMember(email = "y@example.com", password = "enc", nickname = "abc"))
 
-        assertEquals(listOf(member.id), memberRepository.findIdsByNicknamePattern("%a_c%"))
+        assertEquals(listOf(underscore.id), memberRepository.findIdsByNicknamePattern("%a!_c%"))
+        assertEquals(listOf(percent.id), memberRepository.findIdsByNicknamePattern("%!%%"))
     }
 
     @Test

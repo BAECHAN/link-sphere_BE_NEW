@@ -62,6 +62,8 @@ data class UrlMetadata(
     val ogImage: String?,
     val tags: List<String>,
     val pageContent: String?,
+    // 페이지를 읽지 못했다는 표시(오류, 또는 2xx가 아닌 응답에서 쓸 만한 제목도 못 얻음). 이런 결과는 캐시하지 않는다(LinkPreviewService.get)
+    val readFailed: Boolean = false,
 )
 
 @Component
@@ -113,12 +115,14 @@ class UrlMetadataExtractor(
             }
         }
 
+        val readFailed = statusCode !in 200..299 && WeakTitleDetector.isWeak(title, url)
+
         // 크롤링 대상 사이트가 og:image를 http로 내리는 경우가 있다 - FE가 https로
         // 서빙되는 이상 그대로 저장하면 Mixed Content 경고가 뜨므로 저장 전에 정규화한다.
-        metadata.copy(title = title, ogImage = ogImage?.replace(Regex("^http://"), "https://"))
+        metadata.copy(title = title, ogImage = ogImage?.replace(Regex("^http://"), "https://"), readFailed = readFailed)
     } catch (e: Exception) {
         logger.error("[Crawling] 크롤링 실패: $url", e)
-        UrlMetadata(title = url.take(100), description = null, ogImage = null, tags = emptyList(), pageContent = null)
+        UrlMetadata(title = url.take(100), description = null, ogImage = null, tags = emptyList(), pageContent = null, readFailed = true)
     }
 
     /**

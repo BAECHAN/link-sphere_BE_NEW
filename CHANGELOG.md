@@ -11,6 +11,40 @@
 
 ### Fixed
 
+- `post` 미리보기가 실패한 링크를 등록하면 제목이 주소로 남던 문제
+  <details><summary>배경·구현</summary>
+
+  미리보기가 링크를 읽지 못한 결과도 성공처럼 10분 동안 캐시했다. 그 안에 등록하거나 수정하면 다시 읽지 않아, 사이트가 잠깐 느렸을 뿐인데도
+  제목이 주소로 남고 AI 요약도 생기지 않았다. 이제 읽지 못한 결과(오류, 또는 2xx가 아닌 응답에서 제목도 못 얻음)는 캐시하지 않아 등록·수정할 때
+  한 번 더 읽는다. 사이트가 계속 응답하지 않으면 그만큼 저장이 늦어진다. 봇은 글을 저장하는 트랜잭션 안에서 다시 읽게 되지 않도록, 먼저
+  읽은 결과를 캐시 대신 직접 넘긴다. 이미 제목이 주소로 저장된 글은 바뀌지 않는다. 계획은
+  `docs/plans/2026-12-17-preview-retry-search-limit.md`.
+  (`UrlMetadataExtractor.kt`, `LinkPreviewService.kt`, `PostService.createPost`, `FeedItemProcessor.kt`, `FeedCrawlService.kt`, `FeedCrawlRunner.kt`,
+  [PR #273](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/273))
+
+  </details>
+
+- `post` 단어가 많은 검색어가 몇 초씩 걸리거나 서버 오류가 나던 문제
+  <details><summary>배경·구현</summary>
+
+  검색어의 단어마다 조건과 점수 식이 늘어, 로컬 글 480개에서 20단어는 0.83초, 100단어는 3.95초가 걸렸고 1,000단어는 `StackOverflowError`로
+  500이 났다. 이제 앞 10단어만 글자로 찾고(같은 조건에서 약 0.4초), 넘는 단어는 거절하지 않고 의미 검색에만 쓴다. 10은 이 측정으로 정한
+  값이다. 긴 제목을 그대로 붙여 넣어도 그 글이 먼저 나온다. 북마크함 검색도 같은 코드를 쓴다. 계획은 위와 같다.
+  (`PostSearchQuery.tokenize`,
+  [PR #273](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/273))
+
+  </details>
+
+- `post` 검색에서 `%`와 `_`가 모든 글을 찾던 문제
+  <details><summary>배경·구현</summary>
+
+  DB의 LIKE가 두 글자를 "아무 글자"로 읽어, `%`를 검색하면 모든 글이 나왔다. 이제 그 글자가 든 글만 찾는다. `@닉네임` 검색도 같다. 댓글 이미지
+  참조 확인이 쓰던 이스케이프를 `global/common/LikePattern.kt`로 옮겨 세 곳이 함께 쓴다. 계획은 위와 같다.
+  (`LikePattern.kt`, `PostSearchQuery.kt`, `MemberService.kt`, `MemberRepository.kt`, `CommentService.kt`,
+  [PR #273](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/273))
+
+  </details>
+
 - `comment` 지운 댓글이 되살아나거나 지운 댓글에 답글이 달리던 문제
   <details><summary>배경·구현</summary>
 

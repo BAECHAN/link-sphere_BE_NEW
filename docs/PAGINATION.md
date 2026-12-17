@@ -6,7 +6,7 @@
 >
 > **읽고 나면**: 어떤 목록에서 cursor가 이득인지 수치로 말할 수 있고, 새 정렬을 추가하거나 cursor 형식을 바꿀 수 있으며, 실험을 다시 돌리거나 조건을 바꿔 잴 수 있다.
 >
-> **마지막 검토**: 2026-12-16 (`PostService.kt`·`PostController.kt`·`CommentRepository.kt` 줄 번호만 고침). 2026-12-16 (`GeminiService.kt` 줄 번호만 고침). 2026-11-15 (`PostService.kt` 줄 번호만 고침). 2026-11-12 (Phase 4 옛 경로 제거와 운영 확인, `page` 400 코드 제거 반영). 2026-11-05 (Phase 3 FE 전환 반영)
+> **마지막 검토**: 2026-12-17 (`PostService.kt`·`CommentService.kt`·`PostSearchQuery.kt` 줄 번호만 고침). 2026-12-16 (`PostService.kt`·`PostController.kt`·`CommentRepository.kt` 줄 번호만 고침). 2026-12-16 (`GeminiService.kt` 줄 번호만 고침). 2026-11-15 (`PostService.kt` 줄 번호만 고침). 2026-11-12 (Phase 4 옛 경로 제거와 운영 확인, `page` 400 코드 제거 반영). 2026-11-05 (Phase 3 FE 전환 반영)
 
 ## 1. 쉬운 설명
 
@@ -97,9 +97,9 @@ flowchart TD
 
 | 목록 | cursor 경로 | Phase 4에서 지운 옛 경로 |
 | --- | --- | --- |
-| 피드·검색 | [`PostRepositoryImpl.kt:17`](../src/main/kotlin/com/example/linksphere/domain/post/PostRepositoryImpl.kt#L17) `findPostsAfter`, [`PostService.kt:115`](../src/main/kotlin/com/example/linksphere/domain/post/PostService.kt#L115) | `findPosts`, `getAllPosts` |
+| 피드·검색 | [`PostRepositoryImpl.kt:17`](../src/main/kotlin/com/example/linksphere/domain/post/PostRepositoryImpl.kt#L17) `findPostsAfter`, [`PostService.kt:117`](../src/main/kotlin/com/example/linksphere/domain/post/PostService.kt#L117) | `findPosts`, `getAllPosts` |
 | 북마크 | [`BookmarkedPostFinder.kt:27`](../src/main/kotlin/com/example/linksphere/domain/interaction/BookmarkedPostFinder.kt#L27) `findAfter`(북마크는 [`BookmarkRepositoryImpl.kt:19`](../src/main/kotlin/com/example/linksphere/domain/interaction/BookmarkRepositoryImpl.kt#L19) `findBookmarkKeysAfter`, 글 쪽 정렬 키는 [`PostRepositoryImpl.kt:65`](../src/main/kotlin/com/example/linksphere/domain/post/PostRepositoryImpl.kt#L65) `rankVisibleAmong`), [`BookmarkFolderService.kt:215`](../src/main/kotlin/com/example/linksphere/domain/interaction/BookmarkFolderService.kt#L215) | `findBookmarkedPosts`, `getBookmarkedPosts` |
-| 내 댓글 | [`CommentRepository.kt:44`](../src/main/kotlin/com/example/linksphere/domain/comment/CommentRepository.kt#L44) `findMyCommentsFirst`·`findMyCommentsAfter`, [`CommentService.kt:145`](../src/main/kotlin/com/example/linksphere/domain/comment/CommentService.kt#L145) | `findMyComments`, `getMyComments` |
+| 내 댓글 | [`CommentRepository.kt:44`](../src/main/kotlin/com/example/linksphere/domain/comment/CommentRepository.kt#L44) `findMyCommentsFirst`·`findMyCommentsAfter`, [`CommentService.kt:144`](../src/main/kotlin/com/example/linksphere/domain/comment/CommentService.kt#L144) | `findMyComments`, `getMyComments` |
 
 `page`는 받지 않는다. 다른 모르는 쿼리 파라미터처럼 무시되고 cursor 첫 쪽이 나간다. Phase 4(#196)에서는 숨긴 파라미터로 받아 400으로 끝냈는데, 같은 날 그 코드도 지웠다(#198, 사용자 결정). 지운 이유와 대가는 이렇다.
 
@@ -195,7 +195,7 @@ flowchart TD
 | 쪽 크기 기본값 | 10 | [`PostController.kt:93`](../src/main/kotlin/com/example/linksphere/domain/post/PostController.kt#L93) |
 | 쪽 크기 상한 | 50 | [`Paging.kt:12`](../src/main/kotlin/com/example/linksphere/global/common/Paging.kt#L12) |
 | 임베딩 호출 제한 | IP당 10분 60회. `semantic=false` cursor면 쓰지 않음 | [`PostController.kt:35-36`](../src/main/kotlin/com/example/linksphere/domain/post/PostController.kt#L35-L36) |
-| 점수 키 단위 | 10,000(소수 넷째 자리까지 본다) | [`PostSearchQuery.kt:61`](../src/main/kotlin/com/example/linksphere/domain/post/PostSearchQuery.kt#L61) |
+| 점수 키 단위 | 10,000(소수 넷째 자리까지 본다) | [`PostSearchQuery.kt:62`](../src/main/kotlin/com/example/linksphere/domain/post/PostSearchQuery.kt#L62) |
 | 제목 키 길이 | 앞 200자 | [`PostRepositoryImpl.kt:123`](../src/main/kotlin/com/example/linksphere/domain/post/PostRepositoryImpl.kt#L123) |
 | 열람 기록 없는 글의 키 | 서울 1970-01-01 0시(`1969-12-31T15:00:00Z`). 이미 낸 cursor에 담겨 있어 바꾸지 않는다 | [`PostRepositoryImpl.kt:126`](../src/main/kotlin/com/example/linksphere/domain/post/PostRepositoryImpl.kt#L126) |
 | cursor 형식 버전 | 1 | [`CursorCodec.kt:44`](../src/main/kotlin/com/example/linksphere/global/common/CursorCodec.kt#L44) |
@@ -215,7 +215,7 @@ flowchart TD
 | "이 키 다음부터" 조건식 | [`SeekPredicate.kt`](../src/main/kotlin/com/example/linksphere/global/common/SeekPredicate.kt) |
 | WHERE 형태·파생 테이블 형태 조회 | [`KeysetQuery.kt`](../src/main/kotlin/com/example/linksphere/global/common/KeysetQuery.kt) |
 | 정렬별 키 구성 | [`PostRepositoryCustom.kt:50`](../src/main/kotlin/com/example/linksphere/domain/post/PostRepositoryCustom.kt#L50) `PostListSort`, [`BookmarkRepositoryCustom.kt:31`](../src/main/kotlin/com/example/linksphere/domain/interaction/BookmarkRepositoryCustom.kt#L31) `BookmarkListSort` |
-| 검색 상태 이어 가기 | [`PostService.kt:115`](../src/main/kotlin/com/example/linksphere/domain/post/PostService.kt#L115), [`BookmarkFolderService.kt:215`](../src/main/kotlin/com/example/linksphere/domain/interaction/BookmarkFolderService.kt#L215). 공통 흐름은 [`PostSearchFlow.kt:36`](../src/main/kotlin/com/example/linksphere/domain/post/PostSearchFlow.kt#L36) |
+| 검색 상태 이어 가기 | [`PostService.kt:117`](../src/main/kotlin/com/example/linksphere/domain/post/PostService.kt#L117), [`BookmarkFolderService.kt:215`](../src/main/kotlin/com/example/linksphere/domain/interaction/BookmarkFolderService.kt#L215). 공통 흐름은 [`PostSearchFlow.kt:36`](../src/main/kotlin/com/example/linksphere/domain/post/PostSearchFlow.kt#L36) |
 | 끝까지 읽기·SQL 형태 테스트 | [`CursorPaginationIntegrationTest.kt`](../src/test/kotlin/com/example/linksphere/domain/post/CursorPaginationIntegrationTest.kt) |
 
 | 하고 싶은 일 | 방법 | 재배포 |

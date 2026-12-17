@@ -70,8 +70,8 @@ class FeedCrawlRunner(
 
         fresh.forEach { item ->
             runCatching {
-                feedItemProcessor.prefetch(item)
-                feedItemProcessor.processFeedItem(botId, item)
+                val prefetched = feedItemProcessor.prefetch(item)
+                feedItemProcessor.processFeedItem(botId, item, prefetched)
             }.onFailure { e -> println("등록 실패 - ${item.url}: ${e.message}") }
         }
         println("${fresh.size}건 처리 완료 (일부는 실패했을 수 있음, 로그 확인)")

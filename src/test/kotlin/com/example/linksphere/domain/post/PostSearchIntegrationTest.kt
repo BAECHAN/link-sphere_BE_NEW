@@ -63,7 +63,63 @@ class PostSearchIntegrationTest {
         assertEquals(listOf(withParticle, spaced), search("리액트").content.map { it.id })
     }
 
-    private fun search(keyword: String) = postRepository.findPostsAfter(
+    // 단어마다 점수 식이 깊어져 1,000개에서 StackOverflowError가 났다(docs/plans/2026-12-17-preview-retry-search-limit.md)
+    @Test
+    fun `단어가 1,000개인 검색어도 앞쪽 단어로 찾는다`() {
+        val matched = insertPost("단어1 이야기", hoursAgo = 1)
+        insertPost("상관없는 글", hoursAgo = 2)
+
+        assertEquals(listOf(matched), search((1..1000).joinToString(" ") { "단어$it" }).content.map { it.id })
+    }
+
+    @Test
+    fun `열 번째 단어까지만 글자로 찾는다`() {
+        val tenth = insertPost("사과 이야기", hoursAgo = 1)
+        insertPost("포도 이야기", hoursAgo = 2)
+
+        val page = search((1..9).joinToString(" ") { "없는말$it" } + " 사과 포도")
+
+        assertEquals(listOf(tenth), page.content.map { it.id })
+        assertEquals(1L, page.total)
+    }
+
+    // 잘린 검색어는 제목 전체와 같아질 수 없어 "제목 앞부분 일치" 점수로 이겨야 한다
+    @Test
+    fun `긴 제목을 그대로 검색하면 그 글이 먼저 나오고 다음 쪽도 빠짐없이 이어진다`() {
+        val words = listOf("하나", "둘둘", "셋셋", "넷넷", "다섯", "여섯", "일곱", "여덟", "아홉", "열열", "열하나", "열둘")
+        val target = insertPost(words.joinToString(" "), hoursAgo = 9)
+        val others = listOf(insertPost(words.reversed().joinToString(" "), hoursAgo = 1)) + (1..4).map { insertPost("하나 둘둘 글 $it", hoursAgo = it + 1) }
+        val found = mutableListOf<UUID?>()
+        var after: List<Comparable<*>>? = null
+
+        do {
+            val page = search(words.joinToString(" "), after, size = 2)
+            found += page.content.map { it.id }
+            after = page.nextKeys
+        } while (after != null)
+
+        assertEquals(target, found.first())
+        assertEquals(6, found.size)
+        assertEquals((others + target).toSet(), found.toSet())
+    }
+
+    // LIKE의 %·_는 "아무 글자"라 그대로 넘기면 모든 글이 나온다
+    @Test
+    fun `기호를 검색하면 그 기호가 든 글만 나온다`() {
+        val percent = insertPost("할인 100% 행사", hoursAgo = 1)
+        insertPost("1000원 모으기", hoursAgo = 2)
+        val underscore = insertPost("snake_case 규칙", hoursAgo = 3)
+        val exclamation = insertPost("드디어 출시!", hoursAgo = 4)
+        val backslash = insertPost("C:\\temp 정리", hoursAgo = 5)
+
+        assertEquals(listOf(percent), search("%").content.map { it.id })
+        assertEquals(listOf(percent), search("100%").content.map { it.id })
+        assertEquals(listOf(underscore), search("_").content.map { it.id })
+        assertEquals(listOf(exclamation), search("!").content.map { it.id })
+        assertEquals(listOf(backslash), search("\\").content.map { it.id })
+    }
+
+    private fun search(keyword: String, after: List<Comparable<*>>? = null, size: Int = 20) = postRepository.findPostsAfter(
         categoryIds = null,
         search = keyword,
         filters = emptySet(),
@@ -72,8 +128,8 @@ class PostSearchIntegrationTest {
         excludedAuthorIds = emptySet(),
         currentUserId = null,
         sort = PostListSort.RELEVANCE,
-        after = null,
-        size = 20,
+        after = after,
+        size = size,
         withTotal = true,
     )
 

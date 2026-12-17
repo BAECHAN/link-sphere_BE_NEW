@@ -1,5 +1,6 @@
 package com.example.linksphere.domain.post
 
+import com.example.linksphere.global.common.LikePattern
 import jakarta.persistence.EntityManager
 import jakarta.persistence.criteria.CriteriaBuilder
 import jakarta.persistence.criteria.Expression
@@ -74,12 +75,17 @@ object PostSearchQuery {
     // 같은 목록을 따로 둔다.
     internal const val STRIP_CHARS_KEEP_COMMA = """[]!"#$%&'()*+./:;<=>?@^_`{|}~·…-]"""
 
-    /** 검색어를 공백으로 토큰 분리한다. trim → split(\s+) → 빈 토큰 제거 → lowercase. */
+    // 글자로 찾는 단어 수. 단어마다 조건과 점수 식이 늘어 오래 걸리고, 1,000개면 StackOverflowError가 났다. 넘는 단어는 의미 검색만 쓴다
+    // (2026-12-17 사용자 결정, docs/plans/2026-12-17-preview-retry-search-limit.md "판단이 필요했던 항목")
+    private const val MAX_TOKENS = 10
+
+    /** 검색어를 공백으로 토큰 분리한다. trim → split(\s+) → 빈 토큰 제거 → 앞 MAX_TOKENS개 → lowercase. */
     fun tokenize(search: String?): List<String> = search
         ?.trim()
         ?.takeIf { it.isNotEmpty() }
         ?.split(Regex("\\s+"))
         ?.filter { it.isNotEmpty() }
+        ?.take(MAX_TOKENS)
         ?.map { it.lowercase() }
         ?: emptyList()
 
@@ -118,7 +124,7 @@ object PostSearchQuery {
 
         val perToken =
             tokens.map { token ->
-                val like = "%$token%"
+                val like = LikePattern.contains(token)
                 cb.or(
                     fields.titleMatches(cb, like),
                     fields.descriptionMatches(cb, like),
@@ -139,7 +145,7 @@ object PostSearchQuery {
 
         val terms = mutableListOf<Expression<out Number>>()
         for (token in tokens) {
-            val like = "%$token%"
+            val like = LikePattern.contains(token)
             terms += caseInt(cb, fields.titleMatches(cb, like), TITLE_WEIGHT)
             terms += caseInt(cb, fields.tagsMatches(cb, like), TAGS_WEIGHT)
             terms += caseInt(cb, fields.descriptionMatches(cb, like), DESCRIPTION_WEIGHT)
@@ -168,7 +174,7 @@ object PostSearchQuery {
                     cb.literal(TITLE_EXACT_BONUS),
                 )
                 .`when`(
-                    cb.or(cb.like(fields.titleNorm, "$fullNorm%"), cb.like(fields.titleStripped, "$fullNorm%")),
+                    fields.titleMatches(cb, "${LikePattern.escape(fullNorm)}%"),
                     cb.literal(TITLE_PREFIX_BONUS),
                 )
                 .otherwise(cb.literal(0))
@@ -253,7 +259,7 @@ object PostSearchQuery {
 
         fun wordMatches(cb: CriteriaBuilder, like: String): Predicate = cb.or(cb.like(titleWords, like), cb.like(descWords, like), cb.like(tagsWords, like), cb.like(summaryWords, like))
 
-        private fun fieldMatches(cb: CriteriaBuilder, fieldNorm: Expression<String>, fieldStripped: Expression<String>, like: String): Predicate = cb.or(cb.like(fieldNorm, like), cb.like(fieldStripped, like))
+        private fun fieldMatches(cb: CriteriaBuilder, fieldNorm: Expression<String>, fieldStripped: Expression<String>, like: String): Predicate = cb.or(cb.like(fieldNorm, like, LikePattern.ESCAPE), cb.like(fieldStripped, like, LikePattern.ESCAPE))
     }
 
     private fun tagsNorm(cb: CriteriaBuilder, from: From<*, TablePost>): Expression<String> = cb.lower(
