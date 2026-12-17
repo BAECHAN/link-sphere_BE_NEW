@@ -385,11 +385,11 @@ class MemberServiceTest {
         memberService.requireEmailVerified(verifiedId, "create a post")
     }
 
-    // 예전 글 목록 쿼리와 같은 패턴이다 - 소문자로 바꿔 앞뒤에 %를 붙이고, 입력의 %·_는 이스케이프하지 않는다
+    // 소문자로 바꿔 앞뒤에 %를 붙이고, 입력의 %·_는 글자 그대로 찾게 이스케이프한다(LikePattern)
     @Test
     fun `findIdsByNicknameContaining은 닉네임을 소문자로 바꾼 부분 일치 패턴으로 찾는다`() {
         val memberId = UUID.randomUUID()
-        `when`(memberRepository.findIdsByNicknamePattern("%te_st%")).thenReturn(listOf(memberId))
+        `when`(memberRepository.findIdsByNicknamePattern("%te!_st%")).thenReturn(listOf(memberId))
 
         assertEquals(setOf(memberId), memberService.findIdsByNicknameContaining("Te_ST"))
     }

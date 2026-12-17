@@ -1,6 +1,7 @@
 package com.example.linksphere.domain.feed
 
 import com.example.linksphere.domain.linkpreview.LinkPreviewService
+import com.example.linksphere.domain.linkpreview.UrlMetadata
 import com.example.linksphere.domain.post.PostCreateRequest
 import com.example.linksphere.domain.post.PostService
 import org.slf4j.LoggerFactory
@@ -25,21 +26,22 @@ class FeedItemProcessor(
     private val logger = LoggerFactory.getLogger(FeedItemProcessor::class.java)
 
     /**
-     * 원문을 미리 읽어 10분 캐시(link_previews)에 둔다. processFeedItem 앞에 부른다 - 원장 기록과 글 저장을 한 트랜잭션으로 묶어야 해서,
-     * 그 안의 PostService.createPost가 크롤링 대신 이 캐시를 쓰게 한다. 트랜잭션을 열지 않아 읽는 동안 DB 연결을 쥐지 않는다.
+     * 원문을 미리 읽는다. 결과를 processFeedItem에 넘긴다 - 원장 기록과 글 저장을 한 트랜잭션으로 묶어야 해서, 그 안의
+     * PostService.createPost가 크롤링하지 않게 한다. 읽지 못한 결과는 캐시(link_previews)에 남지 않으므로 캐시로는 전할 수 없다.
+     * 트랜잭션을 열지 않아 읽는 동안 DB 연결을 쥐지 않는다. 이미 처리한 주소면 읽지 않고 null이다.
      */
-    fun prefetch(item: FeedCrawlItem) {
+    fun prefetch(item: FeedCrawlItem): UrlMetadata? {
         val alreadyProcessed = feedItemRepository.findAllByNormalizedUrlIn(listOf(FeedUrlNormalizer.normalize(item.url))).isNotEmpty()
         if (alreadyProcessed) {
-            return
+            return null
         }
 
-        // createPost가 앞뒤 공백을 뗀 주소로 캐시를 찾는다
-        linkPreviewService.get(item.url.trim())
+        // createPost와 같이 앞뒤 공백을 뗀 주소로 읽는다
+        return linkPreviewService.get(item.url.trim())
     }
 
     @Transactional
-    fun processFeedItem(botId: UUID, item: FeedCrawlItem) {
+    fun processFeedItem(botId: UUID, item: FeedCrawlItem, prefetched: UrlMetadata? = null) {
         val normalizedUrl = FeedUrlNormalizer.normalize(item.url)
         val itemId = UUID.randomUUID()
 
@@ -59,6 +61,7 @@ class FeedItemProcessor(
                 botId,
                 PostCreateRequest(url = item.url, title = item.title, isPrivate = false),
                 fallbackContent = item.content,
+                prefetched = prefetched,
             )
         feedItemRepository.attachPost(itemId, post.id)
         logger.info("[FeedCrawl] 봇 게시글 등록 완료 - postId: ${post.id}, url: ${item.url}")

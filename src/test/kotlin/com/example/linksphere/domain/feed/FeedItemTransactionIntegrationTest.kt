@@ -23,9 +23,9 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.mockito.Mockito.doAnswer
 import org.mockito.Mockito.doThrow
 import org.mockito.Mockito.verifyNoInteractions
-import org.mockito.Mockito.`when`
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.JdbcTemplate
@@ -86,13 +86,7 @@ class FeedItemTransactionIntegrationTest {
     fun seed() {
         jdbc.update("INSERT INTO members (id, email, nickname, password) VALUES (?, ?, ?, 'enc')", botId, "$botId@example.com", botId.toString())
         jdbc.update("INSERT INTO feed_sources (id, name, url) VALUES (?, '소스', ?)", sourceId, "https://example.com/rss/$sourceId")
-        `when`(urlMetadataExtractor.extract(url)).thenAnswer {
-            heldWhileCrawling.add(
-                TransactionSynchronizationManager.isActualTransactionActive() to
-                    dataSource.unwrap(HikariDataSource::class.java).hikariPoolMXBean.activeConnections,
-            )
-            UrlMetadata(title = "원문 제목", description = "원문 설명", ogImage = null, tags = emptyList(), pageContent = "본문")
-        }
+        crawlReturns(UrlMetadata(title = "원문 제목", description = "원문 설명", ogImage = null, tags = emptyList(), pageContent = "본문"))
     }
 
     @AfterEach
@@ -109,6 +103,20 @@ class FeedItemTransactionIntegrationTest {
 
         assertEquals(listOf(false to 0), heldWhileCrawling)
         assertEquals("원문 설명", jdbc.queryForObject("SELECT description FROM posts WHERE user_id = ?", String::class.java, botId))
+        assertEquals(1, countClaims(postAttached = true))
+    }
+
+    // 읽지 못한 결과는 캐시에 남지 않는다. 미리 읽은 것을 넘겨받지 않으면 글을 저장하는 트랜잭션 안에서 다시 읽게 된다
+    @Test
+    fun `봇이 원문을 읽지 못해도 한 번만 읽고 피드 내용으로 등록한다`() {
+        crawlReturns(UrlMetadata(title = url, description = null, ogImage = null, tags = emptyList(), pageContent = null, readFailed = true))
+
+        runJob(content = "피드 본문")
+
+        assertEquals(listOf(false to 0), heldWhileCrawling)
+        val post = jdbc.queryForMap("SELECT title, ai_status FROM posts WHERE user_id = ?", botId)
+        assertEquals("피드 제목", post["title"])
+        assertEquals("PENDING", post["ai_status"])
         assertEquals(1, countClaims(postAttached = true))
     }
 
@@ -133,7 +141,18 @@ class FeedItemTransactionIntegrationTest {
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM posts WHERE user_id = ?", Int::class.java, botId))
     }
 
-    private fun runJob() = feedCrawlService.processFeedItemJob(FeedItemJobEvent(botId, listOf(FeedCrawlItem(sourceId, "피드 제목", url))))
+    private fun crawlReturns(metadata: UrlMetadata) {
+        // 다시 정하려고 부르는 extract가 앞서 정한 응답을 실행하지 않게 doAnswer로 건다
+        doAnswer {
+            heldWhileCrawling.add(
+                TransactionSynchronizationManager.isActualTransactionActive() to
+                    dataSource.unwrap(HikariDataSource::class.java).hikariPoolMXBean.activeConnections,
+            )
+            metadata
+        }.`when`(urlMetadataExtractor).extract(url)
+    }
+
+    private fun runJob(content: String? = null) = feedCrawlService.processFeedItemJob(FeedItemJobEvent(botId, listOf(FeedCrawlItem(sourceId, "피드 제목", url, content))))
 
     private fun normalizedUrl() = FeedUrlNormalizer.normalize(url)
 

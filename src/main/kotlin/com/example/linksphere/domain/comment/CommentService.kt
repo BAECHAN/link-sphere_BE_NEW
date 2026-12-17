@@ -8,6 +8,7 @@ import com.example.linksphere.domain.post.PostLookupService
 import com.example.linksphere.global.common.AdvisoryLock
 import com.example.linksphere.global.common.CursorCodec
 import com.example.linksphere.global.common.CursorKeyType
+import com.example.linksphere.global.common.LikePattern
 import com.example.linksphere.global.common.Paging
 import com.example.linksphere.global.common.SupabaseStorageService
 import com.example.linksphere.global.common.TransactionCallbacks
@@ -44,8 +45,6 @@ private const val MY_COMMENTS_REFILL_ROWS = 51
 private const val DELETED_MEMBER_NICKNAME = "탈퇴한 사용자"
 
 private val URL_REGEX = Regex("""https?://\S+""")
-
-private val LIKE_SPECIAL_CHARS = Regex("[!%_]")
 
 // 같은 회원이 같은 대상에 같은 본문을 다른 키로 다시 쓰면 막는 창. 더 길면 일부러 쓴 말까지 막는다
 // (운영 3쌍 중 5초 간격 1쌍만 잡고 32·44분 간격은 두었다, 2026-11-04 사용자 결정, docs/plans/2026-11-04-idempotent-create.md).
@@ -432,24 +431,21 @@ class CommentService(
     // 댓글 본문이나 회원 아바타가 아직 쓰는 URL은 지우지 않는다(남은 파일은 OrphanImageGcService의
     // 참조 스캔이 아무도 안 쓰게 됐을 때 회수한다).
     private fun isReferencedOutsideComment(url: String, commentId: UUID): Boolean = referenceKey(url).let {
-        commentRepository.existsOtherCommentContaining(containsPattern(it), commentId) || memberService.isImageInUse(it)
+        commentRepository.existsOtherCommentContaining(LikePattern.contains(it), commentId) || memberService.isImageInUse(it)
     }
 
     private fun isReferencedOutsidePost(url: String, postId: UUID): Boolean = referenceKey(url).let {
-        commentRepository.existsCommentOutsidePostContaining(containsPattern(it), postId) || memberService.isImageInUse(it)
+        commentRepository.existsCommentOutsidePostContaining(LikePattern.contains(it), postId) || memberService.isImageInUse(it)
     }
 
     /** 댓글 본문이나 회원 아바타가 이 이미지를 쓰는가. */
     @Transactional(readOnly = true)
     fun isImageInUse(url: String): Boolean = referenceKey(url).let {
-        commentRepository.existsCommentContaining(containsPattern(it)) || memberService.isImageInUse(it)
+        commentRepository.existsCommentContaining(LikePattern.contains(it)) || memberService.isImageInUse(it)
     }
 
     // 새 이미지는 크기별 사본(`<id>_800.webp`)까지 함께 지우므로 사본의 주소로 쓰는 곳도 찾게 확장자를 뗀다. 화면의 "이미지 주소 복사"가 사본의 주소를 준다.
     private fun referenceKey(url: String): String = if (uploadedImageUrls.idOf(url) != null) url.removeSuffix(".webp") else url
-
-    // LIKE 와일드카드(%, _)와 이스케이프 문자(!)를 리터럴로 바꾼다 - 저장소 쿼리의 ESCAPE '!'와 짝이다.
-    private fun containsPattern(url: String): String = "%" + url.replace(LIKE_SPECIAL_CHARS) { "!${it.value}" } + "%"
 
     @Transactional
     fun updateComment(

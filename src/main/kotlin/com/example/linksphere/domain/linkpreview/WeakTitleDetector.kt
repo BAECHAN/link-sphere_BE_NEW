@@ -5,7 +5,7 @@ package com.example.linksphere.domain.linkpreview
  *
  * UrlMetadataExtractor는 og:title → <title> → URL 문자열 순으로 폴백하므로,
  * OG 태그와 <title>이 모두 비는 페이지에서는 URL이 그대로 제목이 된다.
- * PostAIService가 AI 생성 제목으로 대체할지 결정하는 게이트로만 쓴다.
+ * AI 생성 제목으로 대체할지(PostAIService)와 페이지를 읽지 못한 것으로 볼지(UrlMetadataExtractor)를 정할 때 쓴다.
  */
 object WeakTitleDetector {
 

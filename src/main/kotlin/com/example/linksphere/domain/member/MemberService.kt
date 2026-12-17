@@ -1,5 +1,6 @@
 package com.example.linksphere.domain.member
 
+import com.example.linksphere.global.common.LikePattern
 import com.example.linksphere.global.exception.DuplicateMemberException
 import com.example.linksphere.global.exception.DuplicateNicknameException
 import org.springframework.dao.DataIntegrityViolationException
@@ -97,8 +98,8 @@ class MemberService(private val memberRepository: MemberRepository) {
     // 글쓰기·댓글쓰기·링크 미리보기 전에 부른다. action은 메시지에만 쓴다(EmailVerificationGate).
     fun requireEmailVerified(id: UUID, action: String) = EmailVerificationGate.require(findById(id), action)
 
-    // 닉네임에 이 글자가 든 회원의 id. 대소문자를 가리지 않고, `%`·`_`는 예전 그대로 이스케이프하지 않는다(와일드카드로 동작).
-    fun findIdsByNicknameContaining(nickname: String): Set<UUID> = memberRepository.findIdsByNicknamePattern("%${nickname.lowercase()}%").toSet()
+    // 닉네임에 이 글자가 든 회원의 id. 대소문자를 가리지 않고, `%`·`_`도 글자 그대로 찾는다.
+    fun findIdsByNicknameContaining(nickname: String): Set<UUID> = memberRepository.findIdsByNicknamePattern(LikePattern.contains(nickname.lowercase())).toSet()
 
     fun findBotIds(): Set<UUID> = memberRepository.findBotIds().toSet()
 

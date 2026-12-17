@@ -41,7 +41,7 @@ class PostController(
     @Operation(
         summary = "게시글 등록",
         description = "URL 을 크롤링해 메타데이터를 추출하고 AI 요약을 비동기로 채운다. 10분 안에 같은 URL을 " +
-            "GET /link-preview 로 미리 본 적이 있으면 크롤링 대신 그 결과를 쓴다. " +
+            "GET /link-preview 로 미리 본 적이 있으면 크롤링 대신 그 결과를 쓴다(읽지 못한 미리보기는 제외). " +
             "HTTP 상태와 본문 status 모두 201 이다. " +
             "Idempotency-Key 헤더(UUID)가 필수다. 같은 회원이 같은 키로 다시 보내면 새로 만들지 않고 처음 글을 201로 돌려주며 한도도 쓰지 않는다. " +
             "실패: 400 INVALID_INPUT(키 없음) · 400 INVALID_PATH_VARIABLE(키가 UUID 아님) · " +

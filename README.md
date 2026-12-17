@@ -111,7 +111,7 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── SafeUrlValidator.kt          # SSRF 방어(내부망·해석 불가 URL 거부)
 │   │   ├── UrlMetadataExtractor.kt      # URL 크롤링 / YouTube 인라인 JSON·oEmbed
 │   │   ├── WeakTitleDetector.kt         # 크롤링한 제목이 URL·사이트명 수준인지 판정
-│   │   ├── LinkPreviewService.kt        # 미리보기 결과 10분 캐시(link_previews)
+│   │   ├── LinkPreviewService.kt        # 미리보기 결과 10분 캐시(link_previews, 읽지 못한 결과는 제외)
 │   │   ├── LinkPreviewRepository.kt
 │   │   └── TableLinkPreview.kt
 │   ├── comment/                         # 댓글 도메인
@@ -180,6 +180,7 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── Paging.kt                    # 목록 size 상한(1~50)
 │   │   ├── CursorCodec.kt               # 목록 cursor 인코딩·검증
 │   │   ├── SeekPredicate.kt             # "이 키 다음부터" 조건식(방향 혼합)
+│   │   ├── LikePattern.kt               # 입력한 글자를 LIKE로 그대로 찾는 패턴(%·_ 이스케이프)
 │   │   ├── KeysetQuery.kt               # cursor 목록 조회(WHERE·파생 테이블 형태)
 │   │   ├── BatchJobLimits.kt            # 배치 잡 공용 마감(90초) — 예약 배치 3종과 og 이미지 사본 소급
 │   │   ├── TransactionCallbacks.kt      # 커밋 뒤 실행 등록(afterCommit)
@@ -279,7 +280,7 @@ src/main/kotlin/com/example/linksphere/
 | `PATCH`  | `/post/{id}`              | 게시글 수정                    | ✅   |
 | `PATCH`  | `/post/{id}/visibility`   | 게시글 공개/비공개 토글        | ✅   |
 | `DELETE` | `/post/{id}`              | 게시글 삭제                    | ✅   |
-| `GET`    | `/link-preview?url=`      | 등록 전 링크 미리보기 (결과 10분 캐시, 이메일 미인증 시 403) | ✅   |
+| `GET`    | `/link-preview?url=`      | 등록 전 링크 미리보기 (읽은 결과만 10분 캐시, 이메일 미인증 시 403) | ✅   |
 | `GET`    | `/og/post/{id}`           | 메신저 미리보기 봇용 글 OG 태그 HTML (`text/html`, 5분 공개 캐시) | ❌   |
 
 `/link-preview`는 `/post` 아래가 아니다 — `GET /post/*`가 비로그인에게 열려 있어, 그 아래 두면 로그인 없이 크롤링을

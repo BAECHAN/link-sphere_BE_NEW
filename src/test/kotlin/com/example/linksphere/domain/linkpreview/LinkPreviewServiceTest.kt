@@ -71,4 +71,13 @@ class LinkPreviewServiceTest {
         assertEquals("새로 가져온 제목", service.get(url).title)
         verify(repository).upsert(any(), any(), any(), any(), any(), any(), any(), any())
     }
+
+    @Test
+    fun `get은 읽지 못한 결과를 돌려주되 저장하지 않는다`() {
+        `when`(repository.findById(SecureToken.hash(url))).thenReturn(Optional.empty())
+        `when`(extractor.extract(url)).thenReturn(crawled.copy(title = url, pageContent = null, readFailed = true))
+
+        assertEquals(url, service.get(url).title)
+        verify(repository, never()).upsert(any(), any(), any(), any(), any(), any(), any(), any())
+    }
 }
