@@ -31,9 +31,9 @@ interface MemberSessionRepository : JpaRepository<TableMemberSession, UUID> {
     // 둘 다 "아직 안 revoke됐다"를 보고 둘 다 새 세션을 발급받는 레이스가 생긴다(재사용
     // 탐지를 그대로 우회당함, PR #42 리뷰에서 실측 확인). WHERE revoked_at IS NULL 조건이
     // 있는 이 UPDATE 자체가 "먼저 실행된 요청만 1행을 건드린다"는 DB 레벨 락 역할을 한다 -
-    // 영향받은 행 수(0 또는 1)로 승패를 가른다. 진 쪽이 대기 후 0행을 받는 것은 PostgreSQL
-    // READ COMMITTED가 먼저 갱신한 쪽의 커밋을 기다렸다가 WHERE를 다시 평가하기 때문이다 -
-    // 격리 수준을 올리면 이 전제가 깨져 직렬화 오류(500)가 난다.
+    // 영향받은 행 수(0 또는 1)로 승패를 가른다. 진 쪽은 회원 잠금(MemberService.holdSessions)을
+    // 기다린 뒤 0행을 받는다 - PostgreSQL READ COMMITTED는 문장마다 이미 커밋된 값을 다시 보기
+    // 때문이다. 격리 수준을 올리면 이 전제가 깨져 직렬화 오류(500)가 난다.
     @Modifying
     @Query("UPDATE TableMemberSession s SET s.revokedAt = :now WHERE s.id = :id AND s.revokedAt IS NULL AND s.refreshExpiresAt > :now")
     fun consumeRefreshIfActive(@Param("id") id: UUID?, @Param("now") now: Instant?): Int
