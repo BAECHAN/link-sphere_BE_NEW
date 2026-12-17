@@ -3,6 +3,7 @@ package com.example.linksphere.domain.auth
 import com.example.linksphere.domain.member.EmailNormalizer
 import com.example.linksphere.domain.member.MemberService
 import com.example.linksphere.domain.member.PasswordAttemptLimiter
+import com.example.linksphere.domain.member.PasswordStrengthPolicy
 import com.example.linksphere.global.common.SecureToken
 import com.example.linksphere.global.common.TransactionCallbacks
 import com.example.linksphere.global.exception.InvalidActionTokenException
@@ -114,6 +115,9 @@ class PasswordResetService(
         if (member.deletedAt != null) {
             throw InvalidActionTokenException("Invalid or expired token")
         }
+
+        // 던지면 이 트랜잭션이 취소돼 위에서 쓴 링크도 되돌아간다 - 비밀번호를 고쳐 같은 링크로 다시 할 수 있다
+        PasswordStrengthPolicy.check(newPassword, member.email)
 
         memberService.changePassword(token.memberId, passwordEncoder.encode(newPassword))
 

@@ -69,6 +69,7 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── PasswordAttemptRepository.kt # 그 횟수를 올리고 읽기·지우기(테이블 password_attempts)
 │   │   ├── TablePasswordAttempt.kt
 │   │   ├── PasswordPattern.kt           # 가입·비밀번호 변경·재설정이 공유하는 비밀번호 정규식
+│   │   ├── PasswordStrengthPolicy.kt    # 새로 정하는 비밀번호가 추측하기 쉬우면 거절(FE와 같은 규칙)
 │   │   ├── EmailNormalizer.kt           # 이메일 비교·저장 전 정규화(trim·소문자)
 │   │   ├── EmailVerificationGate.kt     # 이메일 인증 전 회원의 글·댓글·답글 작성과 링크 미리보기 차단
 │   │   ├── AccountDeletionService.kt    # 회원탈퇴 신청(14일 유예)·유예 만료 시 익명화, 단계마다 이벤트 발행

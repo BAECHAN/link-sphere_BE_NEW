@@ -60,7 +60,8 @@ class AuthController(
 
     @Operation(
         summary = "회원가입",
-        description = "이 API 만 실제 HTTP 201 로 응답한다. 실패: 400 INVALID_INPUT · 409 DUPLICATE_MEMBER · 409 DUPLICATE_NICKNAME · 429 RATE_LIMIT_EXCEEDED",
+        description = "이 API 만 실제 HTTP 201 로 응답한다. 실패: 400 INVALID_INPUT · " +
+            "400 WEAK_PASSWORD(추측하기 쉬운 비밀번호) · 409 DUPLICATE_MEMBER · 409 DUPLICATE_NICKNAME · 429 RATE_LIMIT_EXCEEDED",
     )
     @SecurityRequirements
     @PostMapping("/signup")
@@ -161,7 +162,7 @@ class AuthController(
         summary = "비밀번호 변경",
         description = "현재 비밀번호 확인 후 변경한다. 성공하면 이 기기를 포함한 모든 세션이 폐기되고 " +
             "이 기기에는 새 세션이 발급된다(쿠키도 새로 세팅됨) - 다른 기기는 재로그인이 필요하다. " +
-            "실패: 400 INVALID_INPUT · 401 INVALID_CREDENTIALS(현재 비밀번호 불일치) · " +
+            "실패: 400 INVALID_INPUT · 400 WEAK_PASSWORD(추측하기 쉬운 비밀번호) · 401 INVALID_CREDENTIALS(현재 비밀번호 불일치) · " +
             "403 ACCESS_DENIED(데모 계정처럼 이 권한이 없는 역할) · " +
             "429 PASSWORD_LOCKED(변경과 탈퇴를 합쳐 현재 비밀번호를 이어서 5번 틀림, 메일로 재설정해야 풀림)",
     )
@@ -234,7 +235,8 @@ class AuthController(
     @Operation(
         summary = "비밀번호 재설정",
         description = "메일로 받은 토큰과 새 비밀번호로 재설정한다. 성공하면 그 계정의 모든 세션이 폐기된다 " +
-            "(재로그인 필요). 실패: 400 INVALID_INPUT · 401 INVALID_ACTION_TOKEN(토큰 없음·만료·이미 사용됨)",
+            "(재로그인 필요). 실패: 400 INVALID_INPUT · 400 WEAK_PASSWORD(추측하기 쉬운 비밀번호, 같은 링크로 다시 할 수 있음) · " +
+            "401 INVALID_ACTION_TOKEN(토큰 없음·만료·이미 사용됨)",
     )
     @SecurityRequirements
     @PostMapping("/password-reset/confirm")

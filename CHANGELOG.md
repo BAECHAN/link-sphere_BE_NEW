@@ -44,6 +44,21 @@
 
   </details>
 
+- `auth` 새로 정하는 비밀번호가 추측하기 쉬우면 거절함
+  <details><summary>배경·구현</summary>
+
+  `password1!`처럼 글자 조합만 맞춘 비밀번호로 가입할 수 있었다. 5번 틀리면 잠그더라도 이런 비밀번호는 그 안에 맞힐 수 있다. 이제 가입·
+  비밀번호 변경·재설정에서 같은 글자 반복, 이어지는 숫자나 키보드 줄, 이메일 앞부분, 흔한 단어에 숫자·특수문자만 붙인 비밀번호를 400 `WEAK_PASSWORD`로
+  거절한다. 거절된 시도는 가입 횟수와 현재 비밀번호 실패 횟수를 깎지 않고, 재설정은 같은 메일 링크로 다시 할 수 있다. 이미 쓰는 비밀번호는
+  쉬워도 그대로 로그인된다. 국내 안내서가 피하라고 든 것을 따랐고 글자 수 경계와 단어 목록은 직접 정했다. 화면(FE
+  [#760](https://github.com/BAECHAN/link-sphere_FE_NEW/pull/760))도 같은 규칙으로 입력 중에 알린다(이메일을 모르는 재설정 화면은 이메일 기준만 거절 뒤에). 근거는 `docs/TRAFFIC-MANAGEMENT.md`
+  7-1-2, 계획은 `docs/plans/2026-12-17-password-lockout-domestic.md` Phase 3.
+  (`PasswordStrengthPolicy.kt`(신규), `WeakPasswordException.kt`(신규), `AuthService.kt`, `PasswordResetService.kt`,
+  `GlobalExceptionHandler.kt`, `AuthController.kt`,
+  [PR #271](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/271))
+
+  </details>
+
 - `post` 링크를 다시 읽는 글 수정을 회원당 1시간 20번으로 제한함
   <details><summary>배경·구현</summary>
 
