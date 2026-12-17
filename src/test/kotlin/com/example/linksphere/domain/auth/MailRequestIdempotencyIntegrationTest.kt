@@ -1,6 +1,7 @@
 package com.example.linksphere.domain.auth
 
 import com.example.linksphere.domain.member.MemberService
+import com.example.linksphere.domain.member.PasswordAttemptLimiter
 import com.example.linksphere.global.common.IdempotentCreate
 import com.example.linksphere.global.ratelimit.RateLimitService
 import com.example.linksphere.infra.mail.MailService
@@ -38,6 +39,7 @@ import java.util.concurrent.TimeUnit
     PasswordResetService::class,
     AuthService::class,
     MemberService::class,
+    PasswordAttemptLimiter::class,
     MailRequestIdempotencyIntegrationTest.PasswordEncoderConfig::class,
 )
 @Transactional(propagation = Propagation.NOT_SUPPORTED)

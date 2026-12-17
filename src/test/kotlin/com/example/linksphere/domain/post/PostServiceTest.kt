@@ -24,6 +24,7 @@ import com.example.linksphere.global.exception.InvalidInputException
 import com.example.linksphere.global.exception.InvalidUrlException
 import com.example.linksphere.global.exception.LoginRequiredException
 import com.example.linksphere.global.exception.PostNotFoundException
+import com.example.linksphere.global.exception.RateLimitExceededException
 import com.example.linksphere.global.ratelimit.RateLimitService
 import com.example.linksphere.infra.ai.GeminiService
 import com.fasterxml.jackson.databind.ObjectMapper
@@ -36,6 +37,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers
@@ -799,6 +801,55 @@ class PostServiceTest {
 
         assertEquals("사용자가 직접 쓴 제목", savedPostCaptor.value.title)
         verify(urlMetadataExtractor, never()).extract(ArgumentMatchers.anyString())
+    }
+
+    // 링크를 바꾸거나 제목을 비우면 크롤링과 AI 분석이 다시 돌아 등록만큼 비싸다(docs/TRAFFIC-MANAGEMENT.md §7-1)
+    @ParameterizedTest
+    @CsvSource("https://new.example.com,", ",''")
+    fun `updatePost는 링크를 다시 읽을 때 회원당 1시간 20번을 넘으면 크롤링하지 않는다`(newUrl: String?, newTitle: String?) {
+        val userId = UUID.randomUUID()
+        val postId = UUID.randomUUID()
+        val post = TablePost(id = postId, userId = userId, url = "https://old.example.com", title = "기존 제목", isPrivate = false)
+        `when`(postRepository.findById(postId)).thenReturn(Optional.of(post))
+        doThrow(RateLimitExceededException("Too many requests, please try again later"))
+            .`when`(rateLimitService).consume("post-recrawl:member:$userId", 20, Duration.ofHours(1))
+
+        assertThrows(RateLimitExceededException::class.java) {
+            postService.updatePost(postId, userId, PostUpdateRequest(url = newUrl, title = newTitle))
+        }
+
+        verifyNoInteractions(urlMetadataExtractor)
+        verify(postRepository, never()).findByIdForUpdate(postId)
+    }
+
+    @Test
+    fun `updatePost는 링크를 다시 읽지 않는 수정은 세지 않는다`() {
+        val userId = UUID.randomUUID()
+        val postId = UUID.randomUUID()
+        val url = "https://example.com/a"
+        val post = TablePost(id = postId, userId = userId, url = url, title = "기존 제목", isPrivate = false)
+        `when`(postRepository.findById(postId)).thenReturn(Optional.of(post))
+        `when`(postRepository.findByIdForUpdate(postId)).thenReturn(post)
+        `when`(postRepository.save(anyUuid<TablePost>())).thenReturn(post)
+        stubAssemblerResponse(postId)
+
+        postService.updatePost(postId, userId, PostUpdateRequest(url = url, title = "새 제목", isPrivate = true))
+
+        verifyNoInteractions(rateLimitService)
+    }
+
+    @Test
+    fun `updatePost는 남의 글이면 한도를 쓰지 않는다`() {
+        val userId = UUID.randomUUID()
+        val postId = UUID.randomUUID()
+        val post = TablePost(id = postId, userId = UUID.randomUUID(), url = "https://old.example.com", title = "남의 글", isPrivate = false)
+        `when`(postRepository.findById(postId)).thenReturn(Optional.of(post))
+
+        assertThrows(ForbiddenException::class.java) {
+            postService.updatePost(postId, userId, PostUpdateRequest(url = "https://new.example.com"))
+        }
+
+        verifyNoInteractions(rateLimitService)
     }
 
     // ── 피드 카드용 og 이미지 사본(OgThumbnailService가 커밋 뒤 이벤트를 듣는다) ──────────────

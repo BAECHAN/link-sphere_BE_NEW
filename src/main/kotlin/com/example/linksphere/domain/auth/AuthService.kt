@@ -3,6 +3,7 @@ package com.example.linksphere.domain.auth
 import com.example.linksphere.domain.member.AccountResponse
 import com.example.linksphere.domain.member.EmailNormalizer
 import com.example.linksphere.domain.member.MemberService
+import com.example.linksphere.domain.member.PasswordAttemptLimiter
 import com.example.linksphere.domain.member.SignupRequest
 import com.example.linksphere.global.common.SecureToken
 import com.example.linksphere.global.common.TransactionCallbacks
@@ -25,6 +26,7 @@ class AuthService(
     private val memberSessionService: MemberSessionService,
     private val passwordEncoder: org.springframework.security.crypto.password.PasswordEncoder,
     private val rateLimitService: RateLimitService,
+    private val passwordAttemptLimiter: PasswordAttemptLimiter,
     private val memberActionTokenRepository: MemberActionTokenRepository,
     private val mailService: MailService,
     @Value("\${app.frontend.url:}") private val frontendUrl: String,
@@ -37,13 +39,8 @@ class AuthService(
     private val absentMemberPassword: String = passwordEncoder.encode(SecureToken.generate())
 
     companion object {
-        // 이메일 축은 "특정 계정을 노려 비밀번호를 무작위 대입"을 막는다 - 계정당 15분에 5회면
-        // 정상 사용자가 비밀번호를 몇 번 틀리는 정도는 여유 있게 통과한다.
-        private val LOGIN_FAIL_EMAIL_WINDOW = Duration.ofMinutes(15)
-        private const val LOGIN_FAIL_EMAIL_LIMIT = 5
-
-        // IP 축은 "여러 계정을 순회하며 시도"를 막는다 - 사무실·카페 공유 IP(NAT)에서 여러
-        // 사용자가 동시에 로그인 실패할 수 있어 이메일 축보다 넉넉하게 잡는다.
+        // "여러 계정을 순회하며 시도"를 막는다. 한 계정을 노린 시도는 PasswordAttemptLimiter가 막는다 - 사무실·카페 공유
+        // IP(NAT)에서 여러 사용자가 동시에 로그인 실패할 수 있어 계정 한도보다 넉넉하게 잡는다.
         private val LOGIN_FAIL_IP_WINDOW = Duration.ofMinutes(15)
         private const val LOGIN_FAIL_IP_LIMIT = 20
 
@@ -147,30 +144,31 @@ class AuthService(
 
     @Transactional
     fun login(request: LoginRequest, clientIp: String?): AuthResult {
-        val emailBucket = "login-fail:${SecureToken.hash(EmailNormalizer.normalize(request.email))}"
         val ipBucket = clientIp?.let { "login-fail:ip:$it" }
-        rateLimitService.checkNotExceeded(emailBucket, LOGIN_FAIL_EMAIL_LIMIT, LOGIN_FAIL_EMAIL_WINDOW)
         rateLimitService.checkNotExceeded(ipBucket, LOGIN_FAIL_IP_LIMIT, LOGIN_FAIL_IP_WINDOW)
+        passwordAttemptLimiter.consumeLogin(request.email)
 
         val member = memberService.findCredentialsByEmailOrNull(request.email)
         if (member == null) {
             // 대조를 건너뛰면 없는 이메일만 응답이 빨라 가입 여부가 드러난다 - 결과는 쓰지 않는다
             passwordEncoder.matches(request.password, absentMemberPassword)
-            recordLoginFailure(emailBucket, ipBucket)
+            rateLimitService.recordHit(ipBucket, LOGIN_FAIL_IP_WINDOW)
             throw InvalidCredentialsException("Invalid email or password")
         }
 
         if (!passwordEncoder.matches(request.password, member.encodedPassword)) {
-            // 비밀번호를 공개한 공유 계정(데모)은 이메일 잠금을 걸지 않는다 - 누구나 아는 비밀번호라 잠그면 방문자만 막힌다.
+            rateLimitService.recordHit(ipBucket, LOGIN_FAIL_IP_WINDOW)
+
+            // 비밀번호를 공개한 공유 계정(데모)은 계정 잠금을 걸지 않는다 - 누구나 아는 비밀번호라 잠그면 방문자만 막힌다.
             // IP 버킷은 그대로 기록해 한 IP의 반복 대입은 계속 막는다(MemberRole.sharedCredentials).
             if (member.role.sharedCredentials) {
-                rateLimitService.recordHit(ipBucket, LOGIN_FAIL_IP_WINDOW)
-            } else {
-                recordLoginFailure(emailBucket, ipBucket)
+                passwordAttemptLimiter.clearLogin(request.email)
             }
 
             throw InvalidCredentialsException("Invalid email or password")
         }
+
+        passwordAttemptLimiter.clearLogin(request.email)
 
         // 비밀번호가 일치한 뒤에만 유예 상태를 확인한다 - 먼저 확인하면 "이 이메일이 탈퇴
         // 유예 중"이라는 사실이 비밀번호 없이도 외부에 드러난다. cancelPendingDeletion은
@@ -187,11 +185,6 @@ class AuthService(
 
         val session = memberSessionService.createSession(member.id)
         return AuthResult(session.accessToken, session.refreshToken, session.refreshExpiresInSeconds, deletionCancelled)
-    }
-
-    private fun recordLoginFailure(emailBucket: String, ipBucket: String?) {
-        rateLimitService.recordHit(emailBucket, LOGIN_FAIL_EMAIL_WINDOW)
-        rateLimitService.recordHit(ipBucket, LOGIN_FAIL_IP_WINDOW)
     }
 
     // 회전(재사용 탐지 포함)은 MemberSessionService.rotate가 전담한다 - 실패 시
@@ -219,10 +212,13 @@ class AuthService(
     @Transactional
     fun changePassword(id: UUID, request: ChangePasswordRequest): AuthResult {
         val member = memberService.getCredentials(id)
+        passwordAttemptLimiter.consumeConfirmation(id)
 
         if (!passwordEncoder.matches(request.currentPassword, member.encodedPassword)) {
             throw InvalidCredentialsException("Current password is incorrect")
         }
+
+        passwordAttemptLimiter.clearConfirmation(id)
 
         memberService.changePassword(id, passwordEncoder.encode(request.newPassword))
         memberSessionService.revokeAllForMember(id)

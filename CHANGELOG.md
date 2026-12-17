@@ -9,6 +9,30 @@
 
 ## [Unreleased]
 
+### Security
+
+- `auth` 비밀번호 변경과 탈퇴에도 틀린 횟수를 제한하고, 로그인 제한을 보완함
+  <details><summary>배경·구현</summary>
+
+  로그인한 기기에서는 현재 비밀번호를 끝없이 찍어 볼 수 있었다. 이제 변경과 탈퇴를 합쳐 15분 5번, 하루 100번까지만 대조하고 넘으면
+  429 `RATE_LIMIT_EXCEEDED`다. 로그인과 따로 세므로 여기서 막혀도 다른 기기의 로그인은 된다. 로그인은 15분 5번을 그대로 두고 네 가지를
+  고쳤다. 하루 100번 상한을 더했고, 맞히면 앞서 틀린 횟수를 지우고, 비밀번호를 재설정하면 막힌 계정이 바로 풀리고, 동시에 보낸
+  요청도 한도를 넘지 못한다. 데모 계정은 지금처럼 계정 잠금을 걸지 않는다. DB 구조와 응답 형식은 그대로다. 숫자의 근거(OWASP·NIST와
+  다른 점 포함)는 `docs/TRAFFIC-MANAGEMENT.md` 7-1-1, 계획은 `docs/plans/2026-12-16-password-attempt-limits.md`.
+  (`PasswordAttemptLimiter.kt`(신규), `AuthService.kt`, `AccountDeletionService.kt`, `PasswordResetService.kt`, `RateLimitService.kt`,
+  `RateLimitRepository.kt`)
+
+  </details>
+
+- `post` 링크를 다시 읽는 글 수정을 회원당 1시간 20번으로 제한함
+  <details><summary>배경·구현</summary>
+
+  링크를 바꾸거나 제목을 비운 수정은 크롤링과 AI 분석을 다시 돌려 등록만큼 비싼데, 등록과 달리 한도가 없었다. 넘으면 429
+  `RATE_LIMIT_EXCEEDED`다. 제목·관심 분야·공개 여부만 고치는 수정은 세지 않고, 등록 한도와도 따로 센다.
+  (`PostService.kt`, `PostController.kt`)
+
+  </details>
+
 ## [0.12.0] - 2026-12-16
 
 ### Added

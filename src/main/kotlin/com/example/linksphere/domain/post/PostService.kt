@@ -47,6 +47,11 @@ class PostService(
         private val VIEW_COUNT_WINDOW = Duration.ofHours(24)
         private const val VIEW_COUNT_LIMIT = 1
 
+        // 링크를 다시 읽는 수정은 크롤링과 AI 분석이 다시 돌아 등록만큼 비싸다. 등록과 따로 세어, 글을 많이 등록한 뒤에도 링크
+        // 오타를 고칠 수 있다. 다시 읽을지는 저장된 링크와 비교해야 알 수 있어 컨트롤러가 아니라 여기서 센다(봇은 글을 고치지 않는다)
+        private val RECRAWL_MEMBER_WINDOW = Duration.ofHours(1)
+        private const val RECRAWL_MEMBER_LIMIT = 20
+
         // 목록의 filter 파라미터 값 - 봇 계정이 쓴 글을 뺀다. 글 테이블만으로 거르는 값(isMyPosts·isPrivate)은 PostRepositoryImpl이 푼다
         private const val EXCLUDE_BOTS_FILTER = "excludeBots"
 
@@ -243,7 +248,12 @@ class PostService(
         // 여기서 던지면 "제목만 비운 수정"이 400으로 실패해 사용자가 손쓸 방법이 없어진다.
         if (newUrl != null) validateUrl(newUrl)
 
-        val recrawled = (newUrl ?: currentUrl.takeIf { titleCleared })?.let { PostRecrawl(url = it, isNewUrl = newUrl != null, metadata = crawl(it)) }
+        val recrawlUrl = newUrl ?: currentUrl.takeIf { titleCleared }
+        val recrawled =
+            recrawlUrl?.let {
+                rateLimitService.consume("post-recrawl:member:$userId", RECRAWL_MEMBER_LIMIT, RECRAWL_MEMBER_WINDOW)
+                PostRecrawl(url = it, isNewUrl = newUrl != null, metadata = crawl(it))
+            }
 
         return postWriteProcessor.update(id, userId, request, recrawled)
     }

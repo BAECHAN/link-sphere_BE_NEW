@@ -3,6 +3,7 @@ package com.example.linksphere.domain.auth
 import com.example.linksphere.domain.member.MemberCredentials
 import com.example.linksphere.domain.member.MemberRole
 import com.example.linksphere.domain.member.MemberService
+import com.example.linksphere.domain.member.PasswordAttemptLimiter
 import com.example.linksphere.global.common.SecureToken
 import com.example.linksphere.global.exception.InvalidActionTokenException
 import com.example.linksphere.global.exception.RateLimitExceededException
@@ -37,6 +38,7 @@ class PasswordResetServiceTest {
     private lateinit var passwordEncoder: PasswordEncoder
     private lateinit var mailService: MailService
     private lateinit var rateLimitService: RateLimitService
+    private lateinit var passwordAttemptLimiter: PasswordAttemptLimiter
     private lateinit var service: PasswordResetService
 
     private val emailBucket = "password-reset:${SecureToken.hash("test@example.com")}"
@@ -51,6 +53,7 @@ class PasswordResetServiceTest {
         passwordEncoder = mock(PasswordEncoder::class.java)
         mailService = mock(MailService::class.java)
         rateLimitService = mock(RateLimitService::class.java)
+        passwordAttemptLimiter = mock(PasswordAttemptLimiter::class.java)
         service =
             PasswordResetService(
                 memberService,
@@ -59,6 +62,7 @@ class PasswordResetServiceTest {
                 passwordEncoder,
                 mailService,
                 rateLimitService,
+                passwordAttemptLimiter,
                 "https://test.example",
             )
     }
@@ -272,6 +276,8 @@ class PasswordResetServiceTest {
 
         verify(memberService).changePassword(memberId, "newEncoded")
         verify(memberSessionService).revokeAllForMember(memberId)
+        verify(passwordAttemptLimiter).clearLogin("test@example.com")
+        verify(passwordAttemptLimiter).clearConfirmation(memberId)
     }
 
     @Test
