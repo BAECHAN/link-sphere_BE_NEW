@@ -395,8 +395,10 @@ nullable 여부를 바꾸면 FE 레포에 영향이 전파됩니다.
 Kotlin `String?` 같은 nullable 타입은 springdoc이 기본적으로 `required` 배열에서만
 빼고 스펙에 `nullable: true`를 붙이지 않는데, 실제 런타임(Jackson)은 그 필드를 항상
 포함하고 값만 `null`로 내려보냅니다. `global/config/NullableAwareModelConverter.kt`가
-빌드된 스펙을 후처리해 이 간극을 메꿉니다(`$ref`로 참조되는 중첩 객체 프로퍼티는
-아직 처리하지 못함 — 원시 타입 프로퍼티만 대상).
+빌드된 스펙을 후처리해 이 간극을 메꿉니다. `$ref`로 참조되는 중첩 객체 프로퍼티(예:
+`CommentResponse.linkMetadata`)도 스펙이 OpenAPI 3.1이 된 뒤(springdoc 2.10.0, BE #116 /
+FE #419)로는 `oneOf: [{"$ref": ...}, {"type": "null"}]`로 nullable이 실립니다 — 3.0
+시절에는 원시 타입 프로퍼티에만 통했습니다(경위는 FE `docs/OPENAPI-CODEGEN.md` §8·§10).
 
 ---
 
