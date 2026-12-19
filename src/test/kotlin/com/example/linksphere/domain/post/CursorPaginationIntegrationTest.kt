@@ -2,6 +2,8 @@ package com.example.linksphere.domain.post
 
 import com.example.linksphere.domain.comment.CommentRepository
 import com.example.linksphere.domain.comment.TableComment
+import com.example.linksphere.domain.interaction.BookmarkFolderFilter
+import com.example.linksphere.domain.interaction.BookmarkListQuery
 import com.example.linksphere.domain.interaction.BookmarkListSort
 import com.example.linksphere.domain.interaction.BookmarkedPostFinder
 import com.example.linksphere.global.common.CursorCodec
@@ -244,8 +246,8 @@ class CursorPaginationIntegrationTest {
         inFolder.forEach { jdbc.update("INSERT INTO bookmark_folder_items (user_id, post_id, folder_id) VALUES (?, ?, ?)", me, it, folder) }
 
         BookmarkListSort.entries.filter { it != BookmarkListSort.RELEVANCE }.forEach { sort ->
-            assertEquals(inFolder.toSet(), walkBookmarks(sort, folderId = folder, size = 2).toSet(), sort.name)
-            assertEquals(outside.toSet(), walkBookmarks(sort, onlyUncategorized = true, size = 2).toSet(), sort.name)
+            assertEquals(inFolder.toSet(), walkBookmarks(sort, folder = BookmarkFolderFilter.InFolder(folder), size = 2).toSet(), sort.name)
+            assertEquals(outside.toSet(), walkBookmarks(sort, folder = BookmarkFolderFilter.Uncategorized, size = 2).toSet(), sort.name)
         }
     }
 
@@ -256,7 +258,7 @@ class CursorPaginationIntegrationTest {
         insertPost("북마크 안 한 react 글")
 
         val walked = walkBookmarks(BookmarkListSort.RELEVANCE, search = "react")
-        val atOnce = bookmarkedPostFinder.findAfter(me, null, false, BookmarkListSort.RELEVANCE, "react", null, 50)
+        val atOnce = bookmarkedPostFinder.findAfter(BookmarkListQuery(me, search = "react"), BookmarkListSort.RELEVANCE, null, 50)
 
         assertEquals(atOnce.content, walked)
         assertEquals(7, walked.toSet().size)
@@ -334,7 +336,7 @@ class CursorPaginationIntegrationTest {
                 post
             }
 
-        val first = bookmarkedPostFinder.findAfter(me, null, false, BookmarkListSort.TITLE, null, null, 1)
+        val first = bookmarkedPostFinder.findAfter(BookmarkListQuery(me), BookmarkListSort.TITLE, null, 1)
         val cursor = CursorCodec.encode(BookmarkListSort.TITLE.name, first.nextKeys!!)
 
         assertTrue(cursor.toByteArray().size < 1_200, "cursor ${cursor.toByteArray().size}바이트")
@@ -422,7 +424,7 @@ class CursorPaginationIntegrationTest {
         val time = Timestamp.from(keys[0] as Instant)
 
         listOf(BookmarkListSort.LATEST, BookmarkListSort.OLDEST).forEach { sort ->
-            bookmarkedPostFinder.findAfter(me, null, false, sort, null, keys, 10)
+            bookmarkedPostFinder.findAfter(BookmarkListQuery(me), sort, keys, 10)
 
             assertUsesIndex(lastSelect(output, "from bookmarks"), "idx_bookmarks_user_created_at_post", me, time, time, time, keys[1], 11)
         }
@@ -462,10 +464,10 @@ class CursorPaginationIntegrationTest {
         val time = Instant.parse("2026-03-01T00:00:00Z")
         bookmark(insertPost("후보"))
 
-        bookmarkedPostFinder.findAfter(me, null, false, BookmarkListSort.VIEWED, null, listOf(time, time, UUID.randomUUID()), 10)
+        bookmarkedPostFinder.findAfter(BookmarkListQuery(me), BookmarkListSort.VIEWED, listOf(time, time, UUID.randomUUID()), 10)
         assertFalse(lastSelect(output, "from posts").contains("derived1_0"))
 
-        bookmarkedPostFinder.findAfter(me, null, false, BookmarkListSort.TITLE, null, listOf("제목", time, UUID.randomUUID()), 10)
+        bookmarkedPostFinder.findAfter(BookmarkListQuery(me), BookmarkListSort.TITLE, listOf("제목", time, UUID.randomUUID()), 10)
         assertTrue(lastSelect(output, "from posts").contains("derived1_0"))
     }
 
@@ -478,13 +480,12 @@ class CursorPaginationIntegrationTest {
     private fun walkBookmarks(
         sort: BookmarkListSort,
         search: String? = null,
-        folderId: UUID? = null,
-        onlyUncategorized: Boolean = false,
+        folder: BookmarkFolderFilter = BookmarkFolderFilter.All,
         size: Int = 3,
         embedding: FloatArray? = null,
         between: (Int) -> Unit = {},
     ): List<UUID> = walk(sort.name, sort.keyTypes, between) { after ->
-        bookmarkedPostFinder.findAfter(me, folderId, onlyUncategorized, sort, search, after, size, embedding)
+        bookmarkedPostFinder.findAfter(BookmarkListQuery(me, folder, search, embedding), sort, after, size)
     }
 
     private fun walkComments(size: Int = 3, between: (Int) -> Unit = {}): List<UUID> = walk("LATEST", listOf(CursorKeyType.TIME, CursorKeyType.ID), between) { after ->

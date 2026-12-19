@@ -222,14 +222,14 @@ class BookmarkFolderService(
         cursor: String?,
         size: Int,
     ): PostPageResponse {
-        val (folderId, onlyUncategorized) = resolveFolderKey(userId, folderKey)
+        val folder = resolveFolderKey(userId, folderKey)
         val limit = Paging.coerceSize(size)
         val listSort = BookmarkListSort.of(sort, searching = PostSearchQuery.tokenize(search).isNotEmpty())
         val state = cursor?.let { CursorCodec.decode(it, listSort.name, listSort.keyTypes) }
         // 임베딩·자판 보정·검색 로그는 피드와 같은 흐름을 쓴다. 북마크 검색은 임베딩 호출 한도를 쓰지 않는다(tryConsumeEmbedding을 넘기지 않는다)
         val result =
-            postSearchFlow.run(SEARCH_SCOPE, search, state) { query, after, queryEmbedding, withTotal ->
-                bookmarkedPostFinder.findAfter(userId, folderId, onlyUncategorized, listSort, query, after, limit, queryEmbedding, withTotal)
+            postSearchFlow.run(SEARCH_SCOPE, search, state) { searchText, after, queryEmbedding, withTotal ->
+                bookmarkedPostFinder.findAfter(BookmarkListQuery(userId, folder, searchText, queryEmbedding), listSort, after, limit, withTotal = withTotal)
             }
 
         return PostPageResponse(
@@ -239,10 +239,10 @@ class BookmarkFolderService(
         )
     }
 
-    // "all" / "uncategorized" / 폴더 UUID를 (폴더 id, 미분류만 볼지)로 바꾼다. 남의 폴더는 여기서 막는다.
-    private fun resolveFolderKey(userId: UUID, folderKey: String): Pair<UUID?, Boolean> = when (folderKey) {
-        "all" -> null to false
-        "uncategorized" -> null to true
+    // "all" / "uncategorized" / 폴더 UUID를 볼 폴더로 바꾼다. 남의 폴더는 여기서 막는다.
+    private fun resolveFolderKey(userId: UUID, folderKey: String): BookmarkFolderFilter = when (folderKey) {
+        "all" -> BookmarkFolderFilter.All
+        "uncategorized" -> BookmarkFolderFilter.Uncategorized
         else -> {
             val uuid =
                 try {
@@ -255,7 +255,7 @@ class BookmarkFolderService(
             if (folder.userId != userId) {
                 throw ForbiddenException("Cannot access another user's folder")
             }
-            uuid to false
+            BookmarkFolderFilter.InFolder(uuid)
         }
     }
 
