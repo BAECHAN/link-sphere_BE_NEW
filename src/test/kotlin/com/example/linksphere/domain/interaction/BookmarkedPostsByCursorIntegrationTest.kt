@@ -10,6 +10,7 @@ import com.example.linksphere.domain.post.PostSearchFlow
 import com.example.linksphere.infra.ai.GeminiService
 import com.example.linksphere.support.PostgresIntegrationTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -117,6 +118,21 @@ class BookmarkedPostsByCursorIntegrationTest {
 
         assertEquals(expected.take(3), first.content.map { it.id })
         assertEquals(expected, walk("all", "latest", search = null))
+    }
+
+    // 순서만 견주면 빈 쪽이 하나 더 생겨도 모른다 - 다음 쪽이 있다고 답하는지를 쪽 크기의 경계 양쪽에서 본다
+    @ParameterizedTest
+    @ValueSource(strings = ["latest", "oldest"])
+    fun `보이는 글 수가 쪽 크기와 같으면 다음 쪽이 없고 하나 더 많으면 있다`(sort: String) {
+        val expected = expectedIds("all", ORDER_BY.getValue(sort), search = false)
+
+        val exact = bookmarkFolderService.getBookmarkedPostsByCursor(me, "all", sort, null, null, expected.size)
+        val oneMore = bookmarkFolderService.getBookmarkedPostsByCursor(me, "all", sort, null, null, expected.size - 1)
+
+        assertEquals(expected, exact.content.map { it.id })
+        assertEquals(null, exact.nextCursor)
+        assertEquals(expected.dropLast(1), oneMore.content.map { it.id })
+        assertNotNull(oneMore.nextCursor)
     }
 
     @Test
