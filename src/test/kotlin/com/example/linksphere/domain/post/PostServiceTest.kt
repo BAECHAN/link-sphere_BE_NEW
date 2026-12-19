@@ -976,7 +976,7 @@ class PostServiceTest {
     fun `getPostsByCursor는 검색 첫 쪽에서 의미 검색 여부를 cursor에 담고 건수를 센다`() {
         val embedding = floatArrayOf(1f)
         `when`(geminiService.embedQuery(PostEmbeddingText.query("spring"))).thenReturn(embedding)
-        `when`(postRepository.findPostsAfter(null, "spring", emptySet(), null, null, emptySet(), null, PostListSort.RELEVANCE, null, 10, embedding, true))
+        `when`(postRepository.findPostsAfter(PostListQuery(currentUserId = null, search = "spring", queryEmbedding = embedding), PostListSort.RELEVANCE, null, 10, withTotal = true))
             .thenReturn(KeysetSlice(listOf(searchPost()), relevanceKeys, 5L))
 
         val result = postService.getPostsByCursor(null, "spring", null, null, null, 10, null)
@@ -990,7 +990,7 @@ class PostServiceTest {
         val embedding = floatArrayOf(1f)
         var consumed = 0
         `when`(geminiService.embedQuery(PostEmbeddingText.query("spring"))).thenReturn(embedding)
-        `when`(postRepository.findPostsAfter(null, "spring", emptySet(), null, null, emptySet(), null, PostListSort.RELEVANCE, relevanceKeys, 10, embedding, false))
+        `when`(postRepository.findPostsAfter(PostListQuery(currentUserId = null, search = "spring", queryEmbedding = embedding), PostListSort.RELEVANCE, relevanceKeys, 10))
             .thenReturn(KeysetSlice(listOf(searchPost()), relevanceKeys))
 
         val result =
@@ -1006,7 +1006,7 @@ class PostServiceTest {
     // 키워드로 시작한 뒤 의미 점수가 켜지면 키워드 점수 기준의 cursor와 맞지 않아 글을 놓친다(docs/PAGINATION.md)
     @Test
     fun `getPostsByCursor는 키워드로 시작한 뒤쪽에서 임베딩과 호출 한도를 쓰지 않는다`() {
-        `when`(postRepository.findPostsAfter(null, "spring", emptySet(), null, null, emptySet(), null, PostListSort.RELEVANCE, relevanceKeys, 10, null, false))
+        `when`(postRepository.findPostsAfter(PostListQuery(currentUserId = null, search = "spring"), PostListSort.RELEVANCE, relevanceKeys, 10))
             .thenReturn(KeysetSlice(listOf(searchPost()), relevanceKeys))
 
         val result =
@@ -1020,7 +1020,7 @@ class PostServiceTest {
 
     @Test
     fun `getPostsByCursor는 호출 한도를 넘으면 키워드로 내려가 뒤쪽도 그대로 유지한다`() {
-        `when`(postRepository.findPostsAfter(null, "spring", emptySet(), null, null, emptySet(), null, PostListSort.RELEVANCE, relevanceKeys, 10, null, false))
+        `when`(postRepository.findPostsAfter(PostListQuery(currentUserId = null, search = "spring"), PostListSort.RELEVANCE, relevanceKeys, 10))
             .thenReturn(KeysetSlice(listOf(searchPost()), relevanceKeys))
 
         val result = postService.getPostsByCursor(null, "spring", null, null, relevanceCursor(semantic = true), 10, null) { false }
@@ -1032,7 +1032,7 @@ class PostServiceTest {
     @Test
     fun `getPostsByCursor는 뒤쪽에서 임베딩이 실패하면 키워드로 내려가 뒤쪽도 그대로 유지한다`() {
         `when`(geminiService.embedQuery(PostEmbeddingText.query("spring"))).thenReturn(null)
-        `when`(postRepository.findPostsAfter(null, "spring", emptySet(), null, null, emptySet(), null, PostListSort.RELEVANCE, relevanceKeys, 10, null, false))
+        `when`(postRepository.findPostsAfter(PostListQuery(currentUserId = null, search = "spring"), PostListSort.RELEVANCE, relevanceKeys, 10))
             .thenReturn(KeysetSlice(listOf(searchPost()), relevanceKeys))
 
         val result = postService.getPostsByCursor(null, "spring", null, null, relevanceCursor(semantic = true), 10, null)
@@ -1043,9 +1043,9 @@ class PostServiceTest {
     @Test
     fun `getPostsByCursor는 첫 쪽이 비면 자판 보정으로 재검색하고 cursor에 표시한다`() {
         `when`(geminiService.embedQuery(PostEmbeddingText.query("spdlqj"))).thenReturn(null)
-        `when`(postRepository.findPostsAfter(null, "spdlqj", emptySet(), null, null, emptySet(), null, PostListSort.RELEVANCE, null, 10, null, true))
+        `when`(postRepository.findPostsAfter(PostListQuery(currentUserId = null, search = "spdlqj"), PostListSort.RELEVANCE, null, 10, withTotal = true))
             .thenReturn(KeysetSlice(emptyList(), null, 0L))
-        `when`(postRepository.findPostsAfter(null, "네이버", emptySet(), null, null, emptySet(), null, PostListSort.RELEVANCE, null, 10, null, true))
+        `when`(postRepository.findPostsAfter(PostListQuery(currentUserId = null, search = "네이버"), PostListSort.RELEVANCE, null, 10, withTotal = true))
             .thenReturn(KeysetSlice(listOf(searchPost()), relevanceKeys, 1L))
 
         val result = postService.getPostsByCursor(null, "spdlqj", null, null, null, 10, null)
@@ -1057,7 +1057,7 @@ class PostServiceTest {
 
     @Test
     fun `getPostsByCursor는 보정으로 시작한 뒤쪽을 보정어로 읽고 응답에 보정어를 유지한다`() {
-        `when`(postRepository.findPostsAfter(null, "네이버", emptySet(), null, null, emptySet(), null, PostListSort.RELEVANCE, relevanceKeys, 10, null, false))
+        `when`(postRepository.findPostsAfter(PostListQuery(currentUserId = null, search = "네이버"), PostListSort.RELEVANCE, relevanceKeys, 10))
             .thenReturn(KeysetSlice(listOf(searchPost()), relevanceKeys))
 
         val result = postService.getPostsByCursor(null, "spdlqj", null, null, relevanceCursor(semantic = false, corrected = true), 10, null)
@@ -1070,7 +1070,7 @@ class PostServiceTest {
     // 예전에는 쪽마다 totalElements == 0으로 판정했다. 건수를 세지 않으니 빈 마지막 쪽을 0건 검색으로 오인하면 안 된다.
     @Test
     fun `getPostsByCursor는 뒤쪽이 비어도 자판 보정을 시도하지 않는다`() {
-        `when`(postRepository.findPostsAfter(null, "spdlqj", emptySet(), null, null, emptySet(), null, PostListSort.RELEVANCE, relevanceKeys, 10, null, false))
+        `when`(postRepository.findPostsAfter(PostListQuery(currentUserId = null, search = "spdlqj"), PostListSort.RELEVANCE, relevanceKeys, 10))
             .thenReturn(KeysetSlice(emptyList()))
 
         val result = postService.getPostsByCursor(null, "spdlqj", null, null, relevanceCursor(semantic = false), 10, null)
@@ -1081,7 +1081,7 @@ class PostServiceTest {
 
     @Test
     fun `getPostsByCursor는 검색이 아니면 임베딩과 호출 한도를 쓰지 않고 마지막 쪽이면 cursor가 없다`() {
-        `when`(postRepository.findPostsAfter(null, null, emptySet(), null, null, emptySet(), null, PostListSort.LATEST, null, 10, null, false))
+        `when`(postRepository.findPostsAfter(PostListQuery(currentUserId = null), PostListSort.LATEST, null, 10))
             .thenReturn(KeysetSlice(listOf(searchPost())))
 
         val result =
@@ -1108,12 +1108,12 @@ class PostServiceTest {
 
     @Test
     fun `getPostsByCursor는 size를 최대 페이지 크기로 자른다`() {
-        `when`(postRepository.findPostsAfter(null, null, emptySet(), null, null, emptySet(), null, PostListSort.LATEST, null, Paging.MAX_PAGE_SIZE, null, false))
+        `when`(postRepository.findPostsAfter(PostListQuery(currentUserId = null), PostListSort.LATEST, null, Paging.MAX_PAGE_SIZE))
             .thenReturn(KeysetSlice(emptyList()))
 
         postService.getPostsByCursor(null, null, null, null, null, 100_000, null)
 
-        verify(postRepository).findPostsAfter(null, null, emptySet(), null, null, emptySet(), null, PostListSort.LATEST, null, Paging.MAX_PAGE_SIZE, null, false)
+        verify(postRepository).findPostsAfter(PostListQuery(currentUserId = null), PostListSort.LATEST, null, Paging.MAX_PAGE_SIZE)
     }
 
     @Test
@@ -1176,21 +1176,20 @@ class PostServiceTest {
         verifyNoInteractions(linkPreviewService)
     }
 
-    // 닉네임·봇 필터는 member에 id를 물어 저장소에 id 집합으로 넘긴다 - 나머지 filter 값은 쉼표로 나눠 그대로 넘긴다
+    // 닉네임·봇 필터는 member에 id를 물어 저장소에 id 집합으로 넘긴다 - 모르는 filter 값은 무시한다
     @Test
     fun `getPostsByCursor는 닉네임과 봇 제외 필터를 회원 id 집합으로 바꿔 저장소에 넘긴다`() {
         val authorId = UUID.randomUUID()
         val botId = UUID.randomUUID()
         // 비로그인으로 보내도 되는 값만 쓴다 - 로그인 전용 값(isLiked 등)은 비로그인이면 저장소에 닿기 전에 거절된다
-        val filters = setOf("unknownFilter", "excludeBots")
         `when`(memberService.findIdsByNicknameContaining("Kim")).thenReturn(setOf(authorId))
         `when`(memberService.findBotIds()).thenReturn(setOf(botId))
-        `when`(postRepository.findPostsAfter(null, null, filters, null, setOf(authorId), setOf(botId), null, PostListSort.LATEST, null, 10, null, false))
+        `when`(postRepository.findPostsAfter(PostListQuery(currentUserId = null, authorIds = setOf(authorId), excludedAuthorIds = setOf(botId)), PostListSort.LATEST, null, 10))
             .thenReturn(KeysetSlice(emptyList()))
 
         postService.getPostsByCursor(null, null, " unknownFilter, excludeBots ,", "Kim", null, 10, null)
 
-        verify(postRepository).findPostsAfter(null, null, filters, null, setOf(authorId), setOf(botId), null, PostListSort.LATEST, null, 10, null, false)
+        verify(postRepository).findPostsAfter(PostListQuery(currentUserId = null, authorIds = setOf(authorId), excludedAuthorIds = setOf(botId)), PostListSort.LATEST, null, 10)
     }
 
     // 검색 흐름을 PostSearchFlow로 옮긴 뒤에도 순서는 같다 - 임베딩 호출 한도를 먼저 쓰고 그다음 필터의 id를 묻는다
@@ -1200,7 +1199,7 @@ class PostServiceTest {
         val embedding = floatArrayOf(1f)
         `when`(geminiService.embedQuery(PostEmbeddingText.query("spring"))).thenReturn(embedding)
         `when`(memberService.findBotIds()).thenReturn(setOf(botId))
-        `when`(postRepository.findPostsAfter(null, "spring", setOf("excludeBots"), null, null, setOf(botId), null, PostListSort.RELEVANCE, null, 10, embedding, true))
+        `when`(postRepository.findPostsAfter(PostListQuery(currentUserId = null, excludedAuthorIds = setOf(botId), search = "spring", queryEmbedding = embedding), PostListSort.RELEVANCE, null, 10, withTotal = true))
             .thenReturn(KeysetSlice(listOf(searchPost()), relevanceKeys, 1L))
 
         postService.getPostsByCursor(null, "spring", "excludeBots", null, null, 10, null)
@@ -1219,16 +1218,16 @@ class PostServiceTest {
         val likedOnly = UUID.randomUUID()
         `when`(bookmarkRepository.findPostIdsByUserId(userId)).thenReturn(listOf(both, bookmarkedOnly))
         `when`(postReactionRepository.findRecentPostIdsByUserId(userId, Limit.of(10_001))).thenReturn(listOf(likedOnly, both))
-        `when`(postRepository.findPostsAfter(null, null, setOf("isBookmarked"), setOf(both, bookmarkedOnly), null, emptySet(), userId, PostListSort.LATEST, null, 10, null, false))
+        `when`(postRepository.findPostsAfter(PostListQuery(currentUserId = userId, postIds = setOf(both, bookmarkedOnly)), PostListSort.LATEST, null, 10))
             .thenReturn(KeysetSlice(emptyList()))
-        `when`(postRepository.findPostsAfter(null, null, setOf("isBookmarked", "isLiked"), setOf(both), null, emptySet(), userId, PostListSort.LATEST, null, 10, null, false))
+        `when`(postRepository.findPostsAfter(PostListQuery(currentUserId = userId, postIds = setOf(both)), PostListSort.LATEST, null, 10))
             .thenReturn(KeysetSlice(emptyList()))
 
         postService.getPostsByCursor(null, null, "isBookmarked", null, null, 10, userId)
         postService.getPostsByCursor(null, null, "isBookmarked,isLiked", null, null, 10, userId)
 
-        verify(postRepository).findPostsAfter(null, null, setOf("isBookmarked"), setOf(both, bookmarkedOnly), null, emptySet(), userId, PostListSort.LATEST, null, 10, null, false)
-        verify(postRepository).findPostsAfter(null, null, setOf("isBookmarked", "isLiked"), setOf(both), null, emptySet(), userId, PostListSort.LATEST, null, 10, null, false)
+        verify(postRepository).findPostsAfter(PostListQuery(currentUserId = userId, postIds = setOf(both, bookmarkedOnly)), PostListSort.LATEST, null, 10)
+        verify(postRepository).findPostsAfter(PostListQuery(currentUserId = userId, postIds = setOf(both)), PostListSort.LATEST, null, 10)
     }
 
     // 좋아요는 한도보다 하나 더 읽어 넘쳤는지 안다. 넘쳤으면 최근 10,000개만 저장소에 넘기고 응답에 그 수를 싣는다
@@ -1238,7 +1237,7 @@ class PostServiceTest {
         val recentFirst = List(10_001) { UUID.randomUUID() }
         val kept = recentFirst.take(10_000).toSet()
         `when`(postReactionRepository.findRecentPostIdsByUserId(userId, Limit.of(10_001))).thenReturn(recentFirst, recentFirst.take(10_000))
-        `when`(postRepository.findPostsAfter(null, null, setOf("isLiked"), kept, null, emptySet(), userId, PostListSort.LATEST, null, 10, null, false))
+        `when`(postRepository.findPostsAfter(PostListQuery(currentUserId = userId, postIds = kept), PostListSort.LATEST, null, 10))
             .thenReturn(KeysetSlice(emptyList()))
 
         val truncated = postService.getPostsByCursor(null, null, "isLiked", null, null, 10, userId)
@@ -1246,7 +1245,7 @@ class PostServiceTest {
 
         assertEquals(10_000, truncated.likedFilterLimit)
         assertEquals(null, exact.likedFilterLimit)
-        verify(postRepository, times(2)).findPostsAfter(null, null, setOf("isLiked"), kept, null, emptySet(), userId, PostListSort.LATEST, null, 10, null, false)
+        verify(postRepository, times(2)).findPostsAfter(PostListQuery(currentUserId = userId, postIds = kept), PostListSort.LATEST, null, 10)
     }
 
     // 북마크한 글이 없으면 빈 집합을 넘긴다(결과 없음). null(거르지 않음)로 바꾸면 전체 글이 나온다
@@ -1254,12 +1253,12 @@ class PostServiceTest {
     fun `getPostsByCursor는 북마크한 글이 없으면 저장소에 빈 id 집합을 넘긴다`() {
         val userId = UUID.randomUUID()
         `when`(bookmarkRepository.findPostIdsByUserId(userId)).thenReturn(emptyList())
-        `when`(postRepository.findPostsAfter(null, null, setOf("isBookmarked"), emptySet(), null, emptySet(), userId, PostListSort.LATEST, null, 10, null, false))
+        `when`(postRepository.findPostsAfter(PostListQuery(currentUserId = userId, postIds = emptySet()), PostListSort.LATEST, null, 10))
             .thenReturn(KeysetSlice(emptyList()))
 
         postService.getPostsByCursor(null, null, "isBookmarked", null, null, 10, userId)
 
-        verify(postRepository).findPostsAfter(null, null, setOf("isBookmarked"), emptySet(), null, emptySet(), userId, PostListSort.LATEST, null, 10, null, false)
+        verify(postRepository).findPostsAfter(PostListQuery(currentUserId = userId, postIds = emptySet()), PostListSort.LATEST, null, 10)
     }
 
     // id가 경고 기준(10,000)을 넘어도 로그만 남기고 줄이지 않는다 - 잘라 내면 북마크가 많은 회원의 결과에서 글이 빠진다
@@ -1268,12 +1267,12 @@ class PostServiceTest {
         val userId = UUID.randomUUID()
         val bookmarked = List(10_001) { UUID.randomUUID() }
         `when`(bookmarkRepository.findPostIdsByUserId(userId)).thenReturn(bookmarked)
-        `when`(postRepository.findPostsAfter(null, null, setOf("isBookmarked"), bookmarked.toSet(), null, emptySet(), userId, PostListSort.LATEST, null, 10, null, false))
+        `when`(postRepository.findPostsAfter(PostListQuery(currentUserId = userId, postIds = bookmarked.toSet()), PostListSort.LATEST, null, 10))
             .thenReturn(KeysetSlice(emptyList()))
 
         postService.getPostsByCursor(null, null, "isBookmarked", null, null, 10, userId)
 
-        verify(postRepository).findPostsAfter(null, null, setOf("isBookmarked"), bookmarked.toSet(), null, emptySet(), userId, PostListSort.LATEST, null, 10, null, false)
+        verify(postRepository).findPostsAfter(PostListQuery(currentUserId = userId, postIds = bookmarked.toSet()), PostListSort.LATEST, null, 10)
     }
 
     // 비로그인의 isBookmarked·isLiked는 조건을 버리고 전체 글을 주지 않는다 - 저장소와 interaction에 묻기 전에 거절한다
@@ -1303,42 +1302,42 @@ class PostServiceTest {
     fun `getPostsByCursor는 비로그인이어도 봇 제외 필터만 있으면 조회한다`() {
         val botId = UUID.randomUUID()
         `when`(memberService.findBotIds()).thenReturn(setOf(botId))
-        `when`(postRepository.findPostsAfter(null, null, setOf("excludeBots"), null, null, setOf(botId), null, PostListSort.LATEST, null, 10, null, false))
+        `when`(postRepository.findPostsAfter(PostListQuery(currentUserId = null, excludedAuthorIds = setOf(botId)), PostListSort.LATEST, null, 10))
             .thenReturn(KeysetSlice(emptyList()))
 
         postService.getPostsByCursor(null, null, "excludeBots", null, null, 10, null)
 
-        verify(postRepository).findPostsAfter(null, null, setOf("excludeBots"), null, null, setOf(botId), null, PostListSort.LATEST, null, 10, null, false)
+        verify(postRepository).findPostsAfter(PostListQuery(currentUserId = null, excludedAuthorIds = setOf(botId)), PostListSort.LATEST, null, 10)
     }
 
     @ParameterizedTest
     @ValueSource(strings = ["isMyPosts", "isPrivate"])
-    fun `getPostsByCursor는 로그인했으면 로그인 전용 필터를 저장소에 그대로 넘긴다`(filter: String) {
+    fun `getPostsByCursor는 로그인했으면 로그인 전용 필터를 켜서 저장소에 넘긴다`(filter: String) {
         val userId = UUID.randomUUID()
-        `when`(postRepository.findPostsAfter(null, null, setOf(filter), null, null, emptySet(), userId, PostListSort.LATEST, null, 10, null, false))
+        `when`(postRepository.findPostsAfter(PostListQuery(currentUserId = userId, onlyMine = filter == "isMyPosts", onlyPrivate = filter == "isPrivate"), PostListSort.LATEST, null, 10))
             .thenReturn(KeysetSlice(emptyList()))
 
         postService.getPostsByCursor(null, null, filter, null, null, 10, userId)
 
-        verify(postRepository).findPostsAfter(null, null, setOf(filter), null, null, emptySet(), userId, PostListSort.LATEST, null, 10, null, false)
+        verify(postRepository).findPostsAfter(PostListQuery(currentUserId = userId, onlyMine = filter == "isMyPosts", onlyPrivate = filter == "isPrivate"), PostListSort.LATEST, null, 10)
     }
 
     // 맞는 회원이 없으면 빈 집합을 넘긴다(결과 없음). null(거르지 않음)로 바꾸면 전체 글이 나온다
     @Test
     fun `getPostsByCursor는 닉네임에 맞는 회원이 없으면 빈 작성자 집합을 넘긴다`() {
         `when`(memberService.findIdsByNicknameContaining("nobody")).thenReturn(emptySet())
-        `when`(postRepository.findPostsAfter(null, null, emptySet(), null, emptySet(), emptySet(), null, PostListSort.LATEST, null, 10, null, false))
+        `when`(postRepository.findPostsAfter(PostListQuery(currentUserId = null, authorIds = emptySet()), PostListSort.LATEST, null, 10))
             .thenReturn(KeysetSlice(emptyList()))
 
         postService.getPostsByCursor(null, null, null, "nobody", null, 10, null)
 
-        verify(postRepository).findPostsAfter(null, null, emptySet(), null, emptySet(), emptySet(), null, PostListSort.LATEST, null, 10, null, false)
+        verify(postRepository).findPostsAfter(PostListQuery(currentUserId = null, authorIds = emptySet()), PostListSort.LATEST, null, 10)
     }
 
     @Test
     fun `getPostsByCursor는 닉네임이 비었고 봇 제외가 없으면 member에 묻지 않는다`() {
         val userId = UUID.randomUUID()
-        `when`(postRepository.findPostsAfter(null, null, setOf("isMyPosts"), null, null, emptySet(), userId, PostListSort.LATEST, null, 10, null, false))
+        `when`(postRepository.findPostsAfter(PostListQuery(currentUserId = userId, onlyMine = true), PostListSort.LATEST, null, 10))
             .thenReturn(KeysetSlice(emptyList()))
 
         postService.getPostsByCursor(null, null, "isMyPosts", "  ", null, 10, userId)

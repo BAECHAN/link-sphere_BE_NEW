@@ -8,7 +8,7 @@
 > **읽고 나면**: 사본이 언제 생기고 지워지는지 말할 수 있고, 크기·상한 값을 바꾸거나 사본이 없는 글의 이유를 로그로 찾고, 기존 글
 > 소급을 다시 돌릴 수 있다(§8).
 >
-> **마지막 검토**: 2026-12-17 (`PostService.kt`·`UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-12-16 (흐름 그림의 클래스 이름과 `PostWriteProcessor.kt`·`PostService.kt`·`PostRepository.kt` 줄 번호만 고침). 2026-12-15 (§10 본문 미리 읽기 설명과 §8의 `UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-11-26 (원본보다 작을 때만 사본을 두는 규칙, 2026-11-25 운영 소급 결과)
+> **마지막 검토**: 2026-12-19 (`PostService.kt` 줄 번호만 고침). 2026-12-17 (`PostService.kt`·`UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-12-16 (흐름 그림의 클래스 이름과 `PostWriteProcessor.kt`·`PostService.kt`·`PostRepository.kt` 줄 번호만 고침). 2026-12-15 (§10 본문 미리 읽기 설명과 §8의 `UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-11-26 (원본보다 작을 때만 사본을 두는 규칙, 2026-11-25 운영 소급 결과)
 
 ## 1. 쉬운 설명
 
@@ -197,7 +197,7 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
 | --- | --- | --- |
 | 등록 때 이벤트 | `domain/post/PostWriteProcessor.kt:124` | 예 |
 | 수정 때 비교·사본 주소 비우기·이벤트 | `domain/post/PostWriteProcessor.kt:214-216`, `:237-238` | 예 |
-| 삭제 때 이벤트 | `domain/post/PostService.kt:284` | 예 |
+| 삭제 때 이벤트 | `domain/post/PostService.kt:301` | 예 |
 | 커밋 뒤 옛 사본 지우기·잡 맡기기 | `domain/post/OgThumbnailService.kt:68`(`handleOgImageChanged`) | 예 |
 | 잡 처리기 | `domain/post/OgThumbnailJobHandler.kt` | 예 |
 | 받기·줄이기·크기 비교·저장·조건부 UPDATE | `domain/post/OgThumbnailService.kt:82`(`createThumbnail`), `:113`(크기 비교), `:135`(`fetch`) | 예 |

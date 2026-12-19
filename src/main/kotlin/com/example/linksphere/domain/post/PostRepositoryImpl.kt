@@ -15,30 +15,21 @@ class PostRepositoryImpl : PostRepositoryCustom {
     @PersistenceContext private lateinit var entityManager: EntityManager
 
     override fun findPostsAfter(
-        categoryIds: Set<Long>?,
-        search: String?,
-        filters: Set<String>,
-        postIds: Set<UUID>?,
-        authorIds: Set<UUID>?,
-        excludedAuthorIds: Set<UUID>,
-        currentUserId: UUID?,
+        query: PostListQuery,
         sort: PostListSort,
         after: List<Comparable<*>>?,
         size: Int,
-        queryEmbedding: FloatArray?,
         withTotal: Boolean,
     ): KeysetSlice<TablePost> {
         // 북마크·좋아요한 글이 하나도 없으면 DB에 묻지 않는다 - 빈 IN 목록을 만들지 않고, 의미 검색 후보 조회도 건너뛴다
-        if (postIds != null && postIds.isEmpty()) {
+        if (query.postIds != null && query.postIds.isEmpty()) {
             return KeysetSlice(content = emptyList(), total = if (withTotal) 0L else null)
         }
 
         val cb = entityManager.criteriaBuilder
         // 건수와 본 쿼리가 같은 후보 집합을 보도록 한 번만 계산한다
-        val semanticMatches = PostSearchQuery.resolveSemanticMatches(entityManager, queryEmbedding)
-        val predicatesOf = { root: Root<TablePost>, query: AbstractQuery<*> ->
-            buildPredicates(cb, root, query, categoryIds, search, filters, postIds, authorIds, excludedAuthorIds, currentUserId, semanticMatches)
-        }
+        val semanticMatches = PostSearchQuery.resolveSemanticMatches(entityManager, query.queryEmbedding)
+        val predicatesOf = { root: Root<TablePost>, criteria: AbstractQuery<*> -> buildPredicates(cb, root, criteria, query, semanticMatches) }
 
         val total =
             if (withTotal) {
@@ -53,10 +44,10 @@ class PostRepositoryImpl : PostRepositoryCustom {
         // 최신순은 첫 키에 인덱스가 있고, 검색은 첫 키가 비싼 계산식이다
         val fetchRows = if (sort == PostListSort.LATEST) KeysetQuery::directRows else KeysetQuery::derivedRows
         val rows =
-            fetchRows(entityManager, after, size + 1) { query ->
-                val root = query.from(TablePost::class.java)
-                val score = if (sort == PostListSort.RELEVANCE) SeekKey(PostSearchQuery.relevanceKey(cb, root, PostSearchQuery.tokenize(search), semanticMatches)) else null
-                KeysetSpec(listOfNotNull(score, SeekKey(root.get<Instant>("createdAt")), SeekKey(root.get<UUID>("id"))), predicatesOf(root, query))
+            fetchRows(entityManager, after, size + 1) { criteria ->
+                val root = criteria.from(TablePost::class.java)
+                val score = if (sort == PostListSort.RELEVANCE) SeekKey(PostSearchQuery.relevanceKey(cb, root, PostSearchQuery.tokenize(query.search), semanticMatches)) else null
+                KeysetSpec(listOfNotNull(score, SeekKey(root.get<Instant>("createdAt")), SeekKey(root.get<UUID>("id"))), predicatesOf(root, criteria))
             }
 
         return KeysetQuery.slice(entityManager, TablePost::class.java, rows, size, total) { it.id }
@@ -130,26 +121,20 @@ class PostRepositoryImpl : PostRepositoryCustom {
     private fun buildPredicates(
         cb: CriteriaBuilder,
         root: Root<TablePost>,
-        query: AbstractQuery<*>,
-        categoryIds: Set<Long>?,
-        search: String?,
-        filters: Set<String>,
-        postIds: Set<UUID>?,
-        authorIds: Set<UUID>?,
-        excludedAuthorIds: Set<UUID>,
-        currentUserId: UUID?,
+        criteria: AbstractQuery<*>,
+        query: PostListQuery,
         semanticMatches: Map<UUID, Double>,
     ): List<Predicate> {
         val predicates = mutableListOf<Predicate>()
 
         // 카테고리 필터 - 고른 카테고리 중 하나라도 붙은 글. 빈 집합(이름·slug가 하나도 안 맞음)이면 결과가 없어야 한다 -
         // 조건을 빼면 전체 글이 나온다.
-        if (categoryIds != null) {
-            if (categoryIds.isEmpty()) {
+        if (query.categoryIds != null) {
+            if (query.categoryIds.isEmpty()) {
                 predicates.add(cb.disjunction())
             } else {
                 // EXISTS 서브쿼리 — INNER JOIN fan-out(중복 행) 방지, distinct 불필요
-                val subquery = query.subquery(Int::class.java)
+                val subquery = criteria.subquery(Int::class.java)
                 val subRoot = subquery.from(TablePost::class.java)
                 val categoryId: Join<TablePost, Long> = subRoot.join("categoryIds", JoinType.INNER)
 
@@ -159,69 +144,48 @@ class PostRepositoryImpl : PostRepositoryCustom {
                             subRoot.get<UUID>("id"),
                             root.get<UUID>("id"),
                         ),
-                        categoryId.`in`(categoryIds),
+                        categoryId.`in`(query.categoryIds),
                     )
                 predicates.add(cb.exists(subquery))
             }
         }
 
         // Search Filter (Title, Description, Tags, AI 요약) — 토큰 분리 후 OR 매칭 + 의미 매칭
-        val searchTokens = PostSearchQuery.tokenize(search)
+        val searchTokens = PostSearchQuery.tokenize(query.search)
         if (searchTokens.isNotEmpty()) {
             predicates.add(PostSearchQuery.searchPredicate(cb, root, searchTokens, semanticMatches))
         }
 
         // 작성자 필터(닉네임 검색) - 맞는 회원이 없으면(빈 집합) 결과가 없어야 한다. 조건을 빼면 전체 글이 나온다.
-        if (authorIds != null) {
-            predicates.add(if (authorIds.isEmpty()) cb.disjunction() else root.get<UUID>("userId").`in`(authorIds))
+        if (query.authorIds != null) {
+            predicates.add(if (query.authorIds.isEmpty()) cb.disjunction() else root.get<UUID>("userId").`in`(query.authorIds))
         }
 
         // 뺄 작성자(봇 제외) - 봇이 없으면 조건을 걸지 않는다
-        if (excludedAuthorIds.isNotEmpty()) {
-            predicates.add(cb.not(root.get<UUID>("userId").`in`(excludedAuthorIds)))
+        if (query.excludedAuthorIds.isNotEmpty()) {
+            predicates.add(cb.not(root.get<UUID>("userId").`in`(query.excludedAuthorIds)))
         }
 
         // 내가 북마크·좋아요한 글만 - id 집합은 PostService가 interaction에 물어 넘긴다. 빈 집합은 findPostsAfter가 먼저 걸러 여기 오지 않는다
-        if (postIds != null) {
-            predicates.add(root.get<UUID>("id").`in`(postIds))
+        if (query.postIds != null) {
+            predicates.add(root.get<UUID>("id").`in`(query.postIds))
         }
 
-        // Filters (Multiple supported) - 쉼표로 나누는 일은 PostService가 한다
-        for (f in filters) {
-            when (f) {
-                "isMyPosts" -> {
-                    if (currentUserId != null) {
-                        predicates.add(
-                            cb.equal(
-                                root.get<UUID>("userId"),
-                                currentUserId,
-                            ),
-                        )
-                    }
-                }
-                "isPrivate" -> {
-                    if (currentUserId != null) {
-                        predicates.add(
-                            cb.equal(
-                                root.get<Boolean>(
-                                    "isPrivate",
-                                ),
-                                true,
-                            ),
-                        )
-                    } else {
-                        predicates.add(cb.disjunction())
-                    }
-                }
-            }
+        // 내 글만 · 비공개만 - 함께 켤 수 있다. 비로그인은 PostService가 먼저 거절해 여기 오지 않는다
+        if (query.onlyMine && query.currentUserId != null) {
+            predicates.add(cb.equal(root.get<UUID>("userId"), query.currentUserId))
+        }
+
+        if (query.onlyPrivate) {
+            predicates.add(if (query.currentUserId != null) cb.equal(root.get<Boolean>("isPrivate"), true) else cb.disjunction())
         }
 
         // --- Visibility Filter ---
         // 1. Show if is_private is false (Public)
         // 2. OR show if userId matches currentUserId (Owner)
         val publicPredicate = cb.equal(root.get<Boolean>("isPrivate"), false)
-        if (currentUserId != null) {
-            val ownerPredicate = cb.equal(root.get<UUID>("userId"), currentUserId)
+        if (query.currentUserId != null) {
+            val ownerPredicate = cb.equal(root.get<UUID>("userId"), query.currentUserId)
             predicates.add(cb.or(publicPredicate, ownerPredicate))
         } else {
             predicates.add(publicPredicate)

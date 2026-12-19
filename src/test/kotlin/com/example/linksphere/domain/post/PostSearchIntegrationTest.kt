@@ -120,13 +120,7 @@ class PostSearchIntegrationTest {
     }
 
     private fun search(keyword: String, after: List<Comparable<*>>? = null, size: Int = 20) = postRepository.findPostsAfter(
-        categoryIds = null,
-        search = keyword,
-        filters = emptySet(),
-        postIds = null,
-        authorIds = null,
-        excludedAuthorIds = emptySet(),
-        currentUserId = null,
+        PostListQuery(currentUserId = null, search = keyword),
         sort = PostListSort.RELEVANCE,
         after = after,
         size = size,

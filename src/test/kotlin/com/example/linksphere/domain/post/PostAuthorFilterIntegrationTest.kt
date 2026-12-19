@@ -28,7 +28,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean
 import java.util.UUID
 
 /**
- * 글 목록의 닉네임·봇 제외 필터를 실제 Postgres에서 본다(docs/plans/2026-11-16-be-structure-stage2.md PR-7b).
+ * 글 목록의 닉네임·봇 제외 필터를 실제 Postgres에서 본다(docs/plans/2026-11-16-be-structure-stage2.md PR-7b). 작성자를 보는 내 글 필터와
+ * 비공개 필터도 여기서 본다.
  *
  * 예전에는 글 쿼리 한 문장이 회원 테이블을 서브쿼리로 읽었다. 지금은 PostService가 member에 회원 id를 묻고 글 쿼리에는
  * id 집합만 넘긴다 - 두 문장으로 나뉘어도 결과(대소문자 무시 부분 일치, 탈퇴 신청 중인 회원 제외, 쪽 경계)가 같은지 확인한다.
@@ -132,14 +133,33 @@ class PostAuthorFilterIntegrationTest {
         assertNull(second.nextCursor)
     }
 
-    private fun feed(nickname: String? = null, filter: String? = null, size: Int = 20, cursor: String? = null) = postService.getPostsByCursor(null, null, filter, nickname, cursor, size, null)
+    @Test
+    fun `내 글 필터는 비공개 글까지 내가 쓴 글만 돌려준다`() {
+        val devKimPrivate = insertPost(devKim, hoursAgo = 7, isPrivate = true)
+        insertPost(lee, hoursAgo = 8, isPrivate = true)
 
-    private fun insertPost(owner: UUID, hoursAgo: Int): UUID {
+        assertEquals(listOf(devKimNew, devKimOld, devKimPrivate), feed(filter = "isMyPosts", viewer = devKim).content.map { it.id })
+    }
+
+    // 남의 비공개 글은 필터와 상관없이 보이지 않으므로, 내 글 필터를 함께 걸어도 결과가 같다
+    @Test
+    fun `비공개 필터는 내가 쓴 비공개 글만 돌려주고 내 글 필터와 함께 걸어도 같다`() {
+        val devKimPrivate = insertPost(devKim, hoursAgo = 7, isPrivate = true)
+        insertPost(lee, hoursAgo = 8, isPrivate = true)
+
+        assertEquals(listOf(devKimPrivate), feed(filter = "isPrivate", viewer = devKim).content.map { it.id })
+        assertEquals(listOf(devKimPrivate), feed(filter = "isMyPosts,isPrivate", viewer = devKim).content.map { it.id })
+    }
+
+    private fun feed(nickname: String? = null, filter: String? = null, size: Int = 20, cursor: String? = null, viewer: UUID? = null) = postService.getPostsByCursor(null, null, filter, nickname, cursor, size, viewer)
+
+    private fun insertPost(owner: UUID, hoursAgo: Int, isPrivate: Boolean = false): UUID {
         val id = UUID.randomUUID()
         jdbc.update(
-            "INSERT INTO posts (id, user_id, url, title, is_private, created_at) VALUES (?, ?, 'https://example.com', 't', false, now() - make_interval(hours => ?))",
+            "INSERT INTO posts (id, user_id, url, title, is_private, created_at) VALUES (?, ?, 'https://example.com', 't', ?, now() - make_interval(hours => ?))",
             id,
             owner,
+            isPrivate,
             hoursAgo,
         )
         return id
