@@ -17,7 +17,7 @@ import java.time.Instant
  * 들어가 쌓아 둘 이유가 없다(docs/DATA-PROTECTION.md).
  *
  * 두 가지 쓰는 법이 있다:
- * - checkNotExceeded + recordHit: "실패만 센다"처럼 확인과 기록 사이에 조건이 끼는 경우(로그인의 IP 한도).
+ * - requireNotExceeded + recordHit: "실패만 센다"처럼 확인과 기록 사이에 조건이 끼는 경우(로그인의 IP 한도).
  *   확인과 기록이 분리돼 있어 병렬 요청이 한꺼번에 들어오면 한도를 넘겨 통과할 수 있다.
  * - consume / tryConsume: 시도 자체를 세는 경우. 먼저 기록(upsert)하고 같은 트랜잭션에서 다시
  *   읽는다 - Postgres가 upsert한 행을 커밋까지 잠가 병렬 요청이 차례로 줄을 서므로 위 경쟁이 없다.
@@ -43,7 +43,7 @@ class RateLimitService(private val repository: RateLimitRepository) {
 
     /** bucketKey가 null이면(IP를 특정할 수 없는 등) 아무 것도 하지 않고 통과시킨다. */
     @Transactional(readOnly = true)
-    fun checkNotExceeded(bucketKey: String?, limit: Int, window: Duration) {
+    fun requireNotExceeded(bucketKey: String?, limit: Int, window: Duration) {
         if (bucketKey == null) return
 
         val windowStart = floorToWindow(Instant.now(), window)

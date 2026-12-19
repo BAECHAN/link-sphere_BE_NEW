@@ -117,7 +117,7 @@ class PasswordResetService(
         }
 
         // 던지면 이 트랜잭션이 취소돼 위에서 쓴 링크도 되돌아간다 - 비밀번호를 고쳐 같은 링크로 다시 할 수 있다
-        PasswordStrengthPolicy.check(newPassword, member.email)
+        PasswordStrengthPolicy.validate(newPassword, member.email)
 
         memberService.changePassword(token.memberId, passwordEncoder.encode(newPassword))
 

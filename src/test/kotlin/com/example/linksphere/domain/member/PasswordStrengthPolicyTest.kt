@@ -62,8 +62,8 @@ class PasswordStrengthPolicyTest {
 
     @Test
     fun `쉬운 비밀번호면 던지고 아니면 지나간다`() {
-        assertThrows(WeakPasswordException::class.java) { PasswordStrengthPolicy.check("password1!", EMAIL) }
-        assertDoesNotThrow { PasswordStrengthPolicy.check("maple7!River", EMAIL) }
+        assertThrows(WeakPasswordException::class.java) { PasswordStrengthPolicy.validate("password1!", EMAIL) }
+        assertDoesNotThrow { PasswordStrengthPolicy.validate("maple7!River", EMAIL) }
     }
 
     companion object {

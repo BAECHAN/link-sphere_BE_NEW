@@ -1,0 +1,184 @@
+package com.example.linksphere.architecture
+
+import com.example.linksphere.domain.post.LikedPostIds
+import com.example.linksphere.global.common.KeysetSlice
+import com.tngtech.archunit.core.domain.JavaClass
+import com.tngtech.archunit.core.importer.ClassFileImporter
+import com.tngtech.archunit.core.importer.ImportOption
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.springframework.data.repository.Repository
+import org.springframework.stereotype.Component
+import org.springframework.stereotype.Service
+import org.springframework.web.bind.annotation.RestController
+import java.io.File
+import kotlin.reflect.KClass
+import kotlin.reflect.KFunction
+import kotlin.reflect.KType
+import kotlin.reflect.full.isSubclassOf
+import kotlin.reflect.jvm.kotlinFunction
+
+/**
+ * 함수 이름과 클래스 접미사 규칙(docs/BE-ARCHITECTURE.md §3 "함수 이름"·"역할 접미사"). 이름이 하는 약속(없을 수 있는지, Boolean인지,
+ * 예외를 던지는지)이 반환형과 어긋나지 않는지 본다. Kotlin nullability를 봐야 해서 ControllerSignatureRulesTest처럼 리플렉션으로
+ * 검사한다. private 함수와 파일 최상위 함수도 본다.
+ *
+ * 보지 않는 곳: 컨트롤러(함수 이름이 공개 스펙에 실릴 수 있다), 저장소(Spring Data가 이름을 문법으로 읽는다), `tools/`(1회성 도구),
+ * `global/config`와 루트(프레임워크가 이름을 정한다).
+ *
+ * 못 막는 것: `require…`·`validate…`가 정말 예외를 던지는지, `get…`이 없을 때 예외를 던지는지는 반환형에 드러나지 않는다 - 리뷰로 본다.
+ */
+class NamingRulesTest {
+
+    private val basePackage = "com.example.linksphere"
+    private val docFile = File("docs/BE-ARCHITECTURE.md")
+
+    // null을 돌려주지만 이름을 유지하는 get - 컨트롤러 전체가 `getUserId() ?: throw …`로 쓴다(2026-12-19 사용자 결정)
+    private val nullableGetters = setOf("SecurityUtilsKt.getUserId", "SecurityUtilsKt.getSessionFamilyId")
+
+    // 목록을 다른 값과 함께 담은 타입. 안의 목록이 빌 수 있어 find가 돌려줘도 된다
+    private val listWrappers: Set<KClass<*>> = setOf(KeysetSlice::class, LikedPostIds::class)
+
+    // 스캔이 아무것도 못 찾아 조용히 통과하는 것을 막는 하한선 - 정확한 개수가 아니다(2026-12 기준 함수 1,200개 이상, 빈 71개.
+    // 함수에는 data class의 copy처럼 컴파일러가 만든 것도 든다)
+    private val minimumFunctionCount = 800
+    private val minimumBeanCount = 40
+
+    // 컴파일러가 만든 익명 클래스(`…$$inlined$compareBy$1`)는 뺀다 - 이름을 우리가 짓지 않고, 바깥 클래스 정보가 맞지 않아
+    // 리플렉션이 IncompatibleClassChangeError를 낸다
+    private val anonymousClassName = Regex("""\$\d+$""")
+
+    private val classes: List<JavaClass> by lazy {
+        ClassFileImporter().withImportOption(ImportOption.DoNotIncludeTests()).importPackages(basePackage).filter(::isChecked)
+    }
+
+    private val functions: List<NamedFunction> by lazy {
+        val found =
+            classes
+                .filterNot { anonymousClassName.containsMatchIn(it.name) }
+                .flatMap { javaClass ->
+                    javaClass.reflect().declaredMethods
+                        .filterNot { it.isSynthetic }
+                        .mapNotNull { it.kotlinFunction }
+                        .map { NamedFunction("${javaClass.simpleName}.${it.name}", it) }
+                }.sortedBy { it.label }
+
+        assertTrue(
+            found.size >= minimumFunctionCount,
+            "함수를 최소 $minimumFunctionCount 개 찾아야 하는데 ${found.size}개만 찾았다. basePackage($basePackage)를 확인한다.",
+        )
+        found
+    }
+
+    @Test
+    fun `find는 없을 수 있는 값을 돌려준다`() {
+        val violations = functions.named("find").filterNot { it.type.isMarkedNullable || it.type.isList() || it.type.classifier in listWrappers }
+
+        assertNoViolations(violations, "find…는 null이나 빈 목록을 돌려준다. 반드시 있는 값이면 get…으로 바꾼다")
+    }
+
+    @Test
+    fun `get은 반드시 있는 값을 돌려준다`() {
+        val violations = functions.named("get").filter { it.type.isMarkedNullable && it.label !in nullableGetters }
+
+        assertNoViolations(violations, "get…은 null을 돌려주지 않는다. 없을 수 있으면 find…로 바꾼다")
+    }
+
+    @Test
+    fun `get이 목록을 돌려주면 화면에 보낼 응답이다`() {
+        val violations = functions.named("get").filter { it.type.isList() && !it.type.holdsResponses() }
+
+        assertNoViolations(violations, "get…은 *Response 목록만 돌려준다. 다른 코드가 쓸 데이터면 find…로 바꾼다")
+    }
+
+    @Test
+    fun `is와 has는 Boolean을 돌려준다`() {
+        val violations = (functions.named("is") + functions.named("has")).filter { it.type.classifier != Boolean::class || it.type.isMarkedNullable }
+
+        assertNoViolations(violations, "is…·has…는 Boolean만 돌려준다. 응답 객체를 돌려주면 check…로 바꾼다")
+    }
+
+    @Test
+    fun `check는 확인한 결과를 돌려준다`() {
+        val violations = functions.named("check").filter { it.type.classifier == Unit::class }
+
+        assertNoViolations(violations, "예외만 던지면 check… 대신 require…(권한·상태·한도)나 validate…(입력값)를 쓴다")
+    }
+
+    @Test
+    fun `assert로 시작하는 함수를 만들지 않는다`() {
+        assertNoViolations(functions.named("assert"), "assert… 대신 require…(권한·상태·한도)나 validate…(입력값)를 쓴다")
+    }
+
+    @Test
+    fun `빈의 이름은 문서의 역할 접미사 표에 있는 접미사로 끝난다`() {
+        val suffixes = documentedSuffixes()
+        val beans = classes.filter { it.isAnnotatedWith(Component::class.java) || it.isAnnotatedWith(Service::class.java) }.map { it.simpleName }.sorted()
+        val violations = beans.filter { bean -> suffixes.none { bean.endsWith(it) } }
+
+        assertTrue(beans.size >= minimumBeanCount, "빈을 최소 $minimumBeanCount 개 찾아야 하는데 ${beans.size}개만 찾았다.")
+        assertTrue(
+            violations.isEmpty(),
+            "${docFile.path} \"역할 접미사\" 표에 없는 접미사를 쓴 빈이 있다. 표의 접미사로 바꾸거나, 새 역할이면 표에 뜻과 함께 먼저 더한다:\n" +
+                violations.joinToString("\n") { "  - $it" },
+        )
+    }
+
+    // 예외 목록에 이미 없어진 항목이 남으면 같은 이름이 다시 생겨도 조용히 통과한다(ModuleBoundaryRulesTest와 같은 방식)
+    @Test
+    fun `예외 목록의 항목은 모두 실제로 쓰인다`() {
+        val staleGetters = nullableGetters - functions.named("get").filter { it.type.isMarkedNullable }.map { it.label }.toSet()
+        val staleWrappers = listWrappers - functions.named("find").map { it.type.classifier }.toSet()
+
+        assertTrue(staleGetters.isEmpty() && staleWrappers.isEmpty(), "쓰이지 않는 예외가 남아 있다 - 목록에서 지운다: $staleGetters $staleWrappers")
+    }
+
+    private class NamedFunction(val label: String, function: KFunction<*>) {
+        val name: String = function.name
+        val type: KType = function.returnType
+    }
+
+    private fun isChecked(javaClass: JavaClass): Boolean {
+        val segments = javaClass.packageName.removePrefix(basePackage).split(".").filter { it.isNotEmpty() }
+        val outermost = generateSequence(javaClass) { it.enclosingClass.orElse(null) }.last()
+
+        return segments.firstOrNull() in setOf("domain", "global", "infra") &&
+            segments.take(2) != listOf("global", "config") &&
+            !outermost.isAnnotatedWith(RestController::class.java) &&
+            !outermost.isAssignableTo(Repository::class.java) &&
+            !outermost.simpleName.endsWith("RepositoryCustom") &&
+            !outermost.simpleName.endsWith("RepositoryImpl")
+    }
+
+    // `findById`·`check`는 걸리고 `issue`·`finder`처럼 글자만 겹치는 이름은 걸리지 않는다
+    private fun List<NamedFunction>.named(verb: String): List<NamedFunction> = filter { Regex("$verb([A-Z].*)?").matches(it.name) }
+
+    private fun KType.isList(): Boolean = (classifier as? KClass<*>)?.let { it.isSubclassOf(Collection::class) || it.isSubclassOf(Map::class) } == true
+
+    private fun KType.holdsResponses(): Boolean = (arguments.lastOrNull()?.type?.classifier as? KClass<*>)?.simpleName?.endsWith("Response") == true
+
+    // "### 역할 접미사" 절에 있는 표의 첫 칸에서 `*Assembler`처럼 적힌 접미사를 읽는다 - 목록을 여기에 또 적으면 문서와 어긋난다
+    private fun documentedSuffixes(): Set<String> {
+        val section = docFile.readText().substringAfter("### 역할 접미사", "").substringBefore("\n---")
+        val suffixes =
+            section.lines()
+                .filter { it.startsWith("| `*") }
+                .flatMap { row -> Regex("""`\*(\w+)`""").findAll(row.split("|")[1]).map { it.groupValues[1] } }
+                .toSet()
+
+        assertTrue(suffixes.isNotEmpty(), "${docFile.path}에서 \"역할 접미사\" 표를 찾지 못했다.")
+        return suffixes
+    }
+
+    private fun assertNoViolations(violations: List<NamedFunction>, howToFix: String) {
+        assertTrue(
+            violations.isEmpty(),
+            buildString {
+                appendLine("이름 규칙을 어긴 함수가 ${violations.size}개 있다(docs/BE-ARCHITECTURE.md §3 \"함수 이름\"):")
+                violations.forEach { appendLine("  - ${it.label}: ${it.type}") }
+                appendLine()
+                appendLine(howToFix)
+            },
+        )
+    }
+}

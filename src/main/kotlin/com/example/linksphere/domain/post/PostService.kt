@@ -202,7 +202,7 @@ class PostService(
         val post = postRepository.findById(id).orElseThrow { PostNotFoundException(id) }
         // 목록/북마크 조회에는 있는 가시성 검증이 상세 조회에는 빠져 있었다.
         // 존재 여부를 알려주지 않도록 403이 아닌 404로 던진다.
-        PostVisibility.assertVisible(post, currentUserId, id)
+        PostVisibility.requireVisible(post, currentUserId, id)
         return postResponseAssembler.convertToResponse(post, currentUserId)
     }
 
@@ -218,7 +218,7 @@ class PostService(
     @Transactional
     fun recordView(id: UUID, currentUserId: UUID?, clientIp: String?): PostViewRecordResponse {
         val post = postRepository.findById(id).orElseThrow { PostNotFoundException(id) }
-        PostVisibility.assertVisible(post, currentUserId, id)
+        PostVisibility.requireVisible(post, currentUserId, id)
         if (rateLimitService.tryConsume(viewBucketKey(id, currentUserId, clientIp), VIEW_COUNT_LIMIT, VIEW_COUNT_WINDOW)) {
             postRepository.incrementViewCount(id)
         }
@@ -235,7 +235,7 @@ class PostService(
 
     /** 순서만 맡는다: 지금 링크 읽기 → 필요하면 크롤링 → 글을 잠그고 다시 읽어 저장(PostWriteProcessor). */
     fun updatePost(id: UUID, userId: UUID, request: PostUpdateRequest): PostResponse {
-        val currentUrl = postWriteProcessor.findUrlForUpdate(id, userId)
+        val currentUrl = postWriteProcessor.getUrlForUpdate(id, userId)
 
         // 재수집 트리거는 둘이다.
         //  (1) URL 변경 - 기존 메타데이터·AI 요약이 옛 링크 기준이라 통째로 무의미해진다.

@@ -71,7 +71,7 @@ class PostResponseAssemblerTest {
         val owner = TableMember(id = ownerId, email = "owner@example.com", password = "enc", nickname = "owner")
 
         `when`(memberService.getProfile(ownerId)).thenReturn(MemberProfile.from(owner))
-        `when`(categoryService.getCategoryInfosByIds(setOf(2L, 1L, 999L)))
+        `when`(categoryService.findCategoryInfosByIds(setOf(2L, 1L, 999L)))
             .thenReturn(listOf(CategoryInfo(2L, "AI", "ai"), CategoryInfo(1L, "프론트엔드", "frontend")))
 
         val result = assembler.convertToResponse(post, null)

@@ -98,7 +98,7 @@ class AuthServiceTest {
         }
 
         verify(passwordAttemptLimiter).consumeLogin(request.email)
-        verify(rateLimitService).checkNotExceeded(ipBucket, 20, Duration.ofMinutes(15))
+        verify(rateLimitService).requireNotExceeded(ipBucket, 20, Duration.ofMinutes(15))
     }
 
     @Test
@@ -180,7 +180,7 @@ class AuthServiceTest {
             authService.login(request, null)
         }
 
-        verify(rateLimitService).checkNotExceeded(null, 20, Duration.ofMinutes(15))
+        verify(rateLimitService).requireNotExceeded(null, 20, Duration.ofMinutes(15))
         verify(rateLimitService).recordHit(null, Duration.ofMinutes(15))
     }
 
@@ -198,7 +198,7 @@ class AuthServiceTest {
         val result = authService.login(request, "203.0.113.1")
 
         verify(passwordAttemptLimiter).consumeLogin(request.email)
-        verify(rateLimitService).checkNotExceeded(ipBucket, 20, Duration.ofMinutes(15))
+        verify(rateLimitService).requireNotExceeded(ipBucket, 20, Duration.ofMinutes(15))
         verifyNoMoreInteractions(rateLimitService)
         verify(passwordAttemptLimiter).clearLogin(request.email)
         assertEquals("access", result.accessToken)
@@ -239,7 +239,7 @@ class AuthServiceTest {
         authService.login(request, "203.0.113.1")
 
         val order = inOrder(passwordAttemptLimiter, rateLimitService, memberService, passwordEncoder, memberSessionService)
-        order.verify(rateLimitService).checkNotExceeded(ipBucket, 20, Duration.ofMinutes(15))
+        order.verify(rateLimitService).requireNotExceeded(ipBucket, 20, Duration.ofMinutes(15))
         order.verify(passwordAttemptLimiter).consumeLogin(request.email)
         order.verify(memberService).findCredentialsByEmailOrNull(request.email)
         order.verify(passwordEncoder).matches(request.password, "encoded")

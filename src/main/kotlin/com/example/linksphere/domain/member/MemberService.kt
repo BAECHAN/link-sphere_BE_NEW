@@ -74,7 +74,7 @@ class MemberService(private val memberRepository: MemberRepository) {
     // UnexpectedRollbackException(500)이 난다(docs/TRAFFIC-MANAGEMENT.md 시행착오 참고).
     fun findCredentialsByEmailOrNull(email: String): MemberCredentials? = memberRepository.findByEmail(EmailNormalizer.normalize(email))?.let { MemberCredentials.from(it) }
 
-    fun getCredentials(id: UUID): MemberCredentials = MemberCredentials.from(findById(id))
+    fun getCredentials(id: UUID): MemberCredentials = MemberCredentials.from(getMember(id))
 
     // SessionAuthenticationFilter가 로그인한 요청마다 부른다(MemberSessionService.checkAccessToken). 회원이 없으면 null.
     fun findRole(id: UUID): MemberRole? = memberRepository.findRoleById(id)
@@ -92,11 +92,11 @@ class MemberService(private val memberRepository: MemberRepository) {
         return memberRepository.findAllById(distinctIds).associate { it.id!! to MemberProfile.from(it) }
     }
 
-    // 단건은 findById로 읽는다 - 같은 트랜잭션에서 requireEmailVerified가 이미 읽은 회원이면 쿼리가 다시 나가지 않는다.
-    fun getProfile(id: UUID): MemberProfile = MemberProfile.from(findById(id))
+    // 단건은 memberRepository.findById로 읽는다 - 같은 트랜잭션에서 requireEmailVerified가 이미 읽은 회원이면 쿼리가 다시 나가지 않는다.
+    fun getProfile(id: UUID): MemberProfile = MemberProfile.from(getMember(id))
 
     // 글쓰기·댓글쓰기·링크 미리보기 전에 부른다. action은 메시지에만 쓴다(EmailVerificationGate).
-    fun requireEmailVerified(id: UUID, action: String) = EmailVerificationGate.require(findById(id), action)
+    fun requireEmailVerified(id: UUID, action: String) = EmailVerificationGate.require(getMember(id), action)
 
     // 닉네임에 이 글자가 든 회원의 id. 대소문자를 가리지 않고, `%`·`_`도 글자 그대로 찾는다.
     fun findIdsByNicknameContaining(nickname: String): Set<UUID> = memberRepository.findIdsByNicknamePattern(LikePattern.contains(nickname.lowercase())).toSet()
@@ -112,10 +112,10 @@ class MemberService(private val memberRepository: MemberRepository) {
     // 고아 이미지 정리(OrphanImageGcService)가 참조 집합을 만들 때 쓴다.
     fun findAllImageUrls(): List<String> = memberRepository.findAllImageUrls()
 
-    private fun findById(id: UUID): TableMember = memberRepository.findById(id).orElseThrow { IllegalStateException("Member not found with id: $id") }
+    private fun getMember(id: UUID): TableMember = memberRepository.findById(id).orElseThrow { IllegalStateException("Member not found with id: $id") }
 
     private fun updateAccount(id: UUID, request: UpdateAccountRequest): TableMember {
-        val member = findById(id)
+        val member = getMember(id)
         request.nickname?.let {
             if (!it.equals(member.nickname, ignoreCase = true) && memberRepository.existsByNicknameIgnoreCase(it)) {
                 throw DuplicateNicknameException(it)
@@ -128,7 +128,7 @@ class MemberService(private val memberRepository: MemberRepository) {
     }
 
     // 아래 셋은 MemberController 전용이다 - 컨트롤러는 엔티티를 모르므로(LayerSkeletonRulesTest) 응답 DTO로 바꿔 돌려준다.
-    fun getAccount(id: UUID): AccountResponse = AccountResponse.from(findById(id))
+    fun getAccount(id: UUID): AccountResponse = AccountResponse.from(getMember(id))
 
     @Transactional
     fun updateAccountAndGet(id: UUID, request: UpdateAccountRequest): AccountResponse = AccountResponse.from(updateAccount(id, request))
@@ -141,7 +141,7 @@ class MemberService(private val memberRepository: MemberRepository) {
     // 적용하기 위함(AuthService는 TableMember 필드를 직접 건드리지 않는다). 비밀번호 찾기(PasswordResetService)도 이것을 쓴다.
     @Transactional
     fun changePassword(id: UUID, encodedPassword: String) {
-        val member = findById(id)
+        val member = getMember(id)
         member.password = encodedPassword
         member.updatedAt = Instant.now()
         memberRepository.save(member)
@@ -168,7 +168,7 @@ class MemberService(private val memberRepository: MemberRepository) {
     // 이메일 인증 확인(AuthService.confirmEmailVerification)이 토큰을 소비한 뒤 호출한다.
     @Transactional
     fun markEmailVerified(id: UUID) {
-        val member = findById(id)
+        val member = getMember(id)
         member.emailVerified = true
         member.updatedAt = Instant.now()
         memberRepository.save(member)
@@ -184,7 +184,7 @@ class MemberService(private val memberRepository: MemberRepository) {
     // id가 있으면(로그인 사용자의 마이페이지 수정) 본인 현재 닉네임은 중복으로 치지 않는다.
     // id가 없으면(가입 화면, 비로그인) 무조건 존재 여부만 본다.
     fun isNicknameAvailable(id: UUID?, nickname: String): Boolean {
-        val currentNickname = id?.let { findById(it).nickname }
+        val currentNickname = id?.let { getMember(it).nickname }
         return nickname.equals(currentNickname, ignoreCase = true) || !memberRepository.existsByNicknameIgnoreCase(nickname)
     }
 

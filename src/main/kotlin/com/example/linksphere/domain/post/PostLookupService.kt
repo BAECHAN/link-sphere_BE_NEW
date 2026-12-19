@@ -27,7 +27,7 @@ class PostLookupService(private val postRepository: PostRepository) {
      */
     fun requireVisible(postId: UUID, viewerId: UUID?): UUID {
         val post = postRepository.findByIdOrNull(postId) ?: throw PostNotFoundException(postId)
-        PostVisibility.assertVisible(post, viewerId, postId)
+        PostVisibility.requireVisible(post, viewerId, postId)
 
         return post.userId
     }
@@ -48,7 +48,7 @@ class PostLookupService(private val postRepository: PostRepository) {
 
         postIds.forEach { postId ->
             val post = postsById[postId] ?: throw PostNotFoundException(postId)
-            PostVisibility.assertVisible(post, viewerId, postId)
+            PostVisibility.requireVisible(post, viewerId, postId)
         }
     }
 

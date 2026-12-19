@@ -58,7 +58,7 @@ class MemberSessionService(
         // 구체적인 사유를 노출하면 탈취한 쪽에게 "들켰다"는 신호를 주게 된다(PR #42 리뷰에서
         // 발견 - 제거된 JwtException 핸들러의 "실패 사유를 그대로 노출하지 않는다" 원칙과도
         // 일관되게 맞춘다). 회원 불일치(SessionMismatchException)는 따로 알리지만 이 원칙과
-        // 충돌하지 않는다 - 회전·재사용 판정을 모두 통과해 "발급됐을" 요청에서만 나온다(assertSameMember).
+        // 충돌하지 않는다 - 회전·재사용 판정을 모두 통과해 "발급됐을" 요청에서만 나온다(requireSameMember).
         private const val INVALID_REFRESH_MESSAGE = "Invalid refresh token"
     }
 
@@ -111,7 +111,7 @@ class MemberSessionService(
      * 변경은 두 갈래를 모두 끊는다. 이 갱신과 겹쳐도 그렇게 되도록 셋 다 먼저 회원을 잠근다(MemberService.holdSessions).
      *
      * @param accessTokenHint refresh 요청의 X-Access-Token(FE가 원 요청이 보낸 토큰을 싣는다). 있으면 발급 직전에
-     *   그 토큰의 회원이 이 refresh의 회원과 같은지 확인한다(assertSameMember).
+     *   그 토큰의 회원이 이 refresh의 회원과 같은지 확인한다(requireSameMember).
      */
     @Transactional
     fun rotate(rawRefreshToken: String, accessTokenHint: String? = null): IssuedSession {
@@ -145,7 +145,7 @@ class MemberSessionService(
             )
         }
 
-        assertSameMember(current, accessTokenHint)
+        requireSameMember(current, accessTokenHint)
         return issueInFamily(current, now)
     }
 
@@ -163,7 +163,7 @@ class MemberSessionService(
      * 클라이언트를 위한 정합성 확인이다. 로그에는 쿠키 쪽 계열만 남긴다 - 힌트 쪽 회원을 남기면 두 계정이 한
      * 브라우저를 쓴다는 연결 정보가 된다.
      */
-    private fun assertSameMember(current: TableMemberSession, accessTokenHint: String?) {
+    private fun requireSameMember(current: TableMemberSession, accessTokenHint: String?) {
         if (accessTokenHint.isNullOrBlank()) return
         val hinted = memberSessionRepository.findByAccessTokenHash(SecureToken.hash(accessTokenHint)) ?: return
         if (hinted.memberId == current.memberId) return

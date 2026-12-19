@@ -22,7 +22,7 @@ import java.sql.Timestamp
 import java.time.Instant
 import java.util.UUID
 
-// refresh 회원 불일치(assertSameMember)로 거절하면 rotate 트랜잭션이 롤백돼 앞의 소비(consumeRefreshIfActive)도 되돌아가는지,
+// refresh 회원 불일치(requireSameMember)로 거절하면 rotate 트랜잭션이 롤백돼 앞의 소비(consumeRefreshIfActive)도 되돌아가는지,
 // 재사용 탐지의 계열 폐기(revokeFamily, REQUIRES_NEW)는 그 롤백에도 남는지 실제 Postgres에서 확인한다(FE docs/AUTH.md §8-B
 // "쿠키 주인이 다른 회원이라 갱신이 거절될 때"). MemberSessionServiceTest는 mock이라 롤백을 보지 못한다.
 //

@@ -49,7 +49,7 @@ class PostInteractionAdapter(
         }
     }
 
-    override fun findSummary(postId: UUID, viewerId: UUID?): PostInteractionSummary {
+    override fun getSummary(postId: UUID, viewerId: UUID?): PostInteractionSummary {
         val isBookmarked = viewerId?.let { bookmarkRepository.existsByUserIdAndPostId(it, postId) } ?: false
         // 북마크하지 않은 글은 폴더에 들어 있을 수 없어 묻지 않는다. isBookmarked가 true면 viewerId는 null이 아니다
         val bookmarkFolderIds = if (viewerId != null && isBookmarked) bookmarkFolderItemRepository.findFolderIdsByUserIdAndPostId(viewerId, postId) else emptyList()
@@ -84,7 +84,7 @@ class PostInteractionAdapter(
         }
 
         // 한도를 넘으면 예외가 호출부의 트랜잭션을 되돌려 글도 등록되지 않는다(폴더가 없을 때와 같다)
-        bookmarkRepository.assertCanAdd(userId, postId)
+        bookmarkRepository.requireCanAdd(userId, postId)
         bookmarkRepository.insertIgnoreConflict(userId, postId)
         folderIds.forEach { folderId ->
             bookmarkFolderItemRepository.insertIgnoreConflict(userId, postId, folderId)

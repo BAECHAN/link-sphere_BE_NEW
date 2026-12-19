@@ -12,7 +12,7 @@ import java.util.UUID
 object PostVisibility {
 
     // viewerId가 null이면 비로그인 — 비공개 글은 보이지 않는다. notFoundId는 예외 메시지에 실을 id다(호출부가 받은 id).
-    fun assertVisible(post: TablePost, viewerId: UUID?, notFoundId: UUID) {
+    fun requireVisible(post: TablePost, viewerId: UUID?, notFoundId: UUID) {
         if (post.isPrivate && post.userId != viewerId) {
             throw PostNotFoundException(notFoundId)
         }

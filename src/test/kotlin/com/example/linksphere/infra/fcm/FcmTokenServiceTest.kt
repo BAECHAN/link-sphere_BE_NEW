@@ -90,7 +90,7 @@ class FcmTokenServiceTest {
     }
 
     @Test
-    fun `getTokensByUserId는 저장된 행에서 토큰 문자열만 뽑아 반환한다`() {
+    fun `findTokensByUserId는 저장된 행에서 토큰 문자열만 뽑아 반환한다`() {
         val userId = UUID.randomUUID()
         val tokens = listOf(
             TableFcmToken(userId = userId, token = "token-1"),
@@ -98,7 +98,7 @@ class FcmTokenServiceTest {
         )
         `when`(fcmTokenRepository.findAllByUserId(userId)).thenReturn(tokens)
 
-        val result = fcmTokenService.getTokensByUserId(userId)
+        val result = fcmTokenService.findTokensByUserId(userId)
 
         assertEquals(listOf("token-1", "token-2"), result)
     }
