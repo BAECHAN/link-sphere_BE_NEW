@@ -52,16 +52,20 @@ class PostService(
         private val RECRAWL_MEMBER_WINDOW = Duration.ofHours(1)
         private const val RECRAWL_MEMBER_LIMIT = 20
 
-        // 목록의 filter 파라미터 값 - 봇 계정이 쓴 글을 뺀다. 글 테이블만으로 거르는 값(isMyPosts·isPrivate)은 PostRepositoryImpl이 푼다
+        // 목록의 filter 파라미터 값 - 봇 계정이 쓴 글을 뺀다
         private const val EXCLUDE_BOTS_FILTER = "excludeBots"
 
         // 목록의 filter 파라미터 값 - 내가 북마크·좋아요한 글만. id 집합을 interaction에 물어 IN으로 건다
         private const val BOOKMARKED_FILTER = "isBookmarked"
         private const val LIKED_FILTER = "isLiked"
 
+        // 목록의 filter 파라미터 값 - 내가 쓴 글만 · 비공개 글만
+        private const val MY_POSTS_FILTER = "isMyPosts"
+        private const val PRIVATE_FILTER = "isPrivate"
+
         // 로그인한 사람 기준으로만 뜻이 있는 filter 값. 토큰 없이 오면 조건을 버리고 전체 글을 주는 대신 401로 거절한다
-        // (docs/plans/2026-11-23-login-only-filter-chips.md). isMyPosts·isPrivate는 PostRepositoryImpl이 푸는 값이다
-        private val LOGIN_ONLY_FILTERS = setOf("isMyPosts", "isPrivate", BOOKMARKED_FILTER, LIKED_FILTER)
+        // (docs/plans/2026-11-23-login-only-filter-chips.md)
+        private val LOGIN_ONLY_FILTERS = setOf(MY_POSTS_FILTER, PRIVATE_FILTER, BOOKMARKED_FILTER, LIKED_FILTER)
 
         // IN 목록이 이 수를 넘으면 경고 로그를 남긴다(결과는 줄이지 않는다). 드라이버는 한 문장의 바인드 값이 65,535개를 넘으면
         // 예외를 던지므로(pgjdbc 42.7.11 PgPreparedStatement.maximumNumberOfParameters, simple 모드만 예외) 그 전에 알아채려는
@@ -141,8 +145,21 @@ class PostService(
         val interactionFilter by lazy { resolveInteractionFilter(filters, currentUserId) }
         // 임베딩·자판 보정·검색 로그는 북마크함과 같은 흐름을 쓴다(PostSearchFlow)
         val result =
-            postSearchFlow.run(SEARCH_SCOPE, search, state, tryConsumeEmbedding) { query, after, queryEmbedding, withTotal ->
-                postRepository.findPostsAfter(categoryIds, query, filters, interactionFilter.postIds, authorIds, excludedAuthorIds, currentUserId, sort, after, limit, queryEmbedding, withTotal)
+            postSearchFlow.run(SEARCH_SCOPE, search, state, tryConsumeEmbedding) { searchText, after, queryEmbedding, withTotal ->
+                val query =
+                    PostListQuery(
+                        currentUserId = currentUserId,
+                        categoryIds = categoryIds,
+                        postIds = interactionFilter.postIds,
+                        authorIds = authorIds,
+                        excludedAuthorIds = excludedAuthorIds,
+                        onlyMine = MY_POSTS_FILTER in filters,
+                        onlyPrivate = PRIVATE_FILTER in filters,
+                        search = searchText,
+                        queryEmbedding = queryEmbedding,
+                    )
+
+                postRepository.findPostsAfter(query, sort, after, limit, withTotal = withTotal)
             }
 
         return PostPageResponse(

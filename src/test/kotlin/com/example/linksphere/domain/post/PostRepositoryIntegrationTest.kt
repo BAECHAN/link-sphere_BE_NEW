@@ -84,13 +84,7 @@ class PostRepositoryIntegrationTest {
 
         val page =
             postRepository.findPostsAfter(
-                categoryIds = null,
-                search = "kotlin",
-                filters = emptySet(),
-                postIds = setOf(inSetHit, likedByMe),
-                authorIds = null,
-                excludedAuthorIds = emptySet(),
-                currentUserId = me,
+                PostListQuery(currentUserId = me, postIds = setOf(inSetHit, likedByMe), search = "kotlin"),
                 sort = PostListSort.RELEVANCE,
                 after = null,
                 size = 20,
@@ -123,13 +117,7 @@ class PostRepositoryIntegrationTest {
     private fun viewCountInDb(postId: UUID): Int = jdbc.queryForObject("SELECT COALESCE(view_count, 0) FROM posts WHERE id = ?", Int::class.java, postId)!!
 
     private fun findPosts(postIds: Set<UUID>?, currentUserId: UUID?) = postRepository.findPostsAfter(
-        categoryIds = null,
-        search = null,
-        filters = emptySet(),
-        postIds = postIds,
-        authorIds = null,
-        excludedAuthorIds = emptySet(),
-        currentUserId = currentUserId,
+        PostListQuery(currentUserId = currentUserId, postIds = postIds),
         sort = PostListSort.LATEST,
         after = null,
         size = 20,

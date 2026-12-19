@@ -11,7 +11,7 @@
 > 수정하거나, 유예 만료 정리 배치의 실행 주기를 바꾸거나, 버그를 재현·수정할 수
 > 있다(§8 참고).
 >
-> **마지막 검토**: 2026-12-17 (`MemberService.kt` 줄 번호만 고침). 같은 날 앞서 (§5-2, §11의 R4 항목과 유예 중 동시 로그인 항목, §5-3·§7·§8의 줄 번호만 고침 — 탈퇴 신청과 로그인을 한 번에 하나씩 처리). 같은 날 앞서 (§5-3·§8의 줄 번호, 비밀번호 실패 기록, 탈퇴 신청의 잠금만 고침). 2026-12-16 (§5-3·§8의 줄 번호, 로그인 실패 카운터 서술, 탈퇴 신청의 시도 제한만 고침). 2026-12-16 (§5-3·§8의 `AuthService` 줄 번호만 고침). 2026-11-16 (§5-3·§8의 `AuthService`·`MemberService`·`MemberRepository`·`PasswordResetService` 줄 번호만 고침 — auth가 회원을 전용 객체로만 읽게 함). 같은 날 앞서 (§5-3·§7·§8의 탈퇴 서비스 위치와 줄 번호만 고침 — 탈퇴 로직을 member로 옮기고 다른 패키지의 데이터는 이벤트를 듣는 쪽이 지우게 함). 2026-11-11 (레이트리밋 행 삭제 조건 표현만 고침). 2026-11-10 (`LambdaHandler.kt` 줄 번호만 고침). 2026-11-05 (퍼지 뒤 남는 사본·레이트리밋 행 삭제 반영. §5-3 재가입 정책 2026-11-02, 최초 작성 2026-09-29)
+> **마지막 검토**: 2026-12-19 ("닉네임 검색에서 제외"의 위치만 고침 — 글 조회가 회원 테이블을 직접 읽지 않게 된 뒤 남아 있던 옛 위치). 2026-12-17 (`MemberService.kt` 줄 번호만 고침). 같은 날 앞서 (§5-2, §11의 R4 항목과 유예 중 동시 로그인 항목, §5-3·§7·§8의 줄 번호만 고침 — 탈퇴 신청과 로그인을 한 번에 하나씩 처리). 같은 날 앞서 (§5-3·§8의 줄 번호, 비밀번호 실패 기록, 탈퇴 신청의 잠금만 고침). 2026-12-16 (§5-3·§8의 줄 번호, 로그인 실패 카운터 서술, 탈퇴 신청의 시도 제한만 고침). 2026-12-16 (§5-3·§8의 `AuthService` 줄 번호만 고침). 2026-11-16 (§5-3·§8의 `AuthService`·`MemberService`·`MemberRepository`·`PasswordResetService` 줄 번호만 고침 — auth가 회원을 전용 객체로만 읽게 함). 같은 날 앞서 (§5-3·§7·§8의 탈퇴 서비스 위치와 줄 번호만 고침 — 탈퇴 로직을 member로 옮기고 다른 패키지의 데이터는 이벤트를 듣는 쪽이 지우게 함). 2026-11-11 (레이트리밋 행 삭제 조건 표현만 고침). 2026-11-10 (`LambdaHandler.kt` 줄 번호만 고침). 2026-11-05 (퍼지 뒤 남는 사본·레이트리밋 행 삭제 반영. §5-3 재가입 정책 2026-11-02, 최초 작성 2026-09-29)
 
 ## 1. 쉬운 설명
 
@@ -263,7 +263,7 @@ AND deleted_at IS NULL` 조건)도 같은 파일에 있다.
 | 댓글 작성자 표시 | `domain/comment/CommentService.kt`(`toCommentResponse`, `getComments`) | 예 |
 | 게시글 작성자 표시 | `domain/post/PostResponseAssembler.kt`(`convertToResponse`·`buildResponsesFromPosts`) | 예 |
 | 댓글 알림 문구 | `domain/comment/CommentPostProcessService.kt`의 `sendNotification` | 예 |
-| 닉네임 검색에서 제외 | `domain/post/PostRepositoryImpl.kt`의 닉네임 서브쿼리 | 예 |
+| 닉네임 검색에서 제외 | `domain/member/MemberRepository.kt`의 `findIdsByNicknamePattern` | 예 |
 | 퍼지된 계정의 비밀번호 재설정 차단 | `domain/auth/PasswordResetService.kt`의 `confirmReset` | 예 |
 | FE 문구·복구 토스트 | `link-sphere_FE_NEW`의 `texts.ts`, `entities/auth/api/auth.queries.ts`(`useLoginMutation`) | FE 별도 배포 |
 
