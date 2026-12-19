@@ -6,6 +6,7 @@ import com.example.linksphere.domain.category.CategoryService
 import com.example.linksphere.domain.comment.CommentCountAdapter
 import com.example.linksphere.domain.comment.CommentPostEventListener
 import com.example.linksphere.domain.comment.CommentService
+import com.example.linksphere.domain.comment.MyCommentFinder
 import com.example.linksphere.domain.interaction.BookmarkFolderService
 import com.example.linksphere.domain.interaction.BookmarkedPostFinder
 import com.example.linksphere.domain.interaction.PostInteractionAdapter
@@ -59,6 +60,7 @@ import java.util.UUID
     PostResponseAssembler::class,
     PostInteractionAdapter::class,
     CommentService::class,
+    MyCommentFinder::class,
     CommentCountAdapter::class,
     CommentPostEventListener::class,
     PostLookupService::class,

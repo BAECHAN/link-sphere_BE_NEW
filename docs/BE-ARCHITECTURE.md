@@ -7,7 +7,7 @@
 > **읽고 나면**: 요청이 어느 코드를 거치는지, 레이어끼리 무엇을 참조하고 어떤 타입을 주고받는지(§3) 따라갈 수 있고, 자동 검사(§2)와 선례 패턴(§7)에 맞춰 새 코드를 쓸 수 있다.
 > 지금 코드가 규칙과 어긋나는 곳은 §9에 모아 두었다 — 그쪽을 본떠 쓰지 않는다.
 >
-> **마지막 검토**: 2026-12-19 (§2 검사 표, §3의 함수 이름·역할 접미사 표, §10의 새 클래스·함수 항목, §7의 바뀐 함수 이름만 고침 — 이름 규칙을 정하고 테스트로 막음). 이전 2026-12-17 (§1의 `global/common` 목록과 §6의 외부 호출 항목만 고침 — 봇이 먼저 읽은 결과를 인자로 넘김, LIKE 패턴 함수). 같은 날 앞서 (§5 세션 토큰 항목과 §7-2의 세션을 바꾸는 코드 항목만 고침 — 세션을 바꾸기 전에 회원을 잠금). 같은 날 앞서 (§1 잡 표의 `account-purge`와 패키지 그래프의 member → ratelimit, §3 컨트롤러 레이트리밋, §4의 오류 응답과 code 표, §7-12의 예시만 고침 — 비밀번호를 이어서 5번 틀리면 잠금, 쉬운 비밀번호 막기). 이전 2026-12-16 (§7-5의 잠그고 다시 읽기 항목에 댓글과 잠그는 순서만 더함). 이전 2026-12-16 (§1 패키지 그래프의 member → ratelimit, §3 컨트롤러 레이트리밋 항목만 고침 — 비밀번호 시도와 링크를 다시 읽는 글 수정의 한도를 더함). 이전 2026-12-16 (§5 "역할을 추가하려면", §8 표의 DB 구조 규칙 행, §10 "새 도메인" 항목만 고침 — DB 구조를 검사하는 테스트를 더함). 이전 2026-12-16 (§1 잡 표의 `feed-item`, §3 접미사 표의 `*Processor` 행, §6의 선언 위치와 외부 호출 항목, §7-5·§7-14의 저장 클래스와 크롤링 횟수, §9 표의 외부 호출 행만 고침 — 크롤링하는 동안 DB 연결을 놓음). 이전 2026-12-16 (§7-6에 등록하지 않은 이미지를 지우는 API만 더함). 이전 2026-12-16 (§3 접미사 표의 `*Processor` 행, §6의 외부 호출 항목, §7-5의 원본이 바뀌는 잡 항목, §9 표의 외부 호출 행만 고침 — AI 분석이 그 사이의 글 수정을 덮지 않게 함). 이전 2026-12-15 (§1 패키지 역할·그래프의 `global/storage`, §4 code 표의 이미지 업로드 세 행만 고침 — 내용으로 검사하는 이미지 업로드 API를 더함). 이전 2026-11-30 (§1 잡 표의 `comment-postprocess` 맡기는 조건만 고침 — 댓글 수정은 다시 크롤링할 외부 링크가 있을 때만 뒷일을 맡김). 이전 2026-11-25 (§1 그림·잡 표·패키지 역할·그래프, §7-5·§7-7·§7-11만 고침 — og 이미지 사본 잡 두 개와 사본 저장 인터페이스 `global/storage`를 더함). 이전 2026-11-23 (§4 code 표의 `LoginRequiredException` 행, §5 공개 GET 항목, §7-8 id 집합 필터 문장만 고침 — 토큰 없이 보낸 로그인 전용 `filter`를 401로 거절함). 이전 2026-11-19 (§2 반환 규칙 행과 §4 성공 응답의 HTML 예외만 고침 — 메신저 미리보기 봇용 OG HTML 엔드포인트를 더함). 같은 날 앞서 (§7-8·§7-10의 `PostLookupService` 항목만 고침 — 댓글의 우리 글 링크 카드를 글에서 직접 읽게 함). 이전 2026-11-18 (§7-8의 id 집합 필터 항목만 고침 — `filter=isLiked`가 최근 좋아요 10,000개만 넘기게 함). 같은 날 앞서 (§4 실패 표의 `BOOKMARK_LIMIT_EXCEEDED` 행과 §7 상수 항목의 `BookmarkLimits`만 고침 — 회원당 북마크 저장 한도를 더함). 이전 2026-11-17 (§2 검사 표와 §3의 다른 도메인 금지 항목만 고침 — `@Query` 문자열에 적은 다른 패키지의 엔티티·테이블 이름 검사를 더함). 이전 2026-11-16 (§2·§3의 위반 수, §5 역할·권한 흐름, §6 메서드 이름만 고침 — auth가 회원 테이블을 조인하지 않고 역할을 member에 묻게 함). 같은 날 앞서 (§1 그래프, §2·§3의 위반 수, §3 접미사 표, §7-5만 고침 — 탈퇴 로직을 member로 옮기고 다른 패키지의 데이터는 동기 이벤트를 듣는 쪽이 지우게 함). 같은 날 앞서 (§1 패키지 역할·그래프, §2 검사 표, §3 global → domain 예외, §9 순환 간선만 고침 — `ErrorResponse`를 `global/exception`으로 옮기고 `SecurityConfig`가 auth 필터의 구체 타입을 모르게 함). 같은 날 앞서 (§1 잡 표·패키지 역할·그래프, §3 접미사 표, §7-5, §9 순환 간선만 고침 — 뒷일 전달을 `global/job`으로 옮김). 이전 2026-11-15 (§1 패키지 그래프, §8 순수 함수 테스트 예시 경로, "남은 것"의 linkpreview 항목만 고침. 같은 날 §11 도구 선택 표의 Detekt 행도 고침). 이전 2026-11-12 (§4 실패 표의 `page=-1` 예, §7-8 N+1의 `countQuery` 예, §7-9 페이징의 `page` 서술만 고침, 같은 날 `page` 400 코드 제거를 반영). 이전 2026-11-11 (§3 컨트롤러·Service에 두는 한도와 §7-3 조회 기록만 고침). 이전 2026-11-10 (§1 요청 파이프라인의 서빙 경로만 고침), 2026-11-07
+> **마지막 검토**: 2026-12-19 (§3의 다른 도메인 금지 항목과 `*Finder` 기준, §7-8의 내 댓글 항목, §11의 Spring Modulith 행, "남은 것"의 linkpreview 항목만 고침 — 목록 조회를 `*Finder`로 떼는 기준을 정하고 Modulith 도입을 보류로 바꿈). 같은 날 앞서 (§2 검사 표, §3의 함수 이름·역할 접미사 표, §10의 새 클래스·함수 항목, §7의 바뀐 함수 이름만 고침 — 이름 규칙을 정하고 테스트로 막음). 이전 2026-12-17 (§1의 `global/common` 목록과 §6의 외부 호출 항목만 고침 — 봇이 먼저 읽은 결과를 인자로 넘김, LIKE 패턴 함수). 같은 날 앞서 (§5 세션 토큰 항목과 §7-2의 세션을 바꾸는 코드 항목만 고침 — 세션을 바꾸기 전에 회원을 잠금). 같은 날 앞서 (§1 잡 표의 `account-purge`와 패키지 그래프의 member → ratelimit, §3 컨트롤러 레이트리밋, §4의 오류 응답과 code 표, §7-12의 예시만 고침 — 비밀번호를 이어서 5번 틀리면 잠금, 쉬운 비밀번호 막기). 이전 2026-12-16 (§7-5의 잠그고 다시 읽기 항목에 댓글과 잠그는 순서만 더함). 이전 2026-12-16 (§1 패키지 그래프의 member → ratelimit, §3 컨트롤러 레이트리밋 항목만 고침 — 비밀번호 시도와 링크를 다시 읽는 글 수정의 한도를 더함). 이전 2026-12-16 (§5 "역할을 추가하려면", §8 표의 DB 구조 규칙 행, §10 "새 도메인" 항목만 고침 — DB 구조를 검사하는 테스트를 더함). 이전 2026-12-16 (§1 잡 표의 `feed-item`, §3 접미사 표의 `*Processor` 행, §6의 선언 위치와 외부 호출 항목, §7-5·§7-14의 저장 클래스와 크롤링 횟수, §9 표의 외부 호출 행만 고침 — 크롤링하는 동안 DB 연결을 놓음). 이전 2026-12-16 (§7-6에 등록하지 않은 이미지를 지우는 API만 더함). 이전 2026-12-16 (§3 접미사 표의 `*Processor` 행, §6의 외부 호출 항목, §7-5의 원본이 바뀌는 잡 항목, §9 표의 외부 호출 행만 고침 — AI 분석이 그 사이의 글 수정을 덮지 않게 함). 이전 2026-12-15 (§1 패키지 역할·그래프의 `global/storage`, §4 code 표의 이미지 업로드 세 행만 고침 — 내용으로 검사하는 이미지 업로드 API를 더함). 이전 2026-11-30 (§1 잡 표의 `comment-postprocess` 맡기는 조건만 고침 — 댓글 수정은 다시 크롤링할 외부 링크가 있을 때만 뒷일을 맡김). 이전 2026-11-25 (§1 그림·잡 표·패키지 역할·그래프, §7-5·§7-7·§7-11만 고침 — og 이미지 사본 잡 두 개와 사본 저장 인터페이스 `global/storage`를 더함). 이전 2026-11-23 (§4 code 표의 `LoginRequiredException` 행, §5 공개 GET 항목, §7-8 id 집합 필터 문장만 고침 — 토큰 없이 보낸 로그인 전용 `filter`를 401로 거절함). 이전 2026-11-19 (§2 반환 규칙 행과 §4 성공 응답의 HTML 예외만 고침 — 메신저 미리보기 봇용 OG HTML 엔드포인트를 더함). 같은 날 앞서 (§7-8·§7-10의 `PostLookupService` 항목만 고침 — 댓글의 우리 글 링크 카드를 글에서 직접 읽게 함). 이전 2026-11-18 (§7-8의 id 집합 필터 항목만 고침 — `filter=isLiked`가 최근 좋아요 10,000개만 넘기게 함). 같은 날 앞서 (§4 실패 표의 `BOOKMARK_LIMIT_EXCEEDED` 행과 §7 상수 항목의 `BookmarkLimits`만 고침 — 회원당 북마크 저장 한도를 더함). 이전 2026-11-17 (§2 검사 표와 §3의 다른 도메인 금지 항목만 고침 — `@Query` 문자열에 적은 다른 패키지의 엔티티·테이블 이름 검사를 더함). 이전 2026-11-16 (§2·§3의 위반 수, §5 역할·권한 흐름, §6 메서드 이름만 고침 — auth가 회원 테이블을 조인하지 않고 역할을 member에 묻게 함). 같은 날 앞서 (§1 그래프, §2·§3의 위반 수, §3 접미사 표, §7-5만 고침 — 탈퇴 로직을 member로 옮기고 다른 패키지의 데이터는 동기 이벤트를 듣는 쪽이 지우게 함). 같은 날 앞서 (§1 패키지 역할·그래프, §2 검사 표, §3 global → domain 예외, §9 순환 간선만 고침 — `ErrorResponse`를 `global/exception`으로 옮기고 `SecurityConfig`가 auth 필터의 구체 타입을 모르게 함). 같은 날 앞서 (§1 잡 표·패키지 역할·그래프, §3 접미사 표, §7-5, §9 순환 간선만 고침 — 뒷일 전달을 `global/job`으로 옮김). 이전 2026-11-15 (§1 패키지 그래프, §8 순수 함수 테스트 예시 경로, "남은 것"의 linkpreview 항목만 고침. 같은 날 §11 도구 선택 표의 Detekt 행도 고침). 이전 2026-11-12 (§4 실패 표의 `page=-1` 예, §7-8 N+1의 `countQuery` 예, §7-9 페이징의 `page` 서술만 고침, 같은 날 `page` 400 코드 제거를 반영). 이전 2026-11-11 (§3 컨트롤러·Service에 두는 한도와 §7-3 조회 기록만 고침). 이전 2026-11-10 (§1 요청 파이프라인의 서빙 경로만 고침), 2026-11-07
 
 시스템 전체(CloudFront·S3·Lambda·배포 파이프라인)는 FE 레포
 [`docs/SYSTEM-ARCHITECTURE.md`](https://github.com/BAECHAN/link-sphere_FE_NEW/blob/main/docs/SYSTEM-ARCHITECTURE.md)가,
@@ -314,6 +314,9 @@ flowchart TD
   막는다(`@Query`가 아닌 곳에 적은 SQL 문자열, 이름으로 부르는 쿼리, `@JoinTable`·`@SecondaryTable`의 테이블 이름은 보지 못한다 — 지금 코드에는 없다). `tools/*Runner`는 이 규칙들의 대상이 아니다(§1). Service끼리의
   순환은 지금처럼 `servicesMustNotHaveCrossDomainCycles`가 막고, 순환이 생기면 `PostResponseAssembler`처럼 자기를 부르는
   Service를 참조하지 않는 조립기로 뺀다(§7-8). 조립기가 `CategoryService`·`MemberService`처럼 post를 모르는 Service에 묻는 것은 순환이 아니다.
+  2026-12-19에 목록 조회에만 JOIN을 허용할지 다시 검토했고, 지금처럼 JOIN 없이 묻는 방식을 유지하기로 했다(사용자 결정,
+  `docs/plans/2026-12-19-finder-criteria.md`). 한 기능의 테이블을 다른 기능이 직접 읽으면 그 기능의 규칙(비공개 글 숨기기 등)이 두 곳에
+  적힌다. 대신 쪽을 채우려고 다시 읽는 코드가 생기고, 그 코드는 `*Finder`에 둔다(아래 "역할 접미사").
 - **global → domain 0쌍** — 예외가 없고 `globalMustNotDependOnDomain`이 막는다. 마지막 1쌍이던 `SecurityConfig` →
   `SessionAuthenticationFilter`(필터 체인 구성)는 `SecurityConfig`가 global의 `RequestAuthenticationFilter` 타입으로 받고 auth의
   필터가 그것을 구현하게 바꿔 없앴다(2026-11-16, `docs/plans/2026-11-16-be-structure-stage2.md` PR-3). 범용 레이트리밋이 auth의 카운터 테이블을 쓰던 2쌍은 저장소를
@@ -352,7 +355,7 @@ flowchart TD
 | 접미사 | 뜻 | 예 |
 |---|---|---|
 | `*Service` | 한 도메인의 업무 처리나 다른 패키지가 묻는 창구(위 "파일별 역할") | `PostService`, `PostLookupService` |
-| `*Finder` | 여러 곳에 물어야 하는 목록 조회 하나를 맡아 id와 순서를 정함. 응답은 만들지 않는다 | `BookmarkedPostFinder` |
+| `*Finder` | 다른 기능에 물어 가며 한 쪽을 채우는 목록 조회 하나를 맡아, 어떤 항목이 어떤 순서로 나오고 다음 쪽이 있는지 정함. 응답은 만들지 않는다(떼는 기준은 표 아래) | `BookmarkedPostFinder`, `MyCommentFinder` |
 | `*Flow` | 여러 Service가 함께 쓰는 처리 순서 하나. 순서 안의 조회는 부르는 쪽이 넘긴다 | `PostSearchFlow` |
 | `*Assembler` | 여러 Repository를 모아 응답 DTO를 조립(트랜잭션은 호출부 것을 씀) | `PostResponseAssembler` |
 | `*Processor` | 잡이나 외부 호출이 낀 흐름의 DB 작업을 독립된 짧은 트랜잭션으로 처리(같은 클래스 self-invocation을 피하려는 별도 빈) | `FeedItemProcessor`, `PostAiResultProcessor`, `PostWriteProcessor` |
@@ -375,6 +378,18 @@ flowchart TD
 상태도 의존성도 없으면 `object`(예: `WeakTitleDetector`, `SecureToken`, `ClientIpResolver`), 다른 빈이나 I/O가 필요하거나
 테스트에서 mock해야 하면 `@Component`(예: `FeedParser`, `UrlMetadataExtractor`)로 둔다. I/O 없는 순수한 부분은 별도
 함수로 떼어 네트워크 없이 테스트한다(`FeedParser.parse(xml)`, `YoutubeVideoClient`의 `internal fun parseSnippet`).
+
+**`*Finder`로 떼는 기준** — 한 쪽을 채우려고 다른 기능에 묻고, 그 답에 맞춰 다시 읽거나 순서를 맞추는 목록이면 `*Finder`로
+뗀다(2026-12-19 사용자 결정, `docs/plans/2026-12-19-finder-criteria.md`). Spring의 규칙이 아니라 이 레포의 규칙이다.
+
+| 목록 | Finder로 떼나 | 이유 |
+|---|---|---|
+| 북마크(`BookmarkedPostFinder`), 내 댓글(`MyCommentFinder`) | 뗀다 | 볼 수 있는 글인지 post에 묻고, 빠진 만큼 다시 읽거나(내 댓글, 북마크 최신순·오래된순) post가 준 순서에 맞춘다(북마크의 나머지 정렬·검색) |
+| 피드(`PostService.getPostsByCursor`) | 떼지 않는다 | 글 조회 한 번으로 내용과 순서가 정해진다 |
+| 댓글 목록(`CommentService.getComments`) | 떼지 않는다 | 다 읽은 뒤 작성자 이름·좋아요·링크 카드를 붙일 뿐이다. 항목과 순서는 바뀌지 않는다 |
+
+Service에는 권한 확인, cursor 문자열을 풀고 만들기, 응답 만들기, 트랜잭션이 남는다. 이 기준은 코드 모양으로 가려내기 어려워
+테스트로 막지 않고 리뷰로 본다.
 
 ---
 
@@ -746,7 +761,7 @@ for (id in ids) {
   "조건 없음"으로 따로 처리한다.
 - 글은 `PostLookupService`에 id로 묻는다(볼 수 있는 글인지, 작성자 id, 볼 수 있는 글의 제목, 볼 수 있는 글의 링크 카드 정보) — 댓글·좋아요·북마크는 `TablePost`와
   `PostRepository`를 모른다. 다른 패키지의 값으로 걸러 쪽이 덜 차면 쪽이 차거나 끝날 때까지 이어서 다시 읽는다
-  (`CommentService.getMyCommentsByCursor` — 원글이 비공개로 바뀐 댓글이 빠진다. 덜 찬 쪽을 그대로 내면 응답이 달라진다).
+  (`MyCommentFinder` — 원글이 비공개로 바뀐 댓글이 빠진다. 덜 찬 쪽을 그대로 내면 응답이 달라진다).
   다시 읽을 때는 쪽 크기와 상관없이 한 번에 넉넉히(51행 이상) 읽어 왕복 수를 줄인다.
 - 반대 방향으로 물어야 하면(post가 댓글 수를 알아야 한다) 묻는 쪽이 인터페이스를 정하고 가진 쪽이 구현한다 — `PostCommentPort`를
   post가 정하고 comment의 `CommentCountAdapter`가 구현한다. 의존은 comment → post 한 방향으로 남는다. 글 응답의 좋아요·북마크
@@ -1004,7 +1019,7 @@ FE와 BE가 같은 테스트 원칙을 쓰면서 층 구성과 도구를 다르�
 |---|---|---|
 | ArchUnit 1.5.1 | ✅ 이미 사용 | 바이트코드를 보므로 Kotlin도 그대로 검사한다. 필요한 API(`slices().ignoreDependency`, `Source.getFileName`)가 설치본에 있다 |
 | JUnit 리플렉션·소스 스캔 | ✅ 이미 사용 | Kotlin nullability(`ControllerSignatureRulesTest`)·상수 인자(`HttpStatusLiteralTest`)·문서 대조(`PackageGraphDocTest`)처럼 ArchUnit 규칙 문법으로 안 되는 것 |
-| Spring Modulith | ⏳ 3단계 도입 예정(2026-11-15 사용자 결정, `docs/plans/2026-11-15-be-structure-stage1.md`) — 지금은 안 씀 | [Fundamentals](https://docs.spring.io/spring-modulith/reference/fundamentals.html)에 따르면 _"기본적으로 메인 패키지의 직계 하위 패키지 하나하나를 애플리케이션 모듈 패키지로 본다"_ (번역) — 이 레포에서는 `domain`·`global`·`infra`·`tools` 4덩어리가 돼 도메인을 구분하지 못한다. 도메인을 모듈로 나누려면 감지 방식을 따로 설정하고, 순환(§9)부터 풀어야 한다 |
+| Spring Modulith | ⏸ 보류(2026-12-19 사용자 결정, `docs/plans/2026-12-19-finder-criteria.md`) — 안 씀 | 2026-11-15에는 학습을 위해 3단계로 도입하기로 했다가 보류로 바꿨다. 그때 본 문제(순환, 다른 기능의 테이블 직접 사용)는 §2의 테스트가 막고 있다. 다시 검토할 때: 개발자가 늘 때, 기능을 따로 배포해야 할 때, 지금 테스트로 못 막는 얽힘이 생길 때. 도구는 쓰지 않아도 방향은 따른다 — 다른 기능의 데이터는 id로만 가리키고 JPA 연관관계를 두지 않는다([Spring Modulith 개발자의 답변](https://github.com/spring-projects/spring-modulith/discussions/1270#discussioncomment-14556868)). 다른 점은 기능 사이의 외래 키(FK)다. [같은 저장소의 답변](https://github.com/spring-projects/spring-modulith/discussions/930)은 피하는 쪽을 권하지만, 글이 지워졌는데 북마크만 남는 일을 DB가 막아 주고 DB를 나눌 계획이 없어 유지한다. 도입할 때 알아 둘 것: [Fundamentals](https://docs.spring.io/spring-modulith/reference/fundamentals.html)에 따르면 _"기본적으로 메인 패키지의 직계 하위 패키지 하나하나를 애플리케이션 모듈 패키지로 본다"_ (번역) — 이 레포에서는 `domain`·`global`·`infra`·`tools` 4덩어리가 돼 도메인을 구분하지 못한다. 도메인을 모듈로 나누려면 감지 방식을 따로 설정하고, 순환(§9)부터 풀어야 한다 |
 | Detekt | ❌ | 아키텍처 규칙(2026-10-26)에 이어 버그·냄새 패턴 검사 용도로도 검토했다(2026-11-15). 안정판 1.23.8은 Kotlin 2.0.21 기준이고, 2.0은 Kotlin 2.4.10 기준 alpha만 있다([호환 표](https://detekt.dev/docs/introduction/compatibility/), [릴리스](https://github.com/detekt/detekt/releases), 이 레포는 2.4.21). 스타일 검사는 ktlint와 겹친다. [Allegro 기술 블로그](https://blog.allegro.tech/2026/03/static-code-analysis-kotlin.html)(2026-03)도 비교 끝에 _"ktlint를 유지하라"_ (번역)고 권하고, detekt는 반복되는 특정 문제를 막을 때 쓰라고 한다. 재검토 조건: detekt 정식판이 이 레포의 Kotlin 버전을 지원하고, 이 레포에 같은 종류의 버그가 반복될 때 |
 | Konsist | ❌ | 이번에 강제한 규칙은 모두 바이트코드·리플렉션으로 된다 |
 
@@ -1063,8 +1078,9 @@ FE와 BE가 같은 테스트 원칙을 쓰면서 층 구성과 도구를 다르�
   이름만 바꿨다.
 - **linkpreview 경계**(2026-11-15, `docs/plans/2026-11-15-be-structure-stage1.md` PR-C): URL 검증·메타데이터 추출·미리보기 캐시만
   `domain/linkpreview`로 옮겼다. API(`LinkPreviewController`)와 이메일 인증 확인(`PostService.previewLink`)은 "글 등록과 같은
-  게이트"라는 post의 정책이라 post에 남겼다(사용자 결정). `PostService`가 `findFresh(url) ?: extract(url)`로 캐시와 추출기를
-  따로 부르는 두 곳과, `UrlMetadataExtractor`가 `infra.youtube.dto.YoutubeSnippet`을 직접 쓰는 것은 2·3단계에서 정리한다.
+  게이트"라는 post의 정책이라 post에 남겼다(사용자 결정). `PostService.crawl`이 `findFresh(url) ?: extract(url)`로 캐시와 추출기를
+  따로 부르는 것과, `UrlMetadataExtractor`가 `infra.youtube.dto.YoutubeSnippet`을 직접 쓰는 것은 그대로 남아 있다. 3단계에서
+  정리하려 했으나 3단계를 보류했고(§11) 따로 정한 일정은 없다.
 - **정리 후보**: Lambda 환경변수 `JWT_SECRET` — 코드·tracked 설정 어디서도 읽지 않는다(2026-10-26, 변수 이름만 조회).
   환경변수를 API로 고치려면 다른 비밀값까지 다시 넘겨야 해서, 값이 노출되지 않게 콘솔에서 지운다. (쓰지 않던
   `spring-boot-starter-oauth2-client` 의존성, 호출 0건인 Repository 메서드 5개, HTTP로 도달할 수 없던 `createComment`의

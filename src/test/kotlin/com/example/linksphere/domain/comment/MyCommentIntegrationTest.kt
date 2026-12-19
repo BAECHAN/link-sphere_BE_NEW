@@ -28,7 +28,7 @@ import java.util.UUID
  * 두 패키지의 쿼리가 함께 돌아야 확인된다 - 예전에는 CommentRepository의 조인 쿼리 하나가 맡던 일이다.
  */
 @PostgresIntegrationTest
-@Import(CommentService::class, PostLookupService::class, PostLinkParser::class, UploadedImageUrls::class, MemberService::class)
+@Import(CommentService::class, MyCommentFinder::class, PostLookupService::class, PostLinkParser::class, UploadedImageUrls::class, MemberService::class)
 class MyCommentIntegrationTest {
 
     @Autowired private lateinit var commentService: CommentService

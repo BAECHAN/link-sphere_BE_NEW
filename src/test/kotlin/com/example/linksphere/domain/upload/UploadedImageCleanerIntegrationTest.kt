@@ -1,6 +1,7 @@
 package com.example.linksphere.domain.upload
 
 import com.example.linksphere.domain.comment.CommentService
+import com.example.linksphere.domain.comment.MyCommentFinder
 import com.example.linksphere.domain.member.MemberService
 import com.example.linksphere.domain.post.PostLinkParser
 import com.example.linksphere.domain.post.PostLookupService
@@ -38,7 +39,7 @@ import java.util.UUID
  * 조용히 남으므로 목으로는 알 수 없다. 커밋 뒤의 일이라 테스트 트랜잭션 밖에서 돌고 끝나면 지운다.
  */
 @PostgresIntegrationTest
-@Import(CommentService::class, ImageUploadService::class, UploadedImageCleaner::class, UploadedImageUrls::class, AdvisoryLock::class, MemberService::class, PostLookupService::class, PostLinkParser::class)
+@Import(CommentService::class, MyCommentFinder::class, ImageUploadService::class, UploadedImageCleaner::class, UploadedImageUrls::class, AdvisoryLock::class, MemberService::class, PostLookupService::class, PostLinkParser::class)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class UploadedImageCleanerIntegrationTest {
 

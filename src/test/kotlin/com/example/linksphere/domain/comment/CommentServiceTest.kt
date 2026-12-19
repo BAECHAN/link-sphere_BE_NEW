@@ -70,6 +70,7 @@ class CommentServiceTest {
         commentService =
             CommentService(
                 commentRepository,
+                MyCommentFinder(commentRepository, PostLookupService(postRepository)),
                 PostLookupService(postRepository),
                 PostLinkParser("https://linksphere.click"),
                 memberService,

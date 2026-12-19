@@ -119,7 +119,7 @@ FE가 `docs/FE-ARCHITECTURE.md`를 정본으로 두고 CLAUDE.md에 요약표만
 | ---- | ---- | ---------- |
 | 정석 컨트롤러 | §5 | `LinkPreviewController` — non-null `Authentication` + `getUserId() ?: throw IllegalStateException`, `ApiResponse(HttpStatus.X.value(), …)` |
 | 레이어 골격 | §3 | 엔티티는 Service·Assembler 안에서만 응답 DTO로 바뀐다(컨트롤러는 엔티티를 모른다). 아래 계층은 위를 모른다 — `LayerSkeletonRulesTest` |
-| 함수·클래스 이름 | §3 | `find…`는 없을 수 있음, `get…`은 반드시 있음(목록은 `*Response`만), `is…`·`has…`는 Boolean, `check…`는 결과를 돌려줌, 예외를 던지는 확인은 `require…`(권한·상태·한도)·`validate…`(입력값). 빈의 접미사는 §3 표에 있는 것만 — `NamingRulesTest` |
+| 함수·클래스 이름 | §3 | `find…`는 없을 수 있음, `get…`은 반드시 있음(목록은 `*Response`만), `is…`·`has…`는 Boolean, `check…`는 결과를 돌려줌, 예외를 던지는 확인은 `require…`(권한·상태·한도)·`validate…`(입력값). 빈의 접미사는 §3 표에 있는 것만 — `NamingRulesTest`. 한 쪽을 채우려고 다른 기능에 묻고 다시 읽는 목록은 `*Finder`로 뗀다 |
 | 공용 헬퍼 | §7-6·§7-10·§7-12 | 커밋 뒤 부수효과는 `TransactionCallbacks.afterCommit`, 비공개 글 404는 `PostVisibility.requireVisible`(post 밖에서는 `PostLookupService.requireVisible`), 이메일 인증은 `MemberService.requireEmailVerified`(판정은 member 안의 `EmailVerificationGate`), 배치 마감은 `BatchJobLimits`, 이메일 정규화는 `EmailNormalizer` — 직접 복사하면 검사가 막는 것도 있다 |
 | 레이어 규칙·허용 예외 | §3 | 컨트롤러 레이트리밋 허용, 다른 도메인 Repository·엔티티를 직접 쓰는 곳은 0곳이고 새로 쓰지 않음(`ModuleBoundaryRulesTest` — `@Query` 문자열 속 이름도 본다), global → domain은 예외 없이 금지, 컨트롤러가 Service 스칼라를 DTO로 감싸기 허용 |
 | 패키지 의존 그래프 | §1·§9 | 실제 그래프는 `PackageGraphDocTest`가 문서와 대조한다. 순환은 없고 허용 간선도 0개다(`packagesMustBeFreeOfCyclesExceptDocumented`가 새 순환을 막는다) |

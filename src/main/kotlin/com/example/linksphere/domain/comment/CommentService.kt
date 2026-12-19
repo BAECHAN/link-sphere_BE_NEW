@@ -19,7 +19,6 @@ import com.example.linksphere.global.exception.ForbiddenException
 import com.example.linksphere.global.exception.InvalidInputException
 import com.example.linksphere.global.storage.UploadedImageUrls
 import org.springframework.context.ApplicationEventPublisher
-import org.springframework.data.domain.Limit
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -32,10 +31,6 @@ private const val DELETED_COMMENT_CONTENT = "삭제된 댓글입니다."
 // 내 댓글 목록은 정렬이 하나뿐이다. cursor에 담는 키는 findMyCommentsAfter의 인자 순서와 맞춘다
 private const val MY_COMMENTS_SORT = "LATEST"
 private val MY_COMMENTS_KEYS = listOf(CursorKeyType.TIME, CursorKeyType.ID)
-
-// 내 댓글에서 가려진 댓글 때문에 쪽이 덜 차 다시 읽을 때 한 번에 읽는 최소 행 수. 쪽 크기 + 1씩만 읽으면 쪽 크기가 1일 때
-// 가려진 댓글 수만큼 DB를 오간다. 첫 읽기는 쪽 크기 + 1 그대로라 가려진 댓글이 없는 평소 조회는 달라지지 않는다.
-private const val MY_COMMENTS_REFILL_ROWS = 51
 
 // 회원탈퇴 신청(유예 중) 또는 익명화 완료로 MemberProfile.nickname이 null인 경우의 표시명
 // - 유예 중에도 퍼지가 끝난 것과 동일하게 보인다. 작성자 회원을 찾지 못한
@@ -59,6 +54,7 @@ private val LINK_PREVIEW_PENDING_WINDOW = Duration.ofMinutes(1)
 @Service
 class CommentService(
     private val commentRepository: CommentRepository,
+    private val myCommentFinder: MyCommentFinder,
     private val postLookupService: PostLookupService,
     private val postLinkParser: PostLinkParser,
     private val memberService: MemberService,
@@ -133,60 +129,16 @@ class CommentService(
         return rootComments
     }
 
-    /**
-     * 내 댓글 목록을 cursor로 이어 읽는다(docs/PAGINATION.md). 댓글을 size+1개 읽고, 원글의 제목을 post에 묻는다 - post는
-     * 내가 볼 수 있는 글만 돌려주므로 댓글을 단 뒤 비공개로 바뀐 남의 글의 댓글은 여기서 빠진다. 빠진 만큼은 쪽이 차거나
-     * 댓글이 끝날 때까지 이어서 다시 읽는다 - 다시 읽는 횟수에 상한을 두지 않는다. 상한에서 멈추면 "빈 쪽 + 다음 cursor"가
-     * 나갈 수 있는데, 조인으로 읽던 때에는 없던 응답이고 FE는 댓글이 0개면 다음 쪽을 부르지 않는다. 빠지는 댓글은 드물다
-     * (운영 전체 1개, 2026-11-16). cursor는 쪽의 마지막 댓글이 아니라 마지막으로 읽고 넘긴 댓글 행의 키다.
-     */
+    /** 내 댓글 목록을 cursor로 이어 읽는다(docs/PAGINATION.md). 어떤 댓글이 이 쪽에 드는지는 MyCommentFinder가 정한다. */
     @Transactional(readOnly = true)
     fun getMyCommentsByCursor(userId: UUID, cursor: String?, size: Int): MyCommentPageResponse {
-        val limit = Paging.coerceSize(size)
-        var after = cursor?.let { CursorCodec.decode(it, MY_COMMENTS_SORT, MY_COMMENTS_KEYS).keys }
-        val page = mutableListOf<MyCommentResponse>()
-        var lastRead: TableComment? = null
-        var hasMore = false
-        var readSize = limit + 1
+        val after = cursor?.let { CursorCodec.decode(it, MY_COMMENTS_SORT, MY_COMMENTS_KEYS).keys }
+        val slice = myCommentFinder.findAfter(userId, after, Paging.coerceSize(size))
 
-        while (true) {
-            val rows = readMyComments(userId, after, readSize)
-            val titles = postLookupService.findVisibleTitles(rows.map { it.postId }.distinct(), userId)
-
-            for (row in rows) {
-                val title = titles[row.postId]
-
-                // 쪽이 찼는데 보이는 댓글이 하나 더 있다 - 그 댓글은 다음 쪽의 첫 행이라 읽은 것으로 치지 않는다
-                if (title != null && page.size == limit) {
-                    hasMore = true
-                    break
-                }
-
-                if (title != null) {
-                    page.add(MyCommentResponse.from(row, title))
-                }
-
-                lastRead = row
-            }
-
-            // 달라고 한 만큼 못 받았으면 더 읽을 댓글이 없다
-            if (hasMore || rows.size < readSize) {
-                break
-            }
-
-            after = lastRead?.let { listOf(it.createdAt, it.id) }
-            readSize = maxOf(limit + 1, MY_COMMENTS_REFILL_ROWS)
-        }
-
-        val nextCursor = lastRead?.takeIf { hasMore }?.let { CursorCodec.encode(MY_COMMENTS_SORT, listOf(it.createdAt, it.id)) }
-
-        return MyCommentPageResponse(content = page, nextCursor = nextCursor)
-    }
-
-    private fun readMyComments(userId: UUID, after: List<Any>?, count: Int): List<TableComment> = if (after == null) {
-        commentRepository.findMyCommentsFirst(userId, Limit.of(count))
-    } else {
-        commentRepository.findMyCommentsAfter(userId, after[0] as Instant, after[1] as UUID, Limit.of(count))
+        return MyCommentPageResponse(
+            content = slice.content.map { MyCommentResponse.from(it.comment, it.postTitle) },
+            nextCursor = slice.nextKeys?.let { CursorCodec.encode(MY_COMMENTS_SORT, it) },
+        )
     }
 
     @Transactional(readOnly = true)
