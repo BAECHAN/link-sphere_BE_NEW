@@ -29,9 +29,9 @@
 
   검색어의 단어마다 조건과 점수 식이 늘어, 로컬 글 480개에서 20단어는 0.83초, 100단어는 3.95초가 걸렸고 1,000단어는 `StackOverflowError`로
   500이 났다. 이제 앞 10단어만 글자로 찾고(같은 조건에서 약 0.4초), 넘는 단어는 거절하지 않고 의미 검색에만 쓴다. 10은 이 측정으로 정한
-  값이다. 긴 제목을 그대로 붙여 넣어도 그 글이 먼저 나온다. 북마크함 검색도 같은 코드를 쓴다. 계획은 위와 같다.
+  값이다. 긴 제목을 그대로 붙여 넣어도 그 글이 먼저 나온다. 북마크함 검색도 같은 코드를 쓴다. 계획은 위와 같다. 처음에는 같은 단어도 한 자리씩 차지해 "AI 개발 AI 도구 …"처럼 되풀이하면 뒤 단어가 잘리고 되풀이한 단어의 점수가 여러 번 더해졌다(2026-12-19 채점 때 발견). 이제 같은 단어(대소문자 무시)는 한 번만 세고 10단어를 센다(`docs/plans/2026-12-19-search-token-dedupe.md`).
   (`PostSearchQuery.tokenize`,
-  [PR #273](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/273))
+  [PR #273](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/273), [PR #274](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/274))
 
   </details>
 

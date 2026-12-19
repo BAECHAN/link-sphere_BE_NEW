@@ -75,18 +75,22 @@ object PostSearchQuery {
     // 같은 목록을 따로 둔다.
     internal const val STRIP_CHARS_KEEP_COMMA = """[]!"#$%&'()*+./:;<=>?@^_`{|}~·…-]"""
 
-    // 글자로 찾는 단어 수. 단어마다 조건과 점수 식이 늘어 오래 걸리고, 1,000개면 StackOverflowError가 났다. 넘는 단어는 의미 검색만 쓴다
+    // 글자로 찾는 단어 수(같은 단어는 한 번만 센다, 2026-12-19). 단어마다 조건과 점수 식이 늘어 오래 걸리고, 1,000개면 StackOverflowError가 났다. 넘는 단어는 의미 검색만 쓴다
     // (2026-12-17 사용자 결정, docs/plans/2026-12-17-preview-retry-search-limit.md "판단이 필요했던 항목")
     private const val MAX_TOKENS = 10
 
-    /** 검색어를 공백으로 토큰 분리한다. trim → split(\s+) → 빈 토큰 제거 → 앞 MAX_TOKENS개 → lowercase. */
+    /**
+     * 검색어를 공백으로 토큰 분리한다. trim → split(\s+) → 빈 토큰 제거 → lowercase → 같은 단어 제거 → 앞 MAX_TOKENS개.
+     * 같은 단어를 먼저 빼야 되풀이한 단어가 자리를 차지해 뒤 단어가 잘리거나 점수가 여러 번 더해지지 않는다.
+     */
     fun tokenize(search: String?): List<String> = search
         ?.trim()
         ?.takeIf { it.isNotEmpty() }
         ?.split(Regex("\\s+"))
         ?.filter { it.isNotEmpty() }
-        ?.take(MAX_TOKENS)
         ?.map { it.lowercase() }
+        ?.distinct()
+        ?.take(MAX_TOKENS)
         ?: emptyList()
 
     /**
