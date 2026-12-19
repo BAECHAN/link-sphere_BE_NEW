@@ -1,6 +1,6 @@
 # Lambda 배포 설정 롤백 런북
 
-> 마지막 검토: 2026-11-12 (즉시 검증의 목록 호출에서 없어진 `page`만 뺌). 2026-11-06 (명령 실행 위치와 개별 설정 되돌리기 경로만 다시 봄. 2026-09-30에는 즉시
+> 마지막 검토: 2026-12-19 (함수 URL 롤백 절의 권한 순서만 고침). 2026-11-12 (즉시 검증의 목록 호출에서 없어진 `page`만 뺌). 2026-11-06 (명령 실행 위치와 개별 설정 되돌리기 경로만 다시 봄. 2026-09-30에는 즉시
 > 검증의 CloudFront 경유 예시 URL을 커스텀 도메인 `linksphere.click`으로 교체)
 >
 > **이 문서의 `aws` 쓰기·호출 명령은 CloudShell에서 실행한다.** 로컬 키 `link-sphere-user`는 2026-11-06부터
@@ -146,49 +146,32 @@ Function URL을 `--auth-type AWS_IAM` + CloudFront OAC로 잠그는 작업(위 a
 `AWS_IAM`, OAC `link-sphere-api-lambda-oac` 연결됨). 이 절은 그 상태에서 CloudFront
 경유 요청이 401/403/500 등으로 실패해 긴급히 공개 상태로 되돌려야 할 때만 쓴다.
 
-```bash
-aws lambda update-function-url-config --function-name link-sphere-api \
-  --qualifier prod --auth-type NONE
-```
-
-이 명령은 CloudFront 오리진에 OAC가 여전히 연결돼 있어도 안전하다 — Function URL이
-`NONE`이면 CloudFront가 보낸 SigV4 서명을 아예 검사하지 않고 무시하기 때문이다.
-`add-permission`으로 부여한 CloudFront invoke 권한, `create-origin-access-control`로
-만든 OAC 자체, 배포 설정에 연결한 `OriginAccessControlId`는 그대로 둬도 무해하다 —
-되돌리는 데 필요한 변경은 오직 `AuthType`뿐이다.
-
-**기존 공개 권한을 이미 제거한 뒤라면** 위 롤백만으론 부족하다 — `AuthType: NONE`은
-익명(`principal: "*"`) 호출이 허용되려면 별도로 `lambda:InvokeFunctionUrl` 권한이
-부여돼 있어야 한다는 뜻일 뿐, 그 권한 자체를 자동으로 주지는 않는다. CloudFront는
-OAC가 오리진에 연결돼 있는 한 `AuthType` 설정과 무관하게 계속 SigV4로 서명해서
-보내지만, `AuthType: NONE`인 Function URL은 그 서명을 검사하지 않는다(무해하게
-무시) — 대신 요청을 통과시키려면 "누구든 호출 가능"이라는 별도의 명시적 권한이
-있어야 한다. 공개 권한을 제거해버리면 그 "누구든"에 CloudFront도 포함되지 않게
-되어 **CloudFront 경유 호출까지 함께 막힌다.**
-
-현재(2026-09-29) 리소스 정책에는 다음 두 statement가 **아직 남아있다**
-(`aws lambda get-policy --function-name link-sphere-api --qualifier prod`로 확인
-가능) — 지금 당장은 정리 전이라 아래 재추가 명령이 필요 없지만, 나중에 이 둘을
-정리한 뒤에는 필요해질 수 있으므로 실제 이름으로 기록해둔다:
-
-- `FunctionURLAllowPublicAccess2` — `lambda:InvokeFunctionUrl`, `principal: "*"`,
-  조건 `FunctionUrlAuthType: NONE`(현재 AuthType이 AWS_IAM이라 조건 불일치로 무력)
-- `FunctionURLAllowInvokeAction` — `lambda:InvokeFunction`, `principal: "*"`,
-  조건 `InvokedViaFunctionUrl: true`
-
-이 두 statement가 제거된 뒤 다시 `AuthType: NONE`으로 되돌리려면 아래로
-재추가한다:
+**순서를 지킨다. 공개 호출 권한을 먼저 더하고, 그다음 `AuthType`을 바꾼다.** 공개 호출 권한
+2개(`FunctionURLAllowPublicAccess2`, `FunctionURLAllowInvokeAction`)는 2026-12-19에 지웠다
+(link-sphere-infra #58). 권한 없이 `AuthType`만 `NONE`으로 바꾸면 CloudFront를 거친 요청까지 막힌다.
 
 ```bash
+# 1. 공개 호출 권한 추가 (AuthType이 AWS_IAM인 동안에는 첫 권한의 조건이 맞지 않는다)
 aws lambda add-permission --function-name link-sphere-api --qualifier prod \
   --statement-id FunctionURLAllowPublicAccess2 --action lambda:InvokeFunctionUrl \
   --principal "*" --function-url-auth-type NONE
 
 aws lambda add-permission --function-name link-sphere-api --qualifier prod \
   --statement-id FunctionURLAllowInvokeAction --action lambda:InvokeFunction \
-  --principal "*" \
-  --function-url-auth-type NONE
+  --principal "*" --invoked-via-function-url
+
+# 2. 공개 상태로 전환
+aws lambda update-function-url-config --function-name link-sphere-api \
+  --qualifier prod --auth-type NONE
 ```
+
+권한이 먼저 필요한 이유: `AuthType: NONE`은 서명을 검사하지 않는다는 뜻일 뿐, 호출 권한을 주지는 않는다.
+CloudFront는 OAC가 연결돼 있는 한 계속 SigV4로 서명해서 보내지만 `NONE`인 Function URL은 그 서명을 무시하므로,
+"누구든 호출 가능"이라는 권한이 따로 있어야 요청이 통과한다.
+
+CloudFront invoke 권한, OAC 자체, 배포 설정의 `OriginAccessControlId`는 그대로 둬도 무해하다. 장애가 끝나면
+`AuthType`을 `AWS_IAM`으로 먼저 되돌리고 위 권한 2개를 지운다. 이 명령들은 비상 변경이니
+`link-sphere-infra` README "비상 변경" 순서로 코드와 맞춘다.
 
 **즉시 검증**:
 
