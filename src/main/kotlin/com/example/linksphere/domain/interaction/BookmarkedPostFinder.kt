@@ -63,19 +63,12 @@ class BookmarkedPostFinder(
             val rows = bookmarkRepository.findBookmarkKeysAfter(userId, folderId, onlyUncategorized, descending, readAfter, readSize)
             val visibleIds = postCandidateService.findVisibleIds(rows.map { it.postId }, userId)
 
-            for (row in rows) {
-                if (row.postId !in visibleIds) {
-                    continue
-                }
+            val visible = rows.filter { it.postId in visibleIds }
+            val room = size - page.size
 
-                // 쪽이 찼는데 보이는 글이 하나 더 있다 - 그 글은 다음 쪽의 첫 행이다
-                if (page.size == size) {
-                    hasMore = true
-                    break
-                }
-
-                page.add(row)
-            }
+            page.addAll(visible.take(room))
+            // 쪽이 찼는데 보이는 글이 하나 더 있다 - 그 글은 다음 쪽의 첫 행이다
+            hasMore = visible.size > room
 
             // 달라고 한 만큼 못 받았으면 더 읽을 북마크가 없다
             if (hasMore || rows.size < readSize) {
