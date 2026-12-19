@@ -39,14 +39,17 @@ jobs:
           java-version: "17"
           distribution: "corretto"
 
+      # ci.yml과 같은 캐시를 쓴다. 이름을 나눈 이유도 거기 적혀 있다
       - name: Cache Gradle packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: ${{ runner.os }}-gradle-
+          key: ${{ runner.os }}-gradle-check-${{ hashFiles('**/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-check-
+            ${{ runner.os }}-gradle-
 
       # 스타일 위반이나 테스트 실패가 있으면 DB와 배포를 건드리기 전에 실패한다.
       # firebase-service-account.json 없이도 테스트가 통과함을 확인함 (2026-09-03).
@@ -140,14 +143,17 @@ jobs:
       # ─────────────────────────────────────────────
       # 3. Gradle 의존성 캐시 (빌드 시간 단축)
       # ─────────────────────────────────────────────
+      # ci.yml과 같은 캐시를 쓴다. 이름을 나눈 이유도 거기 적혀 있다
       - name: Cache Gradle packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: ${{ runner.os }}-gradle-
+          key: ${{ runner.os }}-gradle-check-${{ hashFiles('**/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-check-
+            ${{ runner.os }}-gradle-
 
       # ─────────────────────────────────────────────
       # 4. Firebase 서비스 계정 JSON 파일 생성
