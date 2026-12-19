@@ -9,6 +9,7 @@ import jakarta.persistence.criteria.AbstractQuery
 import jakarta.persistence.criteria.CriteriaBuilder
 import jakarta.persistence.criteria.Predicate
 import jakarta.persistence.criteria.Root
+import jakarta.persistence.criteria.Subquery
 import java.time.Instant
 import java.util.UUID
 
@@ -18,8 +19,7 @@ class BookmarkRepositoryImpl : BookmarkRepositoryCustom {
 
     override fun findBookmarkKeysAfter(
         userId: UUID,
-        folderId: UUID?,
-        onlyUncategorized: Boolean,
+        folder: BookmarkFolderFilter,
         descending: Boolean,
         after: List<Comparable<*>>?,
         limit: Int,
@@ -32,7 +32,7 @@ class BookmarkRepositoryImpl : BookmarkRepositoryCustom {
 
                 KeysetSpec(
                     listOf(SeekKey(bookmarkRoot.get<Instant>("createdAt"), descending), SeekKey(bookmarkRoot.get<UUID>("postId"), descending)),
-                    buildPredicates(cb, query, bookmarkRoot, userId, folderId, onlyUncategorized),
+                    buildPredicates(cb, query, bookmarkRoot, userId, folder),
                 )
             }
 
@@ -44,32 +44,40 @@ class BookmarkRepositoryImpl : BookmarkRepositoryCustom {
         query: AbstractQuery<*>,
         bookmarkRoot: Root<TableBookmark>,
         userId: UUID,
-        folderId: UUID?,
-        onlyUncategorized: Boolean,
+        folder: BookmarkFolderFilter,
     ): List<Predicate> {
-        val predicates = mutableListOf<Predicate>()
-
-        predicates.add(cb.equal(bookmarkRoot.get<UUID>("userId"), userId))
+        val predicates = mutableListOf<Predicate>(cb.equal(bookmarkRoot.get<UUID>("userId"), userId))
 
         // 폴더 필터 — bookmark_folder_items 상관 서브쿼리 (EXISTS/NOT EXISTS). 세미조인은 row를 증식시키지 않으므로
-        // DISTINCT 없이도 중복이 발생하지 않는다.
-        if (folderId != null || onlyUncategorized) {
-            val sub = query.subquery(UUID::class.java)
-            val item = sub.from(TableBookmarkFolderItem::class.java)
-            val correlated = sub.correlate(bookmarkRoot)
-            sub.select(item.get<UUID>("postId"))
-
-            val subConditions =
-                mutableListOf(
-                    cb.equal(item.get<UUID>("userId"), userId),
-                    cb.equal(item.get<UUID>("postId"), correlated.get<UUID>("postId")),
-                )
-            folderId?.let { subConditions.add(cb.equal(item.get<UUID>("folderId"), it)) }
-            sub.where(*subConditions.toTypedArray())
-
-            predicates.add(if (onlyUncategorized) cb.not(cb.exists(sub)) else cb.exists(sub))
+        // DISTINCT 없이도 중복이 발생하지 않는다. 전체 보기는 조건이 없다 - else 없이 모두 적으면 컴파일러가 예외를 만드는 코드를
+        // 넣어 repositoriesMustNotConstructExceptions에 걸린다.
+        when (folder) {
+            BookmarkFolderFilter.Uncategorized -> predicates.add(cb.not(cb.exists(folderItems(cb, query, bookmarkRoot, userId, folderId = null))))
+            is BookmarkFolderFilter.InFolder -> predicates.add(cb.exists(folderItems(cb, query, bookmarkRoot, userId, folder.folderId)))
+            else -> Unit
         }
 
         return predicates
+    }
+
+    // 바깥 쿼리의 북마크가 든 폴더 소속. folderId가 null이면 어느 폴더든 본다
+    private fun folderItems(
+        cb: CriteriaBuilder,
+        query: AbstractQuery<*>,
+        bookmarkRoot: Root<TableBookmark>,
+        userId: UUID,
+        folderId: UUID?,
+    ): Subquery<UUID> {
+        val sub = query.subquery(UUID::class.java)
+        val item = sub.from(TableBookmarkFolderItem::class.java)
+        val correlated = sub.correlate(bookmarkRoot)
+        val conditions =
+            listOfNotNull(
+                cb.equal(item.get<UUID>("userId"), userId),
+                cb.equal(item.get<UUID>("postId"), correlated.get<UUID>("postId")),
+                folderId?.let { cb.equal(item.get<UUID>("folderId"), it) },
+            )
+
+        return sub.select(item.get<UUID>("postId")).where(*conditions.toTypedArray())
     }
 }

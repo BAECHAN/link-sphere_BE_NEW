@@ -10,6 +10,18 @@ import java.time.Instant
 import java.util.UUID
 
 /**
+ * 북마크 목록에서 찾는 조건. 쪽을 넘겨도 바뀌지 않는 값만 담는다 - 정렬·cursor·개수는 findAfter가 따로 받는다
+ * (docs/BE-ARCHITECTURE.md §3 "조회 함수의 인자를 묶을 때").
+ */
+data class BookmarkListQuery(
+    val userId: UUID,
+    val folder: BookmarkFolderFilter = BookmarkFolderFilter.All,
+    val search: String? = null,
+    // 검색어 임베딩 - null이면 키워드로만 찾는다. 배열이라 equals는 내용이 아니라 같은 배열인지로 본다
+    val queryEmbedding: FloatArray? = null,
+)
+
+/**
  * 북마크한 글의 id를 cursor로 이어 읽는다. 북마크 테이블은 interaction이 읽고, 글이 보이는지·검색에 걸리는지·글 쪽 정렬 키는
  * post에 묻는다(PostCandidateService) - 예전에는 한 문장이 bookmarks와 posts를 조인했다(docs/plans/2026-11-16-be-structure-stage2.md PR-9c).
  *
@@ -25,31 +37,24 @@ class BookmarkedPostFinder(
 
     /** after(이전 쪽 마지막 글의 키 값) 다음부터 size개의 글 id를 돌려준다. 첫 쪽이면 after는 null이다. withTotal이면 후보 건수를 함께 센다. */
     fun findAfter(
-        userId: UUID,
-        folderId: UUID?,
-        onlyUncategorized: Boolean,
+        query: BookmarkListQuery,
         sort: BookmarkListSort,
-        search: String?,
         after: List<Comparable<*>>?,
         size: Int,
-        queryEmbedding: FloatArray? = null,
         withTotal: Boolean = false,
     ): KeysetSlice<UUID> {
-        val descending = sort != BookmarkListSort.OLDEST
-        val searching = PostSearchQuery.tokenize(search).isNotEmpty()
+        val searching = PostSearchQuery.tokenize(query.search).isNotEmpty()
 
         return if (!searching && (sort == BookmarkListSort.LATEST || sort == BookmarkListSort.OLDEST)) {
-            readInBookmarkOrder(userId, folderId, onlyUncategorized, descending, after, size, withTotal)
+            readInBookmarkOrder(query, sort, after, size, withTotal)
         } else {
-            readInPostOrder(userId, folderId, onlyUncategorized, sort, descending, search, after, size, queryEmbedding, withTotal)
+            readInPostOrder(query, sort, after, size, withTotal)
         }
     }
 
     private fun readInBookmarkOrder(
-        userId: UUID,
-        folderId: UUID?,
-        onlyUncategorized: Boolean,
-        descending: Boolean,
+        query: BookmarkListQuery,
+        sort: BookmarkListSort,
         after: List<Comparable<*>>?,
         size: Int,
         withTotal: Boolean,
@@ -60,8 +65,8 @@ class BookmarkedPostFinder(
         var hasMore = false
 
         while (true) {
-            val rows = bookmarkRepository.findBookmarkKeysAfter(userId, folderId, onlyUncategorized, descending, readAfter, readSize)
-            val visibleIds = postCandidateService.findVisibleIds(rows.map { it.postId }, userId)
+            val rows = bookmarkRepository.findBookmarkKeysAfter(query.userId, query.folder, sort.descending, readAfter, readSize)
+            val visibleIds = postCandidateService.findVisibleIds(rows.map { it.postId }, query.userId)
 
             val visible = rows.filter { it.postId in visibleIds }
             val room = size - page.size
@@ -81,8 +86,8 @@ class BookmarkedPostFinder(
 
         val total =
             if (withTotal) {
-                val allIds = bookmarkRepository.findBookmarkKeysAfter(userId, folderId, onlyUncategorized, descending, null, Int.MAX_VALUE).map { it.postId }
-                postCandidateService.findVisibleIds(allIds, userId).size.toLong()
+                val allIds = bookmarkRepository.findBookmarkKeysAfter(query.userId, query.folder, sort.descending, null, Int.MAX_VALUE).map { it.postId }
+                postCandidateService.findVisibleIds(allIds, query.userId).size.toLong()
             } else {
                 null
             }
@@ -91,19 +96,14 @@ class BookmarkedPostFinder(
     }
 
     private fun readInPostOrder(
-        userId: UUID,
-        folderId: UUID?,
-        onlyUncategorized: Boolean,
+        query: BookmarkListQuery,
         sort: BookmarkListSort,
-        descending: Boolean,
-        search: String?,
         after: List<Comparable<*>>?,
         size: Int,
-        queryEmbedding: FloatArray?,
         withTotal: Boolean,
     ): KeysetSlice<UUID> {
         val bookmarkedAt =
-            bookmarkRepository.findBookmarkKeysAfter(userId, folderId, onlyUncategorized, descending, null, Int.MAX_VALUE).associate { it.postId to it.createdAt }
+            bookmarkRepository.findBookmarkKeysAfter(query.userId, query.folder, sort.descending, null, Int.MAX_VALUE).associate { it.postId to it.createdAt }
         val order =
             when (sort) {
                 BookmarkListSort.TITLE -> PostRankOrder.TITLE
@@ -114,9 +114,9 @@ class BookmarkedPostFinder(
         val hasFirstKey = order != PostRankOrder.NONE
         val afterFirstKey = after?.takeIf { hasFirstKey }?.first()
         val afterBookmark = after?.let { BookmarkKey(it[it.size - 2] as Instant, it.last() as UUID) }
-        val bookmarkOrder = bookmarkOrder(descending)
+        val bookmarkOrder = bookmarkOrder(sort.descending)
 
-        val ranked = postCandidateService.rankVisible(bookmarkedAt.keys, userId, order, search, afterFirstKey, queryEmbedding)
+        val ranked = postCandidateService.rankVisible(bookmarkedAt.keys, query.userId, order, query.search, afterFirstKey, query.queryEmbedding)
         // 첫 키의 순서는 DB가 정했다. 키가 같은 글끼리만 북마크 시각·글 id로 줄 세운다(예전 쿼리의 둘째·셋째 정렬 키)
         val ordered =
             groupBySameKey(ranked).flatMap { group ->
@@ -136,7 +136,7 @@ class BookmarkedPostFinder(
                 !withTotal -> null
                 // 첫 쪽이면 post가 후보 전체를 돌려줬다
                 after == null -> ranked.size.toLong()
-                else -> postCandidateService.rankVisible(bookmarkedAt.keys, userId, order, search, null, queryEmbedding).size.toLong()
+                else -> postCandidateService.rankVisible(bookmarkedAt.keys, query.userId, order, query.search, null, query.queryEmbedding).size.toLong()
             }
 
         return KeysetSlice(page.map { it.bookmark.postId }, nextKeys, total)

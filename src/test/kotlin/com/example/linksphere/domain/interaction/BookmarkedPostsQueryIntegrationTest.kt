@@ -68,8 +68,8 @@ class BookmarkedPostsQueryIntegrationTest {
         addToFolder(inAandB, folderA)
         addToFolder(inAandB, folderB)
 
-        val folderPage = find(folderId = folderA)
-        val uncategorizedPage = find(onlyUncategorized = true)
+        val folderPage = find(BookmarkFolderFilter.InFolder(folderA))
+        val uncategorizedPage = find(BookmarkFolderFilter.Uncategorized)
 
         // 두 폴더에 든 글도 EXISTS 세미조인이라 한 번만 나온다
         assertEquals(listOf(inAandB, inA), folderPage.content)
@@ -167,30 +167,25 @@ class BookmarkedPostsQueryIntegrationTest {
 
     @Test
     fun `북마크가 없으면 빈 페이지와 총 0건을 돌려준다`() {
-        val page = find(folderId = folderA)
+        val page = find(BookmarkFolderFilter.InFolder(folderA))
 
         assertTrue(page.content.isEmpty())
         assertEquals(0L, page.total)
     }
 
     private fun find(
-        folderId: UUID? = null,
-        onlyUncategorized: Boolean = false,
+        folder: BookmarkFolderFilter = BookmarkFolderFilter.All,
         sort: String = "latest",
         search: String? = null,
         after: List<Comparable<*>>? = null,
         size: Int = 20,
         queryEmbedding: FloatArray? = null,
     ) = bookmarkedPostFinder.findAfter(
-        userId,
-        folderId,
-        onlyUncategorized,
+        BookmarkListQuery(userId, folder, search, queryEmbedding),
         // 서비스와 같은 규칙으로 정렬을 고른다 - 검색 중 latest는 관련도순
         BookmarkListSort.of(sort, searching = search != null),
-        search,
         after,
         size,
-        queryEmbedding,
         withTotal = after == null,
     )
 
