@@ -52,6 +52,19 @@ class PostSearchQueryTest {
         assertEquals((1..10).map { "w$it" }, PostSearchQuery.tokenize((1..11).joinToString(" ") { "w$it" }))
     }
 
+    @Test
+    fun `tokenize drops repeated tokens before keeping the first ten`() {
+        assertEquals(
+            listOf("ai", "개발", "도구", "비교", "추천", "정리", "쿠버네티스"),
+            PostSearchQuery.tokenize("AI 개발 AI 도구 AI 비교 AI 추천 AI 정리 쿠버네티스"),
+        )
+    }
+
+    @Test
+    fun `tokenize treats tokens differing only in case as one`() {
+        assertEquals(listOf("react", "vue"), PostSearchQuery.tokenize("React react REACT vue"))
+    }
+
     // STRIP_CHARS/STRIP_CHARS_KEEP_COMMA는 Postgres regexp_replace용 패턴이지만, 대괄호
     // 문자 클래스 문법은 Java Regex와 호환되므로 여기서도 같은 리터럴로 검증할 수 있다.
     private fun strip(input: String) = input.replace(Regex(PostSearchQuery.STRIP_CHARS), "")

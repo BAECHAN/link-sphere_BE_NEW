@@ -222,7 +222,7 @@ Google SRE 책은 과부하 대응으로 기능을 낮춰 응답하는 방법(gr
 | 글 등록 | 회원당 1시간 20회 | `domain/post/PostController.kt:30-31` |
 | 링크를 다시 읽는 글 수정 | 회원당 1시간 20회. 링크를 바꾸거나 제목을 비운 수정만 센다(크롤링과 AI 분석이 다시 돈다). 등록과 따로 센다 | `domain/post/PostService.kt:52-53` |
 | 검색 임베딩 | IP당 10분 60회 (초과 시 키워드 검색으로 강등) | `domain/post/PostController.kt:35-36` |
-| 검색어 단어 수 | 앞 10개만 글자로 찾음 (넘는 단어는 거절하지 않고 의미 검색에만 쓴다. 북마크함 검색도 같다) | `domain/post/PostSearchQuery.kt:80` |
+| 검색어 단어 수 | 같은 단어를 한 번만 세어 앞 10개만 글자로 찾음 (넘는 단어는 거절하지 않고 의미 검색에만 쓴다. 북마크함 검색도 같다) | `domain/post/PostSearchQuery.kt:80` |
 | 이미지 업로드 시작 | 회원당 1분 10장(`UPLOAD_LIMIT_PER_MINUTE`), 1시간 30장(`UPLOAD_LIMIT_PER_HOUR`). 1분 한도를 먼저 세어, 막힌 시도는 한 시간 몫을 쓰지 않는다. 올린 뒤 등록하지 않거나 지운 이미지도 센다(`DELETE /upload/image/{uploadId}`는 몫을 돌려주지 않는다). FE는 안내 문구에 두 숫자를 적으므로 함께 고친다 | `domain/upload/ImageUploadController.kt` |
 | 링크 미리보기 | 회원당 1시간 60회 (URL 입력마다 1회 크롤링, 읽은 결과는 10분 캐시, 읽지 못한 결과는 캐시하지 않음) | `domain/post/LinkPreviewController.kt:27-28` |
 | 목록 `size` | 최대 50 (글 목록·북마크 폴더 글·내 댓글) | `global/common/Paging.kt:12` |
