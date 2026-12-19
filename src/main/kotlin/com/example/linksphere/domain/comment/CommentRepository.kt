@@ -34,7 +34,7 @@ interface CommentRepository : JpaRepository<TableComment, UUID> {
     fun countByPostId(postId: UUID): Long
 
     // "내 댓글" 목록 첫 쪽. 톰스톤(isDeleted)은 내용이 이미 지워져 보여줄 게 없어 제외한다. 원글은 여기서 함께 읽지
-    // 않는다 - 제목과 공개 여부는 CommentService가 post에 묻고(PostLookupService.findVisibleTitles), 볼 수 없게 된 글의
+    // 않는다 - 제목과 공개 여부는 MyCommentFinder가 post에 묻고(PostLookupService.findVisibleTitles), 볼 수 없게 된 글의
     // 댓글은 거기서 빠진다. 예전에는 글을 join fetch해 이 쿼리가 공개 조건까지 걸었다.
     @Query(
         "SELECT c FROM TableComment c " +

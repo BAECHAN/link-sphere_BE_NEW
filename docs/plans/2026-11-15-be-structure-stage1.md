@@ -32,6 +32,8 @@
 - 계획에 없던 변경: README 트리에 전에 없던 `WeakTitleDetector.kt`·`TableLinkPreview.kt` 줄을 넣었고, BE-ARCHITECTURE §8의 순수 함수 테스트 예시 경로를 linkpreview로 고쳤다
 - 문서: README 트리, BE-ARCHITECTURE 패키지 그래프(post → infra.youtube가 빠지고 post·comment·feed → linkpreview, linkpreview → infra.youtube·global.common이 생김)와 "남은 것"의 linkpreview 경계 항목을 고쳤다. §1 패키지 역할 표·§3·§9는 바뀔 내용이 없어 그대로 뒀다
 
+- 대체됨(일부): `docs/plans/2026-12-19-finder-criteria.md`(#280) — 3단계(Spring Modulith 도입)를 보류로 바꿨다. 기능끼리 JOIN하지 않고 묻는 구조는 그대로 유지한다
+
 <!-- plan-result:end -->
 
 ## Context

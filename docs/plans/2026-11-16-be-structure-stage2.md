@@ -175,6 +175,8 @@
 - 확인하지 못한 것(검사가 못 보는 것): `@Query`가 아닌 곳의 SQL 문자열(`createNativeQuery`), 이름으로 부르는 쿼리, `@JoinTable`·`@SecondaryTable`·상속받은 필드의 테이블 이름. 지금 운영 코드에는 해당하는 곳이 없다
 - 문서: BE-ARCHITECTURE(§2 검사 표에 새 테스트 1행, §3 다른 도메인 금지 항목, 마지막 검토 날짜), `.claude/CLAUDE.md` 패턴 표. 동작이 같아 CHANGELOG에는 넣지 않았다
 
+- 대체됨(일부): `docs/plans/2026-12-19-finder-criteria.md`(#280) — 3단계(Spring Modulith 도입)를 보류로 바꿨다. 기능끼리 JOIN하지 않고 묻는 구조는 그대로 유지한다
+
 <!-- plan-result:end -->
 
 ## Context

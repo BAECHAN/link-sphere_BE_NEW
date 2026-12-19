@@ -174,7 +174,7 @@ class BookmarkedPostFinder(
     }
 
     private companion object {
-        // 보이지 않는 글 때문에 쪽이 덜 찼을 때 다시 읽는 단위(내 댓글의 MY_COMMENTS_REFILL_ROWS와 같은 값)
+        // 보이지 않는 글 때문에 쪽이 덜 찼을 때 다시 읽는 단위(내 댓글 MyCommentFinder의 MY_COMMENTS_REFILL_ROWS와 같은 값)
         const val REFILL_ROWS = 51
     }
 }
