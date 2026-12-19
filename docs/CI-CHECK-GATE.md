@@ -1,6 +1,6 @@
 # Link-Sphere BE — CI 검사 게이트 정비 (2026-09-03)
 
-> 마지막 검토: 2026-12-16 (5장 표에 배포 작업 나누기와 DB 마이그레이션 규칙만 더함). 2026-11-10
+> 마지막 검토: 2026-12-19 (4.4절 `pr-body`와 5장 표의 해당 행만 더함). 2026-12-16 (5장 표에 배포 작업 나누기와 DB 마이그레이션 규칙만 더함). 2026-11-10
 
 ## 1. 쉬운 설명
 
@@ -200,6 +200,36 @@ flowchart TD
   모든 PR에서 돈다. 한 번에 약 2분 40초다(#191 CI, 직접 측정). 처음(#191)에는 서빙 경로 파일이 바뀐 PR에서만 도는 비필수 검사였다.
 - **로컬 재현**: Docker가 필요하다. `GATE=1 ./scripts/serving-path-experiment/run.sh`(커밋한 HEAD를 잰다).
 
+### 4.4 계획에 없던 변경 검사 `pr-body` (2026-12-19 추가)
+
+계획을 승인받은 작업에 승인받지 않은 변경이 섞인 채 병합되는 것을 막는다. FE가 2026-12-15(FE #729)에 먼저 넣었고, 그 뒤 계획 PR
+38개 중 5개에서 "승인 없음" 행 7개를 병합 전에 잡았으며 잘못 막은 것은 없었다([FE #727](https://github.com/BAECHAN/link-sphere_FE_NEW/issues/727), 직접 측정).
+계획은 `docs/plans/2026-12-19-be-unplanned-change-check.md`다.
+
+```mermaid
+flowchart TD
+  ev["PR 열기 · 본문 수정 · push"] --> bot{"dependabot PR?"}
+  bot -->|"예"| skip["건너뜀(통과로 보임)"]
+  bot -->|"아니오"| has{"'계획 대비 구현' 절이 있나"}
+  has -->|"없음"| ok["✅"]
+  has -->|"있음"| row{"모든 행에 판정이 있고<br/>승인 없음이 없나"}
+  row -->|"예"| ok
+  row -->|"아니오"| fail["❌ 고칠 행을 체크 화면에 표시"]
+  fail -->|"본문을 고침"| ev
+```
+
+- **무엇을 보나**: `## 계획 대비 구현` 절의 `계획에 없던 변경 | 판정 | 이유·승인` 표. 판정 칸은 필수·보강·승인됨·승인 없음 중 하나만
+  쓴다. 필수는 이유가, 승인됨은 셋째 칸에 `대화 MM-DD HH:MM`(날짜는 생략 가능)이 있어야 한다. 계획에 없던 변경이 없으면
+  `계획에 없던 변경: 없음` 한 줄을 적는다. 표도 이 줄도 없으면 실패한다. 판정의 뜻은 FE `docs/PR-BODY-CHECK.md` §5.3이 정본이다.
+- **잡지 못하는 것**: 판정과 시각이 사실인지, 표에 빠진 변경이 있는지, 계획을 거쳤는데 절을 쓰지 않은 PR. 대조 에이전트와 병합을
+  승인하는 사람이 본다.
+- **FE와 다른 점**: FE는 필수 절 네 개(요약·영향 범위 등)도 본다. 여기는 템플릿이 달라 표만 본다(2026-12-19 사용자 결정). FE 규칙을
+  최근 BE PR 40개에 돌려 보니 필수 절 때문에 37개가 실패했다(직접 측정).
+- **규칙은 FE에서 복사했다**: `scripts/lib/unplanned-changes.mjs`가 FE `scripts/lib/pr-body.js`의 같은 함수다. 고칠 때는 두 저장소를 함께
+  고친다. 어긋나도 알려 주는 검사는 없다.
+- **필수 체크다(2026-12-19 사용자 결정)**: 잡 이름 `pr-body`를 규칙셋에 건다. 본문만 고쳐도 다시 돌고, 이때 `ci.yml`은 돌지 않는다.
+- **로컬 재현**: `node scripts/check-pr-body.mjs <본문 파일>`. 규칙 테스트는 `node --test scripts/lib/unplanned-changes.test.mjs`.
+
 ## 5. 운영 파라미터
 
 | 파라미터 | 값 | 실제 위치 |
@@ -224,8 +254,9 @@ flowchart TD
 | 깨지는 변경 승인 라벨 | `breaking-api` — 종료 코드 1만 통과, 경고 주석을 남김 | `api-compat.yml` "깨지는 변경 검사" 스텝 |
 | 서빙 경로 비교 트리거 | `pull_request`(경로 필터 없음 — 필수 체크라서), `workflow_dispatch`, 동시성 그룹 `serving-path-${{ github.ref }}`, 제한 30분, 잡 이름 `serving-path`(규칙셋이 이 이름을 가리킨다) | `.github/workflows/serving-path.yml` |
 | 서빙 경로 비교 판정 | 기대값 실패 0건, Tomcat과의 차이가 허용 목록과 글자까지 같음 | `compare.py`의 `gate_failures`, `accepted-differences.json` |
+| 계획에 없던 변경 검사 트리거 | `pull_request` types `opened`·`edited`·`synchronize`·`reopened`(필터 없음, dependabot PR은 건너뜀), 동시성 그룹 `pr-body-<PR 번호>`, 제한 5분, 잡 이름 `pr-body`(규칙셋이 이 이름을 가리킨다) | `.github/workflows/pr-body.yml` |
 | 스펙 생성 태스크 | `./gradlew openApiSpec` → `build/openapi/openapi.json`, 경로 하한 30개(2026-10 기준 37개) | `build.gradle.kts`의 `openApiSpec`, `OpenApiSpecExportTest.kt` |
-| main 브랜치 규칙셋 | `Main Branch Protect`(2026-10-13): 브랜치 삭제 금지·강제 push 금지, 우회 없음(관리자에게도 적용). 만든 뒤 임시 브랜치를 대상에 잠깐 넣어 강제 push(`Cannot force-push to this branch`)와 삭제(`Cannot delete this branch`)가 거절되는 것을 확인했다. 2026-10-14부터 필수 상태 검사 `check`(출처를 GitHub Actions로 고정, 최신 main 기준 재실행 요구는 끔)를 건다 — `check`가 초록이어야 PR이 머지되고, 관리자 예외가 없어 `main` 직접 push(릴리즈 커밋 포함)도 `GH013`으로 거절된다. 2026-10-30부터 필수 체크에 `api-compat`(§4.1)를 더했다 — 같은 규칙의 `required_status_checks` 배열에 `{"context": "api-compat", "integration_id": 15368}`을 넣어 `PUT`했다. 2026-11-10부터 `serving-path`(§4.3)도 같은 방식으로 더했다. 되돌리려면 이 규칙셋을 `PUT`해 `required_status_checks` 규칙을 뺀다 | GitHub 설정(코드 아님, 규칙셋 id 25000908) — 적용 규칙: `gh api repos/BAECHAN/link-sphere_BE_NEW/rules/branches/main`, 대상·우회 목록: `gh api repos/BAECHAN/link-sphere_BE_NEW/rulesets/25000908` |
+| main 브랜치 규칙셋 | `Main Branch Protect`(2026-10-13): 브랜치 삭제 금지·강제 push 금지, 우회 없음(관리자에게도 적용). 만든 뒤 임시 브랜치를 대상에 잠깐 넣어 강제 push(`Cannot force-push to this branch`)와 삭제(`Cannot delete this branch`)가 거절되는 것을 확인했다. 2026-10-14부터 필수 상태 검사 `check`(출처를 GitHub Actions로 고정, 최신 main 기준 재실행 요구는 끔)를 건다 — `check`가 초록이어야 PR이 머지되고, 관리자 예외가 없어 `main` 직접 push(릴리즈 커밋 포함)도 `GH013`으로 거절된다. 2026-10-30부터 필수 체크에 `api-compat`(§4.1)를 더했다 — 같은 규칙의 `required_status_checks` 배열에 `{"context": "api-compat", "integration_id": 15368}`을 넣어 `PUT`했다. 2026-11-10부터 `serving-path`(§4.3)도, 2026-12-19부터 `pr-body`(§4.4)도 같은 방식으로 더했다. 체크 하나만 되돌리려면 이 규칙셋을 `PUT`해 배열에서 그 이름만 빼고, 모두 풀려면 `required_status_checks` 규칙을 뺀다 | GitHub 설정(코드 아님, 규칙셋 id 25000908) — 적용 규칙: `gh api repos/BAECHAN/link-sphere_BE_NEW/rules/branches/main`, 대상·우회 목록: `gh api repos/BAECHAN/link-sphere_BE_NEW/rulesets/25000908` |
 
 ## 6. 검증 결과
 

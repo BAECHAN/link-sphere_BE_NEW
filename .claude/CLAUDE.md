@@ -36,6 +36,10 @@
   (`~/project/claude-base/skills/`, 2026-12-19에 이 절에서 옮김). 아래는 이 레포가 더하는 것이다.
 - **구현 결과 블록의 검사** — CI(`ci.yml`의 "docs/plans 불변성 확인" 스텝)는 블록과 빈 줄을 뺀 나머지가 바뀌면 막는다. 근거와
   형식 예시는 `docs/plans/2026-11-03-plan-result-block.md`(FE와 같은 사본).
+- **계획에 없던 변경의 승인** — `## 계획 대비 구현` 절에 `계획에 없던 변경 | 판정 | 이유·승인` 표를 둔다(이탈도 한 행씩, 없으면
+  `계획에 없던 변경: 없음` 한 줄). 판정은 필수(이유)·보강(테스트·문서만)·승인됨(`대화 MM-DD HH:MM`)·승인 없음이고, plan-verifier가
+  낸 판정을 쓴다. 승인 없음이 남아 있으면 필수 체크 `pr-body`가 실패한다. PR을 열기 전에
+  `node scripts/check-pr-body.mjs <본문 파일>`을 돌린다(`docs/CI-CHECK-GATE.md` §4.4, 규칙 정본: FE `docs/PR-BODY-CHECK.md` §5.3).
 
 ---
 
@@ -188,7 +192,7 @@ FE가 `docs/FE-ARCHITECTURE.md`를 정본으로 두고 CLAUDE.md에 요약표만
    [`docs/VERSION-COMPATIBILITY.md`](https://github.com/BAECHAN/link-sphere_FE_NEW/blob/main/docs/VERSION-COMPATIBILITY.md)에도
    상대 레포 최소 버전 행 추가 — BE 자체 사본은 2026-09-14부로 폐지하고 안내
    문서로만 남겼다(경위: FE `docs/DECISIONS.md` 2026-09-14 항목)
-3. `chore(release): vX.Y.Z` 커밋을 워크트리 브랜치에 올려 **PR로 머지**한다(#129 방식). main 규칙셋이 필수 체크 `check`·`api-compat`를 요구하고 관리자 예외가 없어 `git push origin main`은 거절된다(`GH013`, 2026-10-14부터 — `docs/CI-CHECK-GATE.md` §5 "main 브랜치 규칙셋"). 머지되면 아래 4번의 `release.yml`이 main push를 감지한다
+3. `chore(release): vX.Y.Z` 커밋을 워크트리 브랜치에 올려 **PR로 머지**한다(#129 방식). main 규칙셋이 필수 체크 `check`·`api-compat`·`serving-path`·`pr-body`를 요구하고 관리자 예외가 없어 `git push origin main`은 거절된다(`GH013`, 2026-10-14부터 — `docs/CI-CHECK-GATE.md` §5 "main 브랜치 규칙셋"). 머지되면 아래 4번의 `release.yml`이 main push를 감지한다
 4. **태그·GitHub Release는 수동으로 만들지 않는다** — `.github/workflows/release.yml`이 `CHANGELOG.md` push를 감지해 최신 버전 섹션을 파싱, 동명 태그가 없으면 자동으로 태그 생성 + `gh release create`까지 수행한다(이미 있으면 스킵하는 멱등 동작). `git tag`/`gh release create`를 직접 실행할 필요 없음.
 
 ## 문서 형식
