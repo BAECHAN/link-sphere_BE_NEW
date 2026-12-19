@@ -1457,6 +1457,8 @@ squash 병합한 뒤 워크플로별로 확인한다:
 | `prod-alias-drift-check.yml` | 6시간 예약 실행, 또는 `gh workflow run prod-alias-drift-check.yml --ref main` |
 | `history-dispatch.yml`·`release.yml` | 수동 실행이 없어 다음 실제 이벤트(소스 변경 push·`CHANGELOG.md` 갱신) 때 |
 | `api-compat.yml` | 그 PR의 API Compat |
+| `serving-path.yml` | 그 PR의 서빙 경로 비교 |
+| `pr-body.yml` | Dependabot PR에서는 건너뛰므로, 병합 뒤 처음 열리는 일반 PR |
 | `api-docs-pages.yml` | 병합 직후 자동(자기 파일이 경로 필터에 있음), 또는 `gh workflow run api-docs-pages.yml --ref main` |
 
 **oasdiff 이미지는 Dependabot이 올리지 않는다** — `api-compat.yml`은 액션이 아니라 `docker run`으로 oasdiff를 부르고,

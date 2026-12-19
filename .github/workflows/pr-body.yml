@@ -1,0 +1,42 @@
+name: PR Body Check
+
+# 계획을 거친 PR(본문에 "## 계획 대비 구현" 절이 있는 PR)에서 계획에 없던 변경마다 판정이 있고 "승인 없음"이 남지 않았는지 본다.
+# 절이 없는 PR은 통과한다. 판정이 사실인지는 판단하지 않는다 - 병합을 승인하는 사람이 본다.
+# 판정 규칙은 scripts/lib/unplanned-changes.mjs, 배경은 docs/CI-CHECK-GATE.md §4.4. FE pr-body.yml과 같은 구조다.
+#
+# ci.yml과 나눈 이유: 본문만 고친 edited 이벤트에 테스트 전체를 다시 돌리지 않으려고. ci.yml은 같은 브랜치의 새 실행이
+# 이전 실행을 취소하므로 거기 edited를 더하면 본문을 고칠 때마다 돌던 테스트가 처음부터 다시 돈다.
+# synchronize도 받는 건 새 커밋에도 이 체크 결과가 붙게 하려는 것이다.
+on:
+  # 필수 체크라 base 브랜치·경로 필터를 두지 않는다 - 걸리지 않은 PR이 "Expected" 상태로 멈춘다(api-compat.yml과 같은 이유)
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+concurrency:
+  # 동시성 그룹은 레포 전체에서 공유된다 - 다른 워크플로와 이름이 같으면 서로를 취소한다
+  group: pr-body-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # 규칙셋 Main Branch Protect가 이 잡 이름을 필수 체크로 가리킨다
+  pr-body:
+    # dependabot PR은 본문 형식을 우리가 정하지 않는다. 건너뛴 잡은 성공으로 보고돼 병합을 막지 않는다
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # 외부 패키지를 쓰지 않아 러너에 든 Node로 돌린다(setup-node 없음)
+      - name: 판정 규칙 테스트
+        run: node --test scripts/lib/unplanned-changes.test.mjs
+
+      - name: 계획에 없던 변경 확인
+        # 본문은 PR 작성자가 쓰는 입력이라 run 안에 ${{ }}로 바로 넣지 않고 환경변수로 넘긴다
+        run: node scripts/check-pr-body.mjs
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
