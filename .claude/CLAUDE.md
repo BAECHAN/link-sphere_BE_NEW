@@ -31,28 +31,11 @@
 
 ### 계획과 PR 본문
 
-- **계획 파일** — plan mode로 세운 계획은 `docs/plans/<YYYY-MM-DD>-<slug>.md`로 구현 코드와 같은 PR에 커밋한다. plan mode를
-  거치지 않은 사소한 즉시 구현에는 적용하지 않는다.
-- **대조** — PR을 열기 전에 `plan-verifier`(사용자 범위 에이전트, 정본은 `~/project/claude-base/agents/plan-verifier.md`)에
-  계획 파일·diff 파일·대화 요약 파일의 경로를 넘긴다. 이 에이전트는 도구가 Read·Grep·Glob뿐이라 `git diff origin/main...HEAD`를
-  스크래치패드 파일로 떨궈 넘기고, 대화 요약은 `node ~/project/claude-base/scripts/session-digest.mjs --out <스크래치패드 파일>`로
-  만든다(대화가 그대로 들어 있어 커밋하지 않는다). 쓸 수 없으면 general-purpose에 맡긴다 — 내장 Explore·Plan은 CLAUDE.md를
-  로드하지 않는다([sub-agents 문서](https://code.claude.com/docs/en/sub-agents)).
-- **PR 본문 `## 계획 대비 구현`** — 대조 결과를 계획 항목별로 "구현됨(파일:줄)/이탈(이유)/미구현"으로 정리하고
-  `docs/plans/`의 해당 파일을 링크한다(원문을 PR 본문에 다시 붙이지 않는다). 포맷팅·린트 수정처럼 구현 중 필요했던 세부
-  조정은 이탈이 아니다. 계획에 명시된 설계 결정이 다르게 구현된 경우만 이탈이다.
-- **구현 결과 블록** — `docs/plans/*.md`는 커밋된 뒤 H1 바로 아래 `구현 결과` 블록 하나만 고친다. 대조자에게 받은 블록 초안을
-  같은 PR에서 계획 파일에 붙인다. 형식은 다음과 같다.
-  - 줄 맨 앞의 `<!-- plan-result:start … -->`와 `<!-- plan-result:end -->` 사이에 둔다.
-  - 그 안에 `## 구현 결과` 제목, `> #PR · 날짜 대조 · 이탈 N · 미구현 N` 한 줄, 이탈(이유 종류)·미구현·계획에
-    없던 변경을 "무엇이 어떻게 달라졌나"로 적은 목록을 둔다.
-  - `파일:줄` 근거는 PR 본문에만 둔다. 차이가 없으면 "없음" 한 줄로 쓴다.
-  - 표식 예시를 계획 본문에 적을 때는 들여쓰거나 인라인 코드로만 쓴다.
-
-  나중에 다른 계획이 이 계획을 뒤집으면 그 PR에서 이 블록에 `대체됨: <새 계획>(#PR)`을
-  덧붙인다(블록이 없던 옛 계획이면 새로 만든다). 그래서 계획 파일만 열어도 실제로 무엇을
-  했는지 알 수 있다. CI(`ci.yml`의 "docs/plans 불변성 확인" 스텝)는 블록과 빈 줄을 뺀 나머지가
-  바뀌면 막는다. 근거와 형식 예시는 `docs/plans/2026-11-03-plan-result-block.md`(FE와 같은 사본).
+- **공통 절차** — 계획 파일 위치, `plan-verifier` 대조(diff·대화 요약 파일 넘기기), PR 본문 `## 계획 대비 구현`, 구현 결과
+  블록 운영은 사용자 범위 `plan-pr-procedure` skill, 계획의 섹션 구조와 결과 블록 형식은 `plan-doc-structure` skill이 정본이다
+  (`~/project/claude-base/skills/`, 2026-12-19에 이 절에서 옮김). 아래는 이 레포가 더하는 것이다.
+- **구현 결과 블록의 검사** — CI(`ci.yml`의 "docs/plans 불변성 확인" 스텝)는 블록과 빈 줄을 뺀 나머지가 바뀌면 막는다. 근거와
+  형식 예시는 `docs/plans/2026-11-03-plan-result-block.md`(FE와 같은 사본).
 
 ---
 
@@ -97,7 +80,9 @@
 
 코드 수정은 워크트리에서만 하고 메인 체크아웃에서는 스테이징하지 않는다. 이 규칙은 공통 지침 "안전·권한"과 가드 훅
 (`~/project/claude-base/hooks/`의 edit-guard·bash-guard, 레포별 사실은 `.claude/repo-policy.json`)이 맡는다 — 막히면 안내하는
-명령으로 바꾸고 우회하지 않는다. 아래는 이 레포의 사실이다.
+명령으로 바꾸고 우회하지 않는다. 만들기 전 확인(미푸시 커밋, `git worktree list`·`prune`), 병합·배포 뒤 정리, `ExitWorktree(remove)`가
+거부될 때의 수동 정리(세 조건, `EnterWorktree({ path })` 재진입)는 사용자 범위 `worktree-procedure` skill이 정본이다
+(2026-12-19에 이 절에서 옮김). 아래는 이 레포의 사실이다.
 
 - **Never** 워크트리 진입 후 부트스트랩 생략 → `EnterWorktree`로 만든 워크트리는 gitignore된
   설정 파일이 없다. 진입 직후 반드시 실행:
@@ -109,17 +94,8 @@
   읽지 않고 `application.yml`·코드의 `${...}` 참조에서 찾거나 사용자에게 묻는다
 - **Never** 여러 워크트리에서 동시에 `bootRun` → 포트(8080)와 DB(원격 Postgres, `ddl-auto: none`)
   는 워크트리로 격리되지 않는다. dev 서버는 한 번에 한 워크트리에서만 띄운다
-- **Never** `EnterWorktree` 기본값(`fresh` = `origin/main` 기준)을 확인 없이 사용 → 작업 시작 전 `git log origin/main..main`으로
-  미푸시 커밋이 있는지 먼저 확인한다
-- **Never** 병합·배포까지 확인된 워크트리를 남겨 두지 않는다 → 병합과 그 병합으로 도는 배포 성공까지 확인했으면(배포가
-  트리거되지 않는 변경이면 병합 확인까지) `ExitWorktree(action: "remove")`로 워크트리와 로컬 브랜치를 지운다(원격 브랜치는 레포 설정
-  `delete_branch_on_merge`가 병합 때 자동으로 지운다). 배포가 실패하면
-  원인을 다 볼 때까지 남기고, 병합 전에 세션을 떠날 때는 `ExitWorktree(action: "keep")`으로 나온다. `ExitWorktree(remove)`가
-  거부되면(다른 세션이 만들었거나 `EnterWorktree({ path })`로 재진입한 경우) 손으로 지우되, squash 병합이라 `git branch -d`가 안
-  되므로 먼저 ① `gh pr view <번호> --json state,headRefOid`가 `MERGED`이고 ② `headRefOid`가 `git -C <경로> rev-parse HEAD`와 같고
-  ③ `git -C <경로> status --porcelain`이 비어 있는지 확인한 뒤 `git worktree remove <경로>`(`--force` 없이) +
-  `git branch -D <브랜치>`. 새 워크트리를 만들기 전 `git worktree list`로 목록을 훑고, 디렉토리는 있는데 목록엔 없는
-  경우(비정상 종료로 등록이 깨진 경우)만 `git worktree prune`으로 정리한다
+- 병합된 PR의 원격 브랜치는 레포 설정 `delete_branch_on_merge`가 병합 때 자동으로 지운다. 로컬 브랜치와 워크트리는
+  `worktree-procedure` skill대로 지운다
 - **Never** 새 lint/format 도구를 들이면서 ignore 동작을 확인하지 않는다 → `.claude/worktrees/` 같은 중첩 경로에 빌드 산출물을
   만들어 실제로 걸러지는지 확인한다. ignore 문법은 도구마다 다르다(FE 사례: FE `.claude/CLAUDE.md` "워크트리"의 ESLint
   `**/` 규칙)
@@ -195,40 +171,24 @@ FE가 `docs/FE-ARCHITECTURE.md`를 정본으로 두고 CLAUDE.md에 요약표만
 
 ## 릴리즈노트 (CHANGELOG) 관리
 
-레포 루트 `CHANGELOG.md`로 변경 이력을 관리한다. 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/) + [SemVer](https://semver.org/lang/ko/), **한글 작성**.
+레포 루트 `CHANGELOG.md`로 변경 이력을 관리한다. 공통 형식(Keep a Changelog + SemVer, 한글, `[Unreleased]`에 넣는 커밋 종류,
+기본 섹션, 요약 줄 72자, `<details>` 블록의 빈 줄 규칙, 버전 승격)은 사용자 범위 `changelog-format` skill에 있다(2026-12-19에
+이 절에서 옮김). 아래는 이 레포가 더하는 규칙이다.
 
 **규칙**
-- `feat` / `fix` / `perf` / 동작이 바뀌는 `refactor` 커밋 시 → **`CHANGELOG.md`의 `[Unreleased]` 섹션에 항목 추가**를 같은 커밋에 포함한다.
-- 섹션: `Added` / `Changed` / `Fixed` / `Removed`. DB 변경은 `Migration`(실행할 번호 파일 명시) 섹션 사용.
-- `docs` / `style` / `test` / `chore` 등 사용자 영향 없는 변경은 기록하지 않는다.
-
-**항목 포맷** — 한 줄 요약 + 접힌 상세로 훑어볼 수 있게 쓴다.
-```markdown
-- `post` 게시글 등록 시 북마크 폴더를 함께 지정 가능
-  <details><summary>배경·구현</summary>
-
-  지금까지는 등록 후 별도 API를 호출해야 폴더에 담을 수 있었다. `PostService.createPost`
-  트랜잭션 안에서 동일한 검증·insert 순서로 처리한다.
-  (`PostDTO.PostCreateRequest`, `PostService.createPost`)
-
-  </details>
-```
-- 요약 줄: `` `스코프` `` + 공백 + 한 줄(72자 이내, 줄바꿈·마침표 없음). 굵게(`**`) 쓰지 않는다.
-  스코프는 `post` `comment` `auth` `member` `bookmark` `category` `upload` `infra` `fcm` `config` 중 하나.
-- 상세 블록: `<summary>`는 `배경·구현`으로 통일. `<summary>` 다음과 `</details>` 앞에 빈 줄을
-  반드시 넣는다(없으면 GitHub이 안의 마크다운을 파싱하지 않는다). 배경·트레이드오프·영향
-  파일 목록을 요약 없이 그대로 적는다 — 짧은 항목은 상세 블록을 생략해도 된다.
+- DB 변경은 `Migration`(실행할 번호 파일 명시) 섹션을 쓴다.
+- `test` 커밋도 기록하지 않는다.
+- 요약 줄의 스코프는 `post` `comment` `auth` `member` `bookmark` `category` `upload` `infra` `fcm` `config` 중 하나다.
 - `### Migration`·`### Notes`는 접지 않는다 — 배포 시 반드시 봐야 하는 정보다.
 
 **릴리즈 시점** (버전 확정)
-1. `[Unreleased]` 항목들을 새 버전 섹션 `## [X.Y.Z] - YYYY-MM-DD` 으로 승격 (빈 `[Unreleased]` 유지), 하단 compare 링크 갱신 (`https://github.com/BAECHAN/link-sphere_BE_NEW`)
+1. `changelog-format` skill "버전 승격"대로 승격한다. 하단 compare 링크의 저장소는 `https://github.com/BAECHAN/link-sphere_BE_NEW`다
 2. API 계약(요청/응답 스펙, 필드 추가·제거, permitAll 등)이 바뀌었다면 FE 레포 정본
    [`docs/VERSION-COMPATIBILITY.md`](https://github.com/BAECHAN/link-sphere_FE_NEW/blob/main/docs/VERSION-COMPATIBILITY.md)에도
    상대 레포 최소 버전 행 추가 — BE 자체 사본은 2026-09-14부로 폐지하고 안내
    문서로만 남겼다(경위: FE `docs/DECISIONS.md` 2026-09-14 항목)
 3. `chore(release): vX.Y.Z` 커밋을 워크트리 브랜치에 올려 **PR로 머지**한다(#129 방식). main 규칙셋이 필수 체크 `check`·`api-compat`를 요구하고 관리자 예외가 없어 `git push origin main`은 거절된다(`GH013`, 2026-10-14부터 — `docs/CI-CHECK-GATE.md` §5 "main 브랜치 규칙셋"). 머지되면 아래 4번의 `release.yml`이 main push를 감지한다
 4. **태그·GitHub Release는 수동으로 만들지 않는다** — `.github/workflows/release.yml`이 `CHANGELOG.md` push를 감지해 최신 버전 섹션을 파싱, 동명 태그가 없으면 자동으로 태그 생성 + `gh release create`까지 수행한다(이미 있으면 스킵하는 멱등 동작). `git tag`/`gh release create`를 직접 실행할 필요 없음.
-- 버전 체계: 정식 릴리즈 전 개발 단계 = `0.x`. 현재 버전은 `CHANGELOG.md`의 최신 `## [X.Y.Z]` 섹션(또는 하단 compare 링크)에서 확인한다 — 릴리즈마다 바뀌는 값이라 여기 숫자로 적지 않는다(`0.10.0`으로 적혀 있다가 v0.11.0 릴리즈 뒤 낡았다, 2026-10-28. FE `changelog-release` skill과 같은 방식)
 
 ## 문서 형식
 
