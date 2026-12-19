@@ -7,7 +7,7 @@
 > **읽고 나면**: 요청이 어느 코드를 거치는지, 레이어끼리 무엇을 참조하고 어떤 타입을 주고받는지(§3) 따라갈 수 있고, 자동 검사(§2)와 선례 패턴(§7)에 맞춰 새 코드를 쓸 수 있다.
 > 지금 코드가 규칙과 어긋나는 곳은 §9에 모아 두었다 — 그쪽을 본떠 쓰지 않는다.
 >
-> **마지막 검토**: 2026-12-17 (§1의 `global/common` 목록과 §6의 외부 호출 항목만 고침 — 봇이 먼저 읽은 결과를 인자로 넘김, LIKE 패턴 함수). 같은 날 앞서 (§5 세션 토큰 항목과 §7-2의 세션을 바꾸는 코드 항목만 고침 — 세션을 바꾸기 전에 회원을 잠금). 같은 날 앞서 (§1 잡 표의 `account-purge`와 패키지 그래프의 member → ratelimit, §3 컨트롤러 레이트리밋, §4의 오류 응답과 code 표, §7-12의 예시만 고침 — 비밀번호를 이어서 5번 틀리면 잠금, 쉬운 비밀번호 막기). 이전 2026-12-16 (§7-5의 잠그고 다시 읽기 항목에 댓글과 잠그는 순서만 더함). 이전 2026-12-16 (§1 패키지 그래프의 member → ratelimit, §3 컨트롤러 레이트리밋 항목만 고침 — 비밀번호 시도와 링크를 다시 읽는 글 수정의 한도를 더함). 이전 2026-12-16 (§5 "역할을 추가하려면", §8 표의 DB 구조 규칙 행, §10 "새 도메인" 항목만 고침 — DB 구조를 검사하는 테스트를 더함). 이전 2026-12-16 (§1 잡 표의 `feed-item`, §3 접미사 표의 `*Processor` 행, §6의 선언 위치와 외부 호출 항목, §7-5·§7-14의 저장 클래스와 크롤링 횟수, §9 표의 외부 호출 행만 고침 — 크롤링하는 동안 DB 연결을 놓음). 이전 2026-12-16 (§7-6에 등록하지 않은 이미지를 지우는 API만 더함). 이전 2026-12-16 (§3 접미사 표의 `*Processor` 행, §6의 외부 호출 항목, §7-5의 원본이 바뀌는 잡 항목, §9 표의 외부 호출 행만 고침 — AI 분석이 그 사이의 글 수정을 덮지 않게 함). 이전 2026-12-15 (§1 패키지 역할·그래프의 `global/storage`, §4 code 표의 이미지 업로드 세 행만 고침 — 내용으로 검사하는 이미지 업로드 API를 더함). 이전 2026-11-30 (§1 잡 표의 `comment-postprocess` 맡기는 조건만 고침 — 댓글 수정은 다시 크롤링할 외부 링크가 있을 때만 뒷일을 맡김). 이전 2026-11-25 (§1 그림·잡 표·패키지 역할·그래프, §7-5·§7-7·§7-11만 고침 — og 이미지 사본 잡 두 개와 사본 저장 인터페이스 `global/storage`를 더함). 이전 2026-11-23 (§4 code 표의 `LoginRequiredException` 행, §5 공개 GET 항목, §7-8 id 집합 필터 문장만 고침 — 토큰 없이 보낸 로그인 전용 `filter`를 401로 거절함). 이전 2026-11-19 (§2 반환 규칙 행과 §4 성공 응답의 HTML 예외만 고침 — 메신저 미리보기 봇용 OG HTML 엔드포인트를 더함). 같은 날 앞서 (§7-8·§7-10의 `PostLookupService` 항목만 고침 — 댓글의 우리 글 링크 카드를 글에서 직접 읽게 함). 이전 2026-11-18 (§7-8의 id 집합 필터 항목만 고침 — `filter=isLiked`가 최근 좋아요 10,000개만 넘기게 함). 같은 날 앞서 (§4 실패 표의 `BOOKMARK_LIMIT_EXCEEDED` 행과 §7 상수 항목의 `BookmarkLimits`만 고침 — 회원당 북마크 저장 한도를 더함). 이전 2026-11-17 (§2 검사 표와 §3의 다른 도메인 금지 항목만 고침 — `@Query` 문자열에 적은 다른 패키지의 엔티티·테이블 이름 검사를 더함). 이전 2026-11-16 (§2·§3의 위반 수, §5 역할·권한 흐름, §6 메서드 이름만 고침 — auth가 회원 테이블을 조인하지 않고 역할을 member에 묻게 함). 같은 날 앞서 (§1 그래프, §2·§3의 위반 수, §3 접미사 표, §7-5만 고침 — 탈퇴 로직을 member로 옮기고 다른 패키지의 데이터는 동기 이벤트를 듣는 쪽이 지우게 함). 같은 날 앞서 (§1 패키지 역할·그래프, §2 검사 표, §3 global → domain 예외, §9 순환 간선만 고침 — `ErrorResponse`를 `global/exception`으로 옮기고 `SecurityConfig`가 auth 필터의 구체 타입을 모르게 함). 같은 날 앞서 (§1 잡 표·패키지 역할·그래프, §3 접미사 표, §7-5, §9 순환 간선만 고침 — 뒷일 전달을 `global/job`으로 옮김). 이전 2026-11-15 (§1 패키지 그래프, §8 순수 함수 테스트 예시 경로, "남은 것"의 linkpreview 항목만 고침. 같은 날 §11 도구 선택 표의 Detekt 행도 고침). 이전 2026-11-12 (§4 실패 표의 `page=-1` 예, §7-8 N+1의 `countQuery` 예, §7-9 페이징의 `page` 서술만 고침, 같은 날 `page` 400 코드 제거를 반영). 이전 2026-11-11 (§3 컨트롤러·Service에 두는 한도와 §7-3 조회 기록만 고침). 이전 2026-11-10 (§1 요청 파이프라인의 서빙 경로만 고침), 2026-11-07
+> **마지막 검토**: 2026-12-19 (§2 검사 표, §3의 함수 이름·역할 접미사 표, §10의 새 클래스·함수 항목, §7의 바뀐 함수 이름만 고침 — 이름 규칙을 정하고 테스트로 막음). 이전 2026-12-17 (§1의 `global/common` 목록과 §6의 외부 호출 항목만 고침 — 봇이 먼저 읽은 결과를 인자로 넘김, LIKE 패턴 함수). 같은 날 앞서 (§5 세션 토큰 항목과 §7-2의 세션을 바꾸는 코드 항목만 고침 — 세션을 바꾸기 전에 회원을 잠금). 같은 날 앞서 (§1 잡 표의 `account-purge`와 패키지 그래프의 member → ratelimit, §3 컨트롤러 레이트리밋, §4의 오류 응답과 code 표, §7-12의 예시만 고침 — 비밀번호를 이어서 5번 틀리면 잠금, 쉬운 비밀번호 막기). 이전 2026-12-16 (§7-5의 잠그고 다시 읽기 항목에 댓글과 잠그는 순서만 더함). 이전 2026-12-16 (§1 패키지 그래프의 member → ratelimit, §3 컨트롤러 레이트리밋 항목만 고침 — 비밀번호 시도와 링크를 다시 읽는 글 수정의 한도를 더함). 이전 2026-12-16 (§5 "역할을 추가하려면", §8 표의 DB 구조 규칙 행, §10 "새 도메인" 항목만 고침 — DB 구조를 검사하는 테스트를 더함). 이전 2026-12-16 (§1 잡 표의 `feed-item`, §3 접미사 표의 `*Processor` 행, §6의 선언 위치와 외부 호출 항목, §7-5·§7-14의 저장 클래스와 크롤링 횟수, §9 표의 외부 호출 행만 고침 — 크롤링하는 동안 DB 연결을 놓음). 이전 2026-12-16 (§7-6에 등록하지 않은 이미지를 지우는 API만 더함). 이전 2026-12-16 (§3 접미사 표의 `*Processor` 행, §6의 외부 호출 항목, §7-5의 원본이 바뀌는 잡 항목, §9 표의 외부 호출 행만 고침 — AI 분석이 그 사이의 글 수정을 덮지 않게 함). 이전 2026-12-15 (§1 패키지 역할·그래프의 `global/storage`, §4 code 표의 이미지 업로드 세 행만 고침 — 내용으로 검사하는 이미지 업로드 API를 더함). 이전 2026-11-30 (§1 잡 표의 `comment-postprocess` 맡기는 조건만 고침 — 댓글 수정은 다시 크롤링할 외부 링크가 있을 때만 뒷일을 맡김). 이전 2026-11-25 (§1 그림·잡 표·패키지 역할·그래프, §7-5·§7-7·§7-11만 고침 — og 이미지 사본 잡 두 개와 사본 저장 인터페이스 `global/storage`를 더함). 이전 2026-11-23 (§4 code 표의 `LoginRequiredException` 행, §5 공개 GET 항목, §7-8 id 집합 필터 문장만 고침 — 토큰 없이 보낸 로그인 전용 `filter`를 401로 거절함). 이전 2026-11-19 (§2 반환 규칙 행과 §4 성공 응답의 HTML 예외만 고침 — 메신저 미리보기 봇용 OG HTML 엔드포인트를 더함). 같은 날 앞서 (§7-8·§7-10의 `PostLookupService` 항목만 고침 — 댓글의 우리 글 링크 카드를 글에서 직접 읽게 함). 이전 2026-11-18 (§7-8의 id 집합 필터 항목만 고침 — `filter=isLiked`가 최근 좋아요 10,000개만 넘기게 함). 같은 날 앞서 (§4 실패 표의 `BOOKMARK_LIMIT_EXCEEDED` 행과 §7 상수 항목의 `BookmarkLimits`만 고침 — 회원당 북마크 저장 한도를 더함). 이전 2026-11-17 (§2 검사 표와 §3의 다른 도메인 금지 항목만 고침 — `@Query` 문자열에 적은 다른 패키지의 엔티티·테이블 이름 검사를 더함). 이전 2026-11-16 (§2·§3의 위반 수, §5 역할·권한 흐름, §6 메서드 이름만 고침 — auth가 회원 테이블을 조인하지 않고 역할을 member에 묻게 함). 같은 날 앞서 (§1 그래프, §2·§3의 위반 수, §3 접미사 표, §7-5만 고침 — 탈퇴 로직을 member로 옮기고 다른 패키지의 데이터는 동기 이벤트를 듣는 쪽이 지우게 함). 같은 날 앞서 (§1 패키지 역할·그래프, §2 검사 표, §3 global → domain 예외, §9 순환 간선만 고침 — `ErrorResponse`를 `global/exception`으로 옮기고 `SecurityConfig`가 auth 필터의 구체 타입을 모르게 함). 같은 날 앞서 (§1 잡 표·패키지 역할·그래프, §3 접미사 표, §7-5, §9 순환 간선만 고침 — 뒷일 전달을 `global/job`으로 옮김). 이전 2026-11-15 (§1 패키지 그래프, §8 순수 함수 테스트 예시 경로, "남은 것"의 linkpreview 항목만 고침. 같은 날 §11 도구 선택 표의 Detekt 행도 고침). 이전 2026-11-12 (§4 실패 표의 `page=-1` 예, §7-8 N+1의 `countQuery` 예, §7-9 페이징의 `page` 서술만 고침, 같은 날 `page` 400 코드 제거를 반영). 이전 2026-11-11 (§3 컨트롤러·Service에 두는 한도와 §7-3 조회 기록만 고침). 이전 2026-11-10 (§1 요청 파이프라인의 서빙 경로만 고침), 2026-11-07
 
 시스템 전체(CloudFront·S3·Lambda·배포 파이프라인)는 FE 레포
 [`docs/SYSTEM-ARCHITECTURE.md`](https://github.com/BAECHAN/link-sphere_FE_NEW/blob/main/docs/SYSTEM-ARCHITECTURE.md)가,
@@ -209,6 +209,10 @@ flowchart LR
 | `emailVerificationGoesThroughGate` | `EmailVerificationGate` 밖에서 `EmailNotVerifiedException` 생성 | 위와 같음 |
 | `generatedIdsOnlyOnLegacyEntities` | `TableMember`·`TablePost`·`TableCategory` 밖의 `@GeneratedValue`(§7-13) | 위와 같음 |
 | `제약 어노테이션이 있는 요청 본문은 @Valid로 받는다` | DTO에 `@NotBlank` 등을 달고 `@Valid`를 빼 제약이 무시됨 | `architecture/ControllerSignatureRulesTest.kt` |
+| `find는 없을 수 있는 값을 돌려준다` · `get은 반드시 있는 값을 돌려준다` · `get이 목록을 돌려주면 화면에 보낼 응답이다` | `find…`·`get…`의 이름과 반환형이 어긋남(§3 "함수 이름") | `architecture/NamingRulesTest.kt` |
+| `is와 has는 Boolean을 돌려준다` · `check는 확인한 결과를 돌려준다` · `assert로 시작하는 함수를 만들지 않는다` | Boolean이 아닌 `is…`, 예외만 던지는 `check…`, `assert…`(§3 "함수 이름") | 위와 같음 |
+| `빈의 이름은 문서의 역할 접미사 표에 있는 접미사로 끝난다` | §3 "역할 접미사" 표에 없는 접미사를 쓴 `@Component`·`@Service` — 표를 직접 읽어 비교한다 | 위와 같음 |
+| `예외 목록의 항목은 모두 실제로 쓰인다` | 없어진 예외가 `NamingRulesTest`의 목록에 남아 다시 생겨도 조용히 통과 | 위와 같음 |
 
 ArchUnit 규칙은 대상 클래스가 0개면 실패한다(`archRule.failOnEmptyShould` 기본값, 2026-10-25 빈 대상 규칙을 일부러
 넣어 확인) — 패키지가 바뀌어도 조용히 통과하지 않는다. 클래스패스 스캔 테스트는 최소 개수 하한선을 둔다.
@@ -317,10 +321,39 @@ flowchart TD
 - **패키지 위치 예외** — 외부 연동인 `SupabaseStorageService`가 `global/common`에, FCM의 Controller·Entity·Repository가
   `infra/fcm`에 있다. 옮기지 않는다(새 외부 연동은 `infra/<기술>/`에 둔다).
 
+### 함수 이름
+
+첫 동사가 "없을 수 있나, 예외를 던지나"를 알려 준다. 부르는 쪽이 함수 안을 열지 않아도 null과 예외를 어떻게 다룰지 알게 하려는
+것이다(2026-12-19 사용자 결정, `docs/plans/2026-12-19-be-naming-rules.md`).
+
+| 이름 | 약속 | 예 |
+|---|---|---|
+| `find…` | 없을 수 있다 — null이나 빈 목록을 돌려준다. 다른 코드가 쓸 목록도 여기에 든다 | `MemberService.findRole`, `CategoryService.findCategoryInfosByIds` |
+| `get…` | 반드시 있다 — 없으면 예외를 던진다. 목록은 화면에 보낼 응답(`*Response`)일 때만 쓴다 | `PostService.getPostById`, `CommentService.getComments` |
+| `is…` · `has…` | Boolean만 돌려준다 | `MemberService.isEmailAvailable` |
+| `check…` | 확인한 결과를 값으로 돌려준다 | `MemberService.checkNicknameAvailability` |
+| `require…` | 권한·상태·한도가 맞지 않으면 예외를 던진다 | `PostLookupService.requireVisible`, `RateLimitService.requireNotExceeded` |
+| `validate…` | 입력값이 틀리면 예외를 던진다 | `SafeUrlValidator.validate`, `PasswordStrengthPolicy.validate` |
+| `assert…` | 쓰지 않는다 — `require…`나 `validate…`를 쓴다 | — |
+
+- **막는 검사** — `NamingRulesTest`가 이름과 반환형이 어긋난 함수를 막는다. `require…`·`validate…`가 정말 예외를 던지는지와 `get…`이
+  없을 때 예외를 던지는지는 반환형에 드러나지 않아 리뷰로 본다.
+- **보지 않는 곳** — 컨트롤러(함수 이름이 공개 스펙에 실릴 수 있다), 저장소(Spring Data가 이름을 문법으로 읽는다), `tools/`,
+  `global/config`, 루트 패키지.
+- **예외** — `Authentication?.getUserId()`·`getSessionFamilyId()`는 null을 돌려주지만 이름을 유지한다. 컨트롤러 전체가 쓰는 이름이고,
+  null 처리를 빠뜨리면 컴파일러가 잡는다. 목록을 다른 값과 함께 담은 `KeysetSlice`·`LikedPostIds`는 안의 목록이 빌 수 있어 `find…`가
+  돌려줘도 된다. 예외를 더하려면 `NamingRulesTest`의 목록에 이유와 함께 적는다.
+
 ### 역할 접미사
+
+`@Component`·`@Service`를 붙인 클래스의 이름은 이 표의 접미사로 끝난다(`NamingRulesTest`가 이 표를 읽어 비교한다). 새 역할이면
+코드보다 먼저 이 표에 뜻과 함께 더한다. `object`와 `data class`는 검사하지 않는다.
 
 | 접미사 | 뜻 | 예 |
 |---|---|---|
+| `*Service` | 한 도메인의 업무 처리나 다른 패키지가 묻는 창구(위 "파일별 역할") | `PostService`, `PostLookupService` |
+| `*Finder` | 여러 곳에 물어야 하는 목록 조회 하나를 맡아 id와 순서를 정함. 응답은 만들지 않는다 | `BookmarkedPostFinder` |
+| `*Flow` | 여러 Service가 함께 쓰는 처리 순서 하나. 순서 안의 조회는 부르는 쪽이 넘긴다 | `PostSearchFlow` |
 | `*Assembler` | 여러 Repository를 모아 응답 DTO를 조립(트랜잭션은 호출부 것을 씀) | `PostResponseAssembler` |
 | `*Processor` | 잡이나 외부 호출이 낀 흐름의 DB 작업을 독립된 짧은 트랜잭션으로 처리(같은 클래스 self-invocation을 피하려는 별도 빈) | `FeedItemProcessor`, `PostAiResultProcessor`, `PostWriteProcessor` |
 | `*JobHandler` | 맡겨진 뒷일 한 종류를 받아 Service를 부름(`JobHandler` 구현) | `AiAnalysisJobHandler` |
@@ -329,6 +362,14 @@ flowchart TD
 | `*Port` | 다른 패키지에 묻고 싶은 것을 묻는 쪽이 정한 인터페이스(§7-8). 구현은 그 데이터를 가진 패키지가 한다 | `PostCommentPort` |
 | `*Adapter` | 다른 패키지의 `*Port`를 자기 저장소로 구현 | `CommentCountAdapter` |
 | `*Client` | 외부 HTTP API 호출 | `YoutubeVideoClient` |
+| `*Storage` | 파일 저장소의 인터페이스와 그 구현 | `S3ImageStorage` |
+| `*Urls` | 저장한 파일의 공개 주소와 id를 서로 바꿈 | `UploadedImageUrls` |
+| `*Invoker` | 다른 실행 환경(Lambda)을 부름 | `LambdaSelfInvoker` |
+| `*Runner` | 맡은 일을 이름으로 찾아 실행 | `JobRunner` |
+| `*Limiter` | 횟수를 세어 한도를 넘으면 막음 | `PasswordAttemptLimiter` |
+| `*Lock` | 같은 키의 요청을 한 줄로 세움 | `AdvisoryLock` |
+| `*Cleaner` | 쓰지 않게 된 데이터를 지움 | `UploadedImageCleaner` |
+| `*Filter` | 컨트롤러 앞에서 요청을 거르는 서블릿 필터 | `SessionAuthenticationFilter` |
 | `*Validator` · `*Parser` · `*Extractor` · `*Normalizer` · `*Classifier` · `*Detector` | 한 가지 판단·변환 | `SafeUrlValidator`, `FeedParser` |
 
 상태도 의존성도 없으면 `object`(예: `WeakTitleDetector`, `SecureToken`, `ClientIpResolver`), 다른 빈이나 I/O가 필요하거나
@@ -700,7 +741,7 @@ for (id in ids) {
   projection(`CommentRepository`의 `PostCommentCount`)이 가장 싸다.
 - 그 밖: `default_batch_fetch_size: 100`.
 - 다른 패키지의 정보는 조인하지 않는다 — id를 모아 그 패키지의 Service에 한 번에 묻는다(작성자는 `MemberService.findProfiles`,
-  카테고리 이름은 `CategoryService.getCategoryInfosByIds`). 다른 패키지의 값으로 거를 때도 같다 — 그 패키지에서 id 집합을 받아
+  카테고리 이름은 `CategoryService.findCategoryInfosByIds`). 다른 패키지의 값으로 거를 때도 같다 — 그 패키지에서 id 집합을 받아
   `IN`으로 건다(글 목록의 닉네임·봇 필터, `PostService.getPostsByCursor`). 집합이 비면 `IN ()`을 만들지 않고 "결과 없음"이나
   "조건 없음"으로 따로 처리한다.
 - 글은 `PostLookupService`에 id로 묻는다(볼 수 있는 글인지, 작성자 id, 볼 수 있는 글의 제목, 볼 수 있는 글의 링크 카드 정보) — 댓글·좋아요·북마크는 `TablePost`와
@@ -734,7 +775,7 @@ for (id in ids) {
 ### 7-10. 비공개 글 404 게이트
 
 - **언제**: 글이나 그 글에 딸린 것(댓글·좋아요·북마크)을 읽거나 쓰는 모든 경로.
-- **정석**: `PostVisibility.assertVisible(post, viewerId, postId)`(`domain/post`) — 비공개 글을 작성자가 아닌 사람이 보면
+- **정석**: `PostVisibility.requireVisible(post, viewerId, postId)`(`domain/post`) — 비공개 글을 작성자가 아닌 사람이 보면
   **403이 아니라 `PostNotFoundException`(404)** 을 던져 존재 자체를 숨긴다. 상세 조회·댓글·좋아요·북마크가 모두 이 함수를
   쓴다(2026-10-26 전에는 6곳에 인라인으로 복사돼 있었다). 목록 쿼리는 같은 조건을 SQL로 건다.
 - post 밖(댓글·좋아요·북마크)에서는 `TablePost`를 읽지 않고 `PostLookupService.requireVisible(postId, viewerId)`를 부른다 — 글이
@@ -763,7 +804,7 @@ for (id in ids) {
 - 여러 클래스가 같은 제약을 공유하면 그 제약을 이름으로 가진 `object`에 둔다 — 배치 잡 90초 마감은
   `BatchJobLimits.DEADLINE_MILLIS`(Lambda 120초 타임아웃 근거), 이메일 정규화는 `EmailNormalizer.normalize`,
   댓글 한도는 `CommentLimits`(WAF 8KB 벽 근거), 폴더 이름 길이는 `BookmarkFolderLimits`, 회원당 북마크 수는 `BookmarkLimits`(드라이버의 바인드 값 65,535개 벽 근거 — 북마크가
-  새로 생기는 네 경로가 `BookmarkQuota.kt`의 `assertCanAdd`·`assertCanAddAll`(일괄 담기)로 검사), 비밀번호 형식은 `PasswordPattern`,
+  새로 생기는 네 경로가 `BookmarkQuota.kt`의 `requireCanAdd`·`requireCanAddAll`(일괄 담기)로 검사), 비밀번호 형식은 `PasswordPattern`,
   쉬운 비밀번호는 `PasswordStrengthPolicy`.
 - **요청 입력 한도는 OpenAPI 스펙에도 싣는다** — FE는 폼 검증 상수를 손으로 두고, 스펙 값과 계약 테스트로
   대조한다(FE `docs/OPENAPI-CODEGEN.md` §5-6). BE 값이 바뀌면 FE가 스펙을 갱신(codegen:fetch)할 때 그 테스트가 실패해 고칠 자리를 알린다.
@@ -906,6 +947,11 @@ FE와 BE가 같은 테스트 원칙을 쓰면서 층 구성과 도구를 다르�
 - [ ] 다른 도메인 Service를 참조해 순환이 생기면 조립기로 뺀다(§3)
 - [ ] 다른 패키지를 새로 참조하면 §1 그래프가 바뀐다 — `PackageGraphDocTest` 실패 메시지의 블록으로 갱신한다. 순환이 생기면
   `packagesMustBeFreeOfCyclesExceptDocumented`가 실패한다 — 간선을 허용 목록에 넣지 말고 먼저 의존 방향을 바꿀 수 있는지 본다
+
+### 새 클래스·함수
+
+- [ ] 함수의 첫 동사는 §3 "함수 이름" 표대로 고른다(`NamingRulesTest`)
+- [ ] 빈(`@Component`·`@Service`)의 이름은 §3 "역할 접미사" 표의 접미사로 끝낸다. 새 역할이면 표에 먼저 더한다
 
 ### 새 예외
 

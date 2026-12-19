@@ -160,7 +160,7 @@ class PasswordAttemptLimitIntegrationTest {
     // 쉬운 비밀번호는 새로 정할 때만 막는다 - 규칙이 생기기 전에 정한 회원이 로그인하지 못하면 안 된다
     @Test
     fun `이미 쓰고 있는 쉬운 비밀번호로는 그대로 로그인된다`() {
-        assertThrows(WeakPasswordException::class.java) { PasswordStrengthPolicy.check(RIGHT, email) }
+        assertThrows(WeakPasswordException::class.java) { PasswordStrengthPolicy.validate(RIGHT, email) }
 
         assertNotNull(login(RIGHT))
     }

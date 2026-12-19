@@ -30,35 +30,35 @@ class RateLimitServiceTest {
     }
 
     @Test
-    fun `checkNotExceeded는 bucketKey가 null이면 repository를 건드리지 않고 통과시킨다`() {
-        service.checkNotExceeded(null, 5, Duration.ofMinutes(15))
+    fun `requireNotExceeded는 bucketKey가 null이면 repository를 건드리지 않고 통과시킨다`() {
+        service.requireNotExceeded(null, 5, Duration.ofMinutes(15))
 
         verifyNoInteractions(repository)
     }
 
     @Test
-    fun `checkNotExceeded는 누적 횟수가 한도 미만이면 통과시킨다`() {
+    fun `requireNotExceeded는 누적 횟수가 한도 미만이면 통과시킨다`() {
         `when`(repository.findByBucketKeyAndWindowStart(any(), any()))
             .thenReturn(TableRateLimit(bucketKey = "bucket", windowStart = Instant.now(), hitCount = 4))
 
-        service.checkNotExceeded("bucket", 5, Duration.ofMinutes(15))
+        service.requireNotExceeded("bucket", 5, Duration.ofMinutes(15))
     }
 
     @Test
-    fun `checkNotExceeded는 누적 횟수가 한도에 도달하면 RateLimitExceededException을 던진다`() {
+    fun `requireNotExceeded는 누적 횟수가 한도에 도달하면 RateLimitExceededException을 던진다`() {
         `when`(repository.findByBucketKeyAndWindowStart(any(), any()))
             .thenReturn(TableRateLimit(bucketKey = "bucket", windowStart = Instant.now(), hitCount = 5))
 
         assertThrows(RateLimitExceededException::class.java) {
-            service.checkNotExceeded("bucket", 5, Duration.ofMinutes(15))
+            service.requireNotExceeded("bucket", 5, Duration.ofMinutes(15))
         }
     }
 
     @Test
-    fun `checkNotExceeded는 해당 윈도에 아직 행이 없으면(0회) 통과시킨다`() {
+    fun `requireNotExceeded는 해당 윈도에 아직 행이 없으면(0회) 통과시킨다`() {
         `when`(repository.findByBucketKeyAndWindowStart(any(), any())).thenReturn(null)
 
-        service.checkNotExceeded("bucket", 5, Duration.ofMinutes(15))
+        service.requireNotExceeded("bucket", 5, Duration.ofMinutes(15))
     }
 
     @Test
@@ -120,13 +120,13 @@ class RateLimitServiceTest {
     }
 
     @Test
-    fun `checkNotExceeded도 한도 도달 시 Retry-After 초를 담는다`() {
+    fun `requireNotExceeded도 한도 도달 시 Retry-After 초를 담는다`() {
         `when`(repository.findByBucketKeyAndWindowStart(any(), any()))
             .thenReturn(TableRateLimit(bucketKey = "bucket", windowStart = Instant.now(), hitCount = 5))
 
         val e =
             assertThrows(RateLimitExceededException::class.java) {
-                service.checkNotExceeded("bucket", 5, Duration.ofMinutes(15))
+                service.requireNotExceeded("bucket", 5, Duration.ofMinutes(15))
             }
 
         val retryAfter = e.retryAfterSeconds

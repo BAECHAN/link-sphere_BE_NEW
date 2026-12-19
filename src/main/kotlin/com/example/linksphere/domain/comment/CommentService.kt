@@ -324,11 +324,11 @@ class CommentService(
 
     /**
      * 댓글 좋아요 상태를 지정한다(liked=true면 추가, false면 취소) - 같은 요청을 여러 번 보내거나 동시에 보내도 결과가 같다(멱등).
-     * 삭제된 댓글·볼 수 없는 글의 댓글은 거절한다(assertCommentLikeable).
+     * 삭제된 댓글·볼 수 없는 글의 댓글은 거절한다(requireCommentLikeable).
      */
     @Transactional
     fun setCommentLike(commentId: UUID, userId: UUID, liked: Boolean): Boolean {
-        assertCommentLikeable(commentId, userId)
+        requireCommentLikeable(commentId, userId)
 
         if (liked) {
             commentReactionRepository.insertIgnoreConflict(userId, commentId)
@@ -339,7 +339,7 @@ class CommentService(
         return liked
     }
 
-    private fun assertCommentLikeable(commentId: UUID, userId: UUID) {
+    private fun requireCommentLikeable(commentId: UUID, userId: UUID) {
         val comment =
             commentRepository.findByIdOrNull(commentId)
                 ?: throw CommentNotFoundException(commentId)

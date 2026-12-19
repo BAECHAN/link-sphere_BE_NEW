@@ -16,7 +16,7 @@ interface PostInteractionPort {
     fun findSummaries(postIds: Collection<UUID>, viewerId: UUID?): Map<UUID, PostInteractionSummary>
 
     /** 글 하나의 좋아요·북마크 수와 viewerId의 상태. */
-    fun findSummary(postId: UUID, viewerId: UUID?): PostInteractionSummary
+    fun getSummary(postId: UUID, viewerId: UUID?): PostInteractionSummary
 
     /** userId가 북마크한 글의 id 전부. 글 목록의 `filter=isBookmarked`가 이 집합으로 거른다(PR-9b). */
     fun findBookmarkedPostIds(userId: UUID): Set<UUID>

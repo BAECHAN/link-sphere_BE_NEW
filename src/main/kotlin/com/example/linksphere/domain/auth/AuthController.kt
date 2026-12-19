@@ -293,7 +293,7 @@ class AuthController(
             EMAIL_AVAILABILITY_IP_WINDOW,
         )
 
-        return ApiResponse(HttpStatus.OK.value(), "Email availability checked", authService.isEmailAvailable(email))
+        return ApiResponse(HttpStatus.OK.value(), "Email availability checked", authService.checkEmailAvailability(email))
     }
 
     private fun createCookieResponse(

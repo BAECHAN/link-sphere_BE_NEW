@@ -61,7 +61,7 @@ class AuthService(
     @Transactional
     fun signup(request: SignupRequest, clientIp: String?): AccountResponse {
         // IP 한도보다 먼저 본다 - 비밀번호를 고쳐 다시 내는 사람의 가입 횟수를 깎지 않는다
-        PasswordStrengthPolicy.check(request.password, request.email)
+        PasswordStrengthPolicy.validate(request.password, request.email)
 
         val ipBucket = clientIp?.let { "signup:ip:$it" }
         rateLimitService.consume(ipBucket, SIGNUP_IP_LIMIT, SIGNUP_IP_WINDOW)
@@ -153,7 +153,7 @@ class AuthService(
     @Transactional
     fun login(request: LoginRequest, clientIp: String?): AuthResult {
         val ipBucket = clientIp?.let { "login-fail:ip:$it" }
-        rateLimitService.checkNotExceeded(ipBucket, LOGIN_FAIL_IP_LIMIT, LOGIN_FAIL_IP_WINDOW)
+        rateLimitService.requireNotExceeded(ipBucket, LOGIN_FAIL_IP_LIMIT, LOGIN_FAIL_IP_WINDOW)
         val attempt = passwordAttemptLimiter.consumeLogin(request.email)
 
         val member = memberService.findCredentialsByEmailOrNull(request.email)
@@ -223,7 +223,7 @@ class AuthService(
         val member = memberService.getCredentials(id)
 
         // 횟수를 세기 전에 본다 - 현재 비밀번호와 상관없는 거절이 실패로 세지지 않는다
-        PasswordStrengthPolicy.check(request.newPassword, member.email)
+        PasswordStrengthPolicy.validate(request.newPassword, member.email)
 
         val attempt = passwordAttemptLimiter.consumeConfirmation(id)
 
@@ -251,5 +251,5 @@ class AuthService(
         return memberService.holdSessionsIfPasswordUnchanged(member.id, member.encodedPassword)
     }
 
-    fun isEmailAvailable(email: String): EmailAvailabilityResponse = EmailAvailabilityResponse(memberService.isEmailAvailable(email))
+    fun checkEmailAvailability(email: String): EmailAvailabilityResponse = EmailAvailabilityResponse(memberService.isEmailAvailable(email))
 }

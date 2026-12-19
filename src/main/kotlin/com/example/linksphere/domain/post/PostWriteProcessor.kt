@@ -144,7 +144,7 @@ class PostWriteProcessor(
 
     /** 수정할 글의 지금 링크. 무엇을 다시 크롤링할지 정하는 데 쓴다. */
     @Transactional(readOnly = true)
-    fun findUrlForUpdate(id: UUID, userId: UUID): String = postRepository.findByIdOrNull(id).requireOwnedBy(userId, id).url
+    fun getUrlForUpdate(id: UUID, userId: UUID): String = postRepository.findByIdOrNull(id).requireOwnedBy(userId, id).url
 
     @Transactional
     fun update(id: UUID, userId: UUID, request: PostUpdateRequest, recrawled: PostRecrawl?): PostResponse {

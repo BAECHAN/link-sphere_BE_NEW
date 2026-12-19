@@ -16,7 +16,7 @@ Parse "$ARGUMENTS":
 
 ## Step 1: 기존 패턴 파악
 
-Before creating any files, read `docs/BE-ARCHITECTURE.md`(§3 레이어 규칙, §4 예외, §6 트랜잭션, §7 패턴, §10 체크리스트)
+Before creating any files, read `docs/BE-ARCHITECTURE.md`(§3 레이어 규칙·함수 이름·역할 접미사, §4 예외, §6 트랜잭션, §7 패턴, §10 체크리스트)
 and these reference files to match the exact style:
 
 - `src/main/kotlin/com/example/linksphere/domain/interaction/TableBookmarkFolder.kt` — Entity 패턴(앱에서 만든 UUID PK)

@@ -24,7 +24,7 @@ class InteractionService(
      */
     @Transactional
     fun setPostLike(postId: UUID, userId: UUID, liked: Boolean): PostLikeResponse {
-        assertPostVisible(postId, userId)
+        requirePostVisible(postId, userId)
 
         if (liked) {
             postReactionRepository.insertIgnoreConflict(userId, postId)
@@ -53,8 +53,8 @@ class InteractionService(
             return BookmarkFoldersResponse(postId = postId, isBookmarked = false, folderIds = emptyList())
         }
 
-        assertPostVisible(postId, userId)
-        bookmarkRepository.assertCanAdd(userId, postId)
+        requirePostVisible(postId, userId)
+        bookmarkRepository.requireCanAdd(userId, postId)
         bookmarkRepository.insertIgnoreConflict(userId, postId)
 
         return BookmarkFoldersResponse(
@@ -70,12 +70,12 @@ class InteractionService(
      */
     @Transactional
     fun addBookmarkFolder(postId: UUID, folderId: UUID, userId: UUID): BookmarkFoldersResponse {
-        assertPostVisible(postId, userId)
+        requirePostVisible(postId, userId)
         val folder = bookmarkFolderRepository.findByIdOrNull(folderId)
             ?: throw BookmarkFolderNotFoundException(folderId)
         if (folder.userId != userId) throw ForbiddenException("Cannot add bookmark to another user's folder")
 
-        bookmarkRepository.assertCanAdd(userId, postId)
+        bookmarkRepository.requireCanAdd(userId, postId)
         bookmarkRepository.insertIgnoreConflict(userId, postId)
         bookmarkFolderItemRepository.insertIgnoreConflict(userId, postId, folderId)
 
@@ -130,7 +130,7 @@ class InteractionService(
      * 글이 존재하고, 비공개라면 소유자만 접근 가능함을 확인한다.
      * PostService.getPostById와 동일한 기준: 존재 여부를 알려주지 않도록 403이 아닌 404로 던진다.
      */
-    private fun assertPostVisible(postId: UUID, userId: UUID) {
+    private fun requirePostVisible(postId: UUID, userId: UUID) {
         postLookupService.requireVisible(postId, userId)
     }
 }

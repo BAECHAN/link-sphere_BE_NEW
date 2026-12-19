@@ -10,12 +10,12 @@ import java.util.UUID
  * 이미 북마크한 글은 한도와 상관없이 통과한다(저장 요청은 멱등이다). 트랜잭션은 호출부의 것을 쓴다.
  * 빈이 아니라 저장소에 붙인 함수다 - 저장소 하나만 쓰고 상태가 없다.
  */
-internal fun BookmarkRepository.assertCanAdd(userId: UUID, postId: UUID) {
-    assertCanAddAll(userId, listOf(postId))
+internal fun BookmarkRepository.requireCanAdd(userId: UUID, postId: UUID) {
+    requireCanAddAll(userId, listOf(postId))
 }
 
 /** postIds 가운데 아직 북마크하지 않은 글을 모두 더했을 때 한도를 넘으면 BookmarkLimitExceededException. */
-internal fun BookmarkRepository.assertCanAddAll(userId: UUID, postIds: Collection<UUID>) {
+internal fun BookmarkRepository.requireCanAddAll(userId: UUID, postIds: Collection<UUID>) {
     val distinctIds = postIds.distinct()
 
     if (distinctIds.isEmpty()) {

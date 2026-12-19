@@ -494,7 +494,7 @@ class AuthControllerTest {
     @Test
     @WithMockUser
     fun `checkEmailAvailability returns available response`() {
-        `when`(authService.isEmailAvailable("new@example.com"))
+        `when`(authService.checkEmailAvailability("new@example.com"))
             .thenReturn(EmailAvailabilityResponse(true))
 
         mockMvc.perform(get("/auth/email-availability").param("email", "new@example.com"))
@@ -505,7 +505,7 @@ class AuthControllerTest {
     @Test
     @WithMockUser
     fun `checkEmailAvailability는 IP 버킷에 시간당 60회 한도를 건다`() {
-        `when`(authService.isEmailAvailable("new@example.com"))
+        `when`(authService.checkEmailAvailability("new@example.com"))
             .thenReturn(EmailAvailabilityResponse(true))
 
         mockMvc.perform(

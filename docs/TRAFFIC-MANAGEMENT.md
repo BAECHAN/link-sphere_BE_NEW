@@ -6,7 +6,7 @@
 >
 > **읽고 나면**: 요청 한도 값을 바꾸거나 새 엔드포인트에 한도를 걸 수 있고, WAF·알람 콘솔 작업을 이 문서만 보고 할 수 있다
 >
-> **마지막 검토**: 2026-12-17 (7-1 표에 검색어 단어 수를 더하고 링크 미리보기 행만 고침). 같은 날 앞서 (7-1 표의 `AuthService` 줄 번호와 7-1-2의 하지 않는 것만 고침 — 키보드 모양은 더 막지 않기로 함). 같은 날 앞서 (5-3, 6절, 7-1 표의 로그인·비밀번호·가입 행, 7-1-1, 8장의 코드 위치, 12장 용어만 고침 — 비밀번호를 이어서 5번 틀리면 잠금). 2026-12-16 (5-3, 6절 버킷 표, 7-1 표의 로그인·비밀번호·글 수정 행과 줄 번호, 7-1-1, 8장의 코드 위치만 고침 — 비밀번호 시도를 표준에 맞춰 셈). 2026-12-16 (7-1 조회수 집계의 `PostService.kt` 줄 번호만 고침). 2026-12-16 (7-1 표의 이미지 업로드 한도 설명만 고침). 2026-12-16 (7-1 표의 `AuthService` 줄 번호만 고침). 2026-11-16 (7-1 표의 `AuthService`·`PasswordResetService` 줄 번호와 10장의 메서드 이름만 고침). 2026-11-15 (7-1 조회수 집계의 `PostService.kt` 줄 번호만 고침). 2026-11-12 (7-1의 글 등록·검색 임베딩 줄 번호, 10장의 검색 카운터 서술만 고침). 2026-11-11 (조회수 집계의 버킷 키·한도 행과 5-5, 6절의 행 삭제 조건, 7-1의 글 등록·업로드 줄 번호만 고침). 2026-11-10 (5-6의 서빙 경로 서술과 `LambdaHandler.kt` 줄 번호만 고침). 2026-11-07에는 코드화 범위 서술과 8-2 앱 500 지표 필터만 다시 봄
+> **마지막 검토**: 2026-12-19 (8장 코드 위치 표의 함수 이름만 고침 — `requireNotExceeded`). 이전 2026-12-17 (7-1 표에 검색어 단어 수를 더하고 링크 미리보기 행만 고침). 같은 날 앞서 (7-1 표의 `AuthService` 줄 번호와 7-1-2의 하지 않는 것만 고침 — 키보드 모양은 더 막지 않기로 함). 같은 날 앞서 (5-3, 6절, 7-1 표의 로그인·비밀번호·가입 행, 7-1-1, 8장의 코드 위치, 12장 용어만 고침 — 비밀번호를 이어서 5번 틀리면 잠금). 2026-12-16 (5-3, 6절 버킷 표, 7-1 표의 로그인·비밀번호·글 수정 행과 줄 번호, 7-1-1, 8장의 코드 위치만 고침 — 비밀번호 시도를 표준에 맞춰 셈). 2026-12-16 (7-1 조회수 집계의 `PostService.kt` 줄 번호만 고침). 2026-12-16 (7-1 표의 이미지 업로드 한도 설명만 고침). 2026-12-16 (7-1 표의 `AuthService` 줄 번호만 고침). 2026-11-16 (7-1 표의 `AuthService`·`PasswordResetService` 줄 번호와 10장의 메서드 이름만 고침). 2026-11-15 (7-1 조회수 집계의 `PostService.kt` 줄 번호만 고침). 2026-11-12 (7-1의 글 등록·검색 임베딩 줄 번호, 10장의 검색 카운터 서술만 고침). 2026-11-11 (조회수 집계의 버킷 키·한도 행과 5-5, 6절의 행 삭제 조건, 7-1의 글 등록·업로드 줄 번호만 고침). 2026-11-10 (5-6의 서빙 경로 서술과 `LambdaHandler.kt` 줄 번호만 고침). 2026-11-07에는 코드화 범위 서술과 8-2 앱 500 지표 필터만 다시 봄
 
 ## 1. 쉬운 설명
 
@@ -359,7 +359,7 @@ CloudWatch Logs로 보낼 때 [CloudWatch 요금](https://aws.amazon.com/cloudwa
 
 | 순서도 단계 | 파일 |
 |---|---|
-| 한도 계산 (`consume`·`tryConsume`·`checkNotExceeded`) | `global/ratelimit/RateLimitService.kt` |
+| 한도 계산 (`consume`·`tryConsume`·`requireNotExceeded`) | `global/ratelimit/RateLimitService.kt` |
 | 비밀번호 잠금 (로그인·현재 비밀번호 확인) | `domain/member/PasswordAttemptLimiter.kt`, 횟수 저장은 `domain/member/PasswordAttemptRepository.kt` |
 | 카운터 upsert·재조회 | `global/ratelimit/RateLimitRepository.kt` (`incrementHit`, `findHitCount`) |
 | 429 응답 + `Retry-After` | `global/exception/GlobalExceptionHandler.kt` (`handleRateLimitExceededException`) |

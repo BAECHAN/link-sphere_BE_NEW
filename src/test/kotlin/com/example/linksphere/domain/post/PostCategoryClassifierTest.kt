@@ -34,7 +34,7 @@ class PostCategoryClassifierTest {
 
     @Test
     fun `태그가 카테고리 name과 매칭되면 AI 호출 없이 반환한다`() {
-        `when`(categoryService.getAllCategoryInfos()).thenReturn(listOf(frontend, ai))
+        `when`(categoryService.findAllCategoryInfos()).thenReturn(listOf(frontend, ai))
 
         val result = classifier.classify("제목", "설명", listOf("youtu.be", "AI", "웹개발"))
 
@@ -44,7 +44,7 @@ class PostCategoryClassifierTest {
 
     @Test
     fun `태그 매칭이 대소문자를 구분하지 않는다`() {
-        `when`(categoryService.getAllCategoryInfos()).thenReturn(listOf(frontend, ai))
+        `when`(categoryService.findAllCategoryInfos()).thenReturn(listOf(frontend, ai))
 
         val result = classifier.classify("제목", null, listOf("ai"))
 
@@ -53,7 +53,7 @@ class PostCategoryClassifierTest {
 
     @Test
     fun `태그 매칭 실패 시 Gemini 분류로 폴백한다`() {
-        `when`(categoryService.getAllCategoryInfos()).thenReturn(listOf(frontend, ai))
+        `when`(categoryService.findAllCategoryInfos()).thenReturn(listOf(frontend, ai))
         `when`(
             geminiService.classifyCategories("리액트 튜토리얼", "설명", listOf("React", "hooks"), listOf("프론트엔드", "AI")),
         ).thenReturn(listOf("프론트엔드"))
@@ -65,7 +65,7 @@ class PostCategoryClassifierTest {
 
     @Test
     fun `Gemini가 마스터에 없는 이름을 반환하면 폐기한다`() {
-        `when`(categoryService.getAllCategoryInfos()).thenReturn(listOf(frontend, ai))
+        `when`(categoryService.findAllCategoryInfos()).thenReturn(listOf(frontend, ai))
         `when`(
             geminiService.classifyCategories("제목", "설명", listOf("Kotlin"), listOf("프론트엔드", "AI")),
         ).thenReturn(listOf("백엔드", "데브옵스"))
@@ -77,7 +77,7 @@ class PostCategoryClassifierTest {
 
     @Test
     fun `모델이 낸 이름은 로그에 남기지 않고 우리 카테고리 이름만 남긴다`(output: CapturedOutput) {
-        `when`(categoryService.getAllCategoryInfos()).thenReturn(listOf(frontend, ai))
+        `when`(categoryService.findAllCategoryInfos()).thenReturn(listOf(frontend, ai))
         `when`(
             geminiService.classifyCategories("비밀-제목", null, emptyList(), listOf("프론트엔드", "AI")),
         ).thenReturn(listOf("비밀-새카테고리", "AI"))

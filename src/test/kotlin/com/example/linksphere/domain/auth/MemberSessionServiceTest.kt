@@ -264,7 +264,7 @@ class MemberSessionServiceTest {
     }
 
     // ── rotate: refresh에 실린 X-Access-Token의 회원 확인 ───────────────
-    // 같은 브라우저의 다른 탭에서 다른 계정으로 로그인해 공유 쿠키가 바뀐 경우 발급하지 않는다(assertSameMember).
+    // 같은 브라우저의 다른 탭에서 다른 계정으로 로그인해 공유 쿠키가 바뀐 경우 발급하지 않는다(requireSameMember).
     // findByAccessTokenHash는 파라미터가 non-null String이라 any() 대신 실제 해시 값으로 stub하고, "호출 안 됨"은
     // anyString()(빈 문자열을 돌려줘 Kotlin null 체크에 안 걸린다)으로 검증한다(위 클래스 주석 참고).
 

@@ -26,17 +26,17 @@ class CategoryServiceTest {
     private val design = TableCategory(id = 2L, name = "디자인", slug = "design")
 
     @Test
-    fun `getCategoryInfosByIds 는 엔티티 대신 id·name·slug만 돌려준다`() {
+    fun `findCategoryInfosByIds 는 엔티티 대신 id·name·slug만 돌려준다`() {
         `when`(categoryRepository.findAllByIdIn(setOf(1L, 2L))).thenReturn(listOf(dev, design))
 
-        val result = categoryService.getCategoryInfosByIds(setOf(1L, 2L))
+        val result = categoryService.findCategoryInfosByIds(setOf(1L, 2L))
 
         assertEquals(listOf(CategoryInfo(1L, "개발", "dev"), CategoryInfo(2L, "디자인", "design")), result)
     }
 
     @Test
-    fun `getCategoryInfosByIds 는 빈 목록이면 저장소를 부르지 않는다`() {
-        assertEquals(emptyList<CategoryInfo>(), categoryService.getCategoryInfosByIds(emptyList()))
+    fun `findCategoryInfosByIds 는 빈 목록이면 저장소를 부르지 않는다`() {
+        assertEquals(emptyList<CategoryInfo>(), categoryService.findCategoryInfosByIds(emptyList()))
 
         verifyNoInteractions(categoryRepository)
     }

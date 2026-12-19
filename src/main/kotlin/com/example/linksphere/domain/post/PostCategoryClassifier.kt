@@ -20,7 +20,7 @@ class PostCategoryClassifier(
 
     /** 붙일 카테고리의 id를 돌려준다. */
     fun classify(title: String, description: String?, tags: List<String>): List<Long> {
-        val allCategories = categoryService.getAllCategoryInfos()
+        val allCategories = categoryService.findAllCategoryInfos()
         if (allCategories.isEmpty()) return emptyList()
 
         val normalizedTags = tags.map { it.trim().lowercase() }.toSet()

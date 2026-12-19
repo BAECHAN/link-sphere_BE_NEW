@@ -81,12 +81,12 @@ class PostResponseAssembler(
             postId = postId,
             author = author,
             categoryMap = categoriesById(post.categoryIds),
-            interaction = postInteractionPort.findSummary(postId, currentUserId),
+            interaction = postInteractionPort.getSummary(postId, currentUserId),
             commentCount = postCommentPort.countByPostId(postId),
         )
     }
 
-    private fun categoriesById(ids: Collection<Long>): Map<Long, CategoryInfo> = categoryService.getCategoryInfosByIds(ids.toSet()).associateBy { it.id }
+    private fun categoriesById(ids: Collection<Long>): Map<Long, CategoryInfo> = categoryService.findCategoryInfosByIds(ids.toSet()).associateBy { it.id }
 
     private fun buildPostResponse(
         post: TablePost,

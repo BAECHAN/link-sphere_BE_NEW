@@ -46,7 +46,7 @@ object PasswordStrengthPolicy {
             .let { Regex("[^a-z]*(?:$it)[^a-z]*") }
 
     /** 쉬운 비밀번호면 [WeakPasswordException]을 던진다. 저장하기 전에, 인코딩하지 않은 값으로 부른다. */
-    fun check(rawPassword: String, email: String) {
+    fun validate(rawPassword: String, email: String) {
         if (isWeak(rawPassword, email)) {
             throw WeakPasswordException()
         }
