@@ -8,6 +8,7 @@ import com.example.linksphere.global.common.AdvisoryLock
 import com.example.linksphere.global.common.SupabaseStorageService
 import com.example.linksphere.global.exception.DuplicateCommentException
 import com.example.linksphere.global.job.JobPublisher
+import com.example.linksphere.global.ratelimit.RateLimitService
 import com.example.linksphere.global.storage.UploadedImageUrls
 import com.example.linksphere.infra.fcm.FcmNotificationService
 import com.example.linksphere.support.PostgresIntegrationTest
@@ -53,6 +54,8 @@ class CommentIdempotencyIntegrationTest {
     @Autowired private lateinit var jdbc: JdbcTemplate
 
     @MockitoBean private lateinit var supabaseStorageService: SupabaseStorageService
+
+    @MockitoBean private lateinit var rateLimitService: RateLimitService
 
     @MockitoBean private lateinit var jobPublisher: JobPublisher
 

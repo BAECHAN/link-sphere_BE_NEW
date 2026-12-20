@@ -8,6 +8,7 @@ import com.example.linksphere.domain.post.PostLookupService
 import com.example.linksphere.global.common.AdvisoryLock
 import com.example.linksphere.global.common.SupabaseStorageService
 import com.example.linksphere.global.exception.UploadedImageNotFoundException
+import com.example.linksphere.global.ratelimit.RateLimitService
 import com.example.linksphere.global.storage.ImageStorage
 import com.example.linksphere.global.storage.UploadedImageUrls
 import com.example.linksphere.support.PostgresIntegrationTest
@@ -56,6 +57,8 @@ class UploadedImageCleanerIntegrationTest {
     @MockitoBean private lateinit var imageStorage: ImageStorage
 
     @MockitoBean private lateinit var supabaseStorageService: SupabaseStorageService
+
+    @MockitoBean private lateinit var rateLimitService: RateLimitService
 
     private val writer = UUID.randomUUID()
     private val post = UUID.randomUUID()
