@@ -1,9 +1,11 @@
 package com.example.linksphere.domain.post
 
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.verify
+import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.Mockito.`when`
 import java.util.UUID
 
@@ -33,6 +35,17 @@ class OgThumbnailBackfillJobHandlerTest {
         handler.handle(mapper.readTree("""{"linksphereJob":"og-thumbnail-backfill","limit":50,"cursor":"$cursor"}"""))
 
         verify(backfillService).run(50, cursor)
+    }
+
+    @Test
+    fun `cursor가 UUID가 아니면 처음부터 돌지 않고 실패한다`() {
+        listOf("null", "1", "[]", "\"다음\"").forEach { cursor ->
+            val job = mapper.readTree("""{"linksphereJob":"og-thumbnail-backfill","cursor":$cursor}""")
+
+            assertThrows(RuntimeException::class.java, { handler.handle(job) }, cursor)
+        }
+
+        verifyNoInteractions(backfillService)
     }
 
     @Test

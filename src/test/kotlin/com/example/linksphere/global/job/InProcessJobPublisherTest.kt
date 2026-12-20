@@ -115,6 +115,18 @@ class InProcessJobPublisherTest {
         assertEquals(1, handler.received.size)
     }
 
+    // 이벤트 모양이 이상하다고 예외를 던지면 잡이 아닌 요청까지 처리하지 못한다
+    @Test
+    fun `잡 이름이 글자가 아니면 처리하지 않는다`() {
+        val handler = RecordingHandler("sample-job")
+        val runner = runner(handler)
+
+        listOf("null", "1", """["sample-job"]""", """{"name":"sample-job"}""").forEach { name ->
+            assertFalse(runner.run(mapper.readTree("""{"linksphereJob":$name}""")), name)
+        }
+        assertTrue(handler.received.isEmpty())
+    }
+
     @Test
     fun `잡 이름이 겹치면 시작할 때 실패한다`() {
         assertThrows(IllegalStateException::class.java) { runner(RecordingHandler("sample-job"), RecordingHandler("sample-job")) }

@@ -97,8 +97,9 @@ tasks.withType<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar> {
 // - META-INF/services/**와 shadowAppendedFiles가 의존성 JAR들의 같은 파일 줄(주석·빈 줄 제외)을 모두 담았다
 // - Multi-Release 속성이 없다(addMultiReleaseAttribute = false)
 // - META-INF/versions/ 아래 파일이 없다(위 속성을 꺼서 쓰지 않는데 압축을 풀면 약 11MB다)
+// - Netty 클래스가 없다(아래 firebase-admin의 exclude. 쓰지 않는데 압축을 풀면 약 7MB다)
 tasks.register("verifyShadowJar") {
-    description = "shadowJar가 만든 JAR의 중복 항목·병합 파일·Multi-Release 속성·버전별 클래스를 확인한다."
+    description = "shadowJar가 만든 JAR의 중복 항목·병합 파일·Multi-Release 속성·버전별 클래스·Netty를 확인한다."
     group = "verification"
     val fatJar = tasks.named<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>("shadowJar").flatMap { it.archiveFile }
     val dependencyJars: FileCollection = configurations.productionRuntimeClasspath.get()
@@ -147,13 +148,19 @@ tasks.register("verifyShadowJar") {
             if (versioned > 0) {
                 problems += "META-INF/versions/ 아래에 쓰지 않는 파일이 ${versioned}개 있다"
             }
+
+            val netty = jar.entries().asSequence().count { it.name.startsWith("io/netty/") && !it.isDirectory }
+
+            if (netty > 0) {
+                problems += "io/netty/ 아래에 쓰지 않는 파일이 ${netty}개 있다"
+            }
         }
 
         if (problems.isNotEmpty()) {
             throw GradleException("Shadow JAR 검사 실패 ${problems.size}건:\n" + problems.joinToString("\n"))
         }
 
-        logger.lifecycle("Shadow JAR 검사 통과: 병합 파일 ${expected.size}개, 중복 항목 없음, Multi-Release 없음, 버전별 클래스 없음")
+        logger.lifecycle("Shadow JAR 검사 통과: 병합 파일 ${expected.size}개, 중복 항목 없음, Multi-Release 없음, 버전별 클래스 없음, Netty 없음")
     }
 }
 
@@ -181,7 +188,6 @@ extra["httpclient5.version"] = "5.6.4"
 extra["httpcore5.version"] = "5.4.3"
 extra["jackson-bom.version"] = "2.21.7"
 extra["log4j2.version"] = "2.25.5"
-extra["netty.version"] = "4.1.137.Final"
 extra["postgresql.version"] = "42.7.12"
 extra["tomcat.version"] = "10.1.59"
 
@@ -246,6 +252,8 @@ dependencies {
         exclude(group = "com.google.cloud", module = "google-cloud-firestore")
         exclude(group = "com.google.cloud", module = "google-cloud-storage")
         exclude(group = "com.google.cloud", module = "google-cloud-bigquery")
+        // Netty는 쓰지 않는 실시간 DB 클라이언트(com.google.firebase.database)만 부른다. 발송이 Netty 없이 되는지는 FcmWithoutNettyTest가 본다
+        exclude(group = "io.netty")
     }
     // firebase-admin이 의존하는 JacksonFactory가 classpath에서 누락되는 문제 해결
     implementation("com.google.http-client:google-http-client-jackson2:2.2.0")
