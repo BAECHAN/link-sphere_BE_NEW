@@ -1,6 +1,6 @@
 # AWS Lambda SnapStart 배포 가이드
 
-> 마지막 검토: 2026-12-20 (Shadow JAR 절의 크기 표에 Netty를 뺀 행을 더하고 `verifyShadowJar` 확인 목록·배포 단계 표 5번 칸·"취약점 알림이 오면"의 예시만 맞춤). 2026-12-20 (4장 표에서 비밀값 4개를 빼고 4-1 "비밀값 4개는 Parameter Store에서 읽는다"를 더함. 13-2 복구 6번, 배포 단계 표 11번 칸, "수동 개입" 절, "로컬 개발 환경" 끝 문장, Shadow JAR 크기 표만 맞춤). 2026-12-20 ("취약점 알림이 오면" 절과 "액션 버전 관리" 표의 `dependency-submission.yml` 행만 더함). 2026-12-19 (Shadow JAR 절에 버전별 클래스를 담지 않는 설정과 크기 측정을 더하고 배포 단계 표의 5번 칸만 맞춤). 2026-12-19 (5-1장의 호출 권한 표와 롤백 안내만 고침). 2026-12-17 (13장 백업 범위에 구조만 백업하는 `password_attempts`를 더하고 13-3 행 수 비교에서 뺌). 2026-12-16 (16장 DB 마이그레이션(전과 후 비교 포함)과 구조 비교를 더하고 12장 쓰기 안내, 13장 백업 범위·복구 2~4번·13-4, "배포 흐름", Secrets 표만 맞춤. 11장 `MIN_AGE` 이유와 15장 "지울 때"에 등록하지 않은 이미지를 지우는 API만 더함. `warmUpAwsSdk()` 설명에 이미지 업로드 연습만 더함). 2026-11-25 (14장 og 이미지 사본을 더하고, "Lambda 실행 구조"의 잡 목록과 "SnapStart 동작 흐름"의 데우는 클라이언트만 고침). 2026-11-20 (환경변수 표의 `APP_FRONTEND_URL` 설명만 고침 — 미리보기 봇용 OG HTML의 `og:url`). 2026-11-16 (spring.factories 절에 "`minimize()`를 쓰지 않는 이유"만 더함). 2026-11-12 (13번 검증의 호출 구성만 고침). 2026-11-11 (SES 승인 전 영향 문단의 `PostService`·`CommentService` 줄 번호만 고침). 2026-11-10 (서빙 경로를 serverless-java-container로 옮긴 것에 맞춰 "Lambda 실행 구조", "요청 경로를 serverless-java-container로 처리하는 이유", "SnapStart 동작 흐름", spring.factories 절, 13번 검증, 시행착오 3·5·7의 메모만 고침. 2026-11-07에는 같은 절에 비교 실험 결과와 깨진 주소의 운영 측정만 더함. 2026-11-06에는 AWS 설정 변경 경로와 명령 실행 위치만 다시 봄. 같은 날 "MockMvc 방식을 사용하는 이유", "init 단계에서 워밍업을 실행하는 이유", "메모리 2048MB인 이유"만 다시 봄. 2026-11-05에는 TLS 인자·임시 조회 이메일 제외·덤프 처리·로그 가림·cursor 스모크 테스트·요청 경로·Lambda 실행 역할·백업 보존 설정·CDK 안내만 다시 봄. 전체 검토는 2026-10-30)
+> 마지막 검토: 2026-12-21 ("AWS 초기 설정" 안내, 메모리 변경 순서, 4장 머리말, 4-1 "환경변수에 남은 값"을 환경변수가 `link-sphere-infra` 코드로 옮겨진 것에 맞춤). 2026-12-20 (Shadow JAR 절의 크기 표에 Netty를 뺀 행을 더하고 `verifyShadowJar` 확인 목록·배포 단계 표 5번 칸·"취약점 알림이 오면"의 예시만 맞춤). 2026-12-20 (4장 표에서 비밀값 4개를 빼고 4-1 "비밀값 4개는 Parameter Store에서 읽는다"를 더함. 13-2 복구 6번, 배포 단계 표 11번 칸, "수동 개입" 절, "로컬 개발 환경" 끝 문장, Shadow JAR 크기 표만 맞춤). 2026-12-20 ("취약점 알림이 오면" 절과 "액션 버전 관리" 표의 `dependency-submission.yml` 행만 더함). 2026-12-19 (Shadow JAR 절에 버전별 클래스를 담지 않는 설정과 크기 측정을 더하고 배포 단계 표의 5번 칸만 맞춤). 2026-12-19 (5-1장의 호출 권한 표와 롤백 안내만 고침). 2026-12-17 (13장 백업 범위에 구조만 백업하는 `password_attempts`를 더하고 13-3 행 수 비교에서 뺌). 2026-12-16 (16장 DB 마이그레이션(전과 후 비교 포함)과 구조 비교를 더하고 12장 쓰기 안내, 13장 백업 범위·복구 2~4번·13-4, "배포 흐름", Secrets 표만 맞춤. 11장 `MIN_AGE` 이유와 15장 "지울 때"에 등록하지 않은 이미지를 지우는 API만 더함. `warmUpAwsSdk()` 설명에 이미지 업로드 연습만 더함). 2026-11-25 (14장 og 이미지 사본을 더하고, "Lambda 실행 구조"의 잡 목록과 "SnapStart 동작 흐름"의 데우는 클라이언트만 고침). 2026-11-20 (환경변수 표의 `APP_FRONTEND_URL` 설명만 고침 — 미리보기 봇용 OG HTML의 `og:url`). 2026-11-16 (spring.factories 절에 "`minimize()`를 쓰지 않는 이유"만 더함). 2026-11-12 (13번 검증의 호출 구성만 고침). 2026-11-11 (SES 승인 전 영향 문단의 `PostService`·`CommentService` 줄 번호만 고침). 2026-11-10 (서빙 경로를 serverless-java-container로 옮긴 것에 맞춰 "Lambda 실행 구조", "요청 경로를 serverless-java-container로 처리하는 이유", "SnapStart 동작 흐름", spring.factories 절, 13번 검증, 시행착오 3·5·7의 메모만 고침. 2026-11-07에는 같은 절에 비교 실험 결과와 깨진 주소의 운영 측정만 더함. 2026-11-06에는 AWS 설정 변경 경로와 명령 실행 위치만 다시 봄. 같은 날 "MockMvc 방식을 사용하는 이유", "init 단계에서 워밍업을 실행하는 이유", "메모리 2048MB인 이유"만 다시 봄. 2026-11-05에는 TLS 인자·임시 조회 이메일 제외·덤프 처리·로그 가림·cursor 스모크 테스트·요청 경로·Lambda 실행 역할·백업 보존 설정·CDK 안내만 다시 봄. 전체 검토는 2026-10-30)
 
 ## 아키텍처 개요
 
@@ -245,8 +245,8 @@ MB는 한도 250MB와 같은 단위(1MB = 1,048,576바이트)로 적었다. 빠�
 
 > **스택 안 리소스를 만드는 아래 명령은 처음 만들 때의 기록이다. 다시 실행하지 않는다.** 2026-11-06부터 Lambda 설정·URL·호출 권한, EventBridge 룰, 알람, IAM 역할, 배포·백업 버킷은 비공개 저장소
 > `link-sphere-infra`의 PR로 바꾼다(FE [`docs/DEPLOY.md`](https://github.com/BAECHAN/link-sphere_FE_NEW/blob/main/docs/DEPLOY.md) "AWS 설정 코드화(CDK)"). 아래 `put-rule`·`put-targets`·`add-permission`·`put-role-policy`·`put-bucket-*`를
-> 그대로 실행하면 코드와 실제가 달라져 다음 인프라 배포가 멈춘다. **Lambda 메모리·타임아웃만 예외다.** 코드로만 바꾸면 환경변수가 지워져 그 저장소 README "Lambda 설정 바꾸기" 순서를 따른다.
-> Lambda 코드·별칭·버전·환경변수는 대상이 아니라 일반 배포와 환경변수 변경에는 해당 없다.
+> 그대로 실행하면 코드와 실제가 달라져 다음 인프라 배포가 멈춘다. Lambda 메모리·타임아웃과 환경변수(비밀이 아닌 설정)도 2026-12-21부터 그 저장소의 PR로 바꾼다(README "Lambda 설정 바꾸기", 아래 4장).
+> Lambda 코드·별칭·버전은 대상이 아니라 일반 배포에는 해당 없다.
 >
 > **쓰기와 Lambda 호출은 CloudShell에서 실행한다.** 로컬 키 `link-sphere-user`는 2026-11-06부터 조회 전용이다(사용자 결정).
 
@@ -343,12 +343,14 @@ Lambda 실행 역할(`link-sphere-api-role-qd2sz01l`, 경로 `/service-role/`) �
 
 > **메모리 2048MB인 이유**: Lambda는 메모리에 비례해 vCPU를 준다(1024MB ≈ 0.58 vCPU → 2048MB ≈ 1.15 vCPU). 콜드스타트 첫 요청은 클래스 로딩 위주의 CPU 바운드라 빨라질 것으로 기대해 올렸지만, 두 차례 측정이 서로 모순돼 **효과는 판단하지 못했다**([PERFORMANCE.md](./PERFORMANCE.md) 6장). 실사용 메모리는 460MB 수준이므로 메모리 자체가 목적이 아니다. 장애와 무관함이 확인됐고 Lambda 비용도 사실상 0이라 유지한다(같은 문서 8장, 청구액은 2026년 7월 1~25일의 1024MB 시절 값).
 
-기존 함수의 메모리를 바꿀 때는 `link-sphere-infra` README "Lambda 설정 바꾸기" 순서를 따른다. 코드만 바꿔 배포하면 CloudFormation이 `$LATEST`의 환경변수를 지워 다음 배포가 호출 검증에서 멈춘다(2026-11-06 서울 시험 함수로 측정).
-순서는 CloudShell에서 `update-function-configuration` → 코드를 같은 값으로 고친 PR → `revert_drift` 수동 실행 → BE 배포다. 새 버전을 발행해야 스냅샷에 반영되므로 마지막 BE 배포가 필요하다.
+기존 함수의 메모리를 바꿀 때는 `link-sphere-infra`의 PR로 바꾸고 BE 배포를 한 번 실행한다(그 저장소 README "Lambda 설정 바꾸기"). 새 버전을 발행해야 스냅샷에 반영되므로 마지막 BE 배포가 필요하다.
+2026-12-21 전에는 환경변수가 코드에 없어, 코드만 바꿔 배포하면 CloudFormation이 `$LATEST`의 환경변수를 모두 지웠다(2026-11-06 서울 시험 함수로 측정). 지금은 환경변수가 코드에 있어 예전 순서(CloudShell 변경 → 코드 맞춤 → `revert_drift`)를 쓰지 않는다. 운영에서 메모리를 PR로 바꿔 본 적은 아직 없다.
 
 ### 4. Lambda 환경변수 설정
 
-Lambda 콘솔 → Configuration → Environment variables. DB 비밀번호와 외부 서비스 키 3개는 여기 두지 않고 Parameter Store에서 읽는다(아래 4-1).
+환경변수는 콘솔에서 넣지 않고 비공개 저장소 `link-sphere-infra`의 코드(`lib/config.ts`의 `apiEnvironment`)에 적어 PR로 바꾼다(2026-12-21부터, 그 저장소 README "Lambda 설정 바꾸기"). 콘솔이나 CloudShell로 넣은 값은 다음 인프라 배포가 함수를 갱신할 때 지워진다(2026-12-21, 서울 시험 함수에 넣어 둔 가짜 환경변수가 지워지는 것을 확인). 바꾼 값이 `prod`에 닿으려면 BE 배포를 한 번 실행한다. DB 비밀번호와 외부 서비스 키 3개는 여기 두지 않고 Parameter Store에서 읽는다(아래 4-1).
+
+지금 코드에 적힌 것은 아래 표의 `SPRING_DATASOURCE_URL`·`SPRING_DATASOURCE_USERNAME`·`SUPABASE_BUCKET`·`SUPABASE_URL`·`APP_MAIL_FROM` 5개다. 나머지 3개는 설정돼 있지 않다. 더하려면 그 저장소의 코드와 가드 테스트의 이름 목록을 함께 고친다. `ORIGIN_VERIFY_SECRET`은 비밀값이라 코드에 적지 않는다. 켜려면 읽는 자리를 먼저 정해야 한다(정해진 것 없음).
 
 | 키 | 설명 |
 |----|------|
@@ -416,13 +418,14 @@ flowchart LR
 - **읽을 수 있는 주체**: infra 코드가 `/link-sphere-api/*` 읽기를 준 것은 앱 실행 역할 하나다(`ssm:GetParameters`, 비공개 저장소
   `link-sphere-infra`의 `lib/baseline-stack.ts`). 그 밖에 AWS 콘솔에 로그인한 관리자 계정이 읽고 쓴다(값을 처음 넣을 때와 아래 "값을 바꿀
   때"가 CloudShell에서 이 권한을 쓴다). 로컬 키 `link-sphere-user`로는 값도 이름 목록도 거부된다(2026-12-20 `AccessDeniedException` 확인).
-- **환경변수에 남은 값**: 옮기는 동안 Lambda 환경변수에 같은 값 4개(`SPRING_DATASOURCE_PASSWORD`·`GEMINI_API_KEY`·`YOUTUBE_API_KEY`·
-  `SUPABASE_KEY`)가 남아 있다. 앱은 쓰지 않는다. Spring Boot는 속성을 읽는 순서에서 OS 환경변수 다음에 Java 시스템 프로퍼티를 두고
+- **환경변수에는 비밀값이 없다(2026-12-21부터)**: 환경변수를 `link-sphere-infra` 코드에 적은 배포가 `$LATEST`에 남아 있던 같은 값 4개
+  (`SPRING_DATASOURCE_PASSWORD`·`GEMINI_API_KEY`·`YOUTUBE_API_KEY`·`SUPABASE_KEY`)를 지웠고, 그 뒤 첫 배포의 버전 273부터 환경변수는 비밀이 아닌
+  설정 5개뿐이다. 그 앞에 발행한 버전(272 이하)의 설정에는 값이 남아 있고, 2027-01-04 이후 옛 버전을 지울 때 없어진다(위 계획 Phase 4).
+  옮기는 동안(버전 270~272)에는 환경변수에도 같은 값이 있었지만 앱은 쓰지 않았다. Spring Boot는 속성을 읽는 순서에서 OS 환경변수 다음에 Java 시스템 프로퍼티를 두고
   _"뒤에 오는 속성 소스가 앞에서 정한 값을 덮어쓸 수 있다"_ (번역,
   [Spring Boot 3.5 Externalized Configuration](https://docs.spring.io/spring-boot/3.5/reference/features/external-config.html))고 적는다.
   로컬에서 환경변수에 틀린 DB 비밀번호를 준 채 Lambda 대상을 띄워도 Parameter Store의 값으로 DB에 붙었고, 거꾸로 Parameter Store에 틀린
-  값을 넣으면 `password authentication failed`로 뜨지 못했다(2026-12-20, `serving-path` 하네스를 잠깐 고쳐 직접 실행). 남은 값은 환경변수를
-  `link-sphere-infra` 코드로 옮길 때 없어진다(위 계획 Phase 2).
+  값을 넣으면 `password authentication failed`로 뜨지 못했다(2026-12-20, `serving-path` 하네스를 잠깐 고쳐 직접 실행).
 - **로컬과 테스트**: `LambdaHandler`를 거치지 않아 Parameter Store를 부르지 않는다. 지금처럼 로컬 비밀 설정 파일(아래 "로컬 개발 환경")과
   테스트 설정을 쓴다. PR 검사 `serving-path`의 Lambda 대상만 가짜 Parameter Store에서 읽는다(`docs/CI-CHECK-GATE.md` §4.3).
 
@@ -1100,7 +1103,7 @@ alter default privileges for role postgres in schema public grant select on sequ
 | `<ref>` | `~/.pg_service.conf` `[linksphere-ro]`의 `user=adhoc_readonly.` 뒷부분. 대시보드 Project Settings → General → Project ID와 같다 |
 | `<풀러 호스트>` | 같은 파일의 `host=` 줄. 대시보드 상단 Connect → Session pooler에도 있다 |
 | `<비밀번호>` | ①에서 정한 값. DB에는 해시만 남아 다시 읽을 수 없다 — 잃었으면 SQL Editor에서 `alter role backup_reader with password '<새 값>';`으로 새로 정한다(권한은 그대로다) |
-| `<버킷 이름>`, `SUPABASE_URL` 값 | Lambda 환경변수 `SUPABASE_BUCKET`·`SUPABASE_URL`(4장). 아래처럼 두 키만 읽는다 — 환경변수 전체를 찍으면 DB 비밀번호·`SUPABASE_KEY`까지 화면에 나온다 |
+| `<버킷 이름>`, `SUPABASE_URL` 값 | Lambda 환경변수 `SUPABASE_BUCKET`·`SUPABASE_URL`(4장). 아래처럼 두 키만 읽는다 — 버전 272 이하를 지정해 환경변수 전체를 찍으면 DB 비밀번호·`SUPABASE_KEY`까지 화면에 나온다(273부터는 비밀값이 없다) |
 
 ```bash
 aws lambda get-function-configuration --region ap-northeast-1 --function-name link-sphere-api:prod --query 'Environment.Variables.[SUPABASE_URL,SUPABASE_BUCKET]' --output text
