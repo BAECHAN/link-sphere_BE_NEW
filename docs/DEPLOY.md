@@ -1,6 +1,6 @@
 # AWS Lambda SnapStart 배포 가이드
 
-> 마지막 검토: 2026-12-20 ("취약점 알림이 오면" 절과 "액션 버전 관리" 표의 `dependency-submission.yml` 행만 더함). 2026-12-19 (Shadow JAR 절에 버전별 클래스를 담지 않는 설정과 크기 측정을 더하고 배포 단계 표의 5번 칸만 맞춤). 2026-12-19 (5-1장의 호출 권한 표와 롤백 안내만 고침). 2026-12-17 (13장 백업 범위에 구조만 백업하는 `password_attempts`를 더하고 13-3 행 수 비교에서 뺌). 2026-12-16 (16장 DB 마이그레이션(전과 후 비교 포함)과 구조 비교를 더하고 12장 쓰기 안내, 13장 백업 범위·복구 2~4번·13-4, "배포 흐름", Secrets 표만 맞춤. 11장 `MIN_AGE` 이유와 15장 "지울 때"에 등록하지 않은 이미지를 지우는 API만 더함. `warmUpAwsSdk()` 설명에 이미지 업로드 연습만 더함). 2026-11-25 (14장 og 이미지 사본을 더하고, "Lambda 실행 구조"의 잡 목록과 "SnapStart 동작 흐름"의 데우는 클라이언트만 고침). 2026-11-20 (환경변수 표의 `APP_FRONTEND_URL` 설명만 고침 — 미리보기 봇용 OG HTML의 `og:url`). 2026-11-16 (spring.factories 절에 "`minimize()`를 쓰지 않는 이유"만 더함). 2026-11-12 (13번 검증의 호출 구성만 고침). 2026-11-11 (SES 승인 전 영향 문단의 `PostService`·`CommentService` 줄 번호만 고침). 2026-11-10 (서빙 경로를 serverless-java-container로 옮긴 것에 맞춰 "Lambda 실행 구조", "요청 경로를 serverless-java-container로 처리하는 이유", "SnapStart 동작 흐름", spring.factories 절, 13번 검증, 시행착오 3·5·7의 메모만 고침. 2026-11-07에는 같은 절에 비교 실험 결과와 깨진 주소의 운영 측정만 더함. 2026-11-06에는 AWS 설정 변경 경로와 명령 실행 위치만 다시 봄. 같은 날 "MockMvc 방식을 사용하는 이유", "init 단계에서 워밍업을 실행하는 이유", "메모리 2048MB인 이유"만 다시 봄. 2026-11-05에는 TLS 인자·임시 조회 이메일 제외·덤프 처리·로그 가림·cursor 스모크 테스트·요청 경로·Lambda 실행 역할·백업 보존 설정·CDK 안내만 다시 봄. 전체 검토는 2026-10-30)
+> 마지막 검토: 2026-12-20 (4장 표에서 비밀값 4개를 빼고 4-1 "비밀값 4개는 Parameter Store에서 읽는다"를 더함. 13-2 복구 6번, 배포 단계 표 11번 칸, "수동 개입" 절, "로컬 개발 환경" 끝 문장, Shadow JAR 크기 표만 맞춤). 2026-12-20 ("취약점 알림이 오면" 절과 "액션 버전 관리" 표의 `dependency-submission.yml` 행만 더함). 2026-12-19 (Shadow JAR 절에 버전별 클래스를 담지 않는 설정과 크기 측정을 더하고 배포 단계 표의 5번 칸만 맞춤). 2026-12-19 (5-1장의 호출 권한 표와 롤백 안내만 고침). 2026-12-17 (13장 백업 범위에 구조만 백업하는 `password_attempts`를 더하고 13-3 행 수 비교에서 뺌). 2026-12-16 (16장 DB 마이그레이션(전과 후 비교 포함)과 구조 비교를 더하고 12장 쓰기 안내, 13장 백업 범위·복구 2~4번·13-4, "배포 흐름", Secrets 표만 맞춤. 11장 `MIN_AGE` 이유와 15장 "지울 때"에 등록하지 않은 이미지를 지우는 API만 더함. `warmUpAwsSdk()` 설명에 이미지 업로드 연습만 더함). 2026-11-25 (14장 og 이미지 사본을 더하고, "Lambda 실행 구조"의 잡 목록과 "SnapStart 동작 흐름"의 데우는 클라이언트만 고침). 2026-11-20 (환경변수 표의 `APP_FRONTEND_URL` 설명만 고침 — 미리보기 봇용 OG HTML의 `og:url`). 2026-11-16 (spring.factories 절에 "`minimize()`를 쓰지 않는 이유"만 더함). 2026-11-12 (13번 검증의 호출 구성만 고침). 2026-11-11 (SES 승인 전 영향 문단의 `PostService`·`CommentService` 줄 번호만 고침). 2026-11-10 (서빙 경로를 serverless-java-container로 옮긴 것에 맞춰 "Lambda 실행 구조", "요청 경로를 serverless-java-container로 처리하는 이유", "SnapStart 동작 흐름", spring.factories 절, 13번 검증, 시행착오 3·5·7의 메모만 고침. 2026-11-07에는 같은 절에 비교 실험 결과와 깨진 주소의 운영 측정만 더함. 2026-11-06에는 AWS 설정 변경 경로와 명령 실행 위치만 다시 봄. 같은 날 "MockMvc 방식을 사용하는 이유", "init 단계에서 워밍업을 실행하는 이유", "메모리 2048MB인 이유"만 다시 봄. 2026-11-05에는 TLS 인자·임시 조회 이메일 제외·덤프 처리·로그 가림·cursor 스모크 테스트·요청 경로·Lambda 실행 역할·백업 보존 설정·CDK 안내만 다시 봄. 전체 검토는 2026-10-30)
 
 ## 아키텍처 개요
 
@@ -219,11 +219,17 @@ _"Java 런타임과 도구가 그 JAR 파일을 다중 릴리스 JAR 파일로 �
 | --- | --- | --- | --- | --- |
 | 빼기 전 | 98,927,541바이트 | 59,529개 | 241,636,373바이트 | 20,507,627바이트(약 19.6MB) |
 | `exclude("META-INF/versions/**")` | 94,213,202바이트(−4.8%) | 56,510개 | 230,565,888바이트 | 31,578,112바이트(약 30.1MB) |
+| Parameter Store 클라이언트(`ssm`)를 더한 뒤(2026-12-20, 기준 커밋 `2e9cc0c`에 더함) | 100,611,032바이트 | 60,023개 | 250,446,980바이트 | 11,697,020바이트(약 11.2MB) |
 
 MB는 한도 250MB와 같은 단위(1MB = 1,048,576바이트)로 적었다. 빠진 것은 `META-INF/versions/` 아래 3,019개(압축 푼 크기
 11,070,485바이트)뿐이다. 측정은 로컬에서 `./gradlew shadowJar`로 만든 JAR의 항목 크기를 더한 값이다. 로컬 JAR에는 로컬 설정 파일이
 함께 들어가 운영 JAR과 크기가 조금 다를 수 있다(운영 JAR과 견주지는 않았다). 다시 들어오면 `verifyShadowJar`가 개수를 적고 빌드를
 실패시킨다(빼기 전 빌드에서 "3019개 있다"로 실패하는 것을 확인했다).
+
+셋째 행은 운영 비밀값을 Parameter Store에서 읽으려고 `software.amazon.awssdk:ssm` 2.59.11을 더한 뒤다(4장 4-1). 이 라이브러리의
+`software/amazon/awssdk/services/ssm/` 아래 파일 3,379개가 압축을 풀면 19,175,314바이트다. 둘째 행과의 차이 중 나머지 약 0.7MB는 기준
+커밋이 달라 생겼다(이 패키지를 뺀 합계 231,271,666바이트로 계산. 그 사이 main에 들어온 #286~#289 중 어느 변경이 얼마를 더했는지는
+나눠 재지 않았다). **여유가 약 11.2MB라 라이브러리를 더하거나 올릴 때는 이 표를 다시 잰다.**
 
 ---
 
@@ -334,17 +340,13 @@ Lambda 실행 역할(`link-sphere-api-role-qd2sz01l`, 경로 `/service-role/`) �
 
 ### 4. Lambda 환경변수 설정
 
-Lambda 콘솔 → Configuration → Environment variables:
+Lambda 콘솔 → Configuration → Environment variables. DB 비밀번호와 외부 서비스 키 3개는 여기 두지 않고 Parameter Store에서 읽는다(아래 4-1).
 
 | 키 | 설명 |
 |----|------|
 | `SPRING_DATASOURCE_URL` | `jdbc:postgresql://...supabase.com:6543/postgres?prepareThreshold=0` |
 | `SPRING_DATASOURCE_USERNAME` | Supabase DB 사용자명 |
-| `SPRING_DATASOURCE_PASSWORD` | Supabase DB 비밀번호 |
-| `GEMINI_API_KEY` | Gemini API 키 |
-| `YOUTUBE_API_KEY` | YouTube Data API v3 키 (영상 설명 추출용, `docs/AI-ASYNC-PROCESSING.md` §5.7 참고) |
 | `SUPABASE_BUCKET` | Supabase 스토리지 버킷명 |
-| `SUPABASE_KEY` | Supabase service role key |
 | `SUPABASE_URL` | `https://<project>.supabase.co` |
 | `ORIGIN_VERIFY_SECRET` | CloudFront가 오리진 커스텀 헤더로 붙이는 값(§5-1 참고). 미설정 시 그 검사는 건너뛴다(fail-open) |
 | `APP_MAIL_FROM` | SES에서 검증된 발신 주소(§9-1 참고). 현재 `noreply@linksphere.click`로 설정돼 있다(2026-09-29, 도메인 검증 완료 후) - 비어있으면 메일 발송을 건너뛴다(fail-open) |
@@ -358,6 +360,109 @@ Lambda 콘솔 → Configuration → Environment variables:
 >
 > DB 연결의 TLS는 URL이 아니라 `LambdaHandler`의 기동 인자(`--spring.datasource.hikari.data-source-properties.sslmode=require`)가
 > 강제한다. 로컬·테스트에는 걸리지 않는다. 배포 직후 `/actuator/health`가 `UP`인지 보는 이유 중 하나다(`docs/DATA-PROTECTION.md` §5-3).
+
+#### 4-1. 비밀값 4개는 Parameter Store에서 읽는다 (2026-12-20)
+
+DB 비밀번호와 외부 서비스 키 3개는 환경변수가 아니라 AWS Systems Manager Parameter Store에 암호화 값(SecureString)으로 둔다. Parameter
+Store는 설정값에 이름표를 붙여 맡겨 두는 AWS의 보관함이다. Lambda가 시작할 때 `LambdaParameters`가 네 개를 한 번에 읽어 Spring 속성으로
+넣는다. 옮긴 이유와 견준 대안은 `docs/plans/2026-12-19-secrets-config-placement.md`에 있다.
+
+**AWS가 비밀에 권하는 자리는 Secrets Manager이고, 여기서는 비용 때문에 Parameter Store를 쓴다(2026-12-19 사용자 결정).** Lambda 문서는
+_"보안을 높이려면 데이터베이스 자격증명과 API 키·인증 토큰 같은 민감한 정보는 환경변수 대신 AWS Secrets Manager에 두기를 권한다"_ (번역,
+[AWS Lambda 환경변수 문서](https://docs.aws.amazon.com/lambda/latest/dg/configuration-envvars.html))고 적는다. Parameter Store 문서도
+_"데이터베이스 자격증명, API 키, 토큰 같은 비밀에는 자동 교체와 리전 간 복제 같은 전용 보안 기능을 갖춘 AWS Secrets Manager를 권한다"_
+(번역, [AWS Systems Manager Parameter Store 문서](https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-parameter-store.html))고
+적는다.
+
+| | Secrets Manager (AWS 권장) | Parameter Store 암호화 값 (지금) |
+| --- | --- | --- |
+| 요금 | 비밀 하나에 월 $0.40([요금표](https://aws.amazon.com/secrets-manager/pricing/)의 계산 예시). 값 넷을 한 비밀에 묶으면 월 $0.40, 따로 두면 월 $1.60(계산값) | 표준 파라미터는 추가 요금 없음([요금표](https://aws.amazon.com/systems-manager/pricing/)) |
+| 자동 교체·리전 간 복제 | 있음(위 인용) | 없음. 값은 손으로 바꾼다(아래 "값을 바꿀 때") |
+| 저장할 때 암호화, 읽기 권한을 역할로 제한 | 됨 | 됨(SecureString, 아래 "읽을 수 있는 주체") |
+| 앱에 더하는 SDK 크기(압축 푼 크기) | 2,535,514바이트(`software.amazon.awssdk:secretsmanager` 2.59.11을 받아 같은 방법으로 잼, 2026-12-20. 앱에 넣어 보지는 않음) | 19,175,314바이트(위 "Shadow JAR에서 spring.factories를 append하는 이유" 절의 크기 표 아래 설명) |
+
+이 프로젝트는 비용을 가장 적게 쓰는 쪽을 기본으로 두어 무료인 Parameter Store를 골랐다. 환경변수에 두던 때보다 나아진 점(암호화해 저장,
+함수 설정 조회로는 값이 보이지 않음)은 두 보관함이 같고, 포기한 것은 자동 교체와 리전 간 복제, 그리고 더 작은 SDK다. 자동 교체가 필요해지거나
+앱 크기 여유(같은 크기 표, 지금 약 11.2MB)가 모자라면 Secrets Manager로 옮기는 것을 다시 본다.
+
+```mermaid
+flowchart LR
+  ps["Parameter Store<br/>/link-sphere-api/… 4개 (암호화)"] -->|"시작할 때 한 번<br/>GetParameters"| lp["LambdaParameters"]
+  lp -->|"System.setProperty"| spring["Spring 속성"]
+  spring --> snap["SnapStart 스냅샷<br/>(값이 함께 담긴다)"]
+  lp -.->|"값이 없거나 읽지 못함"| fail["시작 실패<br/>배포가 멈추고 prod는 이전 버전"]
+```
+
+| Parameter Store 이름 | Spring 속성 | 값 |
+| --- | --- | --- |
+| `/link-sphere-api/spring.datasource.password` | `spring.datasource.password` | Supabase DB 비밀번호 |
+| `/link-sphere-api/gemini.api.key` | `gemini.api.key` | Gemini API 키 |
+| `/link-sphere-api/youtube.api.key` | `youtube.api.key` | YouTube Data API v3 키(영상 설명 추출용, `docs/AI-ASYNC-PROCESSING.md` §5.7) |
+| `/link-sphere-api/supabase.key` | `supabase.key` | Supabase service role key |
+
+- **이름**: `/<함수 이름>/<Spring 속성 이름>`이다. 함수 이름은 Lambda가 주는 환경변수 `AWS_LAMBDA_FUNCTION_NAME`에서 읽는다.
+- **읽는 때**: `LambdaHandler`의 init에서 Spring을 띄우기 전에 한 번 읽는다. 요청을 처리할 때는 읽지 않는다. 한 번의 시도는 3초에 끊고,
+  다시 시도해도 3번·10초를 넘기지 않는다(`LambdaParameters.client`).
+- **값이 없거나 읽지 못하면**: 빠진 이름만 적은 예외로 시작이 실패한다. 환경변수나 다른 값으로 대신하지 않는다. 예외와 로그에 값은
+  적지 않고, 읽으면 `Loaded 4 parameters from Parameter Store` 한 줄을 남긴다.
+- **읽을 수 있는 주체**: infra 코드가 `/link-sphere-api/*` 읽기를 준 것은 앱 실행 역할 하나다(`ssm:GetParameters`, 비공개 저장소
+  `link-sphere-infra`의 `lib/baseline-stack.ts`). 그 밖에 AWS 콘솔에 로그인한 관리자 계정이 읽고 쓴다(값을 처음 넣을 때와 아래 "값을 바꿀
+  때"가 CloudShell에서 이 권한을 쓴다). 로컬 키 `link-sphere-user`로는 값도 이름 목록도 거부된다(2026-12-20 `AccessDeniedException` 확인).
+- **환경변수에 남은 값**: 옮기는 동안 Lambda 환경변수에 같은 값 4개(`SPRING_DATASOURCE_PASSWORD`·`GEMINI_API_KEY`·`YOUTUBE_API_KEY`·
+  `SUPABASE_KEY`)가 남아 있다. 앱은 쓰지 않는다. Spring Boot는 속성을 읽는 순서에서 OS 환경변수 다음에 Java 시스템 프로퍼티를 두고
+  _"뒤에 오는 속성 소스가 앞에서 정한 값을 덮어쓸 수 있다"_ (번역,
+  [Spring Boot 3.5 Externalized Configuration](https://docs.spring.io/spring-boot/3.5/reference/features/external-config.html))고 적는다.
+  로컬에서 환경변수에 틀린 DB 비밀번호를 준 채 Lambda 대상을 띄워도 Parameter Store의 값으로 DB에 붙었고, 거꾸로 Parameter Store에 틀린
+  값을 넣으면 `password authentication failed`로 뜨지 못했다(2026-12-20, `serving-path` 하네스를 잠깐 고쳐 직접 실행). 남은 값은 환경변수를
+  `link-sphere-infra` 코드로 옮길 때 없어진다(위 계획 Phase 2).
+- **로컬과 테스트**: `LambdaHandler`를 거치지 않아 Parameter Store를 부르지 않는다. 지금처럼 로컬 비밀 설정 파일(아래 "로컬 개발 환경")과
+  테스트 설정을 쓴다. PR 검사 `serving-path`의 Lambda 대상만 가짜 Parameter Store에서 읽는다(`docs/CI-CHECK-GATE.md` §4.3).
+
+**값을 바꿀 때.** Parameter Store만 고쳐서는 운영에 적용되지 않는다. 값이 스냅샷에 담겨 있어 새 버전을 만들어야 한다.
+
+1. CloudShell에서 값을 바꾼다. 첫 줄을 실행한 뒤 값을 붙여 넣고 Enter를 누른다. 화면에는 아무것도 보이지 않고 명령 기록에도 값이
+   남지 않는다(값은 셸 변수로 넘어가, 둘째 줄이 도는 동안에만 그 CloudShell 안의 프로세스 인자에 있다). `--name`은 위 표에서 고른다.
+
+   ```bash
+   read -rs VALUE
+   aws ssm put-parameter --region ap-northeast-1 --name /link-sphere-api/gemini.api.key --type SecureString --overwrite --value "$VALUE" --query Version --output text
+   unset VALUE
+   ```
+
+   숫자(그 값의 새 버전 번호)가 나오면 바뀐 것이다. 이 명령으로 값을 바꿔 보지는 않았다. 처음 넣을 때는 `link-sphere-infra`의
+   `scripts/copy-secrets-to-parameters.py`를 썼다.
+2. BE 배포를 실행한다("GitHub Actions 수동 재실행"). 배포 로그의 `Published version`이 이전보다 큰지 본다. AWS 문서는 _"함수의 설정과
+   코드가 마지막 버전 뒤로 바뀌지 않았으면 버전을 발행하지 않는다"_ (번역,
+   [PublishVersion](https://docs.aws.amazon.com/lambda/latest/api/API_PublishVersion.html))고 적는다. 배포 워크플로는 매번 JAR을 새 이름으로
+   올려 `update-function-code`를 부르고, 2026-12-19에 내용이 같은 JAR을 세 번 배포했을 때도 버전 264·265·266이 따로 만들어졌다(코드 해시가
+   같은 것을 `list-versions-by-function`으로 직접 조회). 값만 바꾼 배포로 확인한 것은 아니라서 번호를 본다.
+3. 새 버전이 `prod`로 승격되면 CloudWatch 로그에서 `Loaded 4 parameters from Parameter Store`를 확인한다.
+
+DB 비밀번호처럼 상대 서비스의 값도 함께 바뀌는 경우, 새 버전이 승격될 때까지 지금 버전은 옛 값으로 연결한다(환경변수에 둘 때도 값이
+버전에 묶여 같았다. 겪어 보지는 않았다).
+
+**시작에 실패하면.**
+
+| 때 | 무슨 일이 생기나 | 복구 |
+| --- | --- | --- |
+| 새 버전을 배포할 때 | 스냅샷을 만들려고 init이 돌다 실패한다. 배포가 12번(스냅샷 대기)이나 13번(연속 호출 검증)에서 멈추고 `prod`는 이전 버전을 그대로 가리킨다 | CloudWatch 로그의 예외 문구(빠진 이름, 권한 거부, 시간 초과)로 원인을 고치고 BE 배포를 다시 실행한다 |
+| 이미 도는 버전 | 값이 스냅샷에 있어 Parameter Store가 잠시 응답하지 않아도 요청은 처리한다. AWS가 스냅샷을 다시 만들 때는 init이 다시 돌아 Parameter Store를 읽는다 | 원인을 고치고 BE 배포를 다시 실행해 새 버전을 올린다 |
+
+AWS 문서는 스냅샷을 다시 만드는 경우를 이렇게 적는다.
+
+> `Inactive` 상태는 Lambda가 소프트웨어 업데이트를 적용하려고 함수 스냅샷을 주기적으로 다시 만들 때 생길 수 있다. 이때 함수가 초기화에
+> 실패하면 함수는 `Inactive` 상태가 될 수 있다. (번역)
+>
+> — AWS Lambda, "Activating and managing Lambda SnapStart", https://docs.aws.amazon.com/lambda/latest/dg/snapstart-activate.html
+
+그래서 파라미터나 앱 역할의 읽기 권한을 지우면 당장은 멀쩡하다가 스냅샷이 다시 만들어질 때 멈출 수 있다. 지우기 전에 이 절부터 고친다.
+그 상태에서 저절로 복구되는지는 같은 문서에 없고, 표의 두 실패 모두 운영에서 일으켜 보지 않았다. 로컬에서는 가짜 Parameter Store에서 값
+하나를 빼거나 주소를 주지 않으면 Lambda 대상이 뜨지 못하는 것을 확인했다(2026-12-20, `GATE=1 ./scripts/serving-path-experiment/run.sh`).
+
+**알아채는 길.** 배포 중 실패는 배포 워크플로가 실패로 끝난다. 도는 버전이 멈추면 FE 저장소의 업타임 검사(`uptime-check.yml`,
+`/api/actuator/health`가 응답하지 않으면 `uptime` 라벨 이슈)가 잡는다. Lambda `Errors` 알람(`link-sphere-api-errors`)이 초기화 실패에도
+울리는지는 확인하지 못했다. [지표 정의](https://docs.aws.amazon.com/lambda/latest/dg/monitoring-metrics-types.html)는 `Errors`를 함수 오류로
+끝난 호출 수라고만 적고 초기화 실패는 말하지 않는다. 이 경우를 잡는 알람을 더할지는 `link-sphere-infra` 이슈 61번에 남겼다(2026-12-20).
 
 ### 5. Function URL 생성
 
@@ -1098,9 +1203,12 @@ aws s3 ls s3://link-sphere-db-backup/ --recursive
    `update members set image = replace(image, 'https://<옛 ref>.supabase.co', 'https://<새 ref>.supabase.co');`
    검사를 거친 새 이미지를 잃었으면 `storage/uploads/`의 파일을 FE 버킷 `uploads/`에 `image/webp`로 되돌린다. 주소는 바꾸지 않는다. 사본은
    백업에 없으므로 같은 원본을 `<id>_800.webp`·`<id>_160.webp` 이름으로도 올린다(크기만 크고 화면은 나온다).
-6. **앱 전환** — Lambda 콘솔 → Configuration → Environment variables에서 `SPRING_DATASOURCE_URL`·`USERNAME`·`PASSWORD`
-   (프로젝트가 바뀌었으면 `SUPABASE_URL`·`SUPABASE_KEY`도, 4장 표)를 바꾼다. 설정은 버전에 묶이므로 새 버전을 발행해
-   `prod`를 옮긴다(`docs/LAMBDA-CONFIG-ROLLBACK.md` "롤백 커맨드" 2번 주석과 같은 이유). CloudShell에서 실행한다:
+6. **앱 전환** — 값을 있는 자리에서 바꾼다. DB 비밀번호(프로젝트가 바뀌었으면 Supabase 키도)는 Parameter Store에서 바꾼다(4장 4-1
+   "값을 바꿀 때" 1번). `SPRING_DATASOURCE_URL`·`SPRING_DATASOURCE_USERNAME`(프로젝트가 바뀌었으면 `SUPABASE_URL`도, 4장 표)은 Lambda 콘솔 →
+   Configuration → Environment variables에서 바꾼다. 값은 버전에 묶이므로 새 버전을 발행해 `prod`를 옮긴다
+   (`docs/LAMBDA-CONFIG-ROLLBACK.md` "롤백 커맨드" 2번 주석과 같은 이유). 환경변수를 하나도 바꾸지 않았으면 아래 `publish-version`이 새
+   버전을 만들지 않을 수 있으니(4-1 "값을 바꿀 때" 2번) 아래 명령 대신 BE 배포를 실행한다. 환경변수를 바꿨으면 Parameter Store를 먼저 고친 뒤
+   CloudShell에서 아래를 실행한다:
 
    ```bash
    aws lambda wait function-updated --function-name link-sphere-api
@@ -1565,7 +1673,7 @@ Spring Boot 4로만 고칠 수 있는 알림은 닫지(dismiss) 않고 둔다. �
 | 8. S3 업로드 | `deployments/YYYYMMDD-HHMMSS.jar` 키로 업로드 |
 | 9. 코드 업데이트 | Lambda가 새 JAR를 참조하도록 변경 |
 | 10. 업데이트 대기 | `function-updated` waiter로 완료 확인 |
-| 11. 버전 발행 | `publish-version` → SnapStart 스냅샷 생성 트리거 |
+| 11. 버전 발행 | `publish-version` → SnapStart 스냅샷 생성 트리거. 스냅샷을 만들 때 init이 돌며 비밀값 4개를 Parameter Store에서 읽는다(4장 4-1) |
 | 12. SnapStart 대기 | `published-version-active` waiter (1~5분, 스냅샷 완성까지) |
 | 13. 연속 호출 검증 | 방금 발행한 **버전 번호를 직접 지정**해 `GET /post?size=5`(cursor 첫 쪽)를 5회 연속 호출하고, 5회차 응답의 `nextCursor`로 다음 쪽까지 읽는다. 끝으로 쿠키 없는 `POST /auth/logout`을 CloudFront가 넘기는 헤더 모양(`X-Forwarded-For`만)으로 보내 `cookies`에 `__Host-refreshToken=`·`Max-Age=0`이 있고 HSTS 헤더가 있는지 본다(DB에 쓰지 않는다). 하나라도 `statusCode != 200`이거나 첫 쪽에 `nextCursor`가 없거나 로그아웃 확인이 실패하면 워크플로우 실패, 아래 승격 스텝은 실행 안 됨(`prod`는 이전 버전 유지) |
 | 14. prod alias 승격 | 13번을 전부 통과했을 때만 `update-alias`로 `prod`를 이 버전으로 이동 |
@@ -1603,7 +1711,7 @@ aws lambda update-alias --function-name link-sphere-api --name prod --function-v
 **자동 승격 체제에서 이 Issue가 뜬다는 건 정상 배포 흐름이 아니라, 대부분 13번
 검증 게이트가 실패해서 승격이 안 된 상황이라는 뜻이다** — 먼저 해당 배포의 Actions
 로그에서 어느 호출이 실패했는지 확인하고, 원인을 고친 뒤 재배포(또는 위 수동
-명령으로 개입)한다.
+명령으로 개입)한다. 새 버전이 init에서 실패해 멈춘 경우(Parameter Store 값 누락·권한 등)는 4장 4-1 "시작에 실패하면"을 본다.
 
 ---
 
@@ -1789,7 +1897,7 @@ supabase:
   bucket: <BUCKET_NAME>
 ```
 
-Lambda에서는 이 파일 없이 환경변수로 동일한 값을 주입한다. Spring Boot가 `SPRING_DATASOURCE_URL` 형식의 환경변수를 자동으로 `spring.datasource.url`에 바인딩한다.
+Lambda에서는 이 파일 없이 비밀값 4개(DB 비밀번호와 키 3개)는 Parameter Store에서 읽고(4장 4-1) 나머지는 환경변수로 받는다. Spring Boot가 `SPRING_DATASOURCE_URL` 형식의 환경변수를 자동으로 `spring.datasource.url`에 바인딩한다.
 
 ---
 

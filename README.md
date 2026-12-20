@@ -554,6 +554,9 @@ SnapStart 체크포인트 **이전**(`companion object init`)에 읽기 전용 �
 | DB 접속 정보, API 키   | 민감 정보 (git 제외) | `application-secret.yml` |
 | Firebase 서비스 계정   | FCM 인증 (git 제외)  | `firebase-service-account.json` |
 
+위 표는 로컬 실행 기준입니다. 운영(Lambda)은 DB 비밀번호와 외부 서비스 키 3개를 AWS Parameter Store에서, 나머지 설정을 환경변수에서
+읽습니다([docs/DEPLOY.md](docs/DEPLOY.md) 4장).
+
 ---
 
 ## 문서

@@ -1,6 +1,6 @@
 # Link-Sphere BE — CI 검사 게이트 정비 (2026-09-03)
 
-> 마지막 검토: 2026-12-19 (4.4절 `pr-body`와 5장 표의 해당 행을 더하고, 5장 표의 Gradle 캐시 키 행을 고침). 2026-12-16 (5장 표에 배포 작업 나누기와 DB 마이그레이션 규칙만 더함). 2026-11-10
+> 마지막 검토: 2026-12-20 (4.3절에 Lambda 대상이 가짜 Parameter Store에서 비밀값을 읽는다는 것만 더함). 2026-12-19 (4.4절 `pr-body`와 5장 표의 해당 행을 더하고, 5장 표의 Gradle 캐시 키 행을 고침). 2026-12-16 (5장 표에 배포 작업 나누기와 DB 마이그레이션 규칙만 더함). 2026-11-10
 
 ## 1. 쉬운 설명
 
@@ -180,7 +180,7 @@ Lambda가 요청을 처리하는 경로(`LambdaHandler`)가 표준 Tomcat과 다
 ```mermaid
 flowchart TD
   pr["모든 PR<br/>(경로 필터 없음, 필수 체크)"] --> build["run.sh GATE=1<br/>HEAD를 한 번 빌드"]
-  build --> up["같은 빌드를 두 컨테이너로<br/>Tomcat(LinkSphereBeApplicationKt) · Lambda RIE(LambdaHandler)<br/>임시 Postgres, 더미 환경변수"]
+  build --> up["같은 빌드를 두 컨테이너로<br/>Tomcat(LinkSphereBeApplicationKt) · Lambda RIE(LambdaHandler)<br/>임시 Postgres, 더미 환경변수, 가짜 Parameter Store"]
   up --> send["requests.json 요청을 같은 순서로 보냄<br/>DB 중단·DB 없이 기동 단계 포함"]
   send --> judge{"compare.py report --gate"}
   judge -- "기대값 실패 0 · 차이가 허용 목록과 같음" --> ok["✅"]
@@ -198,6 +198,11 @@ flowchart TD
 - **필수 체크다(2026-11-10 사용자 결정)**: 규칙셋 `Main Branch Protect`의 필수 체크에 잡 이름 `serving-path`를 걸어, 실패하면 병합이
   막힌다. 경로 필터가 있는 검사를 필수로 걸면 해당 없는 PR이 "Expected"로 멈추므로(`api-compat.yml` 머리말 주석) `ci.yml`처럼
   모든 PR에서 돈다. 한 번에 약 2분 40초다(#191 CI, 직접 측정). 처음(#191)에는 서빙 경로 파일이 바뀐 PR에서만 도는 비필수 검사였다.
+- **비밀값(2026-12-20)**: Lambda 대상은 운영처럼 비밀값 4개를 환경변수로 받지 않고, 시작할 때 가짜 Parameter Store
+  (`scripts/serving-path-experiment/FakeParameterStore.java`, Lambda 런타임 이미지의 `java`로 바로 실행)에서 실제 AWS SDK로 읽는다. Tomcat
+  대상은 `LambdaHandler`를 거치지 않아 환경변수로 받는다. 가짜 보관함에서 값 하나를 빼거나 주소(`AWS_ENDPOINT_URL_SSM`)를 주지 않으면
+  Lambda 대상이 뜨지 못해 검사가 실패하는 것을 확인했다(직접 실행). 실제 AWS 주소는 다른 외부 주소처럼 컨테이너 안에서 `127.0.0.1`로
+  돌려 두었다. 앱 역할의 권한과 운영 값이 맞는지는 이 검사로 알 수 없고 배포의 호출 검증이 본다(`docs/DEPLOY.md` 4장 4-1).
 - **로컬 재현**: Docker가 필요하다. `GATE=1 ./scripts/serving-path-experiment/run.sh`(커밋한 HEAD를 잰다).
 
 ### 4.4 계획에 없던 변경 검사 `pr-body` (2026-12-19 추가)

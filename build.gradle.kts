@@ -284,6 +284,13 @@ dependencies {
         exclude(group = "software.amazon.awssdk", module = "netty-nio-client")
         exclude(group = "software.amazon.awssdk", module = "apache-client")
     }
+
+    // 운영 비밀값을 Lambda가 시작할 때 Parameter Store에서 읽는다(LambdaParameters). 위와 같은 이유로 netty/apache 대신
+    // url-connection-client를 쓴다.
+    implementation("software.amazon.awssdk:ssm") {
+        exclude(group = "software.amazon.awssdk", module = "netty-nio-client")
+        exclude(group = "software.amazon.awssdk", module = "apache-client")
+    }
 }
 
 kotlin {
