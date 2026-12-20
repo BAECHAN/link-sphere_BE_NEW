@@ -1,0 +1,52 @@
+name: Dependency Submission
+
+# 운영 JAR에 들어가는 라이브러리 목록을 GitHub에 보낸다. GitHub는 build.gradle.kts를 스스로 읽지 못해(Gradle은 제출로만
+# 의존성 그래프가 생긴다) 2026-12-20까지 이 저장소의 Java 라이브러리를 0개로 알았고, 쓰는 라이브러리에 취약점 권고가 나와도
+# 알림이 오지 않았다. 목록이 있으면 새 권고가 나올 때 Dependabot 알림이 온다. 알림이 왔을 때 할 일은 docs/DEPLOY.md
+# "취약점 알림이 오면", 정한 근거는 docs/plans/2026-12-20-security-hardening.md.
+# https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/dependency-graph-supported-package-ecosystems
+on:
+  push:
+    branches: ['main']
+    paths:
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle/**'
+      - '.github/workflows/dependency-submission.yml'
+  workflow_dispatch:
+
+concurrency:
+  # 늦게 시작한 실행이 최신 목록이므로 앞선 실행은 취소해도 된다
+  group: dependency-submission
+  cancel-in-progress: true
+
+permissions:
+  contents: write # 의존성 제출 API가 요구하는 권한. 저장소에 커밋하지는 않는다
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # 쓰기 토큰을 .git에 남기지 않는다 - 이 작업에서는 git push를 하지 않는다
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '17'
+          distribution: 'corretto'
+
+      - name: 라이브러리 목록 만들어 보내기
+        uses: gradle/actions/dependency-submission@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          # 운영 JAR이 담는 범위다(build.gradle.kts의 ShadowJar configurations). 테스트·빌드 도구까지 보내면 운영에 없는 라이브러리의
+          # 알림이 섞인다. 플러그인이 org.gradle:gradle-core 한 줄은 스스로 더한다. 값은 정규식이다
+          dependency-graph-include-configurations: ^productionRuntimeClasspath$
+          # 목록을 워크플로 파일로 따로 올리지 않는다
+          dependency-graph: generate-and-submit
+          # ci.yml·deploy.yml과 캐시를 섞지 않는다(docs/CI-CHECK-GATE.md의 Gradle 캐시 키 행)
+          cache-disabled: true

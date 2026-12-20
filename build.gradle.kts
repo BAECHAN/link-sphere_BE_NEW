@@ -171,6 +171,27 @@ java { toolchain { languageVersion = JavaLanguageVersion.of(17) } }
 
 repositories { mavenCentral() }
 
+// 마지막 3.5.x 패치(3.5.16)가 정한 라이브러리 중 취약점 권고에 걸린 것만 고친 버전으로 덮어쓴다. 3.5.x의 무료 지원이 2026-06-30에
+// 끝나 Boot 패치로는 더 고쳐지지 않는다. 속성 이름은 Boot BOM의 것이다.
+// https://docs.spring.io/spring-boot/3.5/gradle-plugin/managing-dependencies.html
+// 같은 문서가 시험하지 않은 조합은 깨질 수 있다고 하므로, 값을 고치면 integrationTest·shadowJar까지 돌린다.
+// 새 권고가 왔을 때의 순서는 docs/DEPLOY.md "취약점 알림이 오면". Spring Boot 4로 옮길 때 이 블록을 지운다.
+extra["commons-lang3.version"] = "3.22.0"
+extra["httpclient5.version"] = "5.6.4"
+extra["httpcore5.version"] = "5.4.3"
+extra["jackson-bom.version"] = "2.21.7"
+extra["log4j2.version"] = "2.25.5"
+extra["netty.version"] = "4.1.137.Final"
+extra["postgresql.version"] = "42.7.12"
+extra["tomcat.version"] = "10.1.59"
+
+dependencyManagement {
+    dependencies {
+        // firebase-admin이 끌어온다. Boot가 관리하지 않아 덮어쓸 속성이 없다.
+        dependency("com.google.guava:guava:33.7.2-jre")
+    }
+}
+
 dependencies {
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
     implementation("org.springframework.boot:spring-boot-starter-security")

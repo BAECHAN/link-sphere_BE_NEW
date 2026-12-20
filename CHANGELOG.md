@@ -60,6 +60,19 @@
 
 ### Security
 
+- `infra` 취약점 권고에 걸린 라이브러리를 고친 버전으로 올리고 알림을 받음
+  <details><summary>배경·구현</summary>
+
+  운영 JAR에 들어가는 라이브러리 181개를 취약점 DB(OSV)와 대조하니 15개에 권고 39건이 있었다. Spring Boot 3.5.x의 무료 지원이
+  2026-06-30에 끝나 Boot를 올려서는 고쳐지지 않으므로, Boot가 정한 버전을 속성으로 덮어썼다(tomcat, jackson, netty, postgresql,
+  httpclient5, httpcore5, commons-lang3, log4j2. guava는 직접 지정). 권고는 3건 남았고 Spring Boot 4로 옮겨야 고칠 수 있다. 화면과 API는
+  그대로다. GitHub가 이 저장소의 Java 라이브러리를 0개로 알아 알림이 올 수 없던 것도 고쳐, main의 빌드 설정이 바뀔 때마다 목록을
+  보낸다. 알림이 왔을 때 할 일은 `docs/DEPLOY.md` "취약점 알림이 오면", 계획은 `docs/plans/2026-12-20-security-hardening.md`.
+  (`build.gradle.kts`, `dependency-submission.yml`(신규),
+  [PR #287](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/287))
+
+  </details>
+
 - `auth` 비밀번호를 새로 정하는 순간 겹친 로그인이 끊기지 않고 남던 문제
   <details><summary>배경·구현</summary>
 
