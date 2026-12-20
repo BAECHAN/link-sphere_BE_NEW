@@ -100,7 +100,7 @@ class CommentService(
                 ?: emptySet()
 
         // 작성자는 댓글과 조인하지 않고 id를 모아 member에 한 번에 묻는다(공개 닉네임·이미지 규칙은 member가 적용한다)
-        val profiles = memberService.findProfiles(comments.map { it.userId })
+        val profiles = memberService.findProfileMap(comments.map { it.userId })
 
         val linkedPosts = findLinkedPosts(comments, currentUserId)
 

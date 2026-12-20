@@ -72,7 +72,7 @@ class PostCandidateService(
 
     /**
      * postIds 순서대로 응답을 조립한다. 그 사이 지워진 글은 빠진다. 공개 여부는 다시 보지 않는다 - findVisibleIds·rankVisible로
-     * 거른 id를 넘긴다. searchTokens는 PostResponseAssembler.buildResponsesFromPosts와 같은 뜻이다.
+     * 거른 id를 넘긴다. searchTokens는 PostResponseAssembler.toResponseList와 같은 뜻이다.
      */
     fun buildResponses(postIds: List<UUID>, viewerId: UUID, searchTokens: List<String> = emptyList()): List<PostResponse> {
         if (postIds.isEmpty()) {
@@ -81,7 +81,7 @@ class PostCandidateService(
 
         val postsById = postRepository.findAllById(postIds).associateBy { it.id }
 
-        return postResponseAssembler.buildResponsesFromPosts(postIds.mapNotNull { postsById[it] }, viewerId, searchTokens)
+        return postResponseAssembler.toResponseList(postIds.mapNotNull { postsById[it] }, viewerId, searchTokens)
     }
 
     private companion object {

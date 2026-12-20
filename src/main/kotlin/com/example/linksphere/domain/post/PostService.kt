@@ -78,7 +78,7 @@ class PostService(
 
     @Transactional(readOnly = true)
     fun findByIdempotencyKey(userId: UUID, idempotencyKey: UUID): PostResponse? = postRepository.findByUserIdAndIdempotencyKey(userId, idempotencyKey)
-        ?.let { postResponseAssembler.convertToResponse(it, userId) }
+        ?.let { postResponseAssembler.toResponse(it, userId) }
 
     /**
      * 순서만 맡는다: 확인 → 크롤링 → 다시 확인하고 저장. DB는 PostWriteProcessor의 짧은 트랜잭션에서만 쓴다. 같은 주소의 등록이
@@ -163,7 +163,7 @@ class PostService(
             }
 
         return PostPageResponse(
-            content = postResponseAssembler.buildResponsesFromPosts(result.slice.content, currentUserId, result.searchTokens),
+            content = postResponseAssembler.toResponseList(result.slice.content, currentUserId, result.searchTokens),
             nextCursor = result.slice.nextKeys?.let { CursorCodec.encode(sort.name, it, result.semantic, corrected = true.takeIf { result.correctedSearch != null }) },
             correctedSearch = result.correctedSearch,
             // 최근 좋아요만 보고 걸렀으면 그 개수를 실어 화면이 안내하게 한다
@@ -220,7 +220,7 @@ class PostService(
         // 목록/북마크 조회에는 있는 가시성 검증이 상세 조회에는 빠져 있었다.
         // 존재 여부를 알려주지 않도록 403이 아닌 404로 던진다.
         PostVisibility.requireVisible(post, currentUserId, id)
-        return postResponseAssembler.convertToResponse(post, currentUserId)
+        return postResponseAssembler.toResponse(post, currentUserId)
     }
 
     /**
@@ -283,7 +283,7 @@ class PostService(
         if (post.userId != userId) throw ForbiddenException("You are not the owner of this post")
 
         post.isPrivate = request.isPrivate
-        return postResponseAssembler.convertToResponse(postRepository.save(post), userId)
+        return postResponseAssembler.toResponse(postRepository.save(post), userId)
     }
 
     @Transactional

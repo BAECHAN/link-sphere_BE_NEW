@@ -15,7 +15,7 @@ import java.util.UUID
 class CommentCountAdapter(private val commentRepository: CommentRepository) : PostCommentPort {
 
     // 개수는 DB에서 GROUP BY로 센다(docs/BE-ARCHITECTURE.md §7-8)
-    override fun countByPostIds(postIds: Collection<UUID>): Map<UUID, Int> = commentRepository.countByPostIdIn(postIds.toList()).associate { it.postId to it.count.toInt() }
+    override fun countMapByPostId(postIds: Collection<UUID>): Map<UUID, Int> = commentRepository.countByPostIdIn(postIds.toList()).associate { it.postId to it.count.toInt() }
 
     override fun countByPostId(postId: UUID): Int = commentRepository.countByPostId(postId).toInt()
 }
