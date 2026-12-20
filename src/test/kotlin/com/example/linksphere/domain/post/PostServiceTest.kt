@@ -131,7 +131,7 @@ class PostServiceTest {
         isPrivate = true,
     )
 
-    // convertToResponse는 이제 PostResponseAssembler 소관이라, PostService 테스트에서는
+    // toResponse는 이제 PostResponseAssembler 소관이라, PostService 테스트에서는
     // "무엇을 받아 그대로 반환하는지"만 확인하면 된다 - 값 자체를 만드는 로직(작성자·북마크
     // 집계 등)의 정확성은 PostResponseAssemblerTest가 검증한다.
     private fun stubAssemblerResponse(postId: UUID, isBookmarked: Boolean = false, bookmarkFolderIds: List<UUID> = emptyList()): PostResponse {
@@ -152,9 +152,9 @@ class PostServiceTest {
             userInteractions = PostUserInteractions(isLiked = false, isBookmarked = isBookmarked, bookmarkFolderIds = bookmarkFolderIds),
             author = UserSummary(id = UUID.randomUUID(), nickname = "user", image = null),
         )
-        // convertToResponse(post: TablePost, ...)는 커스텀 Kotlin 메서드라 non-null 파라미터에
+        // toResponse(post: TablePost, ...)는 커스텀 Kotlin 메서드라 non-null 파라미터에
         // any()의 실제 반환값(null)을 그대로 넘기면 NPE가 난다 - anyUuid()와 같은 이유의 우회.
-        `when`(postResponseAssembler.convertToResponse(anyUuid(), anyUuid())).thenReturn(response)
+        `when`(postResponseAssembler.toResponse(anyUuid(), anyUuid())).thenReturn(response)
         return response
     }
 
@@ -310,7 +310,7 @@ class PostServiceTest {
 
         postService.getPostById(postId, ownerId)
 
-        verify(postResponseAssembler).convertToResponse(post, ownerId)
+        verify(postResponseAssembler).toResponse(post, ownerId)
     }
 
     @Test

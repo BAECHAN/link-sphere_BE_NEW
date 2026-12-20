@@ -28,7 +28,7 @@ class PostInteractionAdapter(
 ) : PostInteractionPort {
 
     // 글 수와 무관하게 쿼리는 비로그인 2번, 로그인 5번이다. 개수는 DB에서 GROUP BY로 센다(docs/BE-ARCHITECTURE.md §7-8)
-    override fun findSummaries(postIds: Collection<UUID>, viewerId: UUID?): Map<UUID, PostInteractionSummary> {
+    override fun findSummaryMap(postIds: Collection<UUID>, viewerId: UUID?): Map<UUID, PostInteractionSummary> {
         val ids = postIds.toList()
 
         val bookmarkCounts = bookmarkRepository.countByPostIdIn(ids).associate { it.postId to it.count.toInt() }

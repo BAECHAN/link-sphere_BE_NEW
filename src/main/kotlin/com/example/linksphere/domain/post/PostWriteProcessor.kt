@@ -59,7 +59,7 @@ class PostWriteProcessor(
 
         // 키를 먼저 본다 - 같은 키의 요청이 먼저 끝났으면 그 글이 곧 이 요청의 결과다. 아래 시간 창에 걸려 409가 되면 안 된다.
         postRepository.findByUserIdAndIdempotencyKey(userId, idempotencyKey)?.let {
-            return postResponseAssembler.convertToResponse(it, userId)
+            return postResponseAssembler.toResponse(it, userId)
         }
 
         if (postRepository.existsByUserIdAndUrlAndCreatedAtAfter(userId, url, Instant.now().minus(DUPLICATE_URL_WINDOW))) {
@@ -139,7 +139,7 @@ class PostWriteProcessor(
             )
         }
 
-        return postResponseAssembler.convertToResponse(savedPost, userId)
+        return postResponseAssembler.toResponse(savedPost, userId)
     }
 
     /** 수정할 글의 지금 링크. 무엇을 다시 크롤링할지 정하는 데 쓴다. */
@@ -238,7 +238,7 @@ class PostWriteProcessor(
             eventPublisher.publishEvent(PostOgImageChangedEvent(postId = id, previousOgImage = previousOgImage, ogImage = post.ogImage))
         }
 
-        return postResponseAssembler.convertToResponse(savedPost, userId)
+        return postResponseAssembler.toResponse(savedPost, userId)
     }
 
     private fun TablePost?.requireOwnedBy(userId: UUID, id: UUID): TablePost {

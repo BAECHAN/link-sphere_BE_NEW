@@ -13,7 +13,7 @@ interface PostInteractionPort {
      * 글마다 좋아요·북마크 수와 viewerId의 상태를 한 번에 읽는다. 넘긴 글 id마다 값이 있다(좋아요·북마크가 없으면 0·false).
      * viewerId가 null이면(비로그인) 내 상태는 묻지 않는다.
      */
-    fun findSummaries(postIds: Collection<UUID>, viewerId: UUID?): Map<UUID, PostInteractionSummary>
+    fun findSummaryMap(postIds: Collection<UUID>, viewerId: UUID?): Map<UUID, PostInteractionSummary>
 
     /** 글 하나의 좋아요·북마크 수와 viewerId의 상태. */
     fun getSummary(postId: UUID, viewerId: UUID?): PostInteractionSummary

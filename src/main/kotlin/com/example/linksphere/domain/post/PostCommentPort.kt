@@ -9,7 +9,7 @@ import java.util.UUID
 interface PostCommentPort {
 
     /** 글마다 댓글 수. 댓글이 없는 글은 결과에 없다. */
-    fun countByPostIds(postIds: Collection<UUID>): Map<UUID, Int>
+    fun countMapByPostId(postIds: Collection<UUID>): Map<UUID, Int>
 
     fun countByPostId(postId: UUID): Int
 }
