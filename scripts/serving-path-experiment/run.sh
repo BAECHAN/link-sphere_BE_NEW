@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # 운영 요청 경로 후보를 표준 Tomcat과 비교한다. 운영 DB·운영 사이트·AWS에는 연결하지 않는다.
-# 더미 환경변수와 임시 Postgres만 쓰고, 외부 API 주소는 컨테이너 안에서 127.0.0.1로 돌린다.
+# 더미 환경변수와 임시 Postgres, 가짜 Parameter Store(FakeParameterStore.java)만 쓰고, 외부 API 주소는 컨테이너 안에서
+# 127.0.0.1로 돌린다.
 #
 #   ./scripts/serving-path-experiment/run.sh                    # 빌드부터 전체
 #   WORK=/tmp/x SKIP_BUILD=1 ./scripts/serving-path-experiment/run.sh   # 빌드 재사용
@@ -8,6 +9,7 @@
 #
 # GATE=1이면 HEAD 하나를 빌드해 Tomcat(LinkSphereBeApplicationKt)과 LambdaHandler 두 대상으로 띄운다. 기대값 실패가 있거나
 # Tomcat과의 차이가 accepted-differences.json과 다르면 종료 코드 1이다(.github/workflows/serving-path.yml).
+# LambdaHandler 대상(head)은 운영처럼 비밀값 4개를 환경변수로 받지 않고 시작할 때 가짜 Parameter Store에서 읽는다.
 #
 # 결과 표는 stdout, 진행 상황은 stderr로 나온다. 계획: docs/plans/2026-11-07-serving-path-comparison.md
 set -euo pipefail
@@ -24,15 +26,13 @@ NETWORK="serving-exp"
 TARGETS="${TARGETS:-tomcat mockmvc candidate-a candidate-b control}"
 # Tomcat 대상이 쓰는 빌드. GATE=1이면 HEAD 빌드로 바꾼다
 TOMCAT_CLASSES="base"
+# head가 가짜 Parameter Store에서 값을 찾는 경로의 첫 칸(LambdaParameters는 /<함수 이름>/<Spring 속성 이름>으로 읽는다)
+FUNCTION_NAME="link-sphere-api"
 
 ENV_ARGS=(
   -e SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/exp
   -e SPRING_DATASOURCE_USERNAME=postgres
-  -e SPRING_DATASOURCE_PASSWORD=experiment-db-password
-  -e GEMINI_API_KEY=experiment-dummy
-  -e YOUTUBE_API_KEY=experiment-dummy
   -e SUPABASE_URL=http://supabase.invalid
-  -e SUPABASE_KEY=experiment-dummy
   -e SUPABASE_BUCKET=experiment-dummy
   -e AWS_REGION=ap-northeast-1
   -e AWS_ACCESS_KEY_ID=experiment-dummy
@@ -45,6 +45,21 @@ ENV_ARGS=(
   --add-host=www.googleapis.com:127.0.0.1
   --add-host=oauth2.googleapis.com:127.0.0.1
   --add-host=fcm.googleapis.com:127.0.0.1
+  --add-host=ssm.ap-northeast-1.amazonaws.com:127.0.0.1
+)
+
+# 비밀값 4개. head를 뺀 대상은 환경변수로 받는다(Tomcat은 LambdaHandler를 거치지 않고, 옛 커밋에는 LambdaParameters가 없다)
+SECRET_ENV_ARGS=(
+  -e SPRING_DATASOURCE_PASSWORD=experiment-db-password
+  -e GEMINI_API_KEY=experiment-dummy
+  -e YOUTUBE_API_KEY=experiment-dummy
+  -e SUPABASE_KEY=experiment-dummy
+)
+
+# head는 같은 값을 가짜 Parameter Store에서 읽는다. 주소를 못 바꾸면 위 --add-host가 실제 AWS로 나가는 것을 막는다
+PARAMETER_ENV_ARGS=(
+  -e AWS_LAMBDA_FUNCTION_NAME="$FUNCTION_NAME"
+  -e AWS_ENDPOINT_URL_SSM=http://parameters:8080
 )
 
 log() {
@@ -52,7 +67,7 @@ log() {
 }
 
 cleanup() {
-  docker rm -f serving-db serving-tomcat serving-mockmvc serving-candidate-a serving-candidate-b serving-control serving-head >/dev/null 2>&1 || true
+  docker rm -f serving-db serving-parameters serving-tomcat serving-mockmvc serving-candidate-a serving-candidate-b serving-control serving-head >/dev/null 2>&1 || true
   docker network rm "$NETWORK" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
@@ -112,6 +127,30 @@ start_db() {
   docker exec -i serving-db psql -U postgres -d seed_template -X -q -v ON_ERROR_STOP=1 <"$DIR/seed.sql" >/dev/null
 }
 
+# 새 이미지를 받지 않게 Lambda 런타임 이미지의 java로 소스 파일을 바로 실행한다
+start_parameters() {
+  docker rm -f serving-parameters >/dev/null 2>&1 || true
+  docker run -d --name serving-parameters --network "$NETWORK" --network-alias parameters \
+    -v "$DIR/FakeParameterStore.java:/fake/FakeParameterStore.java:ro" --entrypoint /var/lang/bin/java "$IMAGE" \
+    /fake/FakeParameterStore.java \
+    "/$FUNCTION_NAME/spring.datasource.password=experiment-db-password" \
+    "/$FUNCTION_NAME/gemini.api.key=experiment-dummy" \
+    "/$FUNCTION_NAME/youtube.api.key=experiment-dummy" \
+    "/$FUNCTION_NAME/supabase.key=experiment-dummy" >/dev/null
+
+  for _ in $(seq 30); do
+    if [[ "$(docker logs serving-parameters 2>&1)" == *listening* ]]; then
+      return
+    fi
+
+    sleep 1
+  done
+
+  log "가짜 Parameter Store 기동 실패"
+  docker logs --tail 40 serving-parameters 2>&1 | cut -c1-300 >&2
+  exit 1
+}
+
 # 로그인 실패 한도가 뒤 대상을 429로 바꾸지 않게 대상마다 DB를 새로 만든다
 reset_db() {
   docker exec serving-db psql -U postgres -X -q \
@@ -149,7 +188,7 @@ start_target() { # 이름 [docker 인자...]
 
   case "$name" in
     tomcat)
-      docker run -d --name "$container" --network "$NETWORK" -p "$port:8080" "${ENV_ARGS[@]}" "$@" \
+      docker run -d --name "$container" --network "$NETWORK" -p "$port:8080" "${ENV_ARGS[@]}" "${SECRET_ENV_ARGS[@]}" "$@" \
         -v "$WORK/classes/$TOMCAT_CLASSES:/var/task:ro" --entrypoint /var/lang/bin/java "$IMAGE" \
         -cp /var/task com.example.linksphere.LinkSphereBeApplicationKt \
         --server.port=8080 \
@@ -158,23 +197,23 @@ start_target() { # 이름 [docker 인자...]
         --spring.datasource.hikari.data-source-properties.sslmode=require >/dev/null
       ;;
     mockmvc)
-      docker run -d --name "$container" --network "$NETWORK" -p "$port:8080" "${ENV_ARGS[@]}" "$@" \
+      docker run -d --name "$container" --network "$NETWORK" -p "$port:8080" "${ENV_ARGS[@]}" "${SECRET_ENV_ARGS[@]}" "$@" \
         -v "$WORK/classes/base:/var/task:ro" "$IMAGE" com.example.linksphere.LambdaHandler::handleRequest >/dev/null
       ;;
     control)
-      docker run -d --name "$container" --network "$NETWORK" -p "$port:8080" "${ENV_ARGS[@]}" "$@" \
+      docker run -d --name "$container" --network "$NETWORK" -p "$port:8080" "${ENV_ARGS[@]}" "${SECRET_ENV_ARGS[@]}" "$@" \
         -v "$WORK/classes/control:/var/task:ro" "$IMAGE" com.example.linksphere.LambdaHandler::handleRequest >/dev/null
       ;;
     candidate-b)
-      docker run -d --name "$container" --network "$NETWORK" -p "$port:8080" "${ENV_ARGS[@]}" "$@" \
+      docker run -d --name "$container" --network "$NETWORK" -p "$port:8080" "${ENV_ARGS[@]}" "${SECRET_ENV_ARGS[@]}" "$@" \
         -v "$WORK/classes/candidate-b:/var/task:ro" "$IMAGE" com.example.linksphere.LambdaHandler::handleRequest >/dev/null
       ;;
     head)
-      docker run -d --name "$container" --network "$NETWORK" -p "$port:8080" "${ENV_ARGS[@]}" "$@" \
+      docker run -d --name "$container" --network "$NETWORK" -p "$port:8080" "${ENV_ARGS[@]}" "${PARAMETER_ENV_ARGS[@]}" "$@" \
         -v "$WORK/classes/head:/var/task:ro" "$IMAGE" com.example.linksphere.LambdaHandler::handleRequest >/dev/null
       ;;
     candidate-a)
-      docker run -d --name "$container" --network "$NETWORK" -p "$port:8080" "${ENV_ARGS[@]}" "$@" \
+      docker run -d --name "$container" --network "$NETWORK" -p "$port:8080" "${ENV_ARGS[@]}" "${SECRET_ENV_ARGS[@]}" "$@" \
         -e AWS_LAMBDA_EXEC_WRAPPER=/opt/bootstrap \
         -e AWS_LWA_PORT=8081 \
         -e AWS_LWA_READINESS_CHECK_PROTOCOL=tcp \
@@ -272,6 +311,7 @@ if [[ -n "${GATE:-}" ]]; then
 
   TOMCAT_CLASSES="head"
   start_db
+  start_parameters
 
   for target in tomcat head; do
     run_target "$target"

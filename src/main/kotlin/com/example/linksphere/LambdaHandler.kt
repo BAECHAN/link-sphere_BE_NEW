@@ -104,6 +104,9 @@ class LambdaHandler : RequestStreamHandler {
             System.setProperty("app.og-thumbnail.storage", "s3")
             // 사용자가 올린 이미지도 Lambda에서만 S3로 받는다. 기본값(application.yml)은 올리기를 막는 로컬·테스트용이다
             System.setProperty("app.image-upload.storage", "s3")
+            // 운영 비밀값 4개는 Parameter Store에서 읽어 시스템 프로퍼티로 넣는다(LambdaParameters). 하나라도 없거나 읽지 못하면 여기서
+            // 던져 init이 실패하고, 배포는 검증 단계에서 멈춰 prod가 이전 버전을 유지한다. 리전과 함수 이름은 Lambda가 주는 환경변수다.
+            LambdaParameters.client(System.getenv("AWS_REGION")).use { LambdaParameters.load(System.getenv("AWS_LAMBDA_FUNCTION_NAME"), it) }
 
             // 기본값이 Tomcat·예전 경로와 다른 설정만 바꾼다(core 2.1.7 ContainerConfig.defaultConfig):
             // - rawPath의 /api를 떼고 요청의 context-path를 /api로 보여 준다. 보안 필터의 requestMatchers("/auth/login")가

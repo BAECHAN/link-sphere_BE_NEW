@@ -60,6 +60,27 @@
 
 ### Security
 
+- `infra` 운영 비밀값 4개를 Lambda 환경변수 대신 Parameter Store에서 읽음
+  <details><summary>배경·구현</summary>
+
+  DB 비밀번호와 Gemini·YouTube·Supabase 키는 Lambda 환경변수에 있어, 함수 설정을 조회할 수 있으면 값이 함께 보였다. 이제 AWS Parameter
+  Store에 암호화해 두고 Lambda가 시작할 때 한 번 읽는다. 읽기 권한은 앱 실행 역할에만 주었고(계정 관리자는 콘솔에서 읽고 쓴다) 로컬
+  조회용 키로는 거부된다. 값이 하나라도 없거나 읽지 못하면 다른 값으로 대신하지 않고 시작을 실패시킨다. 그러면 배포가 승격 전 단계에서
+  멈춰 운영은 이전 버전을 유지한다(배포 워크플로의 단계 순서 기준이고 운영에서 일으켜 보지는 않았다). 화면과 API는 그대로다.
+
+  AWS 문서가 비밀에 권하는 자리는 Secrets Manager다. 비밀 하나에 월 $0.40이 들어, 추가 요금이 없는 Parameter Store를 골랐다. 대신 자동 교체와
+  리전 간 복제는 없다(비교 표와 출처는 `docs/DEPLOY.md` 4장 4-1).
+
+  값은 SnapStart 스냅샷에 담기므로 바꾸려면 Parameter Store를 고친 뒤 새로 배포한다(`docs/DEPLOY.md` 4장 4-1 "값을 바꿀 때"). 환경변수에는
+  옮기는 동안 같은 값이 남아 있고 뒤 단계에서 없앤다. SDK 라이브러리(`ssm`)를 더해 압축 푼 JAR이 250,446,980바이트가 됐다. Lambda 한도까지
+  약 11.2MB 남는다. PR 검사 `serving-path`의 Lambda 대상은 비밀 환경변수 없이 가짜 Parameter Store에서 읽어 뜬다. 계획은
+  `docs/plans/2026-12-19-secrets-config-placement.md`.
+  (`LambdaParameters.kt`(신규), `LambdaHandler.kt`, `build.gradle.kts`, `scripts/serving-path-experiment/run.sh`,
+  `scripts/serving-path-experiment/FakeParameterStore.java`(신규),
+  [PR #291](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/291))
+
+  </details>
+
 - `infra` 취약점 권고에 걸린 라이브러리를 고친 버전으로 올리고 알림을 받음
   <details><summary>배경·구현</summary>
 
