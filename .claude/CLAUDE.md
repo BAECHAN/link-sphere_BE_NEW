@@ -56,7 +56,7 @@
 ## Critical Rules
 
 - **Never** `Authentication.name`·`Principal.name` 직접 파싱 → 항상 `authentication.getUserId()` 확장 함수 사용 (`global/common/SecurityUtils.kt`). `Principal`·`@AuthenticationPrincipal` 파라미터도 쓰지 않는다 (`onlySecurityUtilsReadsPrincipalName`·`ControllerSignatureRulesTest`가 막는다)
-- **Never** Controller에서 비즈니스 로직 → 반드시 Service 레이어로 위임. 예외는 사용자 요청 경로에만 거는 레이트리밋(`rateLimitService.consume`)이다 — 봇(`FeedItemProcessor`)이 Service를 직접 부르므로 한도는 컨트롤러에서 건다(BE-ARCHITECTURE §3). 막을지가 서비스 안의 판단에 달려 있으면 서비스에서 센다(`PostService.updatePost` — 다시 크롤링할 때만). Repository 직접 참조는 `controllersMustNotDependOnRepositories`, 엔티티 참조는 `controllersMustNotDependOnEntities`가 막는다
+- **Never** Controller에서 비즈니스 로직 → 반드시 Service 레이어로 위임. 예외는 사용자 요청 경로에만 거는 레이트리밋(`rateLimitService.consume`)이다 — 봇(`FeedItemProcessor`)이 Service를 직접 부르므로 한도는 컨트롤러에서 건다(BE-ARCHITECTURE §3). 막을지가 서비스 안의 판단에 달려 있으면 서비스에서 센다(`PostService.updatePost` — 다시 크롤링할 때만, `CommentService` — 등록·답글과 다시 크롤링하는 수정). Repository 직접 참조는 `controllersMustNotDependOnRepositories`, 엔티티 참조는 `controllersMustNotDependOnEntities`가 막는다
 - **Never** Repository에서 직접 예외 throw → Service에서 처리 (`repositoriesMustNotConstructExceptions`가 막는다)
 - **Never** `IllegalArgumentException` throw → 의미가 뭉개진다(예전에는 핸들러가 404 `NOT_FOUND`로 바꿔 빈 댓글 같은 입력 오류가 "없음"으로 나갔다). 입력 오류는 `InvalidInputException`, 대상 없음은 `*NotFoundException`, 내부 불변조건 위반은 `IllegalStateException`(BE-ARCHITECTURE §4). `appCodeMustNotConstructIllegalArgumentException`가 막는다
 - **Never** `GlobalExceptionHandler` 수정 없이 새 예외 클래스 추가 → 핸들러에 `@ExceptionHandler` 반드시 등록 (`ExceptionHandlerCoverageTest`가 막는다)

@@ -17,6 +17,7 @@ import com.example.linksphere.global.exception.CommentNotFoundException
 import com.example.linksphere.global.exception.DuplicateCommentException
 import com.example.linksphere.global.exception.ForbiddenException
 import com.example.linksphere.global.exception.InvalidInputException
+import com.example.linksphere.global.ratelimit.RateLimitService
 import com.example.linksphere.global.storage.UploadedImageUrls
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.data.repository.findByIdOrNull
@@ -51,6 +52,13 @@ private val DUPLICATE_COMMENT_WINDOW = Duration.ofMinutes(1)
 // docs/plans/2026-11-29-comment-link-preview-pending.md).
 private val LINK_PREVIEW_PENDING_WINDOW = Duration.ofMinutes(1)
 
+// 회원당 댓글 쓰기 한도. 링크가 든 댓글 하나가 뒷일(크롤링)로 동시 실행 자리 10개 중 하나를 쓰고 상대에게 푸시도 가서, 한 사람이
+// 자리를 오래 차지하지 못하게 1분 한도를 따로 둔다(2026-12-20 사용자 결정, docs/plans/2026-12-20-security-hardening.md).
+private val BURST_WINDOW = Duration.ofMinutes(1)
+private const val BURST_LIMIT = 5
+private val HOURLY_WINDOW = Duration.ofHours(1)
+private const val HOURLY_LIMIT = 60
+
 @Service
 class CommentService(
     private val commentRepository: CommentRepository,
@@ -63,6 +71,7 @@ class CommentService(
     private val uploadedImageUrls: UploadedImageUrls,
     private val eventPublisher: ApplicationEventPublisher,
     private val advisoryLock: AdvisoryLock,
+    private val rateLimitService: RateLimitService,
 ) {
 
     @Transactional(readOnly = true)
@@ -157,6 +166,7 @@ class CommentService(
         idempotencyKey: UUID? = null,
     ): CommentResponse {
         validateContent(content, images)
+        requireWithinRateLimit(userId)
 
         // 조회·댓글 목록과 동일한 기준: 읽을 수 없는 비공개 글에는 댓글도 달 수 없다.
         val postAuthorId = postLookupService.requireVisible(postId, userId)
@@ -210,6 +220,7 @@ class CommentService(
         idempotencyKey: UUID? = null,
     ): CommentResponse {
         validateContent(content, images)
+        requireWithinRateLimit(userId)
 
         // 글 → 댓글 순서로 잠근다(글 삭제와 같은 순서, PostLookupService.holdAgainstDeletion)
         commentRepository.findPostIdById(parentId)?.let { postLookupService.holdAgainstDeletion(it) }
@@ -427,6 +438,14 @@ class CommentService(
         // 링크가 그대로이고 크롤링으로 얻은 저장값이 있으면 지우지도 다시 크롤링하지도 않는다 - 본문만 고쳐도 썸네일이 사라졌다 다시 뜨고,
         // 다시 한 크롤링이 실패하면 좋은 값이 주소 대체값으로 덮인다
         val keepsLinkPreview = linkUrl == comment.linkUrl && hasCrawledLinkPreview(comment)
+        // 수정은 알림 대상이 아니라 뒷일이 할 일은 크롤링뿐이다. 크롤링할 외부 링크가 있을 때만 맡긴다 - 링크가 없거나, 지킨 저장값이
+        // 있거나, 우리 글 주소(뒷일이 크롤링하지 않는다)면 맡기지 않는다.
+        val crawlsLink = linkUrl != null && !keepsLinkPreview && postLinkParser.postIdOf(linkUrl) == null
+
+        // 크롤링을 다시 하는 수정만 등록과 함께 센다. 링크를 이미 읽어 둔 댓글의 본문만 고치는 수정은 비싸지 않아 세지 않는다
+        if (crawlsLink) {
+            requireWithinRateLimit(userId)
+        }
 
         comment.content = finalContent
 
@@ -450,9 +469,7 @@ class CommentService(
             deleteImagesAfterCommit(removedImageUrls)
         }
 
-        // 수정은 알림 대상이 아니라 뒷일이 할 일은 크롤링뿐이다. 크롤링할 외부 링크가 있을 때만 맡긴다 - 링크가 없거나, 지킨 저장값이
-        // 있거나, 우리 글 주소(뒷일이 크롤링하지 않는다)면 맡기지 않는다.
-        if (linkUrl != null && !keepsLinkPreview && postLinkParser.postIdOf(linkUrl) == null) {
+        if (crawlsLink) {
             eventPublisher.publishEvent(CommentPostProcessEvent(commentId = updated.id, notify = false))
         }
 
@@ -501,6 +518,13 @@ class CommentService(
         if ((content?.toByteArray(Charsets.UTF_8)?.size ?: 0) > CommentLimits.MAX_CONTENT_BYTES) {
             throw InvalidInputException("Comment content cannot exceed ${CommentLimits.MAX_CONTENT_BYTES} bytes")
         }
+    }
+
+    // 컨트롤러가 아니라 여기서 센다 - 댓글을 쓰는 봇이 없고, 수정이 링크를 다시 크롤링하는지는 저장된 댓글과 비교해야 안다. 1분 한도를 먼저
+    // 센다. 거꾸로 하면 1분 한도에 막힌 시도도 한 시간 몫을 쓴다. 별도 트랜잭션이라 뒤에서 댓글 저장이 실패해도 센 횟수는 남는다
+    private fun requireWithinRateLimit(userId: UUID) {
+        rateLimitService.consume("comment-burst:member:$userId", BURST_LIMIT, BURST_WINDOW)
+        rateLimitService.consume("comment:member:$userId", HOURLY_LIMIT, HOURLY_WINDOW)
     }
 
     // 등록·답글·수정의 응답 - 방금 쓴 댓글이라 좋아요는 아직 0이고(수정도 지금처럼 0/false로 낸다) 삭제 상태가 아니다.

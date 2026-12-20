@@ -18,6 +18,8 @@ import com.example.linksphere.global.exception.EmailNotVerifiedException
 import com.example.linksphere.global.exception.ForbiddenException
 import com.example.linksphere.global.exception.InvalidInputException
 import com.example.linksphere.global.exception.PostNotFoundException
+import com.example.linksphere.global.exception.RateLimitExceededException
+import com.example.linksphere.global.ratelimit.RateLimitService
 import com.example.linksphere.global.storage.UploadedImageUrls
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -31,6 +33,7 @@ import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mock
 import org.mockito.Mockito.doThrow
+import org.mockito.Mockito.inOrder
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoInteractions
@@ -40,6 +43,7 @@ import org.mockito.junit.jupiter.MockitoExtension
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.data.domain.Limit
 import org.springframework.transaction.support.TransactionSynchronizationManager
+import java.time.Duration
 import java.time.Instant
 import java.util.Optional
 import java.util.UUID
@@ -61,6 +65,8 @@ class CommentServiceTest {
 
     @Mock private lateinit var advisoryLock: AdvisoryLock
 
+    @Mock private lateinit var rateLimitService: RateLimitService
+
     private lateinit var commentService: CommentService
 
     // 글은 실제 PostLookupService(post의 공개 조회)를 거쳐 읽는다 - 저장소만 mock이라 "비공개 글은 없는 글로 답한다"는
@@ -79,6 +85,7 @@ class CommentServiceTest {
                 UploadedImageUrls("https://linksphere.click/uploads/"),
                 eventPublisher,
                 advisoryLock,
+                rateLimitService,
             )
     }
 
@@ -899,6 +906,134 @@ class CommentServiceTest {
         } finally {
             TransactionSynchronizationManager.clearSynchronization()
         }
+    }
+
+    // 1분 한도를 먼저 센다. 거꾸로 하면 1분 한도에 막힌 시도도 한 시간 몫을 쓴다
+    @Test
+    fun `createComment 는 회원당 1분 5개를 먼저, 1시간 60개를 나중에 센다`() {
+        val userId = UUID.randomUUID()
+        val postId = UUID.randomUUID()
+        val post = TablePost(id = postId, userId = userId, url = "https://example.com", title = "제목", isPrivate = false)
+        val member = TableMember(id = userId, email = "a@a.com", password = "pw", nickname = "tester", emailVerified = true)
+        `when`(postRepository.findById(postId)).thenReturn(Optional.of(post))
+        `when`(memberService.getProfile(userId)).thenReturn(MemberProfile.from(member))
+        `when`(commentRepository.save(any(TableComment::class.java))).thenAnswer { it.arguments[0] }
+
+        commentService.createComment(postId, userId, "내용", null)
+
+        verifyCountedOnce(userId)
+    }
+
+    @Test
+    fun `createReply 도 같은 한도를 센다`() {
+        val userId = UUID.randomUUID()
+        val postId = UUID.randomUUID()
+        val parent = TableComment(postId = postId, userId = UUID.randomUUID(), content = "부모")
+        val post = TablePost(id = postId, userId = userId, url = "https://example.com", title = "제목", isPrivate = false)
+        val member = TableMember(id = userId, email = "a@a.com", password = "pw", nickname = "tester", emailVerified = true)
+        `when`(commentRepository.findByIdForUpdate(parent.id)).thenReturn(parent)
+        `when`(postRepository.findById(postId)).thenReturn(Optional.of(post))
+        `when`(memberService.getProfile(userId)).thenReturn(MemberProfile.from(member))
+        `when`(commentRepository.save(any(TableComment::class.java))).thenAnswer { it.arguments[0] }
+
+        commentService.createReply(parent.id, userId, "답글", null)
+
+        verifyCountedOnce(userId)
+    }
+
+    @Test
+    fun `createComment 는 한도를 넘으면 글도 읽지 않고 저장도 뒷일도 하지 않는다`() {
+        val userId = UUID.randomUUID()
+        doThrow(RateLimitExceededException("too many", 60)).`when`(rateLimitService).consume("comment-burst:member:$userId", 5, Duration.ofMinutes(1))
+
+        assertThrows(RateLimitExceededException::class.java) {
+            commentService.createComment(UUID.randomUUID(), userId, "내용", null)
+        }
+
+        verifyNoInteractions(postRepository, commentRepository, eventPublisher)
+    }
+
+    @Test
+    fun `createReply 는 한도를 넘으면 부모 댓글을 잠그지 않는다`() {
+        val userId = UUID.randomUUID()
+        doThrow(RateLimitExceededException("too many", 60)).`when`(rateLimitService).consume("comment-burst:member:$userId", 5, Duration.ofMinutes(1))
+
+        assertThrows(RateLimitExceededException::class.java) {
+            commentService.createReply(UUID.randomUUID(), userId, "답글", null)
+        }
+
+        verifyNoInteractions(postRepository, commentRepository, eventPublisher)
+    }
+
+    @Test
+    fun `updateComment 는 외부 링크를 다시 읽게 될 때만 한도를 센다`() {
+        val userId = UUID.randomUUID()
+        val comment = ownComment(userId, content = "내용", linkUrl = null)
+
+        commentService.updateComment(comment.id, userId, "내용 https://example.com/new", null)
+
+        verifyCountedOnce(userId)
+    }
+
+    // 크롤링이 아직 안 끝났거나 실패한 링크는 본문만 고쳐도 다시 크롤링한다(hasCrawledLinkPreview)
+    @Test
+    fun `updateComment 는 아직 읽지 못한 링크가 있으면 본문만 고쳐도 센다`() {
+        val userId = UUID.randomUUID()
+        val link = "https://example.com/article"
+        val comment = ownComment(userId, content = "내용 $link", linkUrl = link)
+
+        commentService.updateComment(comment.id, userId, "고친 내용 $link", null)
+
+        verifyCountedOnce(userId)
+    }
+
+    @Test
+    fun `updateComment 는 본문만 고치거나 읽어 둔 링크를 그대로 두거나 우리 글 주소면 세지 않는다`() {
+        val userId = UUID.randomUUID()
+        val plain = ownComment(userId, content = "내용", linkUrl = null)
+        commentService.updateComment(plain.id, userId, "고친 내용", null)
+
+        val link = "https://example.com/article"
+        val linked = ownComment(userId, content = "내용 $link", linkUrl = link).apply { linkTitle = "읽어 둔 제목" }
+        commentService.updateComment(linked.id, userId, "고친 내용 $link", null)
+
+        val ourPost = ownComment(userId, content = "내용", linkUrl = null)
+        commentService.updateComment(ourPost.id, userId, "내용 https://linksphere.click/post/${UUID.randomUUID()}", null)
+
+        verifyNoInteractions(rateLimitService)
+    }
+
+    @Test
+    fun `updateComment 는 한도를 넘으면 댓글을 바꾸지 않는다`() {
+        val userId = UUID.randomUUID()
+        val comment = TableComment(postId = UUID.randomUUID(), userId = userId, content = "내용")
+        `when`(commentRepository.findByIdForUpdate(comment.id)).thenReturn(comment)
+        doThrow(RateLimitExceededException("too many", 60)).`when`(rateLimitService).consume("comment-burst:member:$userId", 5, Duration.ofMinutes(1))
+
+        assertThrows(RateLimitExceededException::class.java) {
+            commentService.updateComment(comment.id, userId, "내용 https://example.com/new", null)
+        }
+
+        assertEquals("내용", comment.content)
+        verify(commentRepository, never()).save(any(TableComment::class.java))
+        verifyNoInteractions(eventPublisher)
+    }
+
+    private fun ownComment(userId: UUID, content: String, linkUrl: String?): TableComment {
+        val comment = TableComment(postId = UUID.randomUUID(), userId = userId, content = content, linkUrl = linkUrl)
+        val member = TableMember(id = userId, email = "a@a.com", password = "pw", nickname = "tester", emailVerified = true)
+        `when`(commentRepository.findByIdForUpdate(comment.id)).thenReturn(comment)
+        `when`(commentRepository.save(comment)).thenReturn(comment)
+        `when`(memberService.getProfile(userId)).thenReturn(MemberProfile.from(member))
+
+        return comment
+    }
+
+    private fun verifyCountedOnce(userId: UUID) {
+        val order = inOrder(rateLimitService)
+        order.verify(rateLimitService).consume("comment-burst:member:$userId", 5, Duration.ofMinutes(1))
+        order.verify(rateLimitService).consume("comment:member:$userId", 60, Duration.ofHours(1))
+        verifyNoMoreInteractions(rateLimitService)
     }
 
     // 톰스톤 제외는 CommentRepository.findMyCommentsFirst/After의 JPQL이, 볼 수 없는 글 제외는

@@ -70,6 +70,16 @@
   보낸다. 알림이 왔을 때 할 일은 `docs/DEPLOY.md` "취약점 알림이 오면", 계획은 `docs/plans/2026-12-20-security-hardening.md`.
   (`build.gradle.kts`, `dependency-submission.yml`(신규),
   [PR #287](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/287))
+- `comment` 댓글 쓰기를 회원당 1분 5개, 1시간 60개로 제한함
+  <details><summary>배경·구현</summary>
+
+  댓글에는 횟수 한도가 없었다. 링크가 든 댓글 하나가 뒷일로 크롤링을 돌려 Lambda 동시 실행 자리 10개 중 하나를 쓰고 상대에게 푸시도 가서, 한
+  사람이 몰아 쓰면 다른 요청이 밀릴 수 있었다. 이제 댓글, 답글, 외부 링크를 다시 읽는 수정을 합쳐 세고, 넘으면 429 `RATE_LIMIT_EXCEEDED`와
+  남은 시간(`Retry-After`)으로 답한다. 링크를 이미 읽어 둔 댓글의 본문만
+  고치는 수정과, 등록된 댓글을 같은 키로 다시 보낸 요청은 세지 않는다. 값은 지금까지 가장 몰린 때(1분 4개,
+  1시간 15개)보다 높게 잡았다. 근거는 `docs/TRAFFIC-MANAGEMENT.md` 5-5·7-1, 계획은 `docs/plans/2026-12-20-security-hardening.md`.
+  (`CommentService.kt`, `CommentController.kt`, `CommentRateLimitIntegrationTest.kt`(신규),
+  [PR #289](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/289))
 
   </details>
 
