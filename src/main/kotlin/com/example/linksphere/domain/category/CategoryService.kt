@@ -27,7 +27,7 @@ class CategoryService(private val categoryRepository: CategoryRepository) {
     fun filterExistingIds(ids: Collection<Long>): Set<Long> = findCategoryInfosByIds(ids).map { it.id }.toSet()
 
     /** 이름이나 slug가 정확히 일치하는 카테고리의 id. 하나도 없으면 빈 집합이다. */
-    fun resolveIds(namesOrSlugs: Collection<String>): Set<Long> = if (namesOrSlugs.isEmpty()) {
+    fun findIdsByNameOrSlug(namesOrSlugs: Collection<String>): Set<Long> = if (namesOrSlugs.isEmpty()) {
         emptySet()
     } else {
         categoryRepository.findAllByNameInOrSlugIn(namesOrSlugs, namesOrSlugs).mapNotNull { it.id }.toSet()
