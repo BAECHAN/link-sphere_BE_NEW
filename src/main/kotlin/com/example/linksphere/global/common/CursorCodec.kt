@@ -2,9 +2,9 @@ package com.example.linksphere.global.common
 
 import com.example.linksphere.global.exception.InvalidInputException
 import com.fasterxml.jackson.annotation.JsonInclude
-import com.fasterxml.jackson.core.JacksonException
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
-import com.fasterxml.jackson.module.kotlin.readValue
+import tools.jackson.core.JacksonException
+import tools.jackson.module.kotlin.jacksonObjectMapper
+import tools.jackson.module.kotlin.readValue
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.format.DateTimeParseException

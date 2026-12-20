@@ -1,6 +1,5 @@
 package com.example.linksphere.domain.post
 
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import org.junit.jupiter.api.Assertions.assertDoesNotThrow
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
@@ -8,6 +7,7 @@ import org.mockito.Mockito.doThrow
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.verify
 import org.springframework.orm.ObjectOptimisticLockingFailureException
+import tools.jackson.module.kotlin.jacksonObjectMapper
 import java.util.UUID
 
 // LambdaHandler.handleAiJob에 있던 삭제 경합 처리가 처리기로 옮겨진 뒤에도 같은지 본다.

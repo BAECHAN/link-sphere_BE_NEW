@@ -26,8 +26,8 @@ class SeekKey(val expression: Expression<*>, val descending: Boolean = true) {
 /**
  * "이 키 값들 다음 행부터"를 조건식으로 만든다. 방향이 섞인 키(제목 오름차순 + 시각 내림차순)도 된다.
  *
- * `(k1, k2) < (x, y)` 행 비교를 쓰지 않는 이유: Hibernate 6.6.53의 tuple()은 JpaCompoundSelection을 돌려줘 lessThan에
- * 넣을 수 없다(javap 확인). 그래서 `k1 <= x AND (k1 < x OR (k1 = x AND k2 < y))`로 펼친다. 앞의 상한은 논리적으로 없어도
+ * `(k1, k2) < (x, y)` 행 비교를 쓰지 않는 이유: Hibernate 7.4.18의 tuple()은 JpaCompoundSelection을 돌려줘 lessThan에
+ * 넣을 수 없다(소스로 확인). 그래서 `k1 <= x AND (k1 < x OR (k1 = x AND k2 < y))`로 펼친다. 앞의 상한은 논리적으로 없어도
  * 되지만, 없으면 Postgres가 인덱스를 처음부터 훑어 100만 행 끝 부근에서 192ms가 걸린다(상한이 있으면 0.12ms, 직접 측정, docs/PAGINATION.md §9.1).
  */
 object SeekPredicate {

@@ -101,7 +101,7 @@ class BookmarkFolderRepositoryIntegrationTest {
     }
 
     // 이름 변경 트랜잭션이 폴더를 읽은 뒤 다른 요청의 고정이 먼저 커밋된다. 기본 UPDATE는 바뀐 컬럼만이 아니라 갱신 가능한 컬럼을
-    // 전부 SET에 넣어(Hibernate 6.6.53 UpdateCoordinatorStandard - @DynamicUpdate가 아니면 미리 만든 정적 UPDATE를 쓴다)
+    // 전부 SET에 넣어(Hibernate 7.4.18 UpdateCoordinatorStandard - @DynamicUpdate가 아니면 미리 만든 정적 UPDATE를 쓴다)
     // 이름 변경이 읽어 둔 pinned_at = null로 고정을 덮는다. 반대 순서(고정이 읽어 둔 옛 이름으로 이름 변경을 덮음)도 같은 원리다.
     // TableBookmarkFolder의 @DynamicUpdate가 이 유실을 막는지 본다. 실제로 두 커밋이 겹쳐야 하므로 테스트 트랜잭션 밖에서 돌고
     // 끝나면 지운다(ReactionRepositoryIntegrationTest와 같은 방식).

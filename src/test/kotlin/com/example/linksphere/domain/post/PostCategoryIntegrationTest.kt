@@ -172,7 +172,7 @@ class PostCategoryIntegrationTest {
 
     private fun feedIds(category: String): Set<UUID> = postService.getPostsByCursor(category, null, null, null, null, 20, null).content.map { it.id }.toSet()
 
-    private fun categoryIdsInDb(postId: UUID): List<Long> = jdbc.queryForList("SELECT category_id FROM post_categories WHERE post_id = ? ORDER BY category_id", Long::class.java, postId)
+    private fun categoryIdsInDb(postId: UUID): List<Long> = jdbc.queryForList("SELECT category_id FROM post_categories WHERE post_id = ? ORDER BY category_id", Long::class.java, postId).filterNotNull()
 
     private fun insertPost(id: UUID, vararg categoryIds: Long) {
         jdbc.update("INSERT INTO posts (id, user_id, url, title, is_private) VALUES (?, ?, 'https://example.com', 't', false)", id, writer)

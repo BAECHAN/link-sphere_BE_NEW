@@ -8,7 +8,7 @@
 > **읽고 나면**: 사본이 언제 생기고 지워지는지 말할 수 있고, 크기·상한 값을 바꾸거나 사본이 없는 글의 이유를 로그로 찾고, 기존 글
 > 소급을 다시 돌릴 수 있다(§8).
 >
-> **마지막 검토**: 2026-12-19 (`PostService.kt` 줄 번호만 고침). 2026-12-17 (`PostService.kt`·`UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-12-16 (흐름 그림의 클래스 이름과 `PostWriteProcessor.kt`·`PostService.kt`·`PostRepository.kt` 줄 번호만 고침). 2026-12-15 (§10 본문 미리 읽기 설명과 §8의 `UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-11-26 (원본보다 작을 때만 사본을 두는 규칙, 2026-11-25 운영 소급 결과)
+> **마지막 검토**: 2026-12-20 (`application.yml`·`UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-12-19 (`PostService.kt` 줄 번호만 고침). 2026-12-17 (`PostService.kt`·`UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-12-16 (흐름 그림의 클래스 이름과 `PostWriteProcessor.kt`·`PostService.kt`·`PostRepository.kt` 줄 번호만 고침). 2026-12-15 (§10 본문 미리 읽기 설명과 §8의 `UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-11-26 (원본보다 작을 때만 사본을 두는 규칙, 2026-11-25 운영 소급 결과)
 
 ## 1. 쉬운 설명
 
@@ -174,7 +174,7 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
 | 원본 받기 한도 10초(Jsoup `timeout`, 조금씩 흘리는 서버면 더 걸릴 수 있다 §10) | `OgThumbnailService.kt:49`(`FETCH_TIMEOUT_MILLIS`) |
 | 사본 캐시 헤더 `public, max-age=31536000, immutable` | `OgThumbnailService.kt:52`(`CACHE_CONTROL`) |
 | S3 호출 한도 10초 | `S3ThumbnailStorage.kt:48`(`apiCallTimeout`) |
-| 저장 구현·버킷·리전·접두어·공개 주소 | `application.yml:100-110`(`app.og-thumbnail`), 운영의 `s3`는 `LambdaHandler.kt:103` |
+| 저장 구현·버킷·리전·접두어·공개 주소 | `application.yml:106-116`(`app.og-thumbnail`), 운영의 `s3`는 `LambdaHandler.kt:103` |
 | 소급 한 번의 건수(기본 1)·시작점 | 잡 입력 `limit`·`cursor`(`OgThumbnailBackfillJobHandler.kt:19-20`) |
 | 소급 마감 90초 | `BatchJobLimits.kt:10`(`DEADLINE_MILLIS`, 예약 배치와 공용) |
 
@@ -201,7 +201,7 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
 | 커밋 뒤 옛 사본 지우기·잡 맡기기 | `domain/post/OgThumbnailService.kt:68`(`handleOgImageChanged`) | 예 |
 | 잡 처리기 | `domain/post/OgThumbnailJobHandler.kt` | 예 |
 | 받기·줄이기·크기 비교·저장·조건부 UPDATE | `domain/post/OgThumbnailService.kt:82`(`createThumbnail`), `:113`(크기 비교), `:135`(`fetch`) | 예 |
-| 안전 연결(이미지용) | `domain/linkpreview/UrlMetadataExtractor.kt:321`(`safeConnectImage`), `:345`(리다이렉트 검증 루프) | 예 |
+| 안전 연결(이미지용) | `domain/linkpreview/UrlMetadataExtractor.kt:324`(`safeConnectImage`), `:345`(리다이렉트 검증 루프) | 예 |
 | 줄이기·형식 | `domain/post/OgThumbnailResizer.kt:44`(`resize`) | 예 |
 | 저장 | `global/storage/ThumbnailStorage.kt`, `infra/aws/S3ThumbnailStorage.kt` | 예 |
 | 조회·갱신 쿼리 | `domain/post/PostRepository.kt:116-136` | 예 |

@@ -1,6 +1,6 @@
 # Link-Sphere BE — 성능 (Lambda 콜드스타트)
 
-> 마지막 검토: 2026-12-16 (§4.7 이미지 업로드 첫 동작 연습과 동시 복사, 효과 판정만 더함. 같은 날 저녁 복원 시간 판정을 더함). 2026-11-25 (§4.6 데우는 클라이언트에 S3를 더한 문장만 고침). 2026-11-12 (§7 단건 비교 `event.json`에서 없어진 `page`만 뺌). 2026-11-10 (§4.6 효과 판정과 구간 값 설명, §7 구간 쿼리만 다시 봄. 같은 날 서빙 경로 전환에 맞춰 §3 `DispatcherServlet` 행과 5장 머리 메모만 고침. 2026-11-06에는 §3·§4.1 워밍업이 스냅샷에 담는 것과 3회의 근거, §8 메모리 요금 문장, 2026-11-05에는 §4.6 AWS SDK 첫 호출 데우기와 §7 측정 방법 추가)
+> 마지막 검토: 2026-12-20 (Spring Boot 4 이동: 스냅샷 표의 근거 버전과 줄 번호만 고침). 2026-12-16 (§4.7 이미지 업로드 첫 동작 연습과 동시 복사, 효과 판정만 더함. 같은 날 저녁 복원 시간 판정을 더함). 2026-11-25 (§4.6 데우는 클라이언트에 S3를 더한 문장만 고침). 2026-11-12 (§7 단건 비교 `event.json`에서 없어진 `page`만 뺌). 2026-11-10 (§4.6 효과 판정과 구간 값 설명, §7 구간 쿼리만 다시 봄. 같은 날 서빙 경로 전환에 맞춰 §3 `DispatcherServlet` 행과 5장 머리 메모만 고침. 2026-11-06에는 §3·§4.1 워밍업이 스냅샷에 담는 것과 3회의 근거, §8 메모리 요금 문장, 2026-11-05에는 §4.6 AWS SDK 첫 호출 데우기와 §7 측정 방법 추가)
 
 이 문서는 **"왜 느렸고, 무엇을 근거로 무엇을 바꿨는지"** 를 남긴다.
 배포 절차는 [DEPLOY.md](./DEPLOY.md), 무엇이 바뀌었는지는 [CHANGELOG.md](../CHANGELOG.md)를 참고.
@@ -41,10 +41,10 @@
 
 | 첫 요청 비용으로 꼽은 항목 | 지금 구조에서 스냅샷에 들어가나 | 근거 |
 | --- | --- | --- |
-| `DispatcherServlet` 초기화(`Initializing Servlet 'dispatcherServlet'`) | 워밍업과 무관하게 들어간다. init에서 serverless-java-container가 `loadOnStartup`으로 초기화한다(2026-11-10 전에는 MockMvc `builder.build()`, spring-test 6.2.19 `MockMvcBuilderSupport.java:78`) | springboot3 2.1.7 `SpringBootLambdaContainerHandler.initialize`(javap 오프셋 97-116 `setLoadOnStartup` → 컨테이너 `initialize`). 직접 측정(2026-11-10, 로컬 RIE): `Started LinkSphereBeApplication` 바로 뒤, 첫 요청 전에 이 로그가 찍힌다 |
-| Hibernate 메타모델 | 워밍업과 무관하게 들어간다. 컨텍스트 기동 때 만들어진다 | hibernate-core 6.6.53 `SessionFactoryImpl.java:297-373` |
+| `DispatcherServlet` 초기화(`Initializing Servlet 'dispatcherServlet'`) | 워밍업과 무관하게 들어간다. init에서 serverless-java-container가 `loadOnStartup`으로 초기화한다(2026-11-10 전에는 MockMvc `builder.build()`, spring-test 6.2.19 `MockMvcBuilderSupport.java:78`) | springboot4 3.0.6 `SpringBootLambdaContainerHandler.initialize`(`setLoadOnStartup(1)` → 컨테이너 `initialize`). 직접 측정(2026-11-10, 로컬 RIE): `Started LinkSphereBeApplication` 바로 뒤, 첫 요청 전에 이 로그가 찍힌다 |
+| Hibernate 메타모델 | 워밍업과 무관하게 들어간다. 컨텍스트 기동 때 만들어진다 | hibernate-core 7.4.18 `SessionFactoryImpl.java:274-289` |
 | Spring Security 필터 체인 첫 통과, 쿼리 플랜, 처음 쓰는 클래스 로딩 | 워밍업이 지나간 경로만 들어간다 | 4.1 |
-| HikariCP 커넥션 확보(Supabase 풀러까지 왕복) | **들어가지 않는다.** 체크포인트 직전에 닫고 복원 뒤 다시 맺는다 | spring-boot 3.5.16 `HikariCheckpointRestoreLifecycle.java:125-145`, 운영 로그 `Evicting Hikari connections` |
+| HikariCP 커넥션 확보(Supabase 풀러까지 왕복) | **들어가지 않는다.** 체크포인트 직전에 닫고 복원 뒤 다시 맺는다 | spring-boot-jdbc 4.2.1 `HikariCheckpointRestoreLifecycle.java:101-138`, 운영 로그 `Evicting Hikari connections` |
 | 인터프리터 실행(JIT 미적용) | 확인하지 못했다 | 4.1의 3회 근거 |
 
 여기에 1024MB(≈0.58 vCPU)라 CPU 바운드인 클래스 로딩·JIT이 더 느렸다.

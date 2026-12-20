@@ -1,12 +1,12 @@
 package com.example.linksphere.domain.post
 
 import com.example.linksphere.global.job.JobMessage
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
+import tools.jackson.module.kotlin.jacksonObjectMapper
 import java.util.UUID
 
 class OgThumbnailJobHandlerTest {

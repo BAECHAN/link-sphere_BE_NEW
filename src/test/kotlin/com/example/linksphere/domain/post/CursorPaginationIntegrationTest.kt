@@ -547,7 +547,7 @@ class CursorPaginationIntegrationTest {
         assertFalse(plan.contains("Sort"), plan)
     }
 
-    private fun ids(sql: String, vararg args: Any): List<UUID> = jdbc.queryForList(sql, UUID::class.java, *args)
+    private fun ids(sql: String, vararg args: Any): List<UUID> = jdbc.queryForList(sql, UUID::class.java, *args).filterNotNull()
 
     private fun insertPost(title: String, createdAt: String = "2026-01-01 00:00:00.123456+09", isPrivate: Boolean = false, embedding: List<Float>? = null): UUID {
         val id = UUID.randomUUID()

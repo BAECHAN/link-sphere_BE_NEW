@@ -11,6 +11,24 @@
 
 ### Changed
 
+- `infra` Spring Boot를 3.5.16에서 4.2.1로 올림
+  <details><summary>배경·구현</summary>
+
+  3.5.x의 무료 지원이 2026-06-30에 끝나 새 보안 수정을 받을 수 없었고, 남은 취약점 권고 3건은 Spring Framework 7에서만 고쳐졌다. 4.2.x는
+  2027-12-31까지 지원된다. springdoc 3.3.0, Hibernate 7.4.18, Jackson 3.1.9, Tomcat 11, serverless-java-container 3.0.6이 함께 올라가고,
+  취약점 때문에 덮어쓰던 라이브러리 버전 7개는 지웠다.
+  화면과 DB 구조는 그대로다. API는 응답 JSON의 칸 순서가 바뀔 수 있고(이름과 값은 같다), 참·거짓이나 숫자 칸에 `null`을 직접 보내면 400이
+  된다. FE는 그런 값을 보내지 않는다.
+  그대로 올리면 깨지던 세 가지를 함께 고쳤다. ① Lambda에서 모든 API가 본문 없는 400이 되던 것은 라이브러리의 문제라
+  `ForwardedHeaderConfig.kt`로 임시로 피했다. ② Jackson 3이 없는 값이나 JSON 뒤의 글자에 예외를 던져 링크 미리보기와 AI 요약이 실패하던 것은
+  읽는 법을 고쳤다. ③ 로컬 `bootRun`이 바로 꺼지던 것은 자동 설정 하나를 껐다. 로컬 Tomcat 11이 깨진 쿼리(`?=x`, `%ZZ`)에 던지는 예외는
+  500 대신 예외에 담긴 400으로 답한다(운영 Lambda는 해당 없음). 계획은 `docs/plans/2026-12-20-spring-boot-4.md`.
+  (`build.gradle.kts`, `ForwardedHeaderConfig.kt`(신규), `UrlMetadataExtractor.kt`, `GeminiService.kt`, `S3ImageStorage.kt`, `application.yml`,
+  `GlobalExceptionHandler.kt`, `scripts/db/flyway.sh`,
+  [PR #297](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/297))
+
+  </details>
+
 - `fcm` 푸시 라이브러리에서 쓰지 않는 Netty를 빼 배포 파일을 줄임
   <details><summary>배경·구현</summary>
 

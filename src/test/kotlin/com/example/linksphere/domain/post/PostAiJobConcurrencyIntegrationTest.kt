@@ -364,7 +364,7 @@ class PostAiJobConcurrencyIntegrationTest {
         postId,
     )
 
-    private fun savedCategoryIds(): List<Long> = jdbc.queryForList("SELECT category_id FROM post_categories WHERE post_id = ? ORDER BY category_id", Long::class.java, postId)
+    private fun savedCategoryIds(): List<Long> = jdbc.queryForList("SELECT category_id FROM post_categories WHERE post_id = ? ORDER BY category_id", Long::class.java, postId).filterNotNull()
 
     private companion object {
         const val URL = "https://example.com/article"

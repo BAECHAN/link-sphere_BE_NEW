@@ -3,11 +3,11 @@ package com.example.linksphere.domain.auth
 import com.example.linksphere.domain.member.AccountPurgeService
 import com.example.linksphere.domain.member.PasswordAttemptLimiter
 import com.example.linksphere.global.ratelimit.RateLimitService
-import com.fasterxml.jackson.databind.node.JsonNodeFactory
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.mockingDetails
+import tools.jackson.databind.node.JsonNodeFactory
 
 class AccountPurgeJobHandlerTest {
 

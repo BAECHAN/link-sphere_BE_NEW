@@ -4,14 +4,23 @@
 
 ## 구현 결과
 
-> #293 · 2026-12-20 대조 · 이탈 0 · 미구현 2 — Phase 1(PR 1) 기준이고 PR 2~3은 시작 전. 판정 근거(파일:줄)는 PR 본문 "계획 대비 구현"
+> #297 · 2026-12-21 대조 · 이탈 3 · 미구현 2 — Phase 2(PR 2) 기준. Phase 1(#293, 2026-12-20 대조, 이탈 0)의 결과는 아래 "PR 1" 줄이고 PR 3은 시작 전. 판정 근거(파일:줄)는 각 PR 본문 "계획 대비 구현"
 
 - PR 1, 미구현: `FunctionUrlOriginGuardTest`에 케이스를 더하지 않음 — Lambda 이벤트에서 도메인과 헤더를 읽는 코드는 앱 전체를 띄워야 돌아 단위 테스트로 부를 수 없다. 도메인이 없는 이벤트는 필수 체크 `serving-path`의 배포 관문 요청이 지나간다
 - PR 1, 미구현: YouTube oEmbed 응답 읽기의 테스트 — 외부 주소를 직접 부르는 비공개 함수라 끼어들 자리가 없다. PR 2에서 코드로 확인한다
 - PR 1, 미구현 → 보완함: 링크 미리보기(본문이 없는 JSON-LD, 글자가 아닌 설명), Gemini 답(JSON 뒤의 글자, 숫자), 이미지 검사 결과(글자가 아닌 거절 이유, JSON 뒤의 글자)
-- PR 2에서 더할 것: JSON 뒤의 글자를 허용하는 읽기가 `UrlMetadataExtractor`뿐 아니라 `GeminiService`와 `S3ImageStorage`에도 필요하다 — 대조에서 찾음. 계획 원문에는 `UrlMetadataExtractor`만 있다
+- PR 2에서 더할 것 → PR 2에서 함: JSON 뒤의 글자를 허용하는 읽기를 `GeminiService`와 `S3ImageStorage`에도 둠(대조에서 찾음, 계획 원문에는 `UrlMetadataExtractor`만 있다)
 - PR 1, 계획에 없던 변경(보강): 이미지 검사 결과의 정상 통과·거절 읽기와, 소급 작업의 `cursor`가 UUID가 아닌 글자인 경우를 테스트에 더함
 - PR 1, 계획에 없던 변경(보강): 문서 동기화 — `.claude/CLAUDE.md`의 `verifyShadowJar` 설명, `docs/DEPLOY.md`의 검사 목록·배포 단계 표·"취약점 알림이 오면" 예시·"마지막 검토" 줄
+- PR 2, 이탈(절차): PR 1 운영 확인 뒤 최신 main에서 시작하기로 했으나, PR 1이 CI를 도는 동안 PR 1 브랜치 위에서 시작함 — 기다리는 시간을 줄이려고. 올리기 전에 PR 1 병합·배포·운영 응답 확인을 마치고 최신 main(#295 포함)에 다시 맞췄다
+- PR 2, 이탈(절차): 로컬 `bootRun` 기동 대신 serving-path의 Tomcat 대상(같은 메인 클래스, 임시 DB)이 뜨는 것으로 확인함 — 로컬 설정이 운영 DB를 가리켜 `bootRun`을 돌리지 않았다
+- PR 2, 이탈: serving-path 옛 버전 비교에서 칸 순서 밖의 차이가 나옴 — 운영 경로(Lambda) 응답은 같았다. 로컬 Tomcat 11은 깨진 쿼리와 이름 빈 쌍이 400(아래 처리기), `/api` 리다이렉트가 상대 주소, 따옴표 쿠키가 401로 바뀌어 허용 목록에 넣었다. 헬스 응답에 새로 붙던 `groups` 칸은 probe를 꺼 옛 응답으로 되돌렸다
+- PR 2, 미구현 → 보완함: `docs/DEPLOY.md` Shadow JAR 크기 표에 4.2.1 행(압축 푼 크기 254,954,907바이트, 한도까지 7,189,093바이트)
+- PR 2, 미구현 → 보완함: `FunctionUrlQuery.kt` 주석의 Tomcat 설명(이름 빈 쌍을 버린다)을 Tomcat 11 동작으로 고침
+- PR 2, 계획에 없던 변경(필수): 잡 입력 `dryRun` 읽기에 기본값을 적음(`OrphanImageGcJobHandler`, 계획의 파일 목록 밖) — Jackson 3에서 기본값 없는 읽기가 글자 아닌 값에 예외를 던진다
+- PR 2, 계획에 없던 변경(필수): 헬스 체크의 liveness·readiness 그룹을 끔 — Boot 4가 기본으로 켜 응답에 `groups` 칸이 붙었다
+- PR 2, 계획에 없던 변경(승인됨): serving-path 허용 목록에 로컬 Tomcat 11의 차이를 넣고, Tomcat의 깨진 파라미터 예외를 500 대신 예외에 담긴 상태(400·413)로 답하는 처리기를 더함 — 사용자 결정(대화 12-21 08:46)
+- PR 2, 계획에 없던 변경(보강): 문서 동기화 — `docs/OG-THUMBNAIL.md`·`docs/TRAFFIC-MANAGEMENT.md`의 줄 번호, `YoutubeVideoClient`·`SecurityConfig` 주석
 
 <!-- plan-result:end -->
 

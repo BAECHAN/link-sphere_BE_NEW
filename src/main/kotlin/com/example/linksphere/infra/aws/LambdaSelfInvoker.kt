@@ -1,6 +1,5 @@
 package com.example.linksphere.infra.aws
 
-import com.fasterxml.jackson.databind.ObjectMapper
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 import software.amazon.awssdk.core.SdkBytes
@@ -12,6 +11,7 @@ import software.amazon.awssdk.regions.Region
 import software.amazon.awssdk.services.lambda.LambdaClient
 import software.amazon.awssdk.services.lambda.model.InvocationType
 import software.amazon.awssdk.services.lambda.model.InvokeRequest
+import tools.jackson.databind.ObjectMapper
 import java.time.Duration
 
 // 이 Lambda 함수 자신에게 비동기(Event) 호출로 작업을 위임하는 공용 컴포넌트.

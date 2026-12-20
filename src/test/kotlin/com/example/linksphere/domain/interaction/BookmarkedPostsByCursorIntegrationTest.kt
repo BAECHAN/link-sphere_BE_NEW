@@ -168,7 +168,7 @@ class BookmarkedPostsByCursorIntegrationTest {
     }
 
     // PR-9c 전의 북마크 목록 쿼리와 같은 조건·정렬이다
-    private fun expectedIds(scope: String, order: String, search: Boolean): List<UUID> = jdbc.queryForList(
+    private fun expectedIds(scope: String, order: String, search: Boolean): List<UUID?> = jdbc.queryForList(
         "SELECT b.post_id FROM bookmarks b JOIN posts p ON p.id = b.post_id " +
             "LEFT JOIN post_views v ON v.post_id = b.post_id AND v.user_id = b.user_id " +
             "WHERE b.user_id = ? AND (p.is_private = false OR p.user_id = ?) " +

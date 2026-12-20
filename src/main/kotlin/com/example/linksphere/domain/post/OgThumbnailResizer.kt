@@ -23,7 +23,7 @@ import kotlin.math.roundToInt
  * - 픽셀 상한: 머리(헤더)에 적힌 가로×세로를 픽셀을 풀기 전에 본다. 작은 파일이 거대한 그림으로 풀리는 압축 폭탄을 막는다.
  *
  * AWT 그래픽(BufferedImage·Graphics2D)만 쓰고 글꼴·화면(Toolkit)은 쓰지 않는다. 화면 없는 환경(headless)에서 돈다 - Spring Boot가
- * 시작할 때 `java.awt.headless`를 따로 정하지 않았으면 true로 넣는다(3.5.16 SpringApplication.configureHeadlessProperty).
+ * 시작할 때 `java.awt.headless`를 따로 정하지 않았으면 true로 넣는다(4.2.1 SpringApplication.configureHeadlessProperty).
  */
 internal object OgThumbnailResizer {
 

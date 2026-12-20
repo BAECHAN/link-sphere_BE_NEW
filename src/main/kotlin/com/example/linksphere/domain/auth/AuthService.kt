@@ -38,7 +38,7 @@ class AuthService(
 
     // 없는 이메일로 로그인할 때 대조할 해시. 실제 비밀번호와 같은 passwordEncoder로 만들어 계산 비용이 같다. 요청이 아니라
     // 서비스가 만들어질 때 계산해 첫 로그인도 느려지지 않는다.
-    private val absentMemberPassword: String = passwordEncoder.encode(SecureToken.generate())
+    private val absentMemberPassword: String = passwordEncoder.encode(SecureToken.generate())!!
 
     companion object {
         // "여러 계정을 순회하며 시도"를 막는다. 한 계정을 노린 시도는 PasswordAttemptLimiter가 막는다 - 사무실·카페 공유
@@ -68,7 +68,7 @@ class AuthService(
 
         val account =
             memberService.signup(
-                request.copy(password = passwordEncoder.encode(request.password)),
+                request.copy(password = passwordEncoder.encode(request.password)!!),
             )
 
         // 가입한 줄 알고 여러 번 틀린 뒤 가입한 이메일은 이미 잠겨 있을 수 있다. 없던 회원이라 지킬 비밀번호가 없었다
@@ -228,7 +228,7 @@ class AuthService(
         val attempt = passwordAttemptLimiter.consumeConfirmation(id)
 
         // 느린 계산이라 회원을 잠그기 전에 끝낸다
-        val newEncodedPassword = passwordEncoder.encode(request.newPassword)
+        val newEncodedPassword = passwordEncoder.encode(request.newPassword)!!
 
         if (!isCurrentPassword(request.currentPassword, member)) {
             throw PasswordAttemptLimiter.wrongPassword(attempt, "Current password is incorrect")

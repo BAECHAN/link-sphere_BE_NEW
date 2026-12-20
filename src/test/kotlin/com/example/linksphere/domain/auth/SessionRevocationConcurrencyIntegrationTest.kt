@@ -65,9 +65,9 @@ class SessionRevocationConcurrencyIntegrationTest {
 
         @Volatile var afterMatch: (() -> Unit)? = null
 
-        override fun encode(rawPassword: CharSequence): String = delegate.encode(rawPassword)
+        override fun encode(rawPassword: CharSequence?): String? = delegate.encode(rawPassword)
 
-        override fun matches(rawPassword: CharSequence, encodedPassword: String): Boolean {
+        override fun matches(rawPassword: CharSequence?, encodedPassword: String?): Boolean {
             val matches = delegate.matches(rawPassword, encodedPassword)
             // 겹치는 요청도 이 대역을 부른다 - 한 번만 겹치게 한다
             val hook = afterMatch

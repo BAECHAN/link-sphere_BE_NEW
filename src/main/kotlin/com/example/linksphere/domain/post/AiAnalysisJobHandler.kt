@@ -2,11 +2,11 @@ package com.example.linksphere.domain.post
 
 import com.example.linksphere.global.job.JobHandler
 import com.example.linksphere.global.job.JobMessage
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.ObjectMapper
 import org.slf4j.LoggerFactory
 import org.springframework.orm.ObjectOptimisticLockingFailureException
 import org.springframework.stereotype.Component
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.ObjectMapper
 
 // PostAIService.handlePostCreatedEvent가 맡긴 AI 분석을 처리한다. 원래 요청의 응답 흐름과 떨어져 돌아 오래 걸려도 된다.
 @Component

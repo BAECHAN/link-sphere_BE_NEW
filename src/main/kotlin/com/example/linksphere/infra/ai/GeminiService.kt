@@ -1,8 +1,6 @@
 package com.example.linksphere.infra.ai
 
 import com.example.linksphere.infra.ai.dto.*
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.MediaType
@@ -11,6 +9,9 @@ import org.springframework.scheduling.annotation.Async
 import org.springframework.stereotype.Service
 import org.springframework.web.client.HttpStatusCodeException
 import org.springframework.web.client.RestClient
+import tools.jackson.databind.DeserializationFeature
+import tools.jackson.databind.JsonNode
+import tools.jackson.module.kotlin.jacksonObjectMapper
 import java.net.http.HttpClient
 import java.time.Duration
 import java.util.concurrent.CompletableFuture
@@ -26,6 +27,9 @@ class GeminiService(
 ) {
     private val logger = LoggerFactory.getLogger(GeminiService::class.java)
     private val mapper = jacksonObjectMapper()
+
+    // Gemini가 JSON 뒤에 글자를 덧붙여도 앞의 값은 쓴다. Jackson 3은 기본으로 이런 답에 예외를 던진다
+    private val jsonReader = mapper.reader().without(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
 
     // 타임아웃 미설정 시 무제한 대기 → 별도 Lambda 호출(ai-analysis 잡)에서 AI 분석 전용으로
     // 실행되므로 CloudFront 60초 제약은 없지만, Lambda 함수 자체 타임아웃(120초) 안에는
@@ -207,7 +211,7 @@ class GeminiService(
         check(finishReason == "STOP") { "Gemini 답이 끝까지 오지 않음 - finishReason: $finishReason, length: ${text.length}" }
 
         // Jackson 예외 메시지에는 응답 조각이 들어갈 수 있다. 이 예외는 통째로 로그에 남으므로 원인으로 붙이지 않는다.
-        val json = runCatching { mapper.readTree(text) }.getOrNull()
+        val json = runCatching { jsonReader.readTree(text) }.getOrNull()
 
         check(json != null && json.isObject) { "Gemini 답이 JSON 객체가 아님 - length: ${text.length}" }
         return json
@@ -215,9 +219,9 @@ class GeminiService(
 
     private fun GeminiResponse?.finishReason(): String? = this?.candidates?.firstOrNull()?.finishReason ?: this?.promptFeedback?.blockReason?.let { "BLOCKED_$it" }
 
-    private fun JsonNode.text(field: String, maxLength: Int): String? = path(field).asText("").trim().takeIf { it.isNotBlank() && it.length <= maxLength }
+    private fun JsonNode.text(field: String, maxLength: Int): String? = path(field).asString("").trim().takeIf { it.isNotBlank() && it.length <= maxLength }
 
-    private fun JsonNode.strings(field: String): List<String> = path(field).filter { it.isTextual }.map { it.asText() }
+    private fun JsonNode.strings(field: String): List<String> = path(field).filter { it.isString }.map { it.stringValue() }
 
     /** 글 등록·재수집 시 저장할 문서 임베딩. AI 잡(별도 Lambda 호출) 안에서만 불러 시간 여유가 있다. */
     fun embedDocument(text: String): FloatArray? = embed(restClient, text)

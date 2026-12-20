@@ -1,7 +1,6 @@
 package com.example.linksphere.infra.aws
 
 import com.example.linksphere.global.storage.ImageCheckResult
-import com.fasterxml.jackson.databind.ObjectMapper
 import org.junit.jupiter.api.Assertions.assertDoesNotThrow
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -21,6 +20,7 @@ import software.amazon.awssdk.http.SdkHttpResponse
 import software.amazon.awssdk.regions.Region
 import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.model.S3Exception
+import tools.jackson.databind.ObjectMapper
 import java.util.UUID
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CyclicBarrier

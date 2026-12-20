@@ -17,7 +17,7 @@ set -euo pipefail
 
 # 테스트가 쓰는 Flyway(Spring Boot BOM의 flyway.version)와 같은 버전이다. Boot를 올려 버전이 바뀌면 함께 올린다.
 # 운영 비밀번호를 받는 컨테이너라 태그가 아니라 다이제스트로 고정한다.
-FLYWAY_IMAGE="redgate/flyway:11.7.2@sha256:b40d022ed6728a400eb46b84e1dd12d7468cdf63a4b83e6094a1768165fc67c6"
+FLYWAY_IMAGE="redgate/flyway:12.11.0@sha256:3db1e442e64c3033e59a859236dc6992543bfbea1a3a4fd02b0c16ecccca9904"
 
 command="${1:-}"
 

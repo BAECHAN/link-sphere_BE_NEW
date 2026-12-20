@@ -4,8 +4,8 @@ import com.example.linksphere.domain.member.AccountPurgeService
 import com.example.linksphere.domain.member.PasswordAttemptLimiter
 import com.example.linksphere.global.job.JobHandler
 import com.example.linksphere.global.ratelimit.RateLimitService
-import com.fasterxml.jackson.databind.JsonNode
 import org.springframework.stereotype.Component
+import tools.jackson.databind.JsonNode
 
 // EventBridge cron(4일마다, link-sphere-feed-crawl 룰을 feed-crawl과 공유)이 직접
 // 호출하는 진입점 - 탈퇴 유예 14일이 지난 계정을 익명화하고, 끝난 레이트리밋 창의 행과 오래된 비밀번호 실패 기록을 지운다.

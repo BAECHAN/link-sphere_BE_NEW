@@ -5,7 +5,7 @@ import java.util.zip.ZipFile
 plugins {
     kotlin("jvm") version "2.4.21"
     kotlin("plugin.spring") version "2.4.21"
-    id("org.springframework.boot") version "3.5.16"
+    id("org.springframework.boot") version "4.2.1"
     id("io.spring.dependency-management") version "1.1.7"
     kotlin("plugin.jpa") version "2.4.21"
     id("com.gradleup.shadow") version "9.6.1"
@@ -178,22 +178,9 @@ java { toolchain { languageVersion = JavaLanguageVersion.of(17) } }
 
 repositories { mavenCentral() }
 
-// 마지막 3.5.x 패치(3.5.16)가 정한 라이브러리 중 취약점 권고에 걸린 것만 고친 버전으로 덮어쓴다. 3.5.x의 무료 지원이 2026-06-30에
-// 끝나 Boot 패치로는 더 고쳐지지 않는다. 속성 이름은 Boot BOM의 것이다.
-// https://docs.spring.io/spring-boot/3.5/gradle-plugin/managing-dependencies.html
-// 같은 문서가 시험하지 않은 조합은 깨질 수 있다고 하므로, 값을 고치면 integrationTest·shadowJar까지 돌린다.
-// 새 권고가 왔을 때의 순서는 docs/DEPLOY.md "취약점 알림이 오면". Spring Boot 4로 옮길 때 이 블록을 지운다.
-extra["commons-lang3.version"] = "3.22.0"
-extra["httpclient5.version"] = "5.6.4"
-extra["httpcore5.version"] = "5.4.3"
-extra["jackson-bom.version"] = "2.21.7"
-extra["log4j2.version"] = "2.25.5"
-extra["postgresql.version"] = "42.7.12"
-extra["tomcat.version"] = "10.1.59"
-
 dependencyManagement {
     dependencies {
-        // firebase-admin이 끌어온다. Boot가 관리하지 않아 덮어쓸 속성이 없다.
+        // firebase-admin이 끌어온다. Boot가 관리하지 않아 취약점 권고가 고쳐진 버전을 직접 적는다(docs/DEPLOY.md "취약점 알림이 오면").
         dependency("com.google.guava:guava:33.7.2-jre")
     }
 }
@@ -203,22 +190,23 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-security")
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
-    implementation("org.springframework.boot:spring-boot-starter-web")
+    implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
+    implementation("tools.jackson.module:jackson-module-kotlin")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
     implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8")
     runtimeOnly("org.postgresql:postgresql")
 
     // posts.embedding(pgvector) 컬럼을 FloatArray로 매핑. Boot BOM이 hibernate-vector는 관리하지 않아 버전을 직접
-    // 적어야 하는데, 숫자로 고정하면 Boot를 올릴 때 hibernate-core와 어긋난다(3.5.8 → 3.5.16에서 6.6.36 → 6.6.53).
+    // 적어야 하는데, 숫자로 고정하면 Boot를 올릴 때 hibernate-core와 어긋난다(3.5.16 → 4.2.1에서 6.6.53 → 7.4.18).
     // 그래서 BOM의 hibernate.version을 그대로 읽는다 - dependency-management 플러그인 문서 §5
     // https://docs.spring.io/dependency-management-plugin/docs/1.1.7/reference/html/#accessing-properties
     implementation("org.hibernate.orm:hibernate-vector:${dependencyManagement.importedProperties["hibernate.version"]}")
 
-    testImplementation("org.springframework.boot:spring-boot-starter-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-security-test")
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
-    testImplementation("org.springframework.security:spring-security-test")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
     // 아키텍처 규칙을 컴파일된 바이트코드로 검증 - DB·Spring 컨텍스트 없이 수십 ms 안에 끝난다.
@@ -228,21 +216,21 @@ dependencies {
     // 태스크에서 돈다. Docker가 필요해 기본 test에서는 빠진다(docs/plans/2026-10-14-integration-test.md).
     // 버전은 Spring Boot BOM이 관리한다.
     testImplementation("org.springframework.boot:spring-boot-testcontainers")
-    testImplementation("org.testcontainers:postgresql")
+    testImplementation("org.testcontainers:testcontainers-postgresql")
 
     // 통합 테스트의 DB를 운영과 같은 번호 붙은 SQL(src/main/resources/db/migration)로 만든다. 운영에서는 앱이 실행하지 않고
     // scripts/db/flyway.sh가 실행하므로 testImplementation에만 둔다 - 운영 JAR에 들어가면 Spring Boot가 기동할 때마다
     // 실행한다. 버전은 Spring Boot BOM이 관리한다(scripts/db/flyway.sh의 이미지 버전을 여기에 맞춘다).
-    testImplementation("org.flywaydb:flyway-core")
+    testImplementation("org.springframework.boot:spring-boot-starter-flyway")
     testImplementation("org.flywaydb:flyway-database-postgresql")
 
     // SpringDoc OpenAPI (Swagger) 라이브러리 추가 — UI 에셋 제외한 API 스펙만 포함
-    implementation("org.springdoc:springdoc-openapi-starter-webmvc-api:2.10.1")
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-api:3.3.0")
 
     // Swagger UI 는 로컬 bootRun 전용이다. developmentOnly 는 shadowJar 가 쓰는
     // productionRuntimeClasspath 에 들어가지 않으므로 Lambda 아티팩트는 그대로다.
     // 로컬: http://localhost:8080/api/swagger-ui/index.html
-    developmentOnly("org.springdoc:springdoc-openapi-starter-webmvc-ui:2.10.1")
+    developmentOnly("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.0")
 
     // Jsoup
     implementation("org.jsoup:jsoup:1.24.1")
@@ -262,8 +250,8 @@ dependencies {
     implementation("com.amazonaws:aws-lambda-java-core:1.4.1")
 
     // Function URL 이벤트를 서블릿 요청으로 바꿔 필터 체인과 DispatcherServlet을 돌린다 (Tomcat 소켓 불사용).
-    // 2.x가 Spring Boot 3.x 라인이다(3.x는 Boot 4.x). 고른 근거: docs/plans/2026-11-10-serving-path-switch.md
-    implementation("com.amazonaws.serverless:aws-serverless-java-container-springboot3:2.1.7")
+    // 3.x가 Spring Boot 4.x 라인이다. 고른 근거: docs/plans/2026-11-10-serving-path-switch.md
+    implementation("com.amazonaws.serverless:aws-serverless-java-container-springboot4:3.0.6")
 
     // SnapStart CRaC 지원: 체크포인트 전 Tomcat/HikariCP 소켓을 자동으로 닫고 복원 후 재연결
     // 이 의존성 없이는 열린 소켓 때문에 SnapStart 체크포인트가 State:Failed가 된다
