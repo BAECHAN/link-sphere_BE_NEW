@@ -1,8 +1,10 @@
 package com.example.linksphere.infra.aws
 
+import com.example.linksphere.global.storage.ImageCheckResult
 import com.fasterxml.jackson.databind.ObjectMapper
 import org.junit.jupiter.api.Assertions.assertDoesNotThrow
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -83,6 +85,29 @@ class S3ImageStorageTest {
     fun `운영에서 쓰는 준비된 응답으로 연습이 끝까지 돈다`() {
         assertDoesNotThrow { S3ImageStorage.rehearse() }
     }
+
+    @Test
+    fun `검사 결과 파일의 통과와 거절을 읽는다`() {
+        assertEquals(ImageCheckResult(rejectedReason = null), checkResultOf("""{"status":"READY"}"""))
+        assertEquals(ImageCheckResult(rejectedReason = "too-large"), checkResultOf("""{"status":"REJECTED","reason":"too-large"}"""))
+        assertEquals(ImageCheckResult(rejectedReason = null), checkResultOf("""{"status":"READY"} 끝"""))
+    }
+
+    @Test
+    fun `거절 이유가 없거나 글자가 아니어도 거절로 읽는다`() {
+        listOf("", ""","reason":null""", ""","reason":1""", ""","reason":["too-large"]""").forEach { reason ->
+            assertNotNull(checkResultOf("""{"status":"REJECTED"$reason}""")!!.rejectedReason, reason)
+        }
+    }
+
+    @Test
+    fun `검사 결과 파일의 상태를 모르면 통과시키지 않는다`() {
+        listOf("{}", """{"status":null}""", """{"status":1}""", """{"status":["READY"]}""").forEach { json ->
+            assertThrows(IllegalStateException::class.java, { checkResultOf(json) }, json)
+        }
+    }
+
+    private fun checkResultOf(json: String) = storageWith { 200 to json }.findCheckResult(UUID.randomUUID())
 
     private fun storageWith(respond: (SdkHttpRequest) -> Pair<Int, String>): S3ImageStorage {
         val client =

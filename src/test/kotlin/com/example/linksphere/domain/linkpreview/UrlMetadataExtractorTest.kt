@@ -151,6 +151,72 @@ class UrlMetadataExtractorTest {
     }
 
     @Test
+    fun `YouTube 인라인 JSON의 제목과 설명이 없거나 글자가 아니면 다음 후보로 내려간다`() {
+        val description = "타".repeat(120)
+
+        listOf(
+            "{}",
+            """{"title":null,"shortDescription":null}""",
+            """{"title":1,"shortDescription":["설명"]}""",
+            """{"title":["제목"],"shortDescription":1}""",
+        ).forEach { videoDetails ->
+            val html =
+                """
+                <html><head><title>페이지 제목</title><meta property="og:description" content="$description"></head><body>
+                <script>var ytInitialPlayerResponse = {"videoDetails":$videoDetails};var meta=1;</script>
+                </body></html>
+                """.trimIndent()
+
+            val metadata = parse(html, url = "https://youtu.be/abc123")
+
+            assertEquals("페이지 제목", metadata.title, videoDetails)
+            assertEquals(description, metadata.pageContent, videoDetails)
+        }
+    }
+
+    @Test
+    fun `JSON-LD 뒤에 세미콜론이 붙어 있어도 읽는다`() {
+        val articleBody = "아".repeat(500)
+        val html = """<html><body><script type="application/ld+json">{"articleBody":"$articleBody"};</script></body></html>"""
+
+        assertEquals(articleBody, parse(html).pageContent)
+    }
+
+    @Test
+    fun `JSON-LD의 본문이 글자가 아니면 다음 블록을 쓴다`() {
+        val articleBody = "아".repeat(500)
+
+        listOf("null", "1", """["본문"]""", """{"text":"본문"}""").forEach { wrongBody ->
+            val html =
+                """
+                <html><body>
+                <script type="application/ld+json">{"articleBody":$wrongBody}</script>
+                <script type="application/ld+json">{"articleBody":"$articleBody"}</script>
+                </body></html>
+                """.trimIndent()
+
+            assertEquals(articleBody, parse(html).pageContent, wrongBody)
+        }
+    }
+
+    @Test
+    fun `JSON-LD에 본문이 없으면 글자로 된 설명을 쓴다`() {
+        val description = "타".repeat(120)
+
+        listOf("{}", """{"description":null}""", """{"description":1}""", """{"description":["설명"]}""").forEach { withoutText ->
+            val html =
+                """
+                <html><body>
+                <script type="application/ld+json">$withoutText</script>
+                <script type="application/ld+json">{"description":"$description"}</script>
+                </body></html>
+                """.trimIndent()
+
+            assertEquals(description, parse(html).pageContent, withoutText)
+        }
+    }
+
+    @Test
     fun `본문·JSON-LD가 없으면 og_description을 본문으로 쓴다`() {
         val description = "타".repeat(120)
         val html = """<html><head><meta property="og:description" content="$description"></head><body></body></html>"""

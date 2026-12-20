@@ -1,6 +1,6 @@
 # AWS Lambda SnapStart 배포 가이드
 
-> 마지막 검토: 2026-12-20 (4장 표에서 비밀값 4개를 빼고 4-1 "비밀값 4개는 Parameter Store에서 읽는다"를 더함. 13-2 복구 6번, 배포 단계 표 11번 칸, "수동 개입" 절, "로컬 개발 환경" 끝 문장, Shadow JAR 크기 표만 맞춤). 2026-12-20 ("취약점 알림이 오면" 절과 "액션 버전 관리" 표의 `dependency-submission.yml` 행만 더함). 2026-12-19 (Shadow JAR 절에 버전별 클래스를 담지 않는 설정과 크기 측정을 더하고 배포 단계 표의 5번 칸만 맞춤). 2026-12-19 (5-1장의 호출 권한 표와 롤백 안내만 고침). 2026-12-17 (13장 백업 범위에 구조만 백업하는 `password_attempts`를 더하고 13-3 행 수 비교에서 뺌). 2026-12-16 (16장 DB 마이그레이션(전과 후 비교 포함)과 구조 비교를 더하고 12장 쓰기 안내, 13장 백업 범위·복구 2~4번·13-4, "배포 흐름", Secrets 표만 맞춤. 11장 `MIN_AGE` 이유와 15장 "지울 때"에 등록하지 않은 이미지를 지우는 API만 더함. `warmUpAwsSdk()` 설명에 이미지 업로드 연습만 더함). 2026-11-25 (14장 og 이미지 사본을 더하고, "Lambda 실행 구조"의 잡 목록과 "SnapStart 동작 흐름"의 데우는 클라이언트만 고침). 2026-11-20 (환경변수 표의 `APP_FRONTEND_URL` 설명만 고침 — 미리보기 봇용 OG HTML의 `og:url`). 2026-11-16 (spring.factories 절에 "`minimize()`를 쓰지 않는 이유"만 더함). 2026-11-12 (13번 검증의 호출 구성만 고침). 2026-11-11 (SES 승인 전 영향 문단의 `PostService`·`CommentService` 줄 번호만 고침). 2026-11-10 (서빙 경로를 serverless-java-container로 옮긴 것에 맞춰 "Lambda 실행 구조", "요청 경로를 serverless-java-container로 처리하는 이유", "SnapStart 동작 흐름", spring.factories 절, 13번 검증, 시행착오 3·5·7의 메모만 고침. 2026-11-07에는 같은 절에 비교 실험 결과와 깨진 주소의 운영 측정만 더함. 2026-11-06에는 AWS 설정 변경 경로와 명령 실행 위치만 다시 봄. 같은 날 "MockMvc 방식을 사용하는 이유", "init 단계에서 워밍업을 실행하는 이유", "메모리 2048MB인 이유"만 다시 봄. 2026-11-05에는 TLS 인자·임시 조회 이메일 제외·덤프 처리·로그 가림·cursor 스모크 테스트·요청 경로·Lambda 실행 역할·백업 보존 설정·CDK 안내만 다시 봄. 전체 검토는 2026-10-30)
+> 마지막 검토: 2026-12-20 (Shadow JAR 절의 크기 표에 Netty를 뺀 행을 더하고 `verifyShadowJar` 확인 목록·배포 단계 표 5번 칸·"취약점 알림이 오면"의 예시만 맞춤). 2026-12-20 (4장 표에서 비밀값 4개를 빼고 4-1 "비밀값 4개는 Parameter Store에서 읽는다"를 더함. 13-2 복구 6번, 배포 단계 표 11번 칸, "수동 개입" 절, "로컬 개발 환경" 끝 문장, Shadow JAR 크기 표만 맞춤). 2026-12-20 ("취약점 알림이 오면" 절과 "액션 버전 관리" 표의 `dependency-submission.yml` 행만 더함). 2026-12-19 (Shadow JAR 절에 버전별 클래스를 담지 않는 설정과 크기 측정을 더하고 배포 단계 표의 5번 칸만 맞춤). 2026-12-19 (5-1장의 호출 권한 표와 롤백 안내만 고침). 2026-12-17 (13장 백업 범위에 구조만 백업하는 `password_attempts`를 더하고 13-3 행 수 비교에서 뺌). 2026-12-16 (16장 DB 마이그레이션(전과 후 비교 포함)과 구조 비교를 더하고 12장 쓰기 안내, 13장 백업 범위·복구 2~4번·13-4, "배포 흐름", Secrets 표만 맞춤. 11장 `MIN_AGE` 이유와 15장 "지울 때"에 등록하지 않은 이미지를 지우는 API만 더함. `warmUpAwsSdk()` 설명에 이미지 업로드 연습만 더함). 2026-11-25 (14장 og 이미지 사본을 더하고, "Lambda 실행 구조"의 잡 목록과 "SnapStart 동작 흐름"의 데우는 클라이언트만 고침). 2026-11-20 (환경변수 표의 `APP_FRONTEND_URL` 설명만 고침 — 미리보기 봇용 OG HTML의 `og:url`). 2026-11-16 (spring.factories 절에 "`minimize()`를 쓰지 않는 이유"만 더함). 2026-11-12 (13번 검증의 호출 구성만 고침). 2026-11-11 (SES 승인 전 영향 문단의 `PostService`·`CommentService` 줄 번호만 고침). 2026-11-10 (서빙 경로를 serverless-java-container로 옮긴 것에 맞춰 "Lambda 실행 구조", "요청 경로를 serverless-java-container로 처리하는 이유", "SnapStart 동작 흐름", spring.factories 절, 13번 검증, 시행착오 3·5·7의 메모만 고침. 2026-11-07에는 같은 절에 비교 실험 결과와 깨진 주소의 운영 측정만 더함. 2026-11-06에는 AWS 설정 변경 경로와 명령 실행 위치만 다시 봄. 같은 날 "MockMvc 방식을 사용하는 이유", "init 단계에서 워밍업을 실행하는 이유", "메모리 2048MB인 이유"만 다시 봄. 2026-11-05에는 TLS 인자·임시 조회 이메일 제외·덤프 처리·로그 가림·cursor 스모크 테스트·요청 경로·Lambda 실행 역할·백업 보존 설정·CDK 안내만 다시 봄. 전체 검토는 2026-10-30)
 
 ## 아키텍처 개요
 
@@ -178,11 +178,12 @@ Shadow 공식 변경 내역은 9.0.1에서 _"대부분의 ResourceTransformer �
 - 빠진 `module-info.class` 2개
 
 이 설정들은 빠져도 빌드가 성공한다. 그래서 `verifyShadowJar` 태스크(`build.gradle.kts`, `shadowJar` 뒤에 자동으로 돎)가 만든 JAR를 열어
-네 가지를 확인하고, 어긋나면 빌드를 실패시킨다(2026-10-30 추가, 넷째는 2026-12-19).
+다섯 가지를 확인하고, 어긋나면 빌드를 실패시킨다(2026-10-30 추가, 넷째는 2026-12-19, 다섯째는 2026-12-20).
 - 같은 경로 항목이 두 번 들어가지 않았다
 - `META-INF/services/**`와 append 목록 파일이 의존성 JAR들의 같은 파일 줄(주석·빈 줄 제외)을 모두 담았다
 - `Multi-Release` 속성이 없다
 - `META-INF/versions/` 아래에 파일이 없다
+- `io/netty/` 아래에 파일이 없다
 
 직접 측정: 병합 대상 `INCLUDE`를 지우고 `Multi-Release`를 켜면 자동 설정 목록 293줄 누락 등 15건으로 실패했다. 전체를 `INCLUDE`로
 바꾸면 중복 항목 20건으로 실패했다. 원래 설정에서는 병합 파일 37개를 확인하고 통과했고, 약 7초가 걸렸다.
@@ -220,6 +221,7 @@ _"Java 런타임과 도구가 그 JAR 파일을 다중 릴리스 JAR 파일로 �
 | 빼기 전 | 98,927,541바이트 | 59,529개 | 241,636,373바이트 | 20,507,627바이트(약 19.6MB) |
 | `exclude("META-INF/versions/**")` | 94,213,202바이트(−4.8%) | 56,510개 | 230,565,888바이트 | 31,578,112바이트(약 30.1MB) |
 | Parameter Store 클라이언트(`ssm`)를 더한 뒤(2026-12-20, 기준 커밋 `2e9cc0c`에 더함) | 100,611,032바이트 | 60,023개 | 250,446,980바이트 | 11,697,020바이트(약 11.2MB) |
+| Netty를 뺀 뒤(2026-12-20, 기준 커밋 `e28173a`) | 97,297,299바이트 | 57,857개 | 243,421,698바이트 | 18,722,302바이트(약 17.9MB) |
 
 MB는 한도 250MB와 같은 단위(1MB = 1,048,576바이트)로 적었다. 빠진 것은 `META-INF/versions/` 아래 3,019개(압축 푼 크기
 11,070,485바이트)뿐이다. 측정은 로컬에서 `./gradlew shadowJar`로 만든 JAR의 항목 크기를 더한 값이다. 로컬 JAR에는 로컬 설정 파일이
@@ -229,7 +231,13 @@ MB는 한도 250MB와 같은 단위(1MB = 1,048,576바이트)로 적었다. 빠�
 셋째 행은 운영 비밀값을 Parameter Store에서 읽으려고 `software.amazon.awssdk:ssm` 2.59.11을 더한 뒤다(4장 4-1). 이 라이브러리의
 `software/amazon/awssdk/services/ssm/` 아래 파일 3,379개가 압축을 풀면 19,175,314바이트다. 둘째 행과의 차이 중 나머지 약 0.7MB는 기준
 커밋이 달라 생겼다(이 패키지를 뺀 합계 231,271,666바이트로 계산. 그 사이 main에 들어온 #286~#289 중 어느 변경이 얼마를 더했는지는
-나눠 재지 않았다). **여유가 약 11.2MB라 라이브러리를 더하거나 올릴 때는 이 표를 다시 잰다.**
+나눠 재지 않았다).
+
+넷째 행은 `firebase-admin`이 끌어오는 Netty를 뺀 뒤다. Netty는 우리가 쓰지 않는 실시간 DB 클라이언트(`com.google.firebase.database`)만
+부른다. Netty 없이 푸시가 나가는지는 `FcmWithoutNettyTest`가 가짜 전송으로 보고, 빠뜨리면 `verifyShadowJar`가 빌드를 실패시킨다(빼기
+전 빌드에서 "2154개 있다"로 실패하는 것을 확인했다). Firebase 실시간 DB를 쓰게 되면 되돌린다. Spring Boot 4.2.1은 약 12.2MB(1MB =
+1,000,000바이트) 더 커서 그 전에 자리를 만든 것이다(`docs/plans/2026-12-20-spring-boot-4.md`). **라이브러리를 더하거나 올릴 때는 이 표를
+다시 잰다.**
 
 ---
 
@@ -1635,7 +1643,7 @@ main에서 빌드 설정(`build.gradle.kts`·`settings.gradle.kts`·`gradle/`)�
    | 라이브러리 | 고치는 곳 |
    |---|---|
    | `build.gradle.kts`에 버전을 직접 적은 것(jsoup, firebase-admin, AWS SDK 등) | 그 줄의 버전 |
-   | Spring Boot가 버전을 정하는 것(tomcat, jackson, netty 등) | `extra["<속성>"]`. 속성 이름은 [Boot 3.5 속성 목록](https://docs.spring.io/spring-boot/3.5/appendix/dependency-versions/properties.html)에서 찾는다 |
+   | Spring Boot가 버전을 정하는 것(tomcat, jackson, postgresql 등) | `extra["<속성>"]`. 속성 이름은 [Boot 3.5 속성 목록](https://docs.spring.io/spring-boot/3.5/appendix/dependency-versions/properties.html)에서 찾는다 |
    | 둘 다 아닌 것(다른 라이브러리가 끌어온 guava 등) | `dependencyManagement` 블록 |
    | Spring Framework처럼 고친 버전이 다음 메이저에만 있는 것 | 여기서 못 고친다. 우리 코드가 문제의 기능을 쓰는지 확인하고 Spring Boot 4 이동에서 고친다(`docs/BE-ARCHITECTURE.md` "남은 것") |
 
@@ -1667,7 +1675,7 @@ Spring Boot 4로만 고칠 수 있는 알림은 닫지(dismiss) 않고 둔다. �
 | 2. JDK 17 | Amazon Corretto 설치 (Lambda 런타임과 동일 계열) |
 | 3. Gradle 캐시 | 의존성 캐시로 빌드 시간 단축 |
 | 4. Firebase JSON | GitHub Secret → `src/main/resources/firebase-service-account.json` (classpath 포함) |
-| 5. shadowJar 빌드 | `./gradlew shadowJar` → 모든 의존성 포함된 fat JAR, 이어서 `verifyShadowJar`가 중복 항목·병합 파일·`Multi-Release`·버전별 클래스(`META-INF/versions/`)를 확인 |
+| 5. shadowJar 빌드 | `./gradlew shadowJar` → 모든 의존성 포함된 fat JAR, 이어서 `verifyShadowJar`가 중복 항목·병합 파일·`Multi-Release`·버전별 클래스(`META-INF/versions/`)·Netty를 확인 |
 | 6. JAR 검증 | 파일 존재 및 `LambdaHandler` 클래스 포함 여부 확인 |
 | 7. AWS 자격증명 | GitHub Secrets로 AWS 인증 |
 | 8. S3 업로드 | `deployments/YYYYMMDD-HHMMSS.jar` 키로 업로드 |

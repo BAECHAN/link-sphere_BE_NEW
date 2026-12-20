@@ -171,6 +171,24 @@ class GeminiServiceHttpTest {
     }
 
     @Test
+    fun `답의 칸이 없거나 글자가 아니어도 읽을 수 있는 칸만 쓴다`() {
+        reply("""{"title":null,"description":["설명"],"summary":"요약입니다.","tags":["React",null,1,["중첩"]]}""")
+        reply("""{"summary":"요약입니다."}""")
+        reply("""{"title":2026,"summary":"요약입니다."}""")
+
+        assertEquals(AiAnalysisResult("요약입니다.", listOf("React"), null, null), service.analyzeContent("제목", null, "본문"))
+        assertEquals(AiAnalysisResult("요약입니다.", emptyList(), null, null), service.analyzeContent("제목", null, "본문"))
+        assertEquals(AiAnalysisResult("요약입니다.", emptyList(), "2026", null), service.analyzeContent("제목", null, "본문"))
+    }
+
+    @Test
+    fun `JSON 뒤에 글자가 붙은 답도 읽는다`() {
+        reply(analysisJson() + "\n```\n설명을 덧붙입니다.")
+
+        assertEquals("요약입니다.", service.analyzeContent("제목", null, "본문").summary)
+    }
+
+    @Test
     fun `분류 답이 깨지면 카테고리 없이 진행한다`() {
         reply("평문")
 

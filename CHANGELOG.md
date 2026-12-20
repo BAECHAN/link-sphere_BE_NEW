@@ -9,6 +9,19 @@
 
 ## [Unreleased]
 
+### Changed
+
+- `fcm` 푸시 라이브러리에서 쓰지 않는 Netty를 빼 배포 파일을 줄임
+  <details><summary>배경·구현</summary>
+
+  Lambda는 배포 파일의 압축 푼 크기를 250MB까지만 받는데 여유가 약 11.2MB였다. 다음에 올릴 Spring Boot 4는 그보다 커서 그대로는
+  배포할 수 없다. Netty는 우리가 쓰지 않는 Firebase 실시간 DB 클라이언트만 부르므로 빼서 여유를 약 17.9MB로 늘렸다. 푸시 발송은 그대로이고,
+  Netty 없이 발송되는지 보는 테스트와 다시 들어오면 실패하는 빌드 검사를 더했다. 계획은 `docs/plans/2026-12-20-spring-boot-4.md`.
+  (`build.gradle.kts`, `FcmWithoutNettyTest.kt`(신규),
+  [PR #293](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/293))
+
+  </details>
+
 ### Fixed
 
 - `post` 미리보기가 실패한 링크를 등록하면 제목이 주소로 남던 문제
