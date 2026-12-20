@@ -1,6 +1,6 @@
 # AWS Lambda SnapStart 배포 가이드
 
-> 마지막 검토: 2026-12-19 (Shadow JAR 절에 버전별 클래스를 담지 않는 설정과 크기 측정을 더하고 배포 단계 표의 5번 칸만 맞춤). 2026-12-19 (5-1장의 호출 권한 표와 롤백 안내만 고침). 2026-12-17 (13장 백업 범위에 구조만 백업하는 `password_attempts`를 더하고 13-3 행 수 비교에서 뺌). 2026-12-16 (16장 DB 마이그레이션(전과 후 비교 포함)과 구조 비교를 더하고 12장 쓰기 안내, 13장 백업 범위·복구 2~4번·13-4, "배포 흐름", Secrets 표만 맞춤. 11장 `MIN_AGE` 이유와 15장 "지울 때"에 등록하지 않은 이미지를 지우는 API만 더함. `warmUpAwsSdk()` 설명에 이미지 업로드 연습만 더함). 2026-11-25 (14장 og 이미지 사본을 더하고, "Lambda 실행 구조"의 잡 목록과 "SnapStart 동작 흐름"의 데우는 클라이언트만 고침). 2026-11-20 (환경변수 표의 `APP_FRONTEND_URL` 설명만 고침 — 미리보기 봇용 OG HTML의 `og:url`). 2026-11-16 (spring.factories 절에 "`minimize()`를 쓰지 않는 이유"만 더함). 2026-11-12 (13번 검증의 호출 구성만 고침). 2026-11-11 (SES 승인 전 영향 문단의 `PostService`·`CommentService` 줄 번호만 고침). 2026-11-10 (서빙 경로를 serverless-java-container로 옮긴 것에 맞춰 "Lambda 실행 구조", "요청 경로를 serverless-java-container로 처리하는 이유", "SnapStart 동작 흐름", spring.factories 절, 13번 검증, 시행착오 3·5·7의 메모만 고침. 2026-11-07에는 같은 절에 비교 실험 결과와 깨진 주소의 운영 측정만 더함. 2026-11-06에는 AWS 설정 변경 경로와 명령 실행 위치만 다시 봄. 같은 날 "MockMvc 방식을 사용하는 이유", "init 단계에서 워밍업을 실행하는 이유", "메모리 2048MB인 이유"만 다시 봄. 2026-11-05에는 TLS 인자·임시 조회 이메일 제외·덤프 처리·로그 가림·cursor 스모크 테스트·요청 경로·Lambda 실행 역할·백업 보존 설정·CDK 안내만 다시 봄. 전체 검토는 2026-10-30)
+> 마지막 검토: 2026-12-20 ("취약점 알림이 오면" 절과 "액션 버전 관리" 표의 `dependency-submission.yml` 행만 더함). 2026-12-19 (Shadow JAR 절에 버전별 클래스를 담지 않는 설정과 크기 측정을 더하고 배포 단계 표의 5번 칸만 맞춤). 2026-12-19 (5-1장의 호출 권한 표와 롤백 안내만 고침). 2026-12-17 (13장 백업 범위에 구조만 백업하는 `password_attempts`를 더하고 13-3 행 수 비교에서 뺌). 2026-12-16 (16장 DB 마이그레이션(전과 후 비교 포함)과 구조 비교를 더하고 12장 쓰기 안내, 13장 백업 범위·복구 2~4번·13-4, "배포 흐름", Secrets 표만 맞춤. 11장 `MIN_AGE` 이유와 15장 "지울 때"에 등록하지 않은 이미지를 지우는 API만 더함. `warmUpAwsSdk()` 설명에 이미지 업로드 연습만 더함). 2026-11-25 (14장 og 이미지 사본을 더하고, "Lambda 실행 구조"의 잡 목록과 "SnapStart 동작 흐름"의 데우는 클라이언트만 고침). 2026-11-20 (환경변수 표의 `APP_FRONTEND_URL` 설명만 고침 — 미리보기 봇용 OG HTML의 `og:url`). 2026-11-16 (spring.factories 절에 "`minimize()`를 쓰지 않는 이유"만 더함). 2026-11-12 (13번 검증의 호출 구성만 고침). 2026-11-11 (SES 승인 전 영향 문단의 `PostService`·`CommentService` 줄 번호만 고침). 2026-11-10 (서빙 경로를 serverless-java-container로 옮긴 것에 맞춰 "Lambda 실행 구조", "요청 경로를 serverless-java-container로 처리하는 이유", "SnapStart 동작 흐름", spring.factories 절, 13번 검증, 시행착오 3·5·7의 메모만 고침. 2026-11-07에는 같은 절에 비교 실험 결과와 깨진 주소의 운영 측정만 더함. 2026-11-06에는 AWS 설정 변경 경로와 명령 실행 위치만 다시 봄. 같은 날 "MockMvc 방식을 사용하는 이유", "init 단계에서 워밍업을 실행하는 이유", "메모리 2048MB인 이유"만 다시 봄. 2026-11-05에는 TLS 인자·임시 조회 이메일 제외·덤프 처리·로그 가림·cursor 스모크 테스트·요청 경로·Lambda 실행 역할·백업 보존 설정·CDK 안내만 다시 봄. 전체 검토는 2026-10-30)
 
 ## 아키텍처 개요
 
@@ -1475,6 +1475,7 @@ squash 병합한 뒤 워크플로별로 확인한다:
 | `serving-path.yml` | 그 PR의 서빙 경로 비교 |
 | `pr-body.yml` | Dependabot PR에서는 건너뛰므로, 병합 뒤 처음 열리는 일반 PR |
 | `api-docs-pages.yml` | 병합 직후 자동(자기 파일이 경로 필터에 있음), 또는 `gh workflow run api-docs-pages.yml --ref main` |
+| `dependency-submission.yml` | 병합 직후 자동(자기 파일이 경로 필터에 있음), 또는 `gh workflow run dependency-submission.yml --ref main` |
 
 **oasdiff 이미지는 Dependabot이 올리지 않는다** — `api-compat.yml`은 액션이 아니라 `docker run`으로 oasdiff를 부르고,
 이미지를 태그가 아니라 멀티 아키텍처 인덱스 digest로 고정한다(`OASDIFF_IMAGE`, 이유는 `docs/CI-CHECK-GATE.md` §4.1).
@@ -1508,6 +1509,34 @@ Kotlin 플러그인을 올려도 ktlint가 쓰는 Kotlin 컴파일러는 따라 
 configuration에도 강제해 ktlint 1.5.0이 Kotlin 2.4 컴파일러로 깨지던 것(#118)을 `build.gradle.kts` 끝의 블록이 ktlint가 요청한
 버전으로 되돌린다. 그래서 Kotlin 2.4에서 정식이 된 context parameters 문법을 쓰기 시작하면 ktlint 1.5.0이 그 코드를 파싱하지
 못한다 — 그때 ktlint를 올리면(1.8.0이면 컴파일러 2.2.21) 컴파일러도 저절로 따라간다.
+
+### 취약점 알림이 오면 (Dependabot alerts)
+
+[`dependency-submission.yml`](../.github/workflows/dependency-submission.yml)이 운영 JAR에 들어가는 라이브러리 목록을
+main에서 빌드 설정(`build.gradle.kts`·`settings.gradle.kts`·`gradle/`)이 바뀔 때마다 GitHub에 보낸다. 쓰는 라이브러리에 취약점 권고가 나오면
+[Dependabot alerts](https://github.com/BAECHAN/link-sphere_BE_NEW/security/dependabot)에 뜬다. 알림만 오고 PR
+병합은 막지 않는다(2026-12-20 사용자 결정). 2026-12-20 점검에서 181개 중 15개 라이브러리가 권고 39건에 걸려 있었는데, GitHub가
+이 저장소의 Java 라이브러리를 0개로 알고 있어 알림이 올 수 없었다(`docs/plans/2026-12-20-security-hardening.md`).
+
+알림이 오면:
+
+1. 알림의 "Patched version"과 우리가 쓰는 버전을 본다. 실제 버전은
+   `./gradlew dependencyInsight --configuration productionRuntimeClasspath --dependency <이름>`으로 확인한다.
+2. 어디를 고칠지 고른다.
+
+   | 라이브러리 | 고치는 곳 |
+   |---|---|
+   | `build.gradle.kts`에 버전을 직접 적은 것(jsoup, firebase-admin, AWS SDK 등) | 그 줄의 버전 |
+   | Spring Boot가 버전을 정하는 것(tomcat, jackson, netty 등) | `extra["<속성>"]`. 속성 이름은 [Boot 3.5 속성 목록](https://docs.spring.io/spring-boot/3.5/appendix/dependency-versions/properties.html)에서 찾는다 |
+   | 둘 다 아닌 것(다른 라이브러리가 끌어온 guava 등) | `dependencyManagement` 블록 |
+   | Spring Framework처럼 고친 버전이 다음 메이저에만 있는 것 | 여기서 못 고친다. 우리 코드가 문제의 기능을 쓰는지 확인하고 Spring Boot 4 이동에서 고친다(`docs/BE-ARCHITECTURE.md` "남은 것") |
+
+3. `./gradlew ktlintCheck test integrationTest shadowJar`를 돌린다. Boot가 시험한 조합이 아니라서 실제 DB로 도는 통합 테스트까지 본다.
+   압축 푼 JAR 크기가 Lambda 한도(250MB)에 가까워지지 않는지도 본다.
+4. 병합이 곧 운영 배포이므로 위 "Gradle 의존성 업데이트"의 4번 운영 확인을 한다. 제출 워크플로가 끝나면 그 알림이 고쳐진
+   것으로 바뀌었는지 본다.
+
+Spring Boot 4로만 고칠 수 있는 알림은 닫지(dismiss) 않고 둔다. 닫으면 열린 목록에서 빠져 남은 일로 보이지 않는다.
 
 ---
 
