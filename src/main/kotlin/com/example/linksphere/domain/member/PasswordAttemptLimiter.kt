@@ -58,7 +58,7 @@ class PasswordAttemptLimiter(private val repository: PasswordAttemptRepository) 
 
     /** 탈퇴가 끝난 회원의 기록을 지운다. 회원을 지우는 트랜잭션에 합류해, 그쪽이 취소되면 이것도 취소된다. */
     @Transactional
-    fun forgetMember(memberId: UUID, email: String) {
+    fun clearMember(memberId: UUID, email: String) {
         repository.deleteByAttemptKeyIn(listOf(loginKey(email), confirmationKey(memberId)))
     }
 
