@@ -181,7 +181,7 @@ class PostService(
     private fun resolveCategoryFilter(category: String?): Set<Long>? {
         val namesOrSlugs = category?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
 
-        return if (namesOrSlugs.isEmpty()) null else categoryService.resolveIds(namesOrSlugs)
+        return if (namesOrSlugs.isEmpty()) null else categoryService.findIdsByNameOrSlug(namesOrSlugs)
     }
 
     /**

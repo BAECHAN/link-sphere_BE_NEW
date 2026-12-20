@@ -50,20 +50,20 @@ class CategoryServiceTest {
     }
 
     @Test
-    fun `resolveIds 는 이름이나 slug가 맞는 카테고리의 id를 돌려준다`() {
+    fun `findIdsByNameOrSlug 는 이름이나 slug가 맞는 카테고리의 id를 돌려준다`() {
         val names = listOf("개발", "design")
         `when`(categoryRepository.findAllByNameInOrSlugIn(names, names)).thenReturn(listOf(dev, design))
 
-        assertEquals(setOf(1L, 2L), categoryService.resolveIds(names))
+        assertEquals(setOf(1L, 2L), categoryService.findIdsByNameOrSlug(names))
     }
 
     // 빈 집합은 "거르지 않음"이 아니라 "결과 없음"이다 - 구분은 호출하는 쪽(PostService)이 한다
     @Test
-    fun `resolveIds 는 맞는 카테고리가 없으면 빈 집합을 돌려준다`() {
+    fun `findIdsByNameOrSlug 는 맞는 카테고리가 없으면 빈 집합을 돌려준다`() {
         val names = listOf("없는카테고리")
         `when`(categoryRepository.findAllByNameInOrSlugIn(names, names)).thenReturn(emptyList())
 
-        assertEquals(emptySet<Long>(), categoryService.resolveIds(names))
+        assertEquals(emptySet<Long>(), categoryService.findIdsByNameOrSlug(names))
     }
 
     // 예전에는 IllegalArgumentException의 공통 매핑으로 404 NOT_FOUND였다 - 무엇이 없는지 code로 알 수 있게 한다
