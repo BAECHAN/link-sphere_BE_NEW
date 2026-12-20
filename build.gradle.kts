@@ -63,6 +63,8 @@ tasks.withType<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar> {
     // Shadow 9는 의존성 중 하나라도 Multi-Release JAR면 Multi-Release: true를 넣는다. 그러면 Java 17 Lambda가
     // META-INF/versions/의 버전별 클래스(Byte Buddy 등 약 3,000개)를 쓰기 시작한다 - Shadow 8로 만든 JAR와 같게 끈다.
     addMultiReleaseAttribute = false
+    // 위 속성을 꺼서 쓰지 않는 파일들인데 압축을 풀면 약 11MB를 차지한다. Lambda의 압축 푼 크기 한도(250MB)에 여유를 두려고 담지 않는다.
+    exclude("META-INF/versions/**")
 
     // 2GB 초과 JAR 지원 (firebase-admin 등 포함 시 필요)
     isZip64 = true
@@ -94,8 +96,9 @@ tasks.withType<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar> {
 // - 같은 경로 항목이 두 번 들어가지 않았다(병합 대상 밖까지 INCLUDE면 생긴다)
 // - META-INF/services/**와 shadowAppendedFiles가 의존성 JAR들의 같은 파일 줄(주석·빈 줄 제외)을 모두 담았다
 // - Multi-Release 속성이 없다(addMultiReleaseAttribute = false)
+// - META-INF/versions/ 아래 파일이 없다(위 속성을 꺼서 쓰지 않는데 압축을 풀면 약 11MB다)
 tasks.register("verifyShadowJar") {
-    description = "shadowJar가 만든 JAR의 중복 항목·병합 파일·Multi-Release 속성을 확인한다."
+    description = "shadowJar가 만든 JAR의 중복 항목·병합 파일·Multi-Release 속성·버전별 클래스를 확인한다."
     group = "verification"
     val fatJar = tasks.named<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>("shadowJar").flatMap { it.archiveFile }
     val dependencyJars: FileCollection = configurations.productionRuntimeClasspath.get()
@@ -138,13 +141,19 @@ tasks.register("verifyShadowJar") {
             if (jar.manifest?.mainAttributes?.getValue("Multi-Release") != null) {
                 problems += "MANIFEST에 Multi-Release 속성이 있다"
             }
+
+            val versioned = jar.entries().asSequence().count { it.name.startsWith("META-INF/versions/") && !it.isDirectory }
+
+            if (versioned > 0) {
+                problems += "META-INF/versions/ 아래에 쓰지 않는 파일이 ${versioned}개 있다"
+            }
         }
 
         if (problems.isNotEmpty()) {
             throw GradleException("Shadow JAR 검사 실패 ${problems.size}건:\n" + problems.joinToString("\n"))
         }
 
-        logger.lifecycle("Shadow JAR 검사 통과: 병합 파일 ${expected.size}개, 중복 항목 없음, Multi-Release 없음")
+        logger.lifecycle("Shadow JAR 검사 통과: 병합 파일 ${expected.size}개, 중복 항목 없음, Multi-Release 없음, 버전별 클래스 없음")
     }
 }
 

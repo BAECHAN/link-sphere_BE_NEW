@@ -1,6 +1,6 @@
 # AWS Lambda SnapStart 배포 가이드
 
-> 마지막 검토: 2026-12-19 (5-1장의 호출 권한 표와 롤백 안내만 고침). 2026-12-17 (13장 백업 범위에 구조만 백업하는 `password_attempts`를 더하고 13-3 행 수 비교에서 뺌). 2026-12-16 (16장 DB 마이그레이션(전과 후 비교 포함)과 구조 비교를 더하고 12장 쓰기 안내, 13장 백업 범위·복구 2~4번·13-4, "배포 흐름", Secrets 표만 맞춤. 11장 `MIN_AGE` 이유와 15장 "지울 때"에 등록하지 않은 이미지를 지우는 API만 더함. `warmUpAwsSdk()` 설명에 이미지 업로드 연습만 더함). 2026-11-25 (14장 og 이미지 사본을 더하고, "Lambda 실행 구조"의 잡 목록과 "SnapStart 동작 흐름"의 데우는 클라이언트만 고침). 2026-11-20 (환경변수 표의 `APP_FRONTEND_URL` 설명만 고침 — 미리보기 봇용 OG HTML의 `og:url`). 2026-11-16 (spring.factories 절에 "`minimize()`를 쓰지 않는 이유"만 더함). 2026-11-12 (13번 검증의 호출 구성만 고침). 2026-11-11 (SES 승인 전 영향 문단의 `PostService`·`CommentService` 줄 번호만 고침). 2026-11-10 (서빙 경로를 serverless-java-container로 옮긴 것에 맞춰 "Lambda 실행 구조", "요청 경로를 serverless-java-container로 처리하는 이유", "SnapStart 동작 흐름", spring.factories 절, 13번 검증, 시행착오 3·5·7의 메모만 고침. 2026-11-07에는 같은 절에 비교 실험 결과와 깨진 주소의 운영 측정만 더함. 2026-11-06에는 AWS 설정 변경 경로와 명령 실행 위치만 다시 봄. 같은 날 "MockMvc 방식을 사용하는 이유", "init 단계에서 워밍업을 실행하는 이유", "메모리 2048MB인 이유"만 다시 봄. 2026-11-05에는 TLS 인자·임시 조회 이메일 제외·덤프 처리·로그 가림·cursor 스모크 테스트·요청 경로·Lambda 실행 역할·백업 보존 설정·CDK 안내만 다시 봄. 전체 검토는 2026-10-30)
+> 마지막 검토: 2026-12-19 (Shadow JAR 절에 버전별 클래스를 담지 않는 설정과 크기 측정을 더하고 배포 단계 표의 5번 칸만 맞춤). 2026-12-19 (5-1장의 호출 권한 표와 롤백 안내만 고침). 2026-12-17 (13장 백업 범위에 구조만 백업하는 `password_attempts`를 더하고 13-3 행 수 비교에서 뺌). 2026-12-16 (16장 DB 마이그레이션(전과 후 비교 포함)과 구조 비교를 더하고 12장 쓰기 안내, 13장 백업 범위·복구 2~4번·13-4, "배포 흐름", Secrets 표만 맞춤. 11장 `MIN_AGE` 이유와 15장 "지울 때"에 등록하지 않은 이미지를 지우는 API만 더함. `warmUpAwsSdk()` 설명에 이미지 업로드 연습만 더함). 2026-11-25 (14장 og 이미지 사본을 더하고, "Lambda 실행 구조"의 잡 목록과 "SnapStart 동작 흐름"의 데우는 클라이언트만 고침). 2026-11-20 (환경변수 표의 `APP_FRONTEND_URL` 설명만 고침 — 미리보기 봇용 OG HTML의 `og:url`). 2026-11-16 (spring.factories 절에 "`minimize()`를 쓰지 않는 이유"만 더함). 2026-11-12 (13번 검증의 호출 구성만 고침). 2026-11-11 (SES 승인 전 영향 문단의 `PostService`·`CommentService` 줄 번호만 고침). 2026-11-10 (서빙 경로를 serverless-java-container로 옮긴 것에 맞춰 "Lambda 실행 구조", "요청 경로를 serverless-java-container로 처리하는 이유", "SnapStart 동작 흐름", spring.factories 절, 13번 검증, 시행착오 3·5·7의 메모만 고침. 2026-11-07에는 같은 절에 비교 실험 결과와 깨진 주소의 운영 측정만 더함. 2026-11-06에는 AWS 설정 변경 경로와 명령 실행 위치만 다시 봄. 같은 날 "MockMvc 방식을 사용하는 이유", "init 단계에서 워밍업을 실행하는 이유", "메모리 2048MB인 이유"만 다시 봄. 2026-11-05에는 TLS 인자·임시 조회 이메일 제외·덤프 처리·로그 가림·cursor 스모크 테스트·요청 경로·Lambda 실행 역할·백업 보존 설정·CDK 안내만 다시 봄. 전체 검토는 2026-10-30)
 
 ## 아키텍처 개요
 
@@ -167,6 +167,7 @@ Shadow JAR 플러그인의 `mergeServiceFiles()`는 `META-INF/services/**` 파�
 | --- | --- |
 | 병합 대상(`META-INF/services/**`와 `append` 목록)만 `duplicatesStrategy = INCLUDE` | Shadow 9 기본값 `EXCLUDE`가 같은 경로의 첫 파일만 남겨 병합이 안 된다. 직접 빌드해 보니 자동 설정 목록이 295줄 → 2줄, `spring.factories`가 188줄 → 13줄이었다. 전부 `INCLUDE`로 하면 commons-logging 클래스 등 20종이 JAR 안에 중복된다 |
 | `addMultiReleaseAttribute = false` | `Multi-Release: true`가 붙어 Java 17 Lambda가 `META-INF/versions/`의 버전별 클래스(Byte Buddy 등 약 3,000개)를 쓰기 시작한다 |
+| `exclude("META-INF/versions/**")` (2026-12-19) | 위 속성을 꺼서 쓰지 않는 `META-INF/versions/` 아래 파일 3,019개가 JAR에 남는다. 압축을 풀면 11,070,485바이트다(아래 "버전별 클래스를 담지 않는 이유") |
 
 Shadow 공식 변경 내역은 9.0.1에서 _"대부분의 ResourceTransformer 사용자는 전략을 `INCLUDE`로 덮어써야 동작한다"_ (번역,
 [Shadow changes](https://gradleup.com/shadow/changes/))고 적는다. 옮길 때 두 JAR(Gradle 8 + Shadow 8.1.1, Gradle 9 + Shadow 9.6.1)를
@@ -177,10 +178,11 @@ Shadow 공식 변경 내역은 9.0.1에서 _"대부분의 ResourceTransformer �
 - 빠진 `module-info.class` 2개
 
 이 설정들은 빠져도 빌드가 성공한다. 그래서 `verifyShadowJar` 태스크(`build.gradle.kts`, `shadowJar` 뒤에 자동으로 돎)가 만든 JAR를 열어
-세 가지를 확인하고, 어긋나면 빌드를 실패시킨다(2026-10-30 추가).
+네 가지를 확인하고, 어긋나면 빌드를 실패시킨다(2026-10-30 추가, 넷째는 2026-12-19).
 - 같은 경로 항목이 두 번 들어가지 않았다
 - `META-INF/services/**`와 append 목록 파일이 의존성 JAR들의 같은 파일 줄(주석·빈 줄 제외)을 모두 담았다
 - `Multi-Release` 속성이 없다
+- `META-INF/versions/` 아래에 파일이 없다
 
 직접 측정: 병합 대상 `INCLUDE`를 지우고 `Multi-Release`를 켜면 자동 설정 목록 293줄 누락 등 15건으로 실패했다. 전체를 `INCLUDE`로
 바꾸면 중복 항목 20건으로 실패했다. 원래 설정에서는 병합 파일 37개를 확인하고 통과했고, 약 7초가 걸렸다.
@@ -199,7 +201,29 @@ Shadow 공식 변경 내역은 9.0.1에서 _"대부분의 ResourceTransformer �
 두 JAR 모두 `verifyShadowJar`는 통과했다(지워진 클래스는 이 검사 대상이 아니다). 남길 목록을 넓힐수록 줄어드는 양이 작아지고, 목록은
 의존성을 올릴 때마다 다시 맞춰야 한다. SnapStart가 초기화된 상태에서 복원하므로 JAR이 작아져 콜드 스타트가 줄어드는지도 확인되지
 않았다(뜨는 JAR이 없어 재지 못했다). 그래서 쓰지 않는다. 같은 측정에서 `exclude("META-INF/versions/**")`만 더하면 89,109,112바이트
-(−5.0%)였고 `verifyShadowJar`를 통과했다. 테스트는 돌리지 않았고 반영하지 않았다.
+(−5.0%)였고 `verifyShadowJar`를 통과했다. 테스트는 돌리지 않았고 반영하지 않았다. 2026-12-19에 반영했다(아래).
+
+**버전별 클래스를 담지 않는 이유** (2026-12-19 직접 측정, 기준 커밋 `75be22a`): Lambda 배포 패키지는 압축을 푼 크기에 한도가 있다.
+AWS 문서는 이 한도를 _"250 MB, 레이어와 사용자 지정 런타임을 포함한 배포 패키지 내용물의 최대 크기(압축 해제 기준)"_ (번역,
+[Lambda 할당량](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html))라고 적는다. 바이트 값 262,144,000은
+`aws lambda get-account-settings`의 `AccountLimit.CodeSizeUnzipped`로 확인했다. 한도를 넘겼을 때 어떻게 되는지는 그 문서에 없고
+넘겨 보지도 않았다. 라이브러리를 더할 여유를 만들려고 뺐다.
+
+`META-INF/versions/`는 다중 릴리스 JAR의 버전별 파일을 두는 자리다. JAR 명세는 주 매니페스트의 `Multi-Release` 값이 `true`이면
+_"Java 런타임과 도구가 그 JAR 파일을 다중 릴리스 JAR 파일로 처리한다"_ (번역,
+[JAR File Specification](https://docs.oracle.com/en/java/javase/17/docs/specs/jar/jar.html))고 적는다. 이 속성이 없을 때 그 폴더를
+읽지 않는다는 문장은 명세에서 찾지 못했다. 그래서 뺀 JAR을 Lambda 런타임 이미지로 직접 띄워 확인했다
+(`GATE=1 ./scripts/serving-path-experiment/run.sh`: 기대값 실패 0건, Tomcat과의 차이가 허용 목록 15개와 같음).
+
+| 설정 | JAR 크기 | 파일 수 | 압축 푼 크기 | 한도까지 남은 여유 |
+| --- | --- | --- | --- | --- |
+| 빼기 전 | 98,927,541바이트 | 59,529개 | 241,636,373바이트 | 20,507,627바이트(약 19.6MB) |
+| `exclude("META-INF/versions/**")` | 94,213,202바이트(−4.8%) | 56,510개 | 230,565,888바이트 | 31,578,112바이트(약 30.1MB) |
+
+MB는 한도 250MB와 같은 단위(1MB = 1,048,576바이트)로 적었다. 빠진 것은 `META-INF/versions/` 아래 3,019개(압축 푼 크기
+11,070,485바이트)뿐이다. 측정은 로컬에서 `./gradlew shadowJar`로 만든 JAR의 항목 크기를 더한 값이다. 로컬 JAR에는 로컬 설정 파일이
+함께 들어가 운영 JAR과 크기가 조금 다를 수 있다(운영 JAR과 견주지는 않았다). 다시 들어오면 `verifyShadowJar`가 개수를 적고 빌드를
+실패시킨다(빼기 전 빌드에서 "3019개 있다"로 실패하는 것을 확인했다).
 
 ---
 
@@ -1506,7 +1530,7 @@ configuration에도 강제해 ktlint 1.5.0이 Kotlin 2.4 컴파일러로 깨지�
 | 2. JDK 17 | Amazon Corretto 설치 (Lambda 런타임과 동일 계열) |
 | 3. Gradle 캐시 | 의존성 캐시로 빌드 시간 단축 |
 | 4. Firebase JSON | GitHub Secret → `src/main/resources/firebase-service-account.json` (classpath 포함) |
-| 5. shadowJar 빌드 | `./gradlew shadowJar` → 모든 의존성 포함된 fat JAR, 이어서 `verifyShadowJar`가 중복 항목·병합 파일·`Multi-Release`를 확인 |
+| 5. shadowJar 빌드 | `./gradlew shadowJar` → 모든 의존성 포함된 fat JAR, 이어서 `verifyShadowJar`가 중복 항목·병합 파일·`Multi-Release`·버전별 클래스(`META-INF/versions/`)를 확인 |
 | 6. JAR 검증 | 파일 존재 및 `LambdaHandler` 클래스 포함 여부 확인 |
 | 7. AWS 자격증명 | GitHub Secrets로 AWS 인증 |
 | 8. S3 업로드 | `deployments/YYYYMMDD-HHMMSS.jar` 키로 업로드 |
