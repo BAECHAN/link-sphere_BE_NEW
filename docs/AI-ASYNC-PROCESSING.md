@@ -1,6 +1,6 @@
 # Link-Sphere BE — 게시글 AI 분석 비동기화 (2026-08-01)
 
-> 마지막 검토: 2026-12-20 (Spring Boot 4 이동: YouTube 본문 추출의 JSON 읽는 법과 `UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-12-20 (§5.7 설정 표의 YouTube 키가 있는 자리만 고침). 2026-12-17 (§2의 미리보기 캐시 설명과 `UrlMetadataExtractor.kt` 줄 번호만 고침 — 읽지 못한 결과는 보관하지 않음). 2026-12-16 (§2의 흐름도와 §7.2 "검사" 행만 고치고 §6.5를 더함 — 카테고리 분류가 실패해도 요약을 저장함). 2026-12-16 (§7.2·§7.3을 고치고 §7.4를 더함 — 요약을 항상 한국어로 쓰게 함). 2026-12-16 (§6.4의 크롤링·카테고리 항목과 YouTube 본문 흐름 그림의 줄 번호만 고침 — 크롤링하는 동안 DB 연결을 놓음). 2026-12-16 (§7을 더하고 옛 §7 교훈은 §8이 됨, §2의 프롬프트 설명과 §5.1의 답 형식 설명을 맞춤 — 외부 글과 지시를 나누고 JSON으로 답을 받음). 2026-12-16 (§2의 흐름도·저장 설명만 고치고 §4.6·§6과 §7의 교훈 5번을 더함, 옛 §6 교훈은 §7이 됨 — 분석하는 사이의 글 수정을 덮지 않게 함). 2026-11-16 (§2의 발행·처리 클래스 이름, §2.2 로컬 환경 동작, §4.3의 처리기 코드만 고침 — 뒷일 전달을 `global/job`으로 옮김). 2026-11-15 (YouTube 본문 흐름 그림의 `PostService.kt` 줄 번호만 고침). 2026-11-11 (YouTube 본문 흐름 그림의 `PostService.kt` 줄 번호만 고침). 2026-11-10 (§2 내부 작업 분기 설명의 서빙 경로 이름만 고침). 이전 2026-11-04
+> 마지막 검토: 2026-12-21 (§2·§4·§5.4·§6의 함수 이름만 고침 — AI 분석 함수의 이름이 `analyzePost`로 바뀜). 2026-12-20 (Spring Boot 4 이동: YouTube 본문 추출의 JSON 읽는 법과 `UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-12-20 (§5.7 설정 표의 YouTube 키가 있는 자리만 고침). 2026-12-17 (§2의 미리보기 캐시 설명과 `UrlMetadataExtractor.kt` 줄 번호만 고침 — 읽지 못한 결과는 보관하지 않음). 2026-12-16 (§2의 흐름도와 §7.2 "검사" 행만 고치고 §6.5를 더함 — 카테고리 분류가 실패해도 요약을 저장함). 2026-12-16 (§7.2·§7.3을 고치고 §7.4를 더함 — 요약을 항상 한국어로 쓰게 함). 2026-12-16 (§6.4의 크롤링·카테고리 항목과 YouTube 본문 흐름 그림의 줄 번호만 고침 — 크롤링하는 동안 DB 연결을 놓음). 2026-12-16 (§7을 더하고 옛 §7 교훈은 §8이 됨, §2의 프롬프트 설명과 §5.1의 답 형식 설명을 맞춤 — 외부 글과 지시를 나누고 JSON으로 답을 받음). 2026-12-16 (§2의 흐름도·저장 설명만 고치고 §4.6·§6과 §7의 교훈 5번을 더함, 옛 §6 교훈은 §7이 됨 — 분석하는 사이의 글 수정을 덮지 않게 함). 2026-11-16 (§2의 발행·처리 클래스 이름, §2.2 로컬 환경 동작, §4.3의 처리기 코드만 고침 — 뒷일 전달을 `global/job`으로 옮김). 2026-11-15 (YouTube 본문 흐름 그림의 `PostService.kt` 줄 번호만 고침). 2026-11-11 (YouTube 본문 흐름 그림의 `PostService.kt` 줄 번호만 고침). 2026-11-10 (§2 내부 작업 분기 설명의 서빙 경로 이름만 고침). 이전 2026-11-04
 
 ## 1. 문제
 
@@ -60,7 +60,7 @@ Lambda 호출로 위임**하면 이 제약을 피할 수 있다.
   처리하던 컨테이너와 메모리·스레드·생명주기를 전혀 공유하지 않는다.
 - `LambdaHandler.handleRequest`는 페이로드의 `linksphereJob` 필드로 일반 HTTP
   이벤트와 이 내부 작업 이벤트를 구분해서, 후자면 서블릿 경로(serverless-java-container)를 거치지 않고
-  `JobRunner`가 잡 이름이 맞는 처리기(`AiAnalysisJobHandler`)를 찾아 `PostAIService.processAiJob`을 직접 호출한다.
+  `JobRunner`가 잡 이름이 맞는 처리기(`AiAnalysisJobHandler`)를 찾아 `PostAIService.analyzePost`를 직접 호출한다.
 
 ```
 POST /post
@@ -69,7 +69,7 @@ POST /post
 
 (완전히 별도의 Lambda 실행 환경)
   → LambdaHandler → JobRunner → AiAnalysisJobHandler.handle()
-    → PostAIService.processAiJob()
+    → PostAIService.analyzePost()
       → 글 읽기 (짧은 트랜잭션 — 맡긴 뒤 링크가 바뀌었으면 여기서 끝)
       → Gemini 요약(+제목·설명 폴백) + 카테고리 분류 (병렬, 트랜잭션 없음)
         (분류가 실패하면 카테고리만 비우고 요약은 그대로 저장 — §6.5)
@@ -87,7 +87,7 @@ POST /post
 
 `analyzeContentAsync` 호출 하나가 요약·태그뿐 아니라 제목·설명 폴백까지 함께
 만들어낸다(한 번의 답에 `title`·`description`·`summary`·`tags`를 함께 받아
-Gemini 호출 횟수는 늘지 않았다. 요청과 답의 모양은 §7). `PostAIService.processAiJob`은
+Gemini 호출 횟수는 늘지 않았다. 요청과 답의 모양은 §7). `PostAIService.analyzePost`는
 `WeakTitleDetector`로 크롤링된 제목이 URL·사이트명 수준으로 빈약한지 판단해
 그럴 때만 AI 제목으로 교체하고, `description`은 크롤링 결과가 `null`/빈
 문자열일 때만 AI 설명으로 채운다 — 크롤링이 건진 값은 절대 덮지 않는 순수
@@ -96,7 +96,7 @@ Gemini 호출 횟수는 늘지 않았다. 요청과 답의 모양은 §7). `Post
 잡이 발행되지 않으므로(`PostService.createPost`, 그리고 URL 변경·제목 비움으로
 재크롤링하는 `PostService.updatePost`) 이 폴백의 대상이 아니다.
 
-요약·태그·카테고리 저장(`PostAiResultProcessor.saveResult`)이 커밋된 뒤, `PostAIService.processAiJob`은
+요약·태그·카테고리 저장(`PostAiResultProcessor.saveResult`)이 커밋된 뒤, `PostAIService.analyzePost`는
 `GeminiService.embedDocument`로 임베딩(`gemini-embedding-2` 모델, 768차원)을 만들어
 `PostAiResultProcessor.saveEmbedding`으로 저장한다. 이 호출은 `runCatching`으로 감싸져 있어 임베딩 생성이
 실패해도(모델 호출 오류 등) 이미 커밋된 `aiStatus=COMPLETED`와 요약·태그를 `FAILED`로
@@ -135,7 +135,7 @@ FE는 이 필드 전체로 UI를 분기하지는 않지만, `NONE` 값 하나는
 소비하는 로직이 별도로 필요하다.
 
 관련 파일: `global/job/JobPublisher`·`JobRunner`, `infra/aws/LambdaJobPublisher`, `AiAnalysisJobHandler`,
-`PostAIService.processAiJob`, `GeminiService.analyzeContentAsync`,
+`PostAIService.analyzePost`, `GeminiService.analyzeContentAsync`,
 `PostCategoryClassifier.classifyAsync`, `GeminiService.embedDocument`,
 `PostAiResultProcessor`
 
@@ -143,7 +143,7 @@ FE는 이 필드 전체로 UI를 분기하지는 않지만, `NONE` 값 하나는
 
 self-invoke는 "이 Lambda 함수 자기 자신"을 호출하는 구조라 Lambda 밖에서는 쓸 수 없다. 그래서 뒷일을 넘기는 방식을
 콘센트(인터페이스 `JobPublisher`)와 플러그(구현)로 나눴다. 맡기는 쪽(`PostAIService.handlePostCreatedEvent`)과 처리하는
-쪽(`AiAnalysisJobHandler` → `processAiJob`)은 어느 환경에서나 같고, 가운데 전달만 `app.job.publisher` 설정이 고른다
+쪽(`AiAnalysisJobHandler` → `analyzePost`)은 어느 환경에서나 같고, 가운데 전달만 `app.job.publisher` 설정이 고른다
 (`src/main/resources/application.yml`).
 
 | 값 | 어디서 | 전달 방식 |
@@ -221,7 +221,7 @@ AI 분석(최대 45초 소요 가능)이 끝나기 전에 사용자가 같은 �
 - 과거 동기 구조에서는 이 예외가 Spring의 `TransactionSynchronizationUtils`
   내부에서 로그만 남기고 조용히 삼켜졌다(사용자·운영자 모두 눈치채기 어려운
   "조용한 실패").
-- 오늘 만든 비동기 self-invoke 구조에서는 같은 예외가 `processAiJob`의
+- 오늘 만든 비동기 self-invoke 구조에서는 같은 예외가 `analyzePost`의
   `@Transactional` 커밋 실패로 이어져 `handleAiJob`까지 전파되고, Lambda가 이
   호출을 실패로 판단해 **불필요하게 재시도**(최대 2회)했다.
 
@@ -280,7 +280,7 @@ override fun handle(job: JsonNode) {
     val event = objectMapper.treeToValue(job.get(JobMessage.EVENT_FIELD), PostCreatedEvent::class.java)
 
     try {
-        postAIService.processAiJob(event)
+        postAIService.analyzePost(event)
     } catch (e: ObjectOptimisticLockingFailureException) {
         // 여기는 트랜잭션 밖이므로 안전하게 흡수해도 된다.
         logger.info("[AI Job] 처리 중 post가 삭제됨 - postId: ${event.postId}")
@@ -316,7 +316,7 @@ override fun handle(job: JsonNode) {
 
 ### 4.6 2026-12-16부터는 저장 직전에 걸러진다
 
-`processAiJob`은 이제 결과를 저장하기 직전에 글을 잠그고 다시 읽는다(§6). 그 사이 글이 지워졌으면 예외 없이
+`analyzePost`는 이제 결과를 저장하기 직전에 글을 잠그고 다시 읽는다(§6). 그 사이 글이 지워졌으면 예외 없이
 `[AI] 분석 중 post가 삭제됐거나 링크가 바뀌어 결과를 버림` 로그만 남기고 끝난다. 다시 읽은 뒤의 삭제는 저장이 커밋될 때까지
 기다리므로 위의 예외가 날 틈이 없다. §4.4의 `AiAnalysisJobHandler` 처리는 안전망으로 남겨 두었다.
 
@@ -386,8 +386,8 @@ TAGS: AI, 학습, 미래 교육, 자기계발
 ./gradlew bootRun --args='--spring.profiles.active=secret,ai-backfill --commit'   (실제 실행)
 ```
 
-로컬은 self-invoke가 스킵되므로(§2.2) 이벤트 발행 대신 `PostAIService.processAiJob`
-을 직접 동기 호출한다. **원인 ① 수정이 배포된 뒤에 실행해야 한다** — 그
+로컬은 self-invoke가 스킵되므로(§2.2) 이벤트 발행 대신 `PostAIService.analyzePost`
+를 직접 동기 호출한다. **원인 ① 수정이 배포된 뒤에 실행해야 한다** — 그
 전에 돌리면 YouTube류 대상이 다시 빈 요약 throw에 걸려 태그까지 버리고
 `FAILED`로 확정되는 헛수고가 된다.
 
@@ -901,7 +901,7 @@ allorigins라는 중계 한 단계만으로는 이 방어를 우회하지 못한
 
 ### 6.2 원인
 
-`processAiJob`이 트랜잭션 하나 안에서 글을 읽고, Gemini를 기다리고, 처음 읽은 글을 저장했다. Hibernate의 기본 UPDATE는 갱신
+`analyzePost`가 트랜잭션 하나 안에서 글을 읽고, Gemini를 기다리고, 처음 읽은 글을 저장했다. Hibernate의 기본 UPDATE는 갱신
 가능한 컬럼을 모두 쓰므로 바꾸지 않은 컬럼까지 처음 읽은 값으로 덮었다. 제목·카테고리를 채울지도 처음 읽은 값으로 판단했다.
 
 트랜잭션이 길어서 생긴 문제가 하나 더 있었다. 요약을 저장(`saveAndFlush`)한 뒤 같은 트랜잭션에서 임베딩을 만들었기 때문에, 그동안
@@ -912,7 +912,7 @@ allorigins라는 중계 한 단계만으로는 이 방어를 우회하지 못한
 ```mermaid
 sequenceDiagram
     participant U as 사용자
-    participant JOB as processAiJob
+    participant JOB as analyzePost
     participant DB as posts
     participant G as Gemini
     JOB->>DB: 글 읽기 (읽고 바로 놓음)

@@ -96,7 +96,7 @@ class FeedCrawlService(
     // Stage B: 맡긴 뒷일을 FeedItemJobHandler가 받아 호출하는 처리부.
     // 항목마다 별도 빈(FeedItemProcessor)을 통해 호출해야 @Transactional이 실제로 적용된다 —
     // 이 클래스 안에서 직접 호출하면 Spring 프록시를 우회한다(FeedItemProcessor 클래스 주석 참고).
-    fun processFeedItemJob(event: FeedItemJobEvent) {
+    fun processFeedItemAll(event: FeedItemJobEvent) {
         event.items.forEach { item ->
             runCatching {
                 val prefetched = feedItemProcessor.prefetch(item)

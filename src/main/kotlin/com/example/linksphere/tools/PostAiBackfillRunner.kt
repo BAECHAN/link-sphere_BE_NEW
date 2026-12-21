@@ -35,9 +35,9 @@ import java.time.Instant
  *
  * 도구 프로필은 뒷일을 넘기지 않으므로(application.yml의 app.job.publisher=skip)
  * eventPublisher.publishEvent로 위임하면 지금 이 복구 대상을 만든 바로 그 문제에 다시 빠진다.
- * 그래서 프로덕션에서 AiAnalysisJobHandler가 하는 것과 동일하게 PostAIService.processAiJob을
+ * 그래서 프로덕션에서 AiAnalysisJobHandler가 하는 것과 동일하게 PostAIService.analyzePost를
  * 직접 동기 호출한다 - 이 경로에서는 "PENDING으로 리셋 후 콜백을 기다리는" 중간 상태가 관찰될
- * 구간이 아예 없으므로(processAiJob이 COMPLETED/FAILED를 직접 쓴다) PostService.updatePost의
+ * 구간이 아예 없으므로(analyzePost가 COMPLETED/FAILED를 직접 쓴다) PostService.updatePost의
  * URL 재분석 흐름과 달리 PENDING 리셋은 생략한다.
  *
  * OrphanImageCleanupRunner와 동일하게 dry-run이 기본이며, 관리자 API가 없는 이 코드베이스에서
@@ -129,7 +129,7 @@ class PostAiBackfillRunner(
 
             if (commit) {
                 runCatching {
-                    postAIService.processAiJob(
+                    postAIService.analyzePost(
                         PostCreatedEvent(
                             postId = post.id!!,
                             userId = post.userId,

@@ -335,7 +335,7 @@ class PostAiJobConcurrencyIntegrationTest {
 
     private fun lockNowait() = commitInOtherTransaction { jdbc.queryForList("SELECT id FROM posts WHERE id = ? FOR UPDATE NOWAIT", postId) }
 
-    private fun runJob(url: String? = null) = postAIService.processAiJob(PostCreatedEvent(postId, userId, TITLE, null, CONTENT, TAGS, url))
+    private fun runJob(url: String? = null) = postAIService.analyzePost(PostCreatedEvent(postId, userId, TITLE, null, CONTENT, TAGS, url))
 
     private fun setTitle(title: String) {
         jdbc.update("UPDATE posts SET title = ? WHERE id = ?", title, postId)

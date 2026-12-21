@@ -77,7 +77,7 @@ class FcmServiceIntegrationTest {
     fun `FCM 토큰 정리가 DB 오류로 실패해도 같은 잡의 다른 쓰기는 커밋된다`() {
         TransactionTemplate(transactionManager).executeWithoutResult {
             jdbc.update("INSERT INTO members (id) VALUES (?)", memberId)
-            // processCommentJob이 알림을 runCatching으로 감싸는 것과 같은 형태
+            // notifyAndUpdateLinkMetadata가 알림을 runCatching으로 감싸는 것과 같은 형태
             runCatching { fcmService.sendToUser(memberId, "새 댓글", "내용") }
         }
 

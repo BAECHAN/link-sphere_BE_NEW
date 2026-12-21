@@ -21,7 +21,7 @@ import kotlin.reflect.jvm.kotlinFunction
 /**
  * 함수 이름과 클래스 접미사 규칙(docs/BE-ARCHITECTURE.md §3 "함수 이름"·"역할 접미사"). 이름이 하는 약속(없을 수 있는지, Boolean인지,
  * 예외를 던지는지)이 반환형과 어긋나지 않는지 본다. Kotlin nullability를 봐야 해서 ControllerSignatureRulesTest처럼 리플렉션으로
- * 검사한다. private 함수와 파일 최상위 함수도 본다. 같은 클래스에서 이름이 `s` 하나만 다른 함수 짝도 막는다.
+ * 검사한다. private 함수와 파일 최상위 함수도 본다. 같은 클래스에서 이름이 `s` 하나만 다른 함수 짝과, 이름에 `Job`이 든 함수도 막는다.
  *
  * 보지 않는 곳: 컨트롤러(함수 이름이 공개 스펙에 실릴 수 있다), 저장소(Spring Data가 이름을 문법으로 읽는다), `tools/`(1회성 도구),
  * `global/config`와 루트(프레임워크가 이름을 정한다).
@@ -125,6 +125,15 @@ class NamingRulesTest {
             violations,
             "같은 클래스에 이름이 s 하나만 다른 함수가 있다. 여러 개짜리는 끝에 돌려주는 모양을 적는다 - 목록이면 …List, id로 찾는 표면 …Map, 돌려주는 것이 없으면 …All",
         )
+    }
+
+    // 잡 처리기가 부르는 함수는 잡 밖(백필 도구)에서도 부른다 - 누가 부르는지가 아니라 하는 일로 이름 짓는다(2026-12-21 사용자 결정).
+    // 잡 자체를 다루는 global/job은 보지 않는다
+    @Test
+    fun `함수 이름에 Job을 넣지 않는다`() {
+        val violations = functions.filterNot { it.owner.startsWith("$basePackage.global.job.") }.filter { it.name.contains("job", ignoreCase = true) }
+
+        assertNoViolations(violations, "함수 이름은 누가 부르는지가 아니라 하는 일로 짓는다. Job이라는 말은 *JobHandler 같은 클래스 이름과 global/job에만 쓴다")
     }
 
     @Test

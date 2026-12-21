@@ -100,7 +100,7 @@ class PostAiBackfillRunnerTest {
     }
 
     @Test
-    fun `dry-run이 기본이라 processAiJob을 호출하지 않는다`() {
+    fun `dry-run이 기본이라 analyzePost를 호출하지 않는다`() {
         `when`(memberRepository.findFirstByIsBotTrue()).thenReturn(bot)
         `when`(postRepository.findAllByUserIdAndAiSummaryIsNull(botId)).thenReturn(listOf(post()))
         stubNoStuckBacklog()
@@ -109,11 +109,11 @@ class PostAiBackfillRunnerTest {
 
         runner.run(emptyArray())
 
-        verify(postAIService, never()).processAiJob(anyValue())
+        verify(postAIService, never()).analyzePost(anyValue())
     }
 
     @Test
-    fun `--commit이면 재크롤링 본문으로 processAiJob을 호출한다`() {
+    fun `--commit이면 재크롤링 본문으로 analyzePost를 호출한다`() {
         `when`(memberRepository.findFirstByIsBotTrue()).thenReturn(bot)
         `when`(postRepository.findAllByUserIdAndAiSummaryIsNull(botId)).thenReturn(listOf(post()))
         stubNoStuckBacklog()
@@ -122,7 +122,7 @@ class PostAiBackfillRunnerTest {
 
         runner.run(arrayOf("--commit"))
 
-        verify(postAIService).processAiJob(
+        verify(postAIService).analyzePost(
             argThatValue<PostCreatedEvent> { event -> event.postId == postId && event.content == "재크롤링 본문" },
         )
     }
@@ -140,7 +140,7 @@ class PostAiBackfillRunnerTest {
 
         runner.run(arrayOf("--commit"))
 
-        verify(postAIService).processAiJob(
+        verify(postAIService).analyzePost(
             argThatValue<PostCreatedEvent> { event -> event.content == "RSS 폴백 본문" },
         )
     }
@@ -183,7 +183,7 @@ class PostAiBackfillRunnerTest {
 
         runner.run(arrayOf("--url-like=youtu", "--commit"))
 
-        verify(postAIService).processAiJob(
+        verify(postAIService).analyzePost(
             argThatValue<PostCreatedEvent> { event -> event.postId == postId },
         )
     }
@@ -214,7 +214,7 @@ class PostAiBackfillRunnerTest {
 
         runner.run(arrayOf("--limit=1", "--commit"))
 
-        verify(postAIService, times(1)).processAiJob(anyValue())
+        verify(postAIService, times(1)).analyzePost(anyValue())
     }
 
     @Test
@@ -233,7 +233,7 @@ class PostAiBackfillRunnerTest {
 
         runner.run(arrayOf("--commit"))
 
-        verify(postAIService).processAiJob(
+        verify(postAIService).analyzePost(
             argThatValue<PostCreatedEvent> { event -> event.postId == postId },
         )
     }

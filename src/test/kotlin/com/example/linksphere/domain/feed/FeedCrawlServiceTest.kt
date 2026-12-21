@@ -144,7 +144,7 @@ class FeedCrawlServiceTest {
         doThrow(RuntimeException("boom"))
             .`when`(feedItemProcessor).processFeedItem(botId, fail)
 
-        feedCrawlService.processFeedItemJob(FeedItemJobEvent(botId, listOf(ok1, fail, ok2)))
+        feedCrawlService.processFeedItemAll(FeedItemJobEvent(botId, listOf(ok1, fail, ok2)))
 
         verify(feedItemProcessor, times(1)).processFeedItem(botId, ok1)
         verify(feedItemProcessor, times(1)).processFeedItem(botId, fail)

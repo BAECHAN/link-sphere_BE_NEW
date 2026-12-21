@@ -23,9 +23,9 @@ class AiAnalysisJobHandler(
         val event = objectMapper.treeToValue(job.get(JobMessage.EVENT_FIELD), PostCreatedEvent::class.java)
 
         try {
-            postAIService.processAiJob(event)
+            postAIService.analyzePost(event)
         } catch (e: ObjectOptimisticLockingFailureException) {
-            // AI 분석 도중 post가 삭제된 정상적인 레이스. 지금은 processAiJob이 저장 직전에 글을 잠그고 다시 읽어
+            // AI 분석 도중 post가 삭제된 정상적인 레이스. 지금은 analyzePost가 저장 직전에 글을 잠그고 다시 읽어
             // 예외 없이 끝내므로 여기까지 오지 않지만, 오더라도 Lambda가 실패로 보고 재시도하지 않게 삼킨다.
             logger.info("[AI Job] 처리 중 post가 삭제됨 - postId: ${event.postId}")
         }

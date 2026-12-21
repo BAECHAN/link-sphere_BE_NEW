@@ -16,7 +16,7 @@ data class PostAiTarget(
 )
 
 /**
- * AI 분석(PostAIService.processAiJob)이 글을 읽고 쓰는 짧은 트랜잭션들. Gemini 응답을 기다리는 동안에는 트랜잭션을 열어 두지
+ * AI 분석(PostAIService.analyzePost)이 글을 읽고 쓰는 짧은 트랜잭션들. Gemini 응답을 기다리는 동안에는 트랜잭션을 열어 두지
  * 않으려고 별도 빈으로 뺐다(같은 클래스 안에서 부르면 @Transactional이 적용되지 않는다).
  *
  * 쓰는 쪽은 모두 글을 잠그고 다시 읽는다 - 분석하는 몇 초 사이 사용자가 글을 고쳤을 수 있어, 분석 전에 읽은 값으로 판단하거나
