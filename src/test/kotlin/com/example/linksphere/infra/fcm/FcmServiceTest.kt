@@ -11,6 +11,7 @@ import com.google.auth.oauth2.GoogleCredentials
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -26,11 +27,13 @@ import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
 import software.amazon.awssdk.auth.credentials.AwsSessionCredentials
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider
+import tools.jackson.databind.ObjectMapper
 import java.util.UUID
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * 알림 발송이 실패했을 때 로그에 무엇이 남는지 본다. 여기서 보는 두 실패(Google의 인증 거절, 무효가 된 기기 토큰)는 예외로 던져지지
- * 않고 응답 안에 기기마다 담겨 돌아온다 - 그 이유를 남기지 않으면 로그에는 실패한 개수만 보인다.
+ * 어떤 주소로 보내는지, 그리고 알림 발송이 실패했을 때 로그에 무엇이 남는지 본다. 여기서 보는 두 실패(Google의 인증 거절, 무효가
+ * 된 기기 토큰)는 예외로 던져지지 않고 응답 안에 기기마다 담겨 돌아온다 - 그 이유를 남기지 않으면 로그에는 실패한 개수만 보인다.
  *
  * 발송은 기본 FirebaseApp(JVM 전역)으로 나간다. 테스트마다 만들고 지우며, Google로 나가는 요청은 모두 가짜 응답이 받는다.
  */
@@ -97,6 +100,25 @@ class FcmServiceTest {
         assertTrue(output.all.contains("success: 0, fail: 1"), output.all)
         verify(fcmTokenRepository).deleteByToken("gone-device")
         assertFalse(output.all.contains(otherReasonLog), output.all)
+    }
+
+    @Test
+    fun `저장된 기기 주소를 등록 토큰이 아니라 FID로 보낸다`() {
+        val sent = CopyOnWriteArrayList<MockLowLevelHttpRequest>()
+        val fcm = object : MockHttpTransport() {
+            override fun buildRequest(method: String, url: String): LowLevelHttpRequest = MockLowLevelHttpRequest(url)
+                .setResponse(MockLowLevelHttpResponse().setContentType("application/json").setContent("""{"name":"projects/test/messages/1"}"""))
+                .also { sent.add(it) }
+        }
+        initializeDefaultApp(GoogleCredentials.create(AccessToken("test-token", null)), fcm)
+        registerTokens("first-fid", "second-fid")
+
+        FcmService(fcmTokenRepository, memberSessionService).sendToUser(userId, "새 댓글", "내용")
+
+        val messages = sent.map { ObjectMapper().readTree(it.contentAsString).path("message") }
+
+        assertEquals(setOf("first-fid", "second-fid"), messages.map { it.path("fid").asString("") }.toSet())
+        assertTrue(messages.none { it.has("token") }, messages.toString())
     }
 
     private fun initializeDefaultApp(credentials: GoogleCredentials, fcm: MockHttpTransport) {
