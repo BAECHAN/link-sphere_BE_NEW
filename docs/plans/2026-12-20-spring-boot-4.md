@@ -4,7 +4,7 @@
 
 ## 구현 결과
 
-> #297 · 2026-12-21 대조 · 이탈 3 · 미구현 2 — Phase 2(PR 2) 기준. Phase 1(#293, 2026-12-20 대조, 이탈 0)의 결과는 아래 "PR 1" 줄이고 PR 3은 시작 전. 판정 근거(파일:줄)는 각 PR 본문 "계획 대비 구현"
+> #297·FE #810 · 2026-12-21 대조 · 이탈 3 · 미구현 2 — PR 3까지 끝. 이탈·미구현은 Phase 2(PR 2) 기준이고, Phase 1(#293, 2026-12-20 대조, 이탈 0)은 아래 "PR 1" 줄, Phase 3(FE #810, 이탈 0 · 미구현 0)은 "PR 3" 줄. 판정 근거(파일:줄)는 각 PR 본문 "계획 대비 구현"
 
 - PR 1, 미구현: `FunctionUrlOriginGuardTest`에 케이스를 더하지 않음 — Lambda 이벤트에서 도메인과 헤더를 읽는 코드는 앱 전체를 띄워야 돌아 단위 테스트로 부를 수 없다. 도메인이 없는 이벤트는 필수 체크 `serving-path`의 배포 관문 요청이 지나간다
 - PR 1, 미구현: YouTube oEmbed 응답 읽기의 테스트 — 외부 주소를 직접 부르는 비공개 함수라 끼어들 자리가 없다. PR 2에서 코드로 확인한다
@@ -21,6 +21,7 @@
 - PR 2, 계획에 없던 변경(필수): 헬스 체크의 liveness·readiness 그룹을 끔 — Boot 4가 기본으로 켜 응답에 `groups` 칸이 붙었다
 - PR 2, 계획에 없던 변경(승인됨): serving-path 허용 목록에 로컬 Tomcat 11의 차이를 넣고, Tomcat의 깨진 파라미터 예외를 500 대신 예외에 담긴 상태(400·413)로 답하는 처리기를 더함 — 사용자 결정(대화 12-21 08:46)
 - PR 2, 계획에 없던 변경(보강): 문서 동기화 — `docs/OG-THUMBNAIL.md`·`docs/TRAFFIC-MANAGEMENT.md`의 줄 번호, `YoutubeVideoClient`·`SecurityConfig` 주석
+- PR 3(FE #810), 계획에 없던 변경(보강): 문서 동기화 — FE `docs/SYSTEM-ARCHITECTURE.md` BE 스택 표의 웹 스타터 이름과 SpringDoc 버전, FE `docs/OPENAPI-CODEGEN.md`의 springdoc 버전
 
 <!-- plan-result:end -->
 
