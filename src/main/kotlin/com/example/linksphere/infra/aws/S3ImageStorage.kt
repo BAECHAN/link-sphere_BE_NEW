@@ -79,7 +79,7 @@ class S3ImageStorage internal constructor(
 
     // 첫 사용 구간 로그용 상태(docs/PERFORMANCE.md 4.7). 실행 환경당 요청은 한 번에 하나라 동기화하지 않는다.
     private var firstUploadUrlPending = true
-    private var firstPublishPending = true
+    private var firstCopyPending = true
 
     // 실제 클라이언트는 복원 뒤 첫 호출에서 만든다(S3ThumbnailStorage와 같다)
     private val quarantineClient by lazy(quarantine.client)
@@ -127,9 +127,9 @@ class S3ImageStorage internal constructor(
     // 셋을 동시에 옮긴다(서비스 클라이언트는 여러 스레드가 함께 써도 된다,
     // https://docs.aws.amazon.com/sdk-for-java/latest/developer-guide/best-practices.html). 하나가 실패해도 invokeAll이 나머지를 끝까지
     // 기다린다. 먼저 답하면 Lambda가 실행 환경을 얼려 남은 복사가 중간에 끊길 수 있다.
-    override fun publish(id: UUID) {
-        val isFirst = firstPublishPending
-        firstPublishPending = false
+    override fun copyToPublic(id: UUID) {
+        val isFirst = firstCopyPending
+        firstCopyPending = false
 
         val startedAt = System.nanoTime()
         val client = siteClient
@@ -208,7 +208,7 @@ class S3ImageStorage internal constructor(
                     val storage = S3ImageStorage(bucket, bucket, "uploads/", ObjectMapper()) { presigner }
                     storage.createUploadUrl(id, "image/png", 1)
                     storage.findCheckResult(id)
-                    storage.publish(id)
+                    storage.copyToPublic(id)
                 }
             }
         }

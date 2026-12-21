@@ -219,12 +219,12 @@ class ImageUploadIntegrationTest {
 
     @Test
     fun `지우면 그 이미지의 사본만 사라지고 이미 없는 사본이 섞여도 실패하지 않는다`() {
-        val (removed, kept, neverPublished) = List(3) { UUID.randomUUID() }
+        val (removed, kept, neverCopied) = List(3) { UUID.randomUUID() }
         listOf(removed, kept).forEach { id ->
             listOf("", "_800", "_160").forEach { suffix -> s3.putObject({ it.bucket(SITE).key("uploads/$id$suffix.webp") }, RequestBody.fromString("webp")) }
         }
 
-        storage.delete(listOf(removed, neverPublished))
+        storage.delete(listOf(removed, neverCopied))
 
         assertEquals(0, s3.listObjectsV2 { it.bucket(SITE).prefix("uploads/$removed") }.keyCount())
         assertEquals(3, s3.listObjectsV2 { it.bucket(SITE).prefix("uploads/$kept") }.keyCount())

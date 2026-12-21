@@ -14,7 +14,7 @@ class DisabledImageStorage : ImageStorage {
 
     override fun findCheckResult(id: UUID): ImageCheckResult? = off()
 
-    override fun publish(id: UUID): Unit = off()
+    override fun copyToPublic(id: UUID): Unit = off()
 
     override fun delete(ids: List<UUID>): Unit = off()
 

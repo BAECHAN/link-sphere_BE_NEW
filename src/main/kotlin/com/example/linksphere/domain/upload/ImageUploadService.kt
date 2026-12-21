@@ -60,7 +60,7 @@ class ImageUploadService(
         }
 
         // 복사가 실패하면 PENDING으로 남아 다음 확인 때 다시 복사한다.
-        imageStorage.publish(uploadId)
+        imageStorage.copyToPublic(uploadId)
         return finish(memberId, uploadId, UploadedImageStatus.READY, reason = null)
     }
 

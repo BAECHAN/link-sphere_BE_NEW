@@ -17,7 +17,7 @@ interface ImageStorage {
     fun findCheckResult(id: UUID): ImageCheckResult?
 
     /** 검사를 통과한 사본 3개를 공개 저장소로 복사한다. 여러 번 불러도 결과가 같다. */
-    fun publish(id: UUID)
+    fun copyToPublic(id: UUID)
 
     /** 공개 저장소의 사본 3개를 지운다. 없는 사본이어도 실패하지 않는다. */
     fun delete(ids: List<UUID>)
