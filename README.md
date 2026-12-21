@@ -232,7 +232,7 @@ src/main/kotlin/com/example/linksphere/
     │   ├── YoutubeVideoClient.kt
     │   └── dto/
     └── fcm/
-        ├── AwsWorkloadIdentity.kt       # 키 없이 AWS 역할로 Google에 인증(아직 꺼져 있다, docs/DEPLOY.md 4-2)
+        ├── AwsWorkloadIdentity.kt       # 키 없이 AWS 역할로 Google에 인증(운영, docs/DEPLOY.md 4-2)
         ├── FcmConfig.kt
         ├── FcmService.kt
         ├── FcmNotificationService.kt
@@ -439,6 +439,7 @@ supabase:
 > ⚠️ 이 파일은 `.gitignore`에 등록되어 있으므로 git에 커밋되지 않습니다.
 
 FCM을 사용하려면 `src/main/resources/firebase-service-account.json` 파일도 추가해야 합니다.
+로컬에서만 쓰는 파일입니다. 없으면 경고만 남기고 알림이 꺼집니다. 운영은 키 없이 인증합니다([docs/DEPLOY.md](docs/DEPLOY.md) 4-2).
 
 ### 2. 실행
 
@@ -556,7 +557,7 @@ SnapStart 체크포인트 **이전**(`companion object init`)에 읽기 전용 �
 | Firebase 서비스 계정   | FCM 인증 (git 제외)  | `firebase-service-account.json` |
 
 위 표는 로컬 실행 기준입니다. 운영(Lambda)은 DB 비밀번호와 외부 서비스 키 3개를 AWS Parameter Store에서, 나머지 설정을 환경변수에서
-읽습니다([docs/DEPLOY.md](docs/DEPLOY.md) 4장).
+읽습니다([docs/DEPLOY.md](docs/DEPLOY.md) 4장). Firebase에는 키 없이 AWS 역할로 인증합니다(같은 문서 4-2).
 
 ---
 

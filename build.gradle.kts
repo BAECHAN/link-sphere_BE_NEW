@@ -35,6 +35,9 @@ val shadowAppendedFiles = listOf(
     "META-INF/spring/org.springframework.boot.actuate.autoconfigure.web.ManagementContextConfiguration.imports",
 )
 
+// 로컬 개발에서만 쓰는 Firebase 서비스 계정 키 파일(git 제외). 운영은 키 없이 인증한다(docs/DEPLOY.md 4-2).
+val firebaseKeyFile = "firebase-service-account.json"
+
 tasks.withType<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar> {
     archiveClassifier.set("all")
     manifest {
@@ -86,6 +89,8 @@ tasks.withType<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar> {
     exclude("google/api/**")
     // Swagger UI 정적 에셋 (API 스펙 JSON만 사용, UI HTML/JS 불필요)
     exclude("META-INF/resources/webjars/**")
+    // 로컬에 키 파일이 있어도 JAR에는 담지 않는다
+    exclude(firebaseKeyFile)
 
     finalizedBy("verifyShadowJar")
 }
@@ -98,12 +103,14 @@ tasks.withType<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar> {
 // - Multi-Release 속성이 없다(addMultiReleaseAttribute = false)
 // - META-INF/versions/ 아래 파일이 없다(위 속성을 꺼서 쓰지 않는데 압축을 풀면 약 11MB다)
 // - Netty 클래스가 없다(아래 firebase-admin의 exclude. 쓰지 않는데 압축을 풀면 약 7MB다)
+// - Firebase 서비스 계정 키 파일이 없다(운영은 키 없이 인증한다. JAR을 받을 수 있는 사람이 키까지 얻지 않게 한다)
 tasks.register("verifyShadowJar") {
-    description = "shadowJar가 만든 JAR의 중복 항목·병합 파일·Multi-Release 속성·버전별 클래스·Netty를 확인한다."
+    description = "shadowJar가 만든 JAR의 중복 항목·병합 파일·Multi-Release 속성·버전별 클래스·Netty·Firebase 키 파일을 확인한다."
     group = "verification"
     val fatJar = tasks.named<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>("shadowJar").flatMap { it.archiveFile }
     val dependencyJars: FileCollection = configurations.productionRuntimeClasspath.get()
     val appendedFiles = shadowAppendedFiles
+    val keyFile = firebaseKeyFile
     inputs.file(fatJar)
     inputs.files(dependencyJars)
     doLast {
@@ -154,13 +161,17 @@ tasks.register("verifyShadowJar") {
             if (netty > 0) {
                 problems += "io/netty/ 아래에 쓰지 않는 파일이 ${netty}개 있다"
             }
+
+            if (jar.getJarEntry(keyFile) != null) {
+                problems += "Firebase 서비스 계정 키 파일($keyFile)이 들어 있다"
+            }
         }
 
         if (problems.isNotEmpty()) {
             throw GradleException("Shadow JAR 검사 실패 ${problems.size}건:\n" + problems.joinToString("\n"))
         }
 
-        logger.lifecycle("Shadow JAR 검사 통과: 병합 파일 ${expected.size}개, 중복 항목 없음, Multi-Release 없음, 버전별 클래스 없음, Netty 없음")
+        logger.lifecycle("Shadow JAR 검사 통과: 병합 파일 ${expected.size}개, 중복 항목 없음, Multi-Release 없음, 버전별 클래스 없음, Netty 없음, Firebase 키 파일 없음")
     }
 }
 

@@ -1,6 +1,6 @@
 # AWS Lambda SnapStart 배포 가이드
 
-> 마지막 검토: 2026-12-21 (4장에 4-2 "Firebase에 키 없이 인증하기"를 더함. 코드만 준비했고 아직 꺼져 있다). 2026-12-21 (Spring Boot 4 이동: "요청 경로를 serverless-java-container로 처리하는 이유"에 `ForwardedHeaderFilter` 우회와 로컬 웹 서버 설정을 더하고, 크기 표·의존성 업데이트·"취약점 알림이 오면"의 버전을 맞춤). 같은 날 앞서 ("배포 흐름"에 "배포 전 재검사 건너뛰기"를 더하고 파이프라인 그림과 `test` 행만 맞춤). 같은 날 앞서 ("AWS 초기 설정" 안내, 메모리 변경 순서, 4장 머리말, 4-1 "환경변수에 남은 값"을 환경변수가 `link-sphere-infra` 코드로 옮겨진 것에 맞춤). 2026-12-20 (Shadow JAR 절의 크기 표에 Netty를 뺀 행을 더하고 `verifyShadowJar` 확인 목록·배포 단계 표 5번 칸·"취약점 알림이 오면"의 예시만 맞춤). 2026-12-20 (4장 표에서 비밀값 4개를 빼고 4-1 "비밀값 4개는 Parameter Store에서 읽는다"를 더함. 13-2 복구 6번, 배포 단계 표 11번 칸, "수동 개입" 절, "로컬 개발 환경" 끝 문장, Shadow JAR 크기 표만 맞춤). 2026-12-20 ("취약점 알림이 오면" 절과 "액션 버전 관리" 표의 `dependency-submission.yml` 행만 더함). 2026-12-19 (Shadow JAR 절에 버전별 클래스를 담지 않는 설정과 크기 측정을 더하고 배포 단계 표의 5번 칸만 맞춤). 2026-12-19 (5-1장의 호출 권한 표와 롤백 안내만 고침). 2026-12-17 (13장 백업 범위에 구조만 백업하는 `password_attempts`를 더하고 13-3 행 수 비교에서 뺌). 2026-12-16 (16장 DB 마이그레이션(전과 후 비교 포함)과 구조 비교를 더하고 12장 쓰기 안내, 13장 백업 범위·복구 2~4번·13-4, "배포 흐름", Secrets 표만 맞춤. 11장 `MIN_AGE` 이유와 15장 "지울 때"에 등록하지 않은 이미지를 지우는 API만 더함. `warmUpAwsSdk()` 설명에 이미지 업로드 연습만 더함). 2026-11-25 (14장 og 이미지 사본을 더하고, "Lambda 실행 구조"의 잡 목록과 "SnapStart 동작 흐름"의 데우는 클라이언트만 고침). 2026-11-20 (환경변수 표의 `APP_FRONTEND_URL` 설명만 고침 — 미리보기 봇용 OG HTML의 `og:url`). 2026-11-16 (spring.factories 절에 "`minimize()`를 쓰지 않는 이유"만 더함). 2026-11-12 (13번 검증의 호출 구성만 고침). 2026-11-11 (SES 승인 전 영향 문단의 `PostService`·`CommentService` 줄 번호만 고침). 2026-11-10 (서빙 경로를 serverless-java-container로 옮긴 것에 맞춰 "Lambda 실행 구조", "요청 경로를 serverless-java-container로 처리하는 이유", "SnapStart 동작 흐름", spring.factories 절, 13번 검증, 시행착오 3·5·7의 메모만 고침. 2026-11-07에는 같은 절에 비교 실험 결과와 깨진 주소의 운영 측정만 더함. 2026-11-06에는 AWS 설정 변경 경로와 명령 실행 위치만 다시 봄. 같은 날 "MockMvc 방식을 사용하는 이유", "init 단계에서 워밍업을 실행하는 이유", "메모리 2048MB인 이유"만 다시 봄. 2026-11-05에는 TLS 인자·임시 조회 이메일 제외·덤프 처리·로그 가림·cursor 스모크 테스트·요청 경로·Lambda 실행 역할·백업 보존 설정·CDK 안내만 다시 봄. 전체 검토는 2026-10-30)
+> 마지막 검토: 2026-12-21 (4-2를 운영에 켠 것에 맞춰 고치고 Google 등록 명령을 적음. 환경변수 개수를 8개로 맞춤. Secrets 표에서 Firebase 키를 빼고 배포 단계 표 4·5번과 `verifyShadowJar` 확인 목록만 맞춤). 같은 날 앞서 (4장에 4-2 "Firebase에 키 없이 인증하기"를 더함. 그때는 코드만 있고 꺼져 있었다). 2026-12-21 (Spring Boot 4 이동: "요청 경로를 serverless-java-container로 처리하는 이유"에 `ForwardedHeaderFilter` 우회와 로컬 웹 서버 설정을 더하고, 크기 표·의존성 업데이트·"취약점 알림이 오면"의 버전을 맞춤). 같은 날 앞서 ("배포 흐름"에 "배포 전 재검사 건너뛰기"를 더하고 파이프라인 그림과 `test` 행만 맞춤). 같은 날 앞서 ("AWS 초기 설정" 안내, 메모리 변경 순서, 4장 머리말, 4-1 "환경변수에 남은 값"을 환경변수가 `link-sphere-infra` 코드로 옮겨진 것에 맞춤). 2026-12-20 (Shadow JAR 절의 크기 표에 Netty를 뺀 행을 더하고 `verifyShadowJar` 확인 목록·배포 단계 표 5번 칸·"취약점 알림이 오면"의 예시만 맞춤). 2026-12-20 (4장 표에서 비밀값 4개를 빼고 4-1 "비밀값 4개는 Parameter Store에서 읽는다"를 더함. 13-2 복구 6번, 배포 단계 표 11번 칸, "수동 개입" 절, "로컬 개발 환경" 끝 문장, Shadow JAR 크기 표만 맞춤). 2026-12-20 ("취약점 알림이 오면" 절과 "액션 버전 관리" 표의 `dependency-submission.yml` 행만 더함). 2026-12-19 (Shadow JAR 절에 버전별 클래스를 담지 않는 설정과 크기 측정을 더하고 배포 단계 표의 5번 칸만 맞춤). 2026-12-19 (5-1장의 호출 권한 표와 롤백 안내만 고침). 2026-12-17 (13장 백업 범위에 구조만 백업하는 `password_attempts`를 더하고 13-3 행 수 비교에서 뺌). 2026-12-16 (16장 DB 마이그레이션(전과 후 비교 포함)과 구조 비교를 더하고 12장 쓰기 안내, 13장 백업 범위·복구 2~4번·13-4, "배포 흐름", Secrets 표만 맞춤. 11장 `MIN_AGE` 이유와 15장 "지울 때"에 등록하지 않은 이미지를 지우는 API만 더함. `warmUpAwsSdk()` 설명에 이미지 업로드 연습만 더함). 2026-11-25 (14장 og 이미지 사본을 더하고, "Lambda 실행 구조"의 잡 목록과 "SnapStart 동작 흐름"의 데우는 클라이언트만 고침). 2026-11-20 (환경변수 표의 `APP_FRONTEND_URL` 설명만 고침 — 미리보기 봇용 OG HTML의 `og:url`). 2026-11-16 (spring.factories 절에 "`minimize()`를 쓰지 않는 이유"만 더함). 2026-11-12 (13번 검증의 호출 구성만 고침). 2026-11-11 (SES 승인 전 영향 문단의 `PostService`·`CommentService` 줄 번호만 고침). 2026-11-10 (서빙 경로를 serverless-java-container로 옮긴 것에 맞춰 "Lambda 실행 구조", "요청 경로를 serverless-java-container로 처리하는 이유", "SnapStart 동작 흐름", spring.factories 절, 13번 검증, 시행착오 3·5·7의 메모만 고침. 2026-11-07에는 같은 절에 비교 실험 결과와 깨진 주소의 운영 측정만 더함. 2026-11-06에는 AWS 설정 변경 경로와 명령 실행 위치만 다시 봄. 같은 날 "MockMvc 방식을 사용하는 이유", "init 단계에서 워밍업을 실행하는 이유", "메모리 2048MB인 이유"만 다시 봄. 2026-11-05에는 TLS 인자·임시 조회 이메일 제외·덤프 처리·로그 가림·cursor 스모크 테스트·요청 경로·Lambda 실행 역할·백업 보존 설정·CDK 안내만 다시 봄. 전체 검토는 2026-10-30)
 
 ## 아키텍처 개요
 
@@ -187,12 +187,13 @@ Shadow 공식 변경 내역은 9.0.1에서 _"대부분의 ResourceTransformer �
 - 빠진 `module-info.class` 2개
 
 이 설정들은 빠져도 빌드가 성공한다. 그래서 `verifyShadowJar` 태스크(`build.gradle.kts`, `shadowJar` 뒤에 자동으로 돎)가 만든 JAR를 열어
-다섯 가지를 확인하고, 어긋나면 빌드를 실패시킨다(2026-10-30 추가, 넷째는 2026-12-19, 다섯째는 2026-12-20).
+여섯 가지를 확인하고, 어긋나면 빌드를 실패시킨다(2026-10-30 추가, 넷째는 2026-12-19, 다섯째는 2026-12-20, 여섯째는 2026-12-21).
 - 같은 경로 항목이 두 번 들어가지 않았다
 - `META-INF/services/**`와 append 목록 파일이 의존성 JAR들의 같은 파일 줄(주석·빈 줄 제외)을 모두 담았다
 - `Multi-Release` 속성이 없다
 - `META-INF/versions/` 아래에 파일이 없다
 - `io/netty/` 아래에 파일이 없다
+- Firebase 서비스 계정 키 파일이 없다(로컬에 파일이 있어도 `exclude`로 뺀다. 빼기 전 로컬 빌드에서 이 검사로 실패하는 것을 확인했다)
 
 직접 측정: 병합 대상 `INCLUDE`를 지우고 `Multi-Release`를 켜면 자동 설정 목록 293줄 누락 등 15건으로 실패했다. 전체를 `INCLUDE`로
 바꾸면 중복 항목 20건으로 실패했다. 원래 설정에서는 병합 파일 37개를 확인하고 통과했고, 약 7초가 걸렸다.
@@ -363,7 +364,7 @@ Lambda 실행 역할(`link-sphere-api-role-qd2sz01l`, 경로 `/service-role/`) �
 
 환경변수는 콘솔에서 넣지 않고 비공개 저장소 `link-sphere-infra`의 코드(`lib/config.ts`의 `apiEnvironment`)에 적어 PR로 바꾼다(2026-12-21부터, 그 저장소 README "Lambda 설정 바꾸기"). 콘솔이나 CloudShell로 넣은 값은 다음 인프라 배포가 함수를 갱신할 때 지워진다(2026-12-21, 서울 시험 함수에 넣어 둔 가짜 환경변수가 지워지는 것을 확인). 바꾼 값이 `prod`에 닿으려면 BE 배포를 한 번 실행한다. DB 비밀번호와 외부 서비스 키 3개는 여기 두지 않고 Parameter Store에서 읽는다(아래 4-1).
 
-지금 코드에 적힌 것은 아래 표의 `SPRING_DATASOURCE_URL`·`SPRING_DATASOURCE_USERNAME`·`SUPABASE_BUCKET`·`SUPABASE_URL`·`APP_MAIL_FROM` 5개다. 나머지 3개는 설정돼 있지 않다. 더하려면 그 저장소의 코드와 가드 테스트의 이름 목록을 함께 고친다. `ORIGIN_VERIFY_SECRET`은 비밀값이라 코드에 적지 않는다. 켜려면 읽는 자리를 먼저 정해야 한다(정해진 것 없음).
+지금 코드에 적힌 것은 아래 표의 `SPRING_DATASOURCE_URL`·`SPRING_DATASOURCE_USERNAME`·`SUPABASE_BUCKET`·`SUPABASE_URL`·`APP_MAIL_FROM` 5개와 4-2의 `FIREBASE_*` 3개, 모두 8개다. 표의 나머지 3개는 설정돼 있지 않다. 더하려면 그 저장소의 코드와 가드 테스트의 이름 목록을 함께 고친다. `ORIGIN_VERIFY_SECRET`은 비밀값이라 코드에 적지 않는다. 켜려면 읽는 자리를 먼저 정해야 한다(정해진 것 없음).
 
 | 키 | 설명 |
 |----|------|
@@ -433,7 +434,7 @@ flowchart LR
   때"가 CloudShell에서 이 권한을 쓴다). 로컬 키 `link-sphere-user`로는 값도 이름 목록도 거부된다(2026-12-20 `AccessDeniedException` 확인).
 - **환경변수에는 비밀값이 없다(2026-12-21부터)**: 환경변수를 `link-sphere-infra` 코드에 적은 배포가 `$LATEST`에 남아 있던 같은 값 4개
   (`SPRING_DATASOURCE_PASSWORD`·`GEMINI_API_KEY`·`YOUTUBE_API_KEY`·`SUPABASE_KEY`)를 지웠고, 그 뒤 첫 배포의 버전 273부터 환경변수는 비밀이 아닌
-  설정 5개뿐이다. 그 앞에 발행한 버전(272 이하)의 설정에는 값이 남아 있고, 2027-01-04 이후 옛 버전을 지울 때 없어진다(위 계획 Phase 4).
+  설정뿐이다(5개, 282부터 4-2의 3개를 더해 8개). 그 앞에 발행한 버전(272 이하)의 설정에는 값이 남아 있고, 2027-01-04 이후 옛 버전을 지울 때 없어진다(위 계획 Phase 4).
   옮기는 동안(버전 270~272)에는 환경변수에도 같은 값이 있었지만 앱은 쓰지 않았다. Spring Boot는 속성을 읽는 순서에서 OS 환경변수 다음에 Java 시스템 프로퍼티를 두고
   _"뒤에 오는 속성 소스가 앞에서 정한 값을 덮어쓸 수 있다"_ (번역,
   [Spring Boot 3.5 Externalized Configuration](https://docs.spring.io/spring-boot/3.5/reference/features/external-config.html))고 적는다.
@@ -488,14 +489,15 @@ AWS 문서는 스냅샷을 다시 만드는 경우를 이렇게 적는다.
 울리는지는 확인하지 못했다. [지표 정의](https://docs.aws.amazon.com/lambda/latest/dg/monitoring-metrics-types.html)는 `Errors`를 함수 오류로
 끝난 호출 수라고만 적고 초기화 실패는 말하지 않는다. 이 경우를 잡는 알람을 더할지는 `link-sphere-infra` 이슈 61번에 남겼다(2026-12-20).
 
-#### 4-2. Firebase에 키 없이 인증하기 — 코드만 준비됨, 아직 꺼져 있다 (2026-12-21)
+#### 4-2. Firebase에 키 없이 인증한다 (2026-12-21)
 
-푸시 알림(FCM)을 보내려면 서버가 Google에 "나는 이 Firebase 프로젝트의 서버다"라고 증명해야 한다. 지금은 그 증명에 서비스 계정 키
-파일을 쓴다. 배포할 때 GitHub Secret에서 꺼내 JAR에 담는다(아래 "배포 흐름" 4번). 키 없이 인증하기(Workload Identity Federation, 다른
-클라우드의 신분을 Google이 받아 주는 방식)는 키 파일 대신 Lambda가 이미 가진 AWS 역할의 신분으로 증명한다. 옮기는 이유는
+푸시 알림(FCM)을 보내려면 서버가 Google에 "나는 이 Firebase 프로젝트의 서버다"라고 증명해야 한다. 전에는 그 증명에 서비스 계정 키
+파일을 썼고, 배포할 때 GitHub Secret에서 꺼내 JAR에 담았다. 지금 운영은 Lambda가 이미 가진 AWS 역할의 신분으로 증명한다. 이 방식을
+Workload Identity Federation(다른 클라우드의 신분을 Google이 받아 주는 방식)이라 부른다. 옮긴 이유는
 `docs/plans/2026-12-19-secrets-config-placement.md`의 Context에 있다.
 
-**지금 운영은 바뀌지 않았다.** 아래 환경변수가 없으면 앱은 지금처럼 키 파일을 읽는다. 켜는 것은 같은 계획 Phase 3의 다음 단계다.
+**2026-12-21에 운영에서 켰고, JAR에는 키 파일을 담지 않는다.** 키 파일은 로컬 개발에서만 쓴다. 로컬에서 만든 JAR에도 들어가지 않게
+`shadowJar`가 빼고 `verifyShadowJar`가 확인한다.
 
 ```mermaid
 sequenceDiagram
@@ -515,13 +517,12 @@ sequenceDiagram
 | --- | --- | --- |
 | `FIREBASE_WORKLOAD_IDENTITY_AUDIENCE` | `firebase.workload-identity.audience` | 연결 대상. Google에 등록한 창구(워크로드 아이덴티티 풀의 AWS 공급자)를 가리키는 문자열이다. **이 값이 있으면 켜진다** |
 | `FIREBASE_WORKLOAD_IDENTITY_SERVICE_ACCOUNT_EMAIL` | `firebase.workload-identity.service-account-email` | 빌려 쓸 Firebase 서비스 계정의 이메일 |
-| `FIREBASE_PROJECT_ID` | `firebase.project-id` | Firebase 프로젝트 ID. 지금까지는 Firebase 라이브러리가 키 파일에서 읽었다 |
+| `FIREBASE_PROJECT_ID` | `firebase.project-id` | Firebase 프로젝트 ID. 키 파일이 있으면 Firebase 라이브러리가 거기서 읽지만, 키가 없으니 직접 준다 |
 
-세 값은 비밀이 아닌 식별자라 다른 설정처럼 `link-sphere-infra`의 `apiEnvironment`에 적는다(아직 적지 않았다). 이 저장소는 공개라 실제 값은
-여기 적지 않는다.
+세 값은 비밀이 아닌 식별자라 다른 설정처럼 `link-sphere-infra`의 `apiEnvironment`에 적는다. 이 저장소는 공개라 실제 값은 여기 적지 않는다.
 
-- **고르는 규칙**: 연결 대상이 없으면 지금과 같다(키 파일을 읽고, 파일이 없으면 알림을 끈다). 연결 대상이 있으면 키 파일이 JAR에 있어도
-  읽지 않는다(`FcmConfig.firebaseOptions`). 어느 쪽을 썼는지는 시작 로그에 남는다. 키 없이 인증하면
+- **고르는 규칙**: 연결 대상이 있으면 키 없이 인증하고, 키 파일이 있어도 읽지 않는다(운영). 연결 대상이 없으면 키 파일을 읽고, 파일도
+  없으면 알림을 끈다(로컬)(`FcmConfig.firebaseOptions`). 어느 쪽을 썼는지는 시작 로그에 남는다. 키 없이 인증하면
   `[FCM] Using workload identity federation (no service account key)`, 키 파일이면 `[FCM] Loaded credentials from file: …`이다.
 - **연결 대상만 있고 나머지가 비면**: 빠진 속성 이름을 적은 예외로 시작이 실패한다. 배포가 승격 전에 멈추고 `prod`는 이전 버전을 유지한다
   (4-1 "시작에 실패하면"의 첫 행과 같다). 테스트가 본 것은 예외를 던지는 데까지다(`FcmConfigTest`). 배포가 멈추는 것은 4-1의 표처럼
@@ -537,31 +538,55 @@ sequenceDiagram
   이 경고는 키 없는 인증에만 딸린 것이 아니다. 응답 안에 담겨 돌아온 실패 가운데 기기 토큰 무효가 아닌 것이 있으면 남는다. 예외로
   던져진 실패는 지금처럼 `[FCM] Failed to send notification to userId: …` ERROR 줄로 남는다.
 - **AWS 자격증명을 읽는 때**: 시작할 때가 아니라 Google 토큰을 받을 때마다 AWS SDK에 기본 순서로 다시 묻는다(`AwsWorkloadIdentity`). Lambda의
-  자격증명은 임시라 SnapStart 스냅샷에 담아 두면 복원 뒤에는 만료된 값이 된다. 복원 뒤 SDK가 새 값을 주는지는 재지 않았다(아래 "확인한
-  것과 못 한 것"). Google 인증 라이브러리의 기본 경로는 환경변수와 EC2
-  메타데이터에서만 AWS 자격증명을 찾아서(google-auth-library-oauth2-http 1.57.0 `InternalAwsSecurityCredentialsSupplier`), SDK가 읽은 값을 직접
-  넘긴다.
+  자격증명은 임시라 SnapStart 스냅샷에 담아 두면 복원 뒤에는 만료된 값이 된다(운영에서 본 범위는 아래 "확인한 것과 못 한 것").
+  Google 인증 라이브러리의 기본 경로는 환경변수와 EC2 메타데이터에서만 AWS 자격증명을 찾아서(google-auth-library-oauth2-http 1.57.0
+  `InternalAwsSecurityCredentialsSupplier`), SDK가 읽은 값을 직접 넘긴다.
+- **되돌릴 때**: 환경변수에서 연결 대상만 지우면 읽을 키 파일이 없어 알림이 꺼진다. 키 파일로 인증하는 버전은 281까지다. 그 버전은 JAR에
+  키가 들어 있고 환경변수에 연결 대상이 없다. 급하면 `prod`를 281로 옮긴다(아래 "수동 개입"의 명령). 키를 Google에서 지운 뒤에는 이
+  버전으로도 알림이 가지 않는다. 그때는 아래 등록을 고치거나 새 키를 발급해야 한다. 이 되돌리기는 해 보지 않았다.
 
-**Google 쪽에 등록할 것(아직 하지 않았다).** 화면 순서는 등록할 때 이 절에 적는다. 아래는
-[Google Cloud IAM 문서](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-other-clouds)를 2026-12-21에 조회 도구로 읽은
-내용이다. 도구가 문서 앞쪽(전체 글자의 약 60%)에서 원문 그대로 옮겨 준 문장으로 확인했고(재인용), 뒤쪽은 읽지 않았다.
+**Google 쪽에 등록한 것(2026-12-21, 사용자가 Cloud Shell에서 실행).** 새 프로젝트로 옮기거나 등록을 잃었을 때 다시 쓴다. 값은 자리표시자다.
 
-1. 워크로드 아이덴티티 풀(외부 신분을 받아 주는 창구 묶음)과 그 안의 AWS 공급자를 만든다. 공급자에는 AWS 계정 ID를 준다.
-2. 앱의 AWS 역할이 Firebase 서비스 계정을 빌려 쓸 수 있게, 그 서비스 계정에 `roles/iam.workloadIdentityUser`를 준다. 받는 쪽은 풀 안에서
-   AWS 역할 이름(`attribute.aws_role`)으로 좁힌다.
-3. `attribute.aws_role`에 들어가는 값의 꼴은 공급자의 속성 매핑이 정한다. 읽은 앞쪽에서 문서가 예로 든 매핑은
-   `attribute.aws_role=assertion.arn.extract('assumed-role/{role_name}/')`이고 이때 값은 역할 이름이다. 이 예는 EC2를 두고 든 것이고,
-   읽은 범위에는 Lambda 언급이 없었다. 매핑을 따로 적지 않았을 때의 기본값과 Lambda 역할에서 나오는 값은 확인하지 못했다. 등록할 때
-   원문으로 확인해 적는다.
+```bash
+PROJECT_ID="<Firebase 프로젝트 ID>"
+AWS_ACCOUNT_ID="<AWS 계정 ID 12자리>"
+SA_EMAIL="<firebase-adminsdk-로 시작하는 서비스 계정 이메일>"
+POOL_ID="aws-lambda"
+PROVIDER_ID="link-sphere-api"
+ROLE_NAME="<Lambda 실행 역할 이름. 경로 /service-role/은 빼고 적는다>"
+gcloud config set project "$PROJECT_ID"
 
-같은 문서는 서비스 계정을 빌려 쓰기보다 자원에 직접 권한을 주는 쪽을 권하고, API에 제약이 있으면 빌려 쓰기를 쓰라고 적는다. FCM은 직접
-권한을 줄 수 있는 [서비스 목록](https://docs.cloud.google.com/iam/docs/federated-identity-supported-services)에서 찾지 못해 빌려 쓰기를
-골랐다(목록의 앞쪽 절반은 원문으로, 나머지는 요약으로만 확인했다).
+# 1. 필요한 API를 켠다
+gcloud services enable iam.googleapis.com cloudresourcemanager.googleapis.com \
+  iamcredentials.googleapis.com sts.googleapis.com
+
+# 2. 연결 풀(외부 신분을 받아 주는 창구 묶음)과 우리 AWS 계정의 신분만 받는 공급자를 만든다
+gcloud iam workload-identity-pools create "$POOL_ID" --location="global" --display-name="AWS Lambda"
+gcloud iam workload-identity-pools providers create-aws "$PROVIDER_ID" --location="global" \
+  --workload-identity-pool="$POOL_ID" --account-id="$AWS_ACCOUNT_ID"
+
+# 3. 그 역할 하나에만 Firebase 서비스 계정을 빌려 쓰게 한다
+PROJECT_NUMBER=$(gcloud projects describe "$PROJECT_ID" --format="value(projectNumber)")
+gcloud iam service-accounts add-iam-policy-binding "$SA_EMAIL" --role="roles/iam.workloadIdentityUser" \
+  --member="principalSet://iam.googleapis.com/projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/$POOL_ID/attribute.aws_role/arn:aws:sts::$AWS_ACCOUNT_ID:assumed-role/$ROLE_NAME"
+
+# 4. FIREBASE_WORKLOAD_IDENTITY_AUDIENCE에 넣을 값
+echo "//iam.googleapis.com/projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/$POOL_ID/providers/$PROVIDER_ID"
+```
+
+- **역할 값의 꼴**: 공급자에 속성 매핑을 적지 않으면 `attribute.aws_role`은 `arn:aws:sts::<계정>:assumed-role/<역할 이름>`이 된다(gcloud
+  `providers create-aws` 설명서를 조회 도구가 옮겨 준 원문, 재인용). 우리 역할은 경로가 `/service-role/`인데, 이 명령대로
+  경로 없이 안내했고 운영 발송이 성공해 값에 경로가 끼지 않는 것으로 본다(Google이 받은 값을 직접 보지는 않았다).
+- **서비스 계정을 빌려 쓰는 이유**: [Google Cloud IAM 문서](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-other-clouds)는
+  자원에 직접 권한을 주는 쪽을 권하고, API에 제약이 있으면 빌려 쓰기를 쓰라고 적는다(재인용. 문서 앞쪽 약 60%만 읽었다). FCM은 직접 권한을
+  줄 수 있는 [서비스 목록](https://docs.cloud.google.com/iam/docs/federated-identity-supported-services)에서 찾지 못해 빌려 쓰기를 골랐다(목록의
+  앞쪽 절반은 원문으로, 나머지는 요약으로만 확인했다).
 
 **확인한 것과 못 한 것.** 자동 테스트는 서명한 요청에 세션 토큰과 연결 대상이 담기는지, 토큰 교환과 서비스 계정 가장 두 주소로 차례로
 나가는지(가짜 응답), 토큰 교환이 거절될 때 발송이 어떻게 실패하고 로그에 무엇이 남는지, 위의 고르는 규칙을 본다(`AwsWorkloadIdentityTest`,
-`FcmServiceTest`, `FcmConfigTest`). Google과 실제로 토큰을 바꾸는 것과 SnapStart로
-복원된 뒤에도 되는지는 자동 테스트로 볼 수 없다. 환경변수를 넣은 첫 배포에서 시험 알림 하나로 확인한다.
+`FcmServiceTest`, `FcmConfigTest`). Google과 실제로 토큰을 바꾸는 것은 자동 테스트로 볼 수 없어 운영에서 확인했다. 2026-12-21에 버전 282의
+실행 환경이 SnapStart 스냅샷에서 복원된 뒤(`RESTORE_START`) 시험 댓글 알림을 `success: 1`로 보냈다. 스냅샷을 만든 지 약 3분 뒤라, 스냅샷을
+만들 때의 AWS 자격증명이 만료된 뒤에도 되는지는 이 시험으로 알 수 없다.
 
 ### 5. Function URL 생성
 
@@ -1647,7 +1672,6 @@ gh workflow run "Schema Drift Check" --repo BAECHAN/link-sphere_BE_NEW --ref mai
 |-------------|------|
 | `AWS_ROLE_ARN` | OIDC로 맡을 IAM 역할 ARN (위 "AWS 초기 설정" 1번) |
 | `BACKUP_DATABASE_URL` | `db-backup.yml`의 덤프와 `schema-drift-check.yml`의 구조 비교, `deploy.yml`의 실행 기록 조회에 쓰는 접속 문자열 — 읽기 전용 `backup_reader`, 세션 풀러 5432 (위 13-1) |
-| `FIREBASE_SERVICE_ACCOUNT_JSON` | Firebase 서비스 계정 JSON 전문 |
 | `FLYWAY_URL`·`FLYWAY_USER`·`FLYWAY_PASSWORD` | 운영 DB 구조를 바꾸는 계정. 저장소가 아니라 `production-db` **환경** 시크릿이라 승인받은 작업만 읽는다 (위 16-1) |
 | `HISTORY_DISPATCH_TOKEN` | `history-dispatch.yml`이 FE 레포에 `repository_dispatch`(`be-history-update`)를 보낼 때 쓰는 개인 액세스 토큰 — 기본 `GITHUB_TOKEN`은 다른 레포에 쓸 수 없어서 따로 둔다. classic 토큰이면 `repo` 범위가 필요하다([GitHub REST 문서](https://docs.github.com/en/rest/repos/repos#create-a-repository-dispatch-event)) |
 
@@ -1765,8 +1789,8 @@ main에서 빌드 설정(`build.gradle.kts`·`settings.gradle.kts`·`gradle/`)�
 | 1. Checkout | 소스 체크아웃 |
 | 2. JDK 17 | Amazon Corretto 설치 (Lambda 런타임과 동일 계열) |
 | 3. Gradle 캐시 | 의존성 캐시로 빌드 시간 단축 |
-| 4. Firebase JSON | GitHub Secret → `src/main/resources/firebase-service-account.json` (classpath 포함) |
-| 5. shadowJar 빌드 | `./gradlew shadowJar` → 모든 의존성 포함된 fat JAR, 이어서 `verifyShadowJar`가 중복 항목·병합 파일·`Multi-Release`·버전별 클래스(`META-INF/versions/`)·Netty를 확인 |
+| 4. (없음) | 2026-12-21까지 Firebase 키 파일을 만들던 단계다. 다른 절이 뒤 번호를 가리켜 번호는 당기지 않았다 |
+| 5. shadowJar 빌드 | `./gradlew shadowJar` → 모든 의존성 포함된 fat JAR, 이어서 `verifyShadowJar`가 중복 항목·병합 파일·`Multi-Release`·버전별 클래스(`META-INF/versions/`)·Netty·Firebase 키 파일을 확인 |
 | 6. JAR 검증 | 파일 존재 및 `LambdaHandler` 클래스 포함 여부 확인 |
 | 7. AWS 자격증명 | GitHub Secrets로 AWS 인증 |
 | 8. S3 업로드 | `deployments/YYYYMMDD-HHMMSS.jar` 키로 업로드 |

@@ -11,16 +11,15 @@
 
 ### Added
 
-- `fcm` 서비스 계정 키 없이 AWS 역할로 Firebase에 인증하는 길을 준비(아직 꺼짐)
+- `fcm` 운영 알림이 서비스 계정 키 없이 AWS 역할로 Firebase에 인증
   <details><summary>배경·구현</summary>
 
-  푸시 알림을 보낼 때 쓰는 Firebase 서비스 계정 키가 배포 파일(JAR) 안에 들어 있다. 키를 없애려고, Lambda가 이미 가진 AWS 역할의 신분으로
-  Google에 인증하는 길(Workload Identity Federation)을 넣었다. 환경변수 `FIREBASE_WORKLOAD_IDENTITY_AUDIENCE`가 있을 때만 쓰이고, 아직 넣지
-  않아 운영은 지금처럼 키 파일로 인증한다. 켜면 키 파일이 있어도 읽지 않고, 인증이 실패해도 키로 돌아가지 않는다. 함께 있어야 하는 설정
-  (`FIREBASE_PROJECT_ID`, `FIREBASE_WORKLOAD_IDENTITY_SERVICE_ACCOUNT_EMAIL`)이 비면 빠진 이름을 적은 예외로 시작이 실패한다(배포가 멈추는
-  것까지는 일으켜 보지 않았다). 새 라이브러리는 더하지 않았다.
-  Google과 실제로 토큰을 바꾸는 것은 켠 뒤 운영에서 확인한다. 계획은 `docs/plans/2026-12-19-secrets-config-placement.md` Phase 3, 설명은
-  `docs/DEPLOY.md` 4-2.
+  푸시 알림을 보낼 때 쓰는 Firebase 서비스 계정 키가 배포 파일(JAR) 안에 들어 있었다. 키를 없애려고, Lambda가 이미 가진 AWS 역할의 신분으로
+  Google에 인증하는 길(Workload Identity Federation)을 넣고 2026-12-21에 운영에서 켰다. 환경변수 `FIREBASE_WORKLOAD_IDENTITY_AUDIENCE`가 있을
+  때만 쓰인다. 켜면 키 파일이 있어도 읽지 않고, 인증이 실패해도 키로 돌아가지 않는다. 함께 있어야 하는 설정(`FIREBASE_PROJECT_ID`,
+  `FIREBASE_WORKLOAD_IDENTITY_SERVICE_ACCOUNT_EMAIL`)이 비면 빠진 이름을 적은 예외로 시작이 실패한다(배포가 멈추는 것까지는 일으켜 보지
+  않았다). 새 라이브러리는 더하지 않았다. 운영에서 시험 댓글의 알림이 `success: 1`로 나간 것을 확인했다. 로컬은 지금처럼 키 파일이 있으면
+  쓴다. 계획은 `docs/plans/2026-12-19-secrets-config-placement.md` Phase 3, 설명과 Google 등록 명령은 `docs/DEPLOY.md` 4-2.
   (`AwsWorkloadIdentity.kt`(신규), `FcmConfig.kt`, `AwsWorkloadIdentityTest.kt`(신규), `FcmConfigTest.kt`(신규),
   [PR #304](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/304))
 
@@ -34,7 +33,7 @@
   `success: 0, fail: N` 한 줄만 남았다. 이제 무효 토큰이 아닌 실패가 응답에 있으면
   `[FCM] Send failed for a reason other than an invalid token — userId: …, count: N` 경고를 한 번 남기고 첫 건의 예외를 붙인다(기기마다
   이유가 다를 수 있지만 로그가 길어지지 않게 한 건만 붙이고 건수를 적는다). 키 없는 인증을 켠 뒤 실패했을 때 원인을 로그로 찾으려고
-  넣었고, 키 파일로 인증하는 지금도 같은 경고가 남는다. 로그로 울리는 알람은 `GlobalExceptionHandler`의 ERROR만 봐서 이 경고로는
+  넣었고, 키 파일로 인증할 때도 같은 경고가 남는다. 로그로 울리는 알람은 `GlobalExceptionHandler`의 ERROR만 봐서 이 경고로는
   울리지 않는다. 무효 토큰을 지우는 동작은 그대로다.
   (`FcmService.kt`, `FcmServiceTest.kt`(신규),
   [PR #304](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/304))
@@ -122,6 +121,16 @@
   </details>
 
 ### Security
+
+- `infra` 배포 파일(JAR)과 배포 워크플로에서 Firebase 서비스 계정 키를 뺌
+  <details><summary>배경·구현</summary>
+
+  배포할 때마다 GitHub Secret에서 키를 꺼내 JAR에 담았다. JAR을 받을 수 있으면 키도 얻는 구조였다. 운영이 키 없이 인증하게 돼(#304) 키를 쓰는
+  단계를 `deploy.yml`에서 지웠다. 로컬에 키 파일이 있어도 `shadowJar`가 담지 않고, 담기면 `verifyShadowJar`가 빌드를 실패시킨다. 키 파일은
+  로컬 개발의 알림에만 쓴다. 이 배포부터는 운영 환경변수에서 연결 대상을 지우는 것만으로 키 방식으로 돌아갈 수 없다(`docs/DEPLOY.md` 4-2 "되돌릴 때").
+  (`deploy.yml`, `build.gradle.kts`, [PR #311](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/311))
+
+  </details>
 
 - `infra` 운영 비밀값 4개를 Lambda 환경변수 대신 Parameter Store에서 읽음
   <details><summary>배경·구현</summary>

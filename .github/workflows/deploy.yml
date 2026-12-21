@@ -133,7 +133,7 @@ jobs:
         run: scripts/db/flyway.sh migrate
 
   # environment를 지정하지 않는다 - 지정하면 OIDC 토큰의 sub가 바뀌어 AWS 역할을 맡지 못한다(docs/DEPLOY.md "AWS 초기 설정").
-  # 배포할 JAR은 여기서 만든다 - Firebase 비밀 키가 들어가는데 레포가 공개라, 다른 job이 만든 파일로 넘겨받을 수 없다.
+  # 배포할 JAR은 여기서 만든다. 2026-12-21까지는 JAR에 Firebase 키가 들어가 공개 레포의 job 사이로 넘길 수 없었다. 지금은 키가 없다.
   deploy:
     needs: [test, migrate]
     # SQL이 없거나 실행에 성공했을 때만 배포한다. SQL이 없으면 migrate를 건너뛰므로 기본 조건(모두 성공)은 쓸 수 없다.
@@ -175,18 +175,8 @@ jobs:
             ${{ runner.os }}-gradle-
 
       # ─────────────────────────────────────────────
-      # 4. Firebase 서비스 계정 JSON 파일 생성
-      #    GitHub Secret → src/main/resources/firebase-service-account.json
-      #    → shadowJar에 포함 → Lambda에서 classpath:firebase-service-account.json 으로 읽음
-      #    (application.yml: firebase.service-account-key-path: classpath:firebase-service-account.json)
-      # ─────────────────────────────────────────────
-      - name: Write Firebase service account file
-        run: |
-          echo '${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}' \
-            > src/main/resources/firebase-service-account.json
-
-      # ─────────────────────────────────────────────
       # 5. Shadow JAR 빌드 (fat JAR — 모든 의존성 포함). 스타일 검사와 테스트는 test job이 했다.
+      #    4번은 Firebase 키 파일을 쓰던 단계였다. 문서가 뒤 번호를 가리켜 번호는 당기지 않는다.
       # ─────────────────────────────────────────────
       - name: Build Shadow JAR
         run: chmod +x gradlew && ./gradlew shadowJar --no-daemon
