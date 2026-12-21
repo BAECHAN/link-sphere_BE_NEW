@@ -69,6 +69,15 @@ class FcmService(
                     logger.info("[FCM] Removing invalid token")
                     fcmTokenRepository.deleteByToken(token)
                 }
+
+                // 그 밖의 실패는 예외로 던져지지 않고 응답 안에만 담겨 올 수 있다(Google이 인증을 거절했을 때가 그랬다, FcmServiceTest).
+                // 남기지 않으면 로그에는 위의 실패 개수만 보인다. 기기마다 이유가 다를 수 있지만 로그가 길어지지 않게 첫 건의 예외만
+                // 붙이고 건수를 적는다
+                val otherFailures = response.responses.filter { !it.isSuccessful && !isInvalidTokenError(it.exception) }
+
+                otherFailures.firstOrNull()?.let {
+                    logger.warn("[FCM] Send failed for a reason other than an invalid token — userId: $userId, count: ${otherFailures.size}", it.exception)
+                }
             }
         } catch (e: Exception) {
             // 알림은 이제 요청 경로 밖(CommentPostProcessService 등 커밋 후 비동기 job)에서만

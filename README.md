@@ -232,6 +232,7 @@ src/main/kotlin/com/example/linksphere/
     │   ├── YoutubeVideoClient.kt
     │   └── dto/
     └── fcm/
+        ├── AwsWorkloadIdentity.kt       # 키 없이 AWS 역할로 Google에 인증(아직 꺼져 있다, docs/DEPLOY.md 4-2)
         ├── FcmConfig.kt
         ├── FcmService.kt
         ├── FcmNotificationService.kt

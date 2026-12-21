@@ -1,0 +1,113 @@
+package com.example.linksphere.infra.fcm
+
+import com.example.linksphere.domain.auth.MemberSessionService
+import com.google.api.client.http.LowLevelHttpRequest
+import com.google.api.client.testing.http.MockHttpTransport
+import com.google.api.client.testing.http.MockLowLevelHttpRequest
+import com.google.api.client.testing.http.MockLowLevelHttpResponse
+import com.google.auth.http.HttpTransportFactory
+import com.google.auth.oauth2.AccessToken
+import com.google.auth.oauth2.GoogleCredentials
+import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseOptions
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.ArgumentMatchers.anyString
+import org.mockito.Mock
+import org.mockito.Mockito.never
+import org.mockito.Mockito.verify
+import org.mockito.Mockito.`when`
+import org.mockito.junit.jupiter.MockitoExtension
+import org.springframework.boot.test.system.CapturedOutput
+import org.springframework.boot.test.system.OutputCaptureExtension
+import software.amazon.awssdk.auth.credentials.AwsSessionCredentials
+import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider
+import java.util.UUID
+
+/**
+ * 알림 발송이 실패했을 때 로그에 무엇이 남는지 본다. 여기서 보는 두 실패(Google의 인증 거절, 무효가 된 기기 토큰)는 예외로 던져지지
+ * 않고 응답 안에 기기마다 담겨 돌아온다 - 그 이유를 남기지 않으면 로그에는 실패한 개수만 보인다.
+ *
+ * 발송은 기본 FirebaseApp(JVM 전역)으로 나간다. 테스트마다 만들고 지우며, Google로 나가는 요청은 모두 가짜 응답이 받는다.
+ */
+@ExtendWith(MockitoExtension::class, OutputCaptureExtension::class)
+class FcmServiceTest {
+
+    @Mock private lateinit var fcmTokenRepository: FcmTokenRepository
+
+    @Mock private lateinit var memberSessionService: MemberSessionService
+
+    private val userId = UUID.randomUUID()
+    private val liveFamily = UUID.randomUUID()
+    private val otherReasonLog = "[FCM] Send failed for a reason other than an invalid token — userId: $userId"
+
+    private lateinit var firebaseApp: FirebaseApp
+
+    @BeforeEach
+    fun setUp() {
+        `when`(memberSessionService.findLiveFamilyIds(userId)).thenReturn(setOf(liveFamily))
+    }
+
+    @AfterEach
+    fun tearDown() {
+        firebaseApp.delete()
+    }
+
+    @Test
+    fun `인증이 거절돼 발송이 실패하면 거절한 이유를 경고로 한 번 남기고 기기 토큰은 지우지 않는다`(output: CapturedOutput) {
+        val awsRole = StaticCredentialsProvider.create(AwsSessionCredentials.create("test-access-key-id", "test-secret", "test-session-token"))
+        val rejected =
+            AwsWorkloadIdentity.credentials(
+                audience = "//iam.googleapis.com/projects/0/locations/global/workloadIdentityPools/test-pool/providers/test-aws",
+                serviceAccountEmail = "sender@test-project.iam.gserviceaccount.com",
+                region = "ap-northeast-1",
+                awsCredentials = awsRole,
+                transportFactory = HttpTransportFactory { respond(400, """{"error":"invalid_target","error_description":"The audience is not registered"}""") },
+            )
+        initializeDefaultApp(rejected, fcm = MockHttpTransport())
+        registerTokens("first-device", "second-device")
+
+        FcmService(fcmTokenRepository, memberSessionService).sendToUser(userId, "새 댓글", "내용")
+
+        val warning = output.all.lines().single { it.contains(otherReasonLog) }
+
+        assertTrue(warning.contains("WARN"), warning)
+        assertTrue(warning.contains("count: 2"), warning)
+        assertTrue(output.all.contains("invalid_target"), output.all)
+        // 이유를 남기려다 Google에 낸 서명(AWS 임시 자격증명이 담긴다)까지 로그로 새면 안 된다
+        assertFalse(output.all.contains("test-secret"), output.all)
+        assertFalse(output.all.contains("test-session-token"), output.all)
+        verify(fcmTokenRepository, never()).deleteByToken(anyString())
+    }
+
+    @Test
+    fun `기기 토큰이 무효라서 실패한 것은 토큰만 지우고 다른 이유의 실패로 적지 않는다`(output: CapturedOutput) {
+        val unregistered =
+            """{"error":{"code":404,"message":"Requested entity was not found.","status":"NOT_FOUND",""" +
+                """"details":[{"@type":"type.googleapis.com/google.firebase.fcm.v1.FcmError","errorCode":"UNREGISTERED"}]}}"""
+        initializeDefaultApp(GoogleCredentials.create(AccessToken("test-token", null)), fcm = respond(404, unregistered))
+        registerTokens("gone-device")
+
+        FcmService(fcmTokenRepository, memberSessionService).sendToUser(userId, "새 댓글", "내용")
+
+        assertTrue(output.all.contains("success: 0, fail: 1"), output.all)
+        verify(fcmTokenRepository).deleteByToken("gone-device")
+        assertFalse(output.all.contains(otherReasonLog), output.all)
+    }
+
+    private fun initializeDefaultApp(credentials: GoogleCredentials, fcm: MockHttpTransport) {
+        firebaseApp = FirebaseApp.initializeApp(FirebaseOptions.builder().setCredentials(credentials).setProjectId("test").setHttpTransport(fcm).build())
+    }
+
+    private fun registerTokens(vararg tokens: String) {
+        `when`(fcmTokenRepository.findAllByUserId(userId)).thenReturn(tokens.map { TableFcmToken(userId = userId, token = it, sessionFamilyId = liveFamily) })
+    }
+
+    private fun respond(status: Int, body: String) = object : MockHttpTransport() {
+        override fun buildRequest(method: String, url: String): LowLevelHttpRequest = MockLowLevelHttpRequest(url).setResponse(MockLowLevelHttpResponse().setStatusCode(status).setContentType("application/json").setContent(body))
+    }
+}
