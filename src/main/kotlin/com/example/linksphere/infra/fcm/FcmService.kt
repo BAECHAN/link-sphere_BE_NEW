@@ -42,10 +42,6 @@ class FcmService(
                 return
             }
 
-            // addAllTokens는 firebase-admin 9.10.0부터 deprecated다(FID로 바뀌는 중). 대신 쓰라는 addAllFids는 지금 저장된 등록
-            // 토큰을 오류로 거부해 이름만 바꾸면 알림이 깨진다 - FE가 FID를 받아 오게 바꾸는 이전과 함께 고친다
-            // (https://firebase.google.com/docs/cloud-messaging/migrate/tokens-to-fids, docs/BE-ARCHITECTURE.md "없어질 예정인 기능")
-            @Suppress("DEPRECATION")
             val message = MulticastMessage.builder()
                 .setNotification(
                     Notification.builder()
@@ -54,7 +50,7 @@ class FcmService(
                         .build(),
                 )
                 .putAllData(data)
-                .addAllTokens(tokens)
+                .addAllFids(tokens)
                 .build()
 
             val response = FirebaseMessaging.getInstance().sendEachForMulticast(message)

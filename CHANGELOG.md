@@ -42,6 +42,18 @@
 
 ### Changed
 
+- `fcm` 푸시 알림을 Firebase 등록 토큰 대신 FID로 보냄
+  <details><summary>배경·구현</summary>
+
+  Firebase가 등록 토큰으로 보내는 `addAllTokens`를 deprecated로 표시해, 대신 쓰라는 FID(Firebase Installation ID, 앱이 설치된 브라우저마다
+  붙는 고유 번호)로 바꿨다. FE가 2026-12-21부터 `POST /fcm/token`의 `token`에 FID를 넣는다. 바꾸기 전에 운영에서 로그인이 살아 있는 행 중
+  그 FE 배포 뒤로 갱신되지 않은 행이 0개인 것을 확인했다. API 스펙과 DB 구조, 실패한 행을 정리하는 코드(`UNREGISTERED`·`INVALID_ARGUMENT`일
+  때 지움)는 그대로다. 이 API 때문에 달아 둔 `@Suppress("DEPRECATION")` 3곳도 없앴다. 계획은 `docs/plans/2026-12-21-fcm-token-to-fid.md`.
+  (`FcmService.kt`, `TableFcmToken.kt`, `FcmTokenDTO.kt`, `FcmServiceTest.kt`, `FcmWithoutNettyTest.kt`, `AwsWorkloadIdentityTest.kt`,
+  [PR #315](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/315))
+
+  </details>
+
 - `infra` Spring Boot를 3.5.16에서 4.2.1로 올림
   <details><summary>배경·구현</summary>
 
@@ -233,6 +245,8 @@
 
 ### Migration
 
+- FE 의존: 푸시 알림 주소를 FID로 올리는 FE [PR #819](https://github.com/BAECHAN/link-sphere_FE_NEW/pull/819)가 먼저 배포돼 있어야 한다(2026-12-21
+  배포됨). 되돌릴 때는 BE를 먼저 되돌린다. 거꾸로 하면 FE가 다시 올리는 옛 등록 토큰을 이 버전이 거부해 알림이 가지 않는다.
 - DB: `db/migration/V4__create_password_attempts.sql`. 병합하면 배포가 승인을 기다린다. 새 표 하나만 만들어 옛 코드와 다른 표에는 영향이
   없다. 실행하는 동안 잠그는 표도 없다. 코드만 되돌려도 되고, 그때 새 표는 쓰이지 않고 남는다.
 - FE 의존: 몇 번째 틀렸는지와 잠금 안내를 보여 주는 FE를 먼저 배포한다. 거꾸로 나가도 로그인은 되지만, 잠긴 사람에게 "잠시 후 다시

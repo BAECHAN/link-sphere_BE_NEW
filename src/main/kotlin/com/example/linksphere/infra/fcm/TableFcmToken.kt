@@ -14,6 +14,8 @@ class TableFcmToken(
     @Column(name = "user_id", nullable = false)
     val userId: UUID,
 
+    // 이 기기로 알림을 보내는 주소. 2026-12-21부터 FE가 Firebase 등록 토큰 대신 FID(Firebase Installation ID)를 넣는다.
+    // 그 전에 쌓인 행에는 등록 토큰이 남아 있고, 그 회원에게 알림을 보낼 때 FcmService가 세션이 죽은 행을 지운다
     @Column(name = "token", nullable = false, unique = true, columnDefinition = "text")
     val token: String,
 
