@@ -9,6 +9,38 @@
 
 ## [Unreleased]
 
+### Added
+
+- `fcm` 서비스 계정 키 없이 AWS 역할로 Firebase에 인증하는 길을 준비(아직 꺼짐)
+  <details><summary>배경·구현</summary>
+
+  푸시 알림을 보낼 때 쓰는 Firebase 서비스 계정 키가 배포 파일(JAR) 안에 들어 있다. 키를 없애려고, Lambda가 이미 가진 AWS 역할의 신분으로
+  Google에 인증하는 길(Workload Identity Federation)을 넣었다. 환경변수 `FIREBASE_WORKLOAD_IDENTITY_AUDIENCE`가 있을 때만 쓰이고, 아직 넣지
+  않아 운영은 지금처럼 키 파일로 인증한다. 켜면 키 파일이 있어도 읽지 않고, 인증이 실패해도 키로 돌아가지 않는다. 함께 있어야 하는 설정
+  (`FIREBASE_PROJECT_ID`, `FIREBASE_WORKLOAD_IDENTITY_SERVICE_ACCOUNT_EMAIL`)이 비면 빠진 이름을 적은 예외로 시작이 실패한다(배포가 멈추는
+  것까지는 일으켜 보지 않았다). 새 라이브러리는 더하지 않았다.
+  Google과 실제로 토큰을 바꾸는 것은 켠 뒤 운영에서 확인한다. 계획은 `docs/plans/2026-12-19-secrets-config-placement.md` Phase 3, 설명은
+  `docs/DEPLOY.md` 4-2.
+  (`AwsWorkloadIdentity.kt`(신규), `FcmConfig.kt`, `AwsWorkloadIdentityTest.kt`(신규), `FcmConfigTest.kt`(신규),
+  [PR #304](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/304))
+
+  </details>
+
+- `fcm` 알림 발송이 기기 토큰과 상관없는 이유로 실패하면 그 이유를 경고 로그로 남김
+  <details><summary>배경·구현</summary>
+
+  알림 발송의 실패는 예외로 던져지지 않고 응답 안에 기기마다 담겨 돌아오기도 한다(잰 것은 Google의 인증 거절과 무효가 된 기기 토큰
+  두 경우). 지금까지는 그 가운데 무효가 된 기기 토큰만 골라 지우고 나머지는 버려서, Google이 인증을 거절해도 로그에는
+  `success: 0, fail: N` 한 줄만 남았다. 이제 무효 토큰이 아닌 실패가 응답에 있으면
+  `[FCM] Send failed for a reason other than an invalid token — userId: …, count: N` 경고를 한 번 남기고 첫 건의 예외를 붙인다(기기마다
+  이유가 다를 수 있지만 로그가 길어지지 않게 한 건만 붙이고 건수를 적는다). 키 없는 인증을 켠 뒤 실패했을 때 원인을 로그로 찾으려고
+  넣었고, 키 파일로 인증하는 지금도 같은 경고가 남는다. 로그로 울리는 알람은 `GlobalExceptionHandler`의 ERROR만 봐서 이 경고로는
+  울리지 않는다. 무효 토큰을 지우는 동작은 그대로다.
+  (`FcmService.kt`, `FcmServiceTest.kt`(신규),
+  [PR #304](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/304))
+
+  </details>
+
 ### Changed
 
 - `infra` Spring Boot를 3.5.16에서 4.2.1로 올림
