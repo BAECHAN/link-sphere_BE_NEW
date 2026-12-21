@@ -5,17 +5,17 @@ import java.time.Instant
 import java.util.UUID
 
 // 스키마 어노테이션은 스펙에 한도를 싣기만 한다 - 검사(앞뒤 공백 제거 뒤 코드포인트 수)는 BookmarkFolderService.validFolderName이 한다
-data class CreateFolderRequest(
+data class CreateBookmarkFolderRequest(
     @field:Schema(maxLength = BookmarkFolderLimits.MAX_NAME_LENGTH)
     val name: String,
 )
 
-data class UpdateFolderRequest(
+data class UpdateBookmarkFolderRequest(
     @field:Schema(maxLength = BookmarkFolderLimits.MAX_NAME_LENGTH)
     val name: String,
 )
 
-data class FolderResponse(
+data class BookmarkFolderResponse(
     val id: UUID,
     val name: String,
     val sortOrder: Int,
@@ -24,22 +24,22 @@ data class FolderResponse(
     val pinnedAt: Instant? = null, // 고정한 시각 — 고정하지 않았으면 null
 )
 
-// 고정·해제 응답 — 목록 캐시의 그 폴더 pinnedAt만 고친다. FolderResponse를 돌려주면 lastUsedAt이 비어 FE 캐시를 덮을 때
+// 고정·해제 응답 — 목록 캐시의 그 폴더 pinnedAt만 고친다. BookmarkFolderResponse를 돌려주면 lastUsedAt이 비어 FE 캐시를 덮을 때
 // 최근 저장 순서가 깨진다
-data class FolderPinResponse(
+data class BookmarkFolderPinResponse(
     val id: UUID,
     val pinnedAt: Instant?,
 )
 
 // 폴더 목록 + 미분류(소속 0개) 북마크 수. 전체 배지는 없음 — 중복 없는 총합을 보여주려면
 // 서버 필드가 필요한데, 이번엔 `전체` 행에 숫자 자체를 표시하지 않기로 했다.
-data class FolderListResponse(
-    val folders: List<FolderResponse>,
+data class BookmarkFolderListResponse(
+    val folders: List<BookmarkFolderResponse>,
     val uncategorizedCount: Int,
 )
 
 // 소속 변경 API(추가/제거/전체해제) 공통 응답 — 변경 후 권위 상태를 돌려줘 FE 가 재조회 없이 정합을 맞춘다
-data class BookmarkFoldersResponse(
+data class PostBookmarkResponse(
     val postId: UUID,
     val isBookmarked: Boolean,
     val folderIds: List<UUID>,

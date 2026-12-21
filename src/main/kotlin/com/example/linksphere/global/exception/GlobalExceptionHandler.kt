@@ -156,9 +156,9 @@ class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response)
     }
 
-    @ExceptionHandler(DuplicateFolderNameException::class)
-    fun handleDuplicateFolderNameException(
-        e: DuplicateFolderNameException,
+    @ExceptionHandler(DuplicateBookmarkFolderNameException::class)
+    fun handleDuplicateBookmarkFolderNameException(
+        e: DuplicateBookmarkFolderNameException,
     ): ResponseEntity<ErrorResponse> {
         val response =
             ErrorResponse(
@@ -427,7 +427,7 @@ class GlobalExceptionHandler {
     // 데드락 실패가 모두 ConcurrencyFailureException 하위다. 서버 결함이 아니라 재시도하면 풀리는
     // 충돌이라 500 대신 409로 돌려준다. 좋아요·북마크와 batchDeleteBookmarks는 일괄 DELETE로 바꿔 더는 여기
     // 오지 않고, 엔티티 단위 삭제(delete(entity))가 남은 PostService.deletePost·CommentService.deleteComment·
-    // BookmarkFolderService.deleteFolder의 안전망이다(docs/plans/2026-10-13-like-concurrency.md).
+    // BookmarkFolderService.deleteBookmarkFolder의 안전망이다(docs/plans/2026-10-13-like-concurrency.md).
     @ExceptionHandler(org.springframework.dao.ConcurrencyFailureException::class)
     fun handleConcurrencyFailureException(
         e: org.springframework.dao.ConcurrencyFailureException,

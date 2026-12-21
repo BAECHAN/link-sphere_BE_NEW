@@ -21,7 +21,7 @@ class InteractionMemberEventListener(
     @EventListener
     @Transactional(propagation = Propagation.MANDATORY)
     fun onMemberPurged(event: MemberPurgedEvent) {
-        // 폴더 아이템 → 폴더 → 북마크 순으로 지운다(BookmarkFolderService.deleteFolder와 같은 순서 -
+        // 폴더 아이템 → 폴더 → 북마크 순으로 지운다(BookmarkFolderService.deleteBookmarkFolder와 같은 순서 -
         // 폴더가 아이템보다 먼저 사라지면 안 됨). 순서가 중요해 리스너를 나누지 않고 여기 한 곳에 둔다.
         bookmarkFolderItemRepository.deleteByUserId(event.memberId)
         bookmarkFolderRepository.deleteByUserId(event.memberId)

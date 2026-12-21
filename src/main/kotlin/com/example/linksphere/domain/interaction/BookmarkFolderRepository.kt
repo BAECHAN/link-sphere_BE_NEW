@@ -16,7 +16,7 @@ interface BookmarkFolderRepository : JpaRepository<TableBookmarkFolder, UUID> {
     fun findMaxSortOrderByUserId(@Param("userId") userId: UUID): Int
 
     // 회원 영구 삭제 때(MemberPurgedEvent를 듣는 리스너) 그 회원의 폴더를 전부 지운다 - 폴더 아이템을
-    // 먼저 지운 뒤 호출해야 한다(BookmarkFolderService.deleteFolder와 같은 순서).
+    // 먼저 지운 뒤 호출해야 한다(BookmarkFolderService.deleteBookmarkFolder와 같은 순서).
     @Modifying
     @Query("DELETE FROM TableBookmarkFolder f WHERE f.userId = :userId")
     fun deleteByUserId(@Param("userId") userId: UUID): Int
