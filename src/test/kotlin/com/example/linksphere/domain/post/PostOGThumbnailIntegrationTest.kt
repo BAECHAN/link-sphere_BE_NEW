@@ -12,7 +12,7 @@ import java.util.UUID
 
 // posts.og_image_thumbnail을 쓰고 읽는 쿼리를 실제 Postgres에서 본다(사본 잡·소급 잡·글 수정이 쓴다)
 @PostgresIntegrationTest
-class PostOgThumbnailIntegrationTest {
+class PostOGThumbnailIntegrationTest {
 
     @Autowired private lateinit var jdbc: JdbcTemplate
 
@@ -26,8 +26,8 @@ class PostOgThumbnailIntegrationTest {
     private val before = UUID.fromString("ffffffff-ffff-ffff-ffff-ffffffff0000")
     private val needsCopy1 = UUID.fromString("ffffffff-ffff-ffff-ffff-ffffffff0001")
     private val hasCopy = UUID.fromString("ffffffff-ffff-ffff-ffff-ffffffff0002")
-    private val noOgImage = UUID.fromString("ffffffff-ffff-ffff-ffff-ffffffff0003")
-    private val blankOgImage = UUID.fromString("ffffffff-ffff-ffff-ffff-ffffffff0004")
+    private val noOGImage = UUID.fromString("ffffffff-ffff-ffff-ffff-ffffffff0003")
+    private val blankOGImage = UUID.fromString("ffffffff-ffff-ffff-ffff-ffffffff0004")
     private val needsCopy2 = UUID.fromString("ffffffff-ffff-ffff-ffff-ffffffff0005")
     private val needsCopy3 = UUID.fromString("ffffffff-ffff-ffff-ffff-ffffffff0006")
 
@@ -37,15 +37,15 @@ class PostOgThumbnailIntegrationTest {
         insertPost(needsCopy3, ogImage = "https://example.com/6.png")
         insertPost(needsCopy1, ogImage = "https://example.com/1.png")
         insertPost(hasCopy, ogImage = "https://example.com/2.png", thumbnail = "https://linksphere.click/og-thumbnails/2.jpg")
-        insertPost(noOgImage, ogImage = null)
-        insertPost(blankOgImage, ogImage = "")
+        insertPost(noOGImage, ogImage = null)
+        insertPost(blankOGImage, ogImage = "")
         insertPost(needsCopy2, ogImage = "https://example.com/5.png")
     }
 
     @Test
     fun `원본 주소가 그대로일 때만 사본 주소를 채운다`() {
-        val filled = postRepository.updateOgImageThumbnailIfOgImage(needsCopy1, "https://example.com/1.png", "https://linksphere.click/og-thumbnails/1.jpg")
-        val stale = postRepository.updateOgImageThumbnailIfOgImage(needsCopy2, "https://example.com/old.png", "https://linksphere.click/og-thumbnails/old.jpg")
+        val filled = postRepository.updateOGImageThumbnailIfOGImage(needsCopy1, "https://example.com/1.png", "https://linksphere.click/og-thumbnails/1.jpg")
+        val stale = postRepository.updateOGImageThumbnailIfOGImage(needsCopy2, "https://example.com/old.png", "https://linksphere.click/og-thumbnails/old.jpg")
 
         assertEquals(1, filled)
         assertEquals(0, stale)
@@ -54,8 +54,8 @@ class PostOgThumbnailIntegrationTest {
     }
 
     @Test
-    fun `clearOgImageThumbnail은 사본 주소를 비운다`() {
-        postRepository.clearOgImageThumbnail(hasCopy)
+    fun `clearOGImageThumbnail은 사본 주소를 비운다`() {
+        postRepository.clearOGImageThumbnail(hasCopy)
 
         assertEquals(null, thumbnailOf(hasCopy))
     }
@@ -77,8 +77,8 @@ class PostOgThumbnailIntegrationTest {
 
     @Test
     fun `소급 대상은 og 이미지가 있고 사본이 없는 글을 id 순으로 cursor 뒤부터 건수만큼 읽는다`() {
-        val firstPage = postRepository.findOgThumbnailCandidatesAfter(before, Limit.of(2))
-        val nextPage = postRepository.findOgThumbnailCandidatesAfter(needsCopy2, Limit.of(10))
+        val firstPage = postRepository.findOGThumbnailCandidatesAfter(before, Limit.of(2))
+        val nextPage = postRepository.findOGThumbnailCandidatesAfter(needsCopy2, Limit.of(10))
 
         assertEquals(listOf(needsCopy1 to "https://example.com/1.png", needsCopy2 to "https://example.com/5.png"), firstPage.map { it.id to it.ogImage })
         assertEquals(listOf(needsCopy3), nextPage.map { it.id })
@@ -86,9 +86,9 @@ class PostOgThumbnailIntegrationTest {
 
     @Test
     fun `남은 소급 대상 수는 cursor 뒤의 대상만 센다`() {
-        assertEquals(3L, postRepository.countOgThumbnailCandidatesAfter(before))
-        assertEquals(2L, postRepository.countOgThumbnailCandidatesAfter(needsCopy1))
-        assertEquals(0L, postRepository.countOgThumbnailCandidatesAfter(needsCopy3))
+        assertEquals(3L, postRepository.countOGThumbnailCandidatesAfter(before))
+        assertEquals(2L, postRepository.countOGThumbnailCandidatesAfter(needsCopy1))
+        assertEquals(0L, postRepository.countOGThumbnailCandidatesAfter(needsCopy3))
     }
 
     private fun insertPost(id: UUID, ogImage: String?, thumbnail: String? = null) {

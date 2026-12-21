@@ -79,7 +79,7 @@ class ControllerSignatureRulesTest {
 
     // 메신저 미리보기 봇은 JSON을 읽지 않고 HTML의 <meta property="og:*">만 읽는다 - 이 엔드포인트만 HTML을 그대로 돌려준다
     // (docs/plans/2026-11-19-post-link-in-app-and-og.md Phase 2-1, FE 레포)
-    private val htmlEndpoints = setOf("PostOgController.getPostOgHtml")
+    private val htmlEndpoints = setOf("PostOGController.getPostOgHtml")
 
     @Test
     fun `엔드포인트는 ApiResponse 또는 ResponseEntity로 감싼 ApiResponse를 반환한다`() {

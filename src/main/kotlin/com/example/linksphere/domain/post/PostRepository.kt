@@ -23,8 +23,8 @@ interface VisiblePostPreview {
     val ogImage: String?
 }
 
-// 소급 대상 한 건(findOgThumbnailCandidatesAfter)
-interface OgThumbnailCandidate {
+// 소급 대상 한 건(findOGThumbnailCandidatesAfter)
+interface OGThumbnailCandidate {
     val id: UUID
     val ogImage: String
 }
@@ -33,7 +33,7 @@ interface PostRepository :
     JpaRepository<TablePost, UUID>,
     PostRepositoryCustom {
 
-    // 글을 잠그고 최신 값을 읽는다(SELECT ... FOR UPDATE). AI 분석 결과와 글 수정을 저장하기 직전에 쓴다(PostAiResultProcessor,
+    // 글을 잠그고 최신 값을 읽는다(SELECT ... FOR UPDATE). AI 분석 결과와 글 수정을 저장하기 직전에 쓴다(PostAIResultProcessor,
     // PostWriteProcessor.update) - 트랜잭션이 끝날 때까지 이 글의 수정·삭제가 기다리므로, 잠근 채로 외부 API를 부르지 않는다.
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM TablePost p WHERE p.id = :id")
@@ -74,11 +74,11 @@ interface PostRepository :
 
     fun existsByUserIdAndUrlAndCreatedAtAfter(userId: UUID, url: String, after: Instant): Boolean
 
-    fun findAllByAiStatusInAndCreatedAtBefore(aiStatuses: List<AiStatus>, before: Instant): List<TablePost>
+    fun findAllByAiStatusInAndCreatedAtBefore(aiStatuses: List<AIStatus>, before: Instant): List<TablePost>
 
     // 크롤링이 "성공"했지만 실제로는 페이지 껍데기를 요약해 aiStatus=COMPLETED로 확정된 글은 위
     // 두 조회에 걸리지 않는다(요약도 있고 상태도 COMPLETED다). 도메인 단위로 통째로 다시 긁기
-    // 위한 조회로, PostAiBackfillRunner의 --url-like 인자에서만 쓴다.
+    // 위한 조회로, PostAIBackfillRunner의 --url-like 인자에서만 쓴다.
     fun findAllByUrlContainingIgnoreCase(fragment: String): List<TablePost>
 
     // 장애 조사 문서·PR 본문에는 개인정보 노출을 피하려 postId 앞 8자만 남기는 관례가 있다
@@ -104,7 +104,7 @@ interface PostRepository :
     @Query(value = "UPDATE posts SET embedding = CAST(:embeddingLiteral AS vector) WHERE id = :id", nativeQuery = true)
     fun updateEmbedding(@Param("id") id: UUID, @Param("embeddingLiteral") embeddingLiteral: String?)
 
-    // 백필 대상: 임베딩이 없는 글 중 1시간 이상 지난 것만 - PostAiBackfillRunner와 동일한
+    // 백필 대상: 임베딩이 없는 글 중 1시간 이상 지난 것만 - PostAIBackfillRunner와 동일한
     // 이유로, 방금 등록돼 AI 잡이 진행 중인 글을 동시에 건드리지 않기 위함이다.
     @Query(value = "SELECT * FROM posts WHERE embedding IS NULL AND created_at < :before ORDER BY created_at", nativeQuery = true)
     fun findAllWithoutEmbeddingCreatedBefore(@Param("before") before: Instant): List<TablePost>
@@ -113,25 +113,25 @@ interface PostRepository :
     // 글 수정이 og_image를 바꿀 때 같은 트랜잭션에서 옛 사본 주소를 비운다(PostWriteProcessor.update)
     @Modifying
     @Query(value = "UPDATE posts SET og_image_thumbnail = NULL WHERE id = :id", nativeQuery = true)
-    fun clearOgImageThumbnail(@Param("id") id: UUID)
+    fun clearOGImageThumbnail(@Param("id") id: UUID)
 
-    // 사본 잡이 저장 직전에 부른다(OgThumbnailService). og_image가 잡을 맡길 때와 같을 때만 채우고 바뀐 행 수를 돌려준다 - 0이면
+    // 사본 잡이 저장 직전에 부른다(OGThumbnailService). og_image가 잡을 맡길 때와 같을 때만 채우고 바뀐 행 수를 돌려준다 - 0이면
     // 그 사이 주소가 바뀌었거나 글이 지워졌다. 잡은 트랜잭션 밖에서 돌아 이 UPDATE 하나로 커밋한다(저장소 메서드의 @Transactional은
     // MemberSessionRepository 선례)
     @Modifying
     @Transactional
     @Query(value = "UPDATE posts SET og_image_thumbnail = :thumbnail WHERE id = :id AND og_image = :ogImage", nativeQuery = true)
-    fun updateOgImageThumbnailIfOgImage(@Param("id") id: UUID, @Param("ogImage") ogImage: String, @Param("thumbnail") thumbnail: String): Int
+    fun updateOGImageThumbnailIfOGImage(@Param("id") id: UUID, @Param("ogImage") ogImage: String, @Param("thumbnail") thumbnail: String): Int
 
-    // 소급 대상: og 이미지가 있는데 사본이 없는 글을 id 순으로 cursor 뒤부터(OgThumbnailBackfillService). 못 만든 글도 null로 남지만
+    // 소급 대상: og 이미지가 있는데 사본이 없는 글을 id 순으로 cursor 뒤부터(OGThumbnailBackfillService). 못 만든 글도 null로 남지만
     // cursor가 지나가면 다시 읽지 않아 소급이 끝난다
     @Query(
         "SELECT p.id AS id, p.ogImage AS ogImage FROM TablePost p " +
             "WHERE p.ogImage IS NOT NULL AND p.ogImage <> '' AND p.ogImageThumbnail IS NULL AND p.id > :after ORDER BY p.id",
     )
-    fun findOgThumbnailCandidatesAfter(@Param("after") after: UUID, limit: Limit): List<OgThumbnailCandidate>
+    fun findOGThumbnailCandidatesAfter(@Param("after") after: UUID, limit: Limit): List<OGThumbnailCandidate>
 
     // 소급 요약 로그의 "남은 수" - 위와 같은 조건으로 cursor 뒤만 센다
     @Query("SELECT COUNT(p) FROM TablePost p WHERE p.ogImage IS NOT NULL AND p.ogImage <> '' AND p.ogImageThumbnail IS NULL AND p.id > :after")
-    fun countOgThumbnailCandidatesAfter(@Param("after") after: UUID): Long
+    fun countOGThumbnailCandidatesAfter(@Param("after") after: UUID): Long
 }

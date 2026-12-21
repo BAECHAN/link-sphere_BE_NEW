@@ -32,7 +32,7 @@ data class PromptFeedback(val blockReason: String?)
 
 data class UsageMetadata(val promptTokenCount: Int?, val candidatesTokenCount: Int?, val thoughtsTokenCount: Int?)
 
-data class AiAnalysisResult(
+data class AIAnalysisResult(
     val summary: String?,
     val tags: List<String>,
     val title: String? = null,

@@ -54,7 +54,7 @@ import java.util.concurrent.atomic.AtomicInteger
     PostWriteProcessor::class,
     PostSearchFlow::class,
     PostAIService::class,
-    PostAiResultProcessor::class,
+    PostAIResultProcessor::class,
     PostResponseAssembler::class,
     PostInteractionAdapter::class,
     AdvisoryLock::class,

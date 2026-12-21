@@ -31,7 +31,7 @@ private val URL_REGEX = Regex("""https?://\S+""")
  * 한 번에 MAX_DELETE_PER_RUN개까지만 지우며, AccountPurgeService와 같은 90초 마감을 둔다.
  */
 @Service
-class OrphanImageGcService(
+class OrphanImageGCService(
     private val commentService: CommentService,
     private val memberService: MemberService,
     private val supabaseStorageService: SupabaseStorageService,
@@ -41,7 +41,7 @@ class OrphanImageGcService(
     private val imageStorage: ImageStorage,
 ) {
 
-    private val logger = LoggerFactory.getLogger(OrphanImageGcService::class.java)
+    private val logger = LoggerFactory.getLogger(OrphanImageGCService::class.java)
 
     companion object {
         // 올린 뒤 글을 다 쓰고 등록하기까지 걸리는 시간을 넉넉히 덮는다 - 24시간이 지났는데 아무도 쓰지 않으면 제출이 실패했거나 버려진 파일이다.
@@ -55,7 +55,7 @@ class OrphanImageGcService(
      * 보고만), deleteRequested: 실제 삭제를 요청한 수(삭제 실패는 SupabaseStorageService·UploadedImageCleaner가 로그만
      * 남기므로 다음 실행이 다시 후보로 잡는다), aborted: 예전 이미지나 새 이미지 중 한쪽이라도 참조가 0건이라 건너뛰었는지.
      */
-    data class GcSummary(
+    data class GCSummary(
         val total: Int,
         val referenced: Int,
         val candidates: List<String>,
@@ -63,10 +63,10 @@ class OrphanImageGcService(
         val aborted: Boolean,
     )
 
-    fun purgeOrphans(dryRun: Boolean): GcSummary = purgeOrphans(dryRun, Instant.now())
+    fun purgeOrphans(dryRun: Boolean): GCSummary = purgeOrphans(dryRun, Instant.now())
 
     // now를 받는 쪽은 테스트용이다 - 기본 인자로 두면 호출부를 mock할 때 매번 다른 now가 넘어가 스텁이 안 맞는다.
-    fun purgeOrphans(dryRun: Boolean, now: Instant): GcSummary {
+    fun purgeOrphans(dryRun: Boolean, now: Instant): GCSummary {
         val deadline = System.currentTimeMillis() + BatchJobLimits.DEADLINE_MILLIS
 
         val cutoff = now.minus(MIN_AGE)
@@ -131,6 +131,6 @@ class OrphanImageGcService(
             "[OrphanImageGc] 완료 - dryRun=$dryRun, 전체=$total, 참조=$referenced, " +
                 "후보=${candidates.size}, 삭제요청=$deleteRequested",
         )
-        return GcSummary(total, referenced, candidates, deleteRequested, aborted = skipsObjects || skipsImages)
+        return GCSummary(total, referenced, candidates, deleteRequested, aborted = skipsObjects || skipsImages)
     }
 }

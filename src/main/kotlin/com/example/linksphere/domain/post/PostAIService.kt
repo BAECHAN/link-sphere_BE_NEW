@@ -15,7 +15,7 @@ class PostAIService(
     private val geminiService: GeminiService,
     private val postCategoryClassifier: PostCategoryClassifier,
     private val jobPublisher: JobPublisher,
-    private val postAiResultProcessor: PostAiResultProcessor,
+    private val postAIResultProcessor: PostAIResultProcessor,
 ) {
 
     private val logger = LoggerFactory.getLogger(PostAIService::class.java)
@@ -26,20 +26,20 @@ class PostAIService(
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     fun handlePostCreatedEvent(event: PostCreatedEvent) {
         logger.info("[AI] 이벤트 수신 (커밋 후), 별도 Lambda 호출로 위임 - postId: ${event.postId}")
-        jobPublisher.publish(AiAnalysisJobHandler.JOB_NAME, event, "postId: ${event.postId}")
+        jobPublisher.publish(AIAnalysisJobHandler.JOB_NAME, event, "postId: ${event.postId}")
     }
 
-    // 맡긴 뒷일을 AiAnalysisJobHandler가 받아 호출하는 실제 처리부.
+    // 맡긴 뒷일을 AIAnalysisJobHandler가 받아 호출하는 실제 처리부.
     // 운영에서는 원래 요청과 완전히 독립된 실행 환경이므로 여기서 오래 걸려도 CloudFront/원래 응답에 영향 없다.
     // @Transactional을 붙이지 않는다 - Gemini를 기다리는 동안 DB 연결과 글 행 잠금을 쥐지 않고, 읽기와 쓰기는
-    // PostAiResultProcessor의 짧은 트랜잭션이 맡는다.
+    // PostAIResultProcessor의 짧은 트랜잭션이 맡는다.
     fun analyzePost(event: PostCreatedEvent) {
         val postId = event.postId
         val description = event.description
         val content = event.content
         val existingTags = event.existingTags
 
-        val target = postAiResultProcessor.findTarget(postId)
+        val target = postAIResultProcessor.findTarget(postId)
         if (target == null) {
             // AI 작업이 위임된 뒤 사용자가 post를 삭제한 정상적인 레이스다.
             logger.info("[AI] Post가 이미 삭제됨 - postId: $postId")
@@ -59,7 +59,7 @@ class PostAIService(
             } catch (e: Exception) {
                 logger.error("[AI] 분석 실패 - postId: $postId", e)
 
-                if (!postAiResultProcessor.markFailed(postId, target.url)) {
+                if (!postAIResultProcessor.markFailed(postId, target.url)) {
                     logDiscarded(postId)
                 }
 
@@ -76,7 +76,7 @@ class PostAIService(
         runCatching {
             val embedding = geminiService.embedDocument(embeddingText)
 
-            if (embedding != null && !postAiResultProcessor.saveEmbedding(postId, target.url, embedding)) {
+            if (embedding != null && !postAIResultProcessor.saveEmbedding(postId, target.url, embedding)) {
                 logDiscarded(postId)
             }
         }.onFailure { e -> logger.warn("[AI] 임베딩 실패(요약은 유지) - postId: $postId", e) }
@@ -85,7 +85,7 @@ class PostAIService(
     /** Gemini로 분석해 저장하고 임베딩을 만들 글을 돌려준다. 그 사이 글이 지워졌거나 링크가 바뀌어 저장하지 않았으면 null. */
     private fun analyzeAndSave(
         postId: UUID,
-        target: PostAiTarget,
+        target: PostAITarget,
         description: String?,
         content: String,
         existingTags: List<String>,
@@ -134,7 +134,7 @@ class PostAIService(
                 .onFailure { e -> logger.warn("[AI] 카테고리 분류 실패(요약은 유지) - postId: $postId", e) }
                 .getOrDefault(emptyList())
 
-        val embeddingText = postAiResultProcessor.saveResult(postId, target, analysisResult, mergedTags, categoryIds)
+        val embeddingText = postAIResultProcessor.saveResult(postId, target, analysisResult, mergedTags, categoryIds)
 
         if (embeddingText != null) {
             logger.info("[AI] 분석 완료 - postId: $postId, summaryLength: ${newSummary?.length ?: 0}, tagCount: ${mergedTags.size}")
@@ -150,7 +150,7 @@ class PostAIService(
     /**
      * 임베딩 저장 - 네이티브 @Modifying UPDATE라 트랜잭션이 있어야 실행된다. 트랜잭션 밖(CommandLineRunner)에서
      * 부르는 PostEmbeddingBackfillRunner 전용이다. analyzePost는 링크가 그대로인지 확인하는
-     * PostAiResultProcessor.saveEmbedding을 쓴다.
+     * PostAIResultProcessor.saveEmbedding을 쓴다.
      */
     @Transactional
     fun saveEmbedding(postId: UUID, embedding: FloatArray) {

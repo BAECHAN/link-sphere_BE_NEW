@@ -88,7 +88,7 @@ app:
       - https://www.linksphere.click
   frontend:
     # 비밀번호 재설정·이메일 인증 메일의 링크를 만들 때와, 댓글에 붙은 주소가 우리 글인지
-    # 가릴 때(PostLinkParser), 미리보기 봇용 OG HTML의 og:url을 만들 때(PostOgService) 쓴다.
+    # 가릴 때(PostLinkParser), 미리보기 봇용 OG HTML의 og:url을 만들 때(PostOGService) 쓴다.
     # APP_FRONTEND_URL 환경변수로 덮어쓸 수 있다
     # (docs/DEPLOY.md 참고). 커스텀 도메인(linksphere.click) 확정 후 기본값을 이걸로
     # 바꿈(2026-09-29).
@@ -104,7 +104,7 @@ app:
     # - skip: 넘기지 않고 버린다. 아래 tools 프로필의 기본값
     publisher: in-process
   og-thumbnail:
-    # 피드 카드용 og 이미지 사본(domain/post/OgThumbnailService, docs/plans/2026-11-25-og-thumbnail.md)을 어디에 둘지 고른다.
+    # 피드 카드용 og 이미지 사본(domain/post/OGThumbnailService, docs/plans/2026-11-25-og-thumbnail.md)을 어디에 둘지 고른다.
     # - skip: 사본을 만들지 않는다(원본도 받지 않는다). 로컬·테스트 기본값 - og_image_thumbnail이 null이라 FE가 원본을 그린다
     # - s3: FE 버킷의 og-thumbnails/에 올린다. LambdaHandler가 init에서 시스템 프로퍼티로 넣는다(운영)
     storage: skip

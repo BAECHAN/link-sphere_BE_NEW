@@ -1,14 +1,14 @@
 package com.example.linksphere.domain.post
 
 import com.example.linksphere.domain.linkpreview.WeakTitleDetector
-import com.example.linksphere.infra.ai.dto.AiAnalysisResult
+import com.example.linksphere.infra.ai.dto.AIAnalysisResult
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
 /** Gemini를 부르기 전에 읽어 두는 값. 엔티티를 트랜잭션 밖으로 내보내지 않으려고 필요한 것만 담는다. */
-data class PostAiTarget(
+data class PostAITarget(
     val url: String,
     val title: String,
     val titleIsWeak: Boolean,
@@ -23,14 +23,14 @@ data class PostAiTarget(
  * 저장하면 그 수정을 덮는다(docs/AI-ASYNC-PROCESSING.md §6). 글이 지워졌거나 링크가 바뀌었으면 아무것도 쓰지 않는다.
  */
 @Component
-class PostAiResultProcessor(
+class PostAIResultProcessor(
     private val postRepository: PostRepository,
 ) {
 
     /** 글이 없으면 null. */
     @Transactional(readOnly = true)
-    fun findTarget(postId: UUID): PostAiTarget? = postRepository.findByIdOrNull(postId)?.let { post ->
-        PostAiTarget(
+    fun findTarget(postId: UUID): PostAITarget? = postRepository.findByIdOrNull(postId)?.let { post ->
+        PostAITarget(
             url = post.url,
             title = post.title,
             titleIsWeak = WeakTitleDetector.isWeak(post.title, post.url),
@@ -42,8 +42,8 @@ class PostAiResultProcessor(
     @Transactional
     fun saveResult(
         postId: UUID,
-        target: PostAiTarget,
-        result: AiAnalysisResult,
+        target: PostAITarget,
+        result: AIAnalysisResult,
         tags: List<String>,
         categoryIds: List<Long>,
     ): String? {
@@ -69,7 +69,7 @@ class PostAiResultProcessor(
             post.categoryIds.addAll(categoryIds)
         }
 
-        post.aiStatus = AiStatus.COMPLETED
+        post.aiStatus = AIStatus.COMPLETED
         postRepository.save(post)
         return PostEmbeddingText.document(post)
     }
@@ -79,7 +79,7 @@ class PostAiResultProcessor(
     fun markFailed(postId: UUID, url: String): Boolean {
         val post = findUnchanged(postId, url) ?: return false
 
-        post.aiStatus = AiStatus.FAILED
+        post.aiStatus = AIStatus.FAILED
         postRepository.save(post)
         return true
     }

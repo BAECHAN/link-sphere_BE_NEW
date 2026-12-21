@@ -16,11 +16,11 @@ import java.util.UUID
  * Phase 2-1 "비공개 글 노출"). 봇은 토큰을 보내지 않아 항상 비로그인으로 묻는다 - 글쓴이 본인의 비공개 글도 기본값이다.
  */
 @PostgresIntegrationTest
-@Import(PostOgService::class, PostLookupService::class)
+@Import(PostOGService::class, PostLookupService::class)
 @TestPropertySource(properties = ["app.frontend.url=https://linksphere.click"])
-class PostOgIntegrationTest {
+class PostOGIntegrationTest {
 
-    @Autowired private lateinit var postOgService: PostOgService
+    @Autowired private lateinit var postOGService: PostOGService
 
     @Autowired private lateinit var jdbc: JdbcTemplate
 
@@ -38,7 +38,7 @@ class PostOgIntegrationTest {
 
     @Test
     fun `공개 글은 그 글의 제목·설명·썸네일을 싣는다`() {
-        val html = postOgService.renderPostHtml(publicPost.toString())
+        val html = postOGService.renderPostHtml(publicPost.toString())
 
         assertTrue(html.contains("""<meta property="og:title" content="공개 글">"""), html)
         assertTrue(html.contains("""<meta property="og:description" content="공개 글 설명">"""), html)
@@ -47,7 +47,7 @@ class PostOgIntegrationTest {
 
     @Test
     fun `비공개 글은 글쓴이가 있어도 제목·설명·썸네일을 싣지 않는다`() {
-        val html = postOgService.renderPostHtml(privatePost.toString())
+        val html = postOGService.renderPostHtml(privatePost.toString())
 
         assertTrue(html.contains("""<meta property="og:title" content="Link Sphere">"""), html)
         assertFalse(html.contains("비공개"), html)
@@ -59,7 +59,7 @@ class PostOgIntegrationTest {
     fun `없는 글이나 지운 글은 기본값을 싣는다`() {
         jdbc.update("DELETE FROM posts WHERE id = ?", publicPost)
 
-        val html = postOgService.renderPostHtml(publicPost.toString())
+        val html = postOGService.renderPostHtml(publicPost.toString())
 
         assertTrue(html.contains("""<meta property="og:title" content="Link Sphere">"""), html)
         assertFalse(html.contains("공개 글"), html)
@@ -67,11 +67,11 @@ class PostOgIntegrationTest {
 
     @Test
     fun `글을 비공개로 바꾸면 다음 요청부터 기본값을 싣는다`() {
-        assertTrue(postOgService.renderPostHtml(publicPost.toString()).contains("공개 글 설명"))
+        assertTrue(postOGService.renderPostHtml(publicPost.toString()).contains("공개 글 설명"))
 
         jdbc.update("UPDATE posts SET is_private = true WHERE id = ?", publicPost)
 
-        assertFalse(postOgService.renderPostHtml(publicPost.toString()).contains("공개 글 설명"))
+        assertFalse(postOGService.renderPostHtml(publicPost.toString()).contains("공개 글 설명"))
     }
 
     private fun insertPost(id: UUID, title: String, description: String?, ogImage: String?, isPrivate: Boolean) {

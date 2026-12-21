@@ -304,7 +304,7 @@ PR을 올린다. 병합하면 시험 단계를 거쳐 운영에 적용된다. `a
 | Stage B 본체(원문 미리 읽기 → claim → createPost) | `domain/feed/FeedItemProcessor.kt` |
 | 원장 테이블 엔티티·쿼리 | `domain/feed/TableFeedSource.kt`/`TableFeedItem.kt`, `FeedSourceRepository.kt`/`FeedItemRepository.kt` |
 | 로컬 E2E 실행 도구 | `tools/FeedCrawlRunner.kt` |
-| AI 요약 백필(로컬 1회성) | `tools/PostAiBackfillRunner.kt` — 대상 조건·원인은 [AI-ASYNC-PROCESSING.md](./AI-ASYNC-PROCESSING.md) 5.4절 참고 |
+| AI 요약 백필(로컬 1회성) | `tools/PostAIBackfillRunner.kt` — 대상 조건·원인은 [AI-ASYNC-PROCESSING.md](./AI-ASYNC-PROCESSING.md) 5.4절 참고 |
 | 테스트 | `src/test/kotlin/.../domain/feed/` — `FeedCrawlServiceTest`·`FeedItemProcessorTest`·`FeedItemTransactionIntegrationTest`·`FeedParserTest`·`FeedUrlNormalizerTest` |
 | 최초 스키마·시딩 | `src/main/resources/sql/create_feed_sources.sql` |
 

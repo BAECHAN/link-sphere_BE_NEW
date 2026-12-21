@@ -14,32 +14,32 @@ import java.net.URI
 import java.security.MessageDigest
 import java.util.UUID
 
-/** 사본 잡 하나의 결과. 못 만든 이유([NotStored.reason])는 소급 요약 로그에 사이트별로 모인다(OgThumbnailBackfillService). */
-sealed interface OgThumbnailResult {
-    data class Stored(val url: String) : OgThumbnailResult
+/** 사본 잡 하나의 결과. 못 만든 이유([NotStored.reason])는 소급 요약 로그에 사이트별로 모인다(OGThumbnailBackfillService). */
+sealed interface OGThumbnailResult {
+    data class Stored(val url: String) : OGThumbnailResult
 
-    data class NotStored(val reason: String) : OgThumbnailResult
+    data class NotStored(val reason: String) : OGThumbnailResult
 }
 
 /**
  * 피드 카드용 og 이미지 사본(`posts.og_image_thumbnail`)을 만들고 지운다(docs/plans/2026-11-25-og-thumbnail.md).
  *
- * 흐름: PostWriteProcessor가 og_image를 바꾼 트랜잭션에서 사본 주소를 비우고 [PostOgImageChangedEvent]를 낸다 → 커밋 뒤
- * [handleOgImageChanged]가 옛 사본을 지우고 잡 `og-thumbnail`을 맡긴다 → [OgThumbnailJobHandler]가 [createThumbnail]을 부른다.
- * 소급은 [OgThumbnailBackfillService]가 같은 [createThumbnail]을 차례로 부른다. 줄인 결과가 원본보다 작지 않으면 사본을 두지 않는다.
+ * 흐름: PostWriteProcessor가 og_image를 바꾼 트랜잭션에서 사본 주소를 비우고 [PostOGImageChangedEvent]를 낸다 → 커밋 뒤
+ * [handleOGImageChanged]가 옛 사본을 지우고 잡 `og-thumbnail`을 맡긴다 → [OGThumbnailJobHandler]가 [createThumbnail]을 부른다.
+ * 소급은 [OGThumbnailBackfillService]가 같은 [createThumbnail]을 차례로 부른다. 줄인 결과가 원본보다 작지 않으면 사본을 두지 않는다.
  *
  * 사본은 원본과 같은 순간을 가리켜야 한다. 컬럼은 저장 직전에 og_image가 잡을 맡길 때와 같을 때만 채우고(조건부 UPDATE), 아니면
  * 막 올린 사본을 지운다 - 주소를 바꾼 뒤 늦게 도착한 옛 잡이 새 글에 옛 그림을 붙이지 않게 한다.
  */
 @Service
-class OgThumbnailService(
+class OGThumbnailService(
     private val postRepository: PostRepository,
     private val urlMetadataExtractor: UrlMetadataExtractor,
     private val thumbnailStorage: ThumbnailStorage,
     private val jobPublisher: JobPublisher,
 ) {
 
-    private val logger = LoggerFactory.getLogger(OgThumbnailService::class.java)
+    private val logger = LoggerFactory.getLogger(OGThumbnailService::class.java)
 
     companion object {
         // Mastodon 미디어 첨부 상한(LIMIT)과 같다. 실측 최대 원본 4.8MB를 덮는다
@@ -65,13 +65,13 @@ class OgThumbnailService(
      * 값 대신 이름을 다시 계산해 지우는 이유: 이 수정이 글을 읽은 뒤 커밋하기 전에 옛 잡이 사본을 올렸으면 컬럼으로는 그 사본을 모른다.
      */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    fun handleOgImageChanged(event: PostOgImageChangedEvent) {
-        event.previousOgImage?.takeIf { it.isNotBlank() }?.let { previous ->
+    fun handleOGImageChanged(event: PostOGImageChangedEvent) {
+        event.previousOGImage?.takeIf { it.isNotBlank() }?.let { previous ->
             EXTENSIONS.forEach { extension -> deleteQuietly(thumbnailName(event.postId, previous, extension)) }
         }
 
         val ogImage = event.ogImage?.takeIf { it.isNotBlank() } ?: return
-        jobPublisher.publish(OgThumbnailJobHandler.JOB_NAME, OgThumbnailJobEvent(event.postId, ogImage), "postId: ${event.postId}")
+        jobPublisher.publish(OGThumbnailJobHandler.JOB_NAME, OGThumbnailJobEvent(event.postId, ogImage), "postId: ${event.postId}")
     }
 
     /**
@@ -79,32 +79,32 @@ class OgThumbnailService(
      * 원본보다 작지 않으면 컬럼은 null 그대로라 FE가 원본을 그린다. 저장소 오류는 던진다 - 사본 잡은 Lambda 비동기 호출이라 다시
      * 시도된다.
      */
-    fun createThumbnail(postId: UUID, ogImage: String): OgThumbnailResult {
+    fun createThumbnail(postId: UUID, ogImage: String): OGThumbnailResult {
         val result = buildAndStore(postId, ogImage)
 
         when (result) {
-            is OgThumbnailResult.Stored -> logger.info("[OgThumbnail] 사본 저장 - postId: $postId, url: ${result.url}")
-            is OgThumbnailResult.NotStored -> logger.info("[OgThumbnail] 사본 없음 - postId: $postId, reason: ${result.reason}, host: ${hostOf(ogImage)}")
+            is OGThumbnailResult.Stored -> logger.info("[OgThumbnail] 사본 저장 - postId: $postId, url: ${result.url}")
+            is OGThumbnailResult.NotStored -> logger.info("[OgThumbnail] 사본 없음 - postId: $postId, reason: ${result.reason}, host: ${hostOf(ogImage)}")
         }
 
         return result
     }
 
-    private fun buildAndStore(postId: UUID, ogImage: String): OgThumbnailResult {
+    private fun buildAndStore(postId: UUID, ogImage: String): OGThumbnailResult {
         if (!thumbnailStorage.enabled) {
-            return OgThumbnailResult.NotStored("storage-off")
+            return OGThumbnailResult.NotStored("storage-off")
         }
 
         val source =
             when (val fetched = fetch(ogImage)) {
                 is Fetched.Bytes -> fetched.bytes
-                is Fetched.Failed -> return OgThumbnailResult.NotStored(fetched.reason)
+                is Fetched.Failed -> return OGThumbnailResult.NotStored(fetched.reason)
             }
 
         val resized =
-            when (val result = OgThumbnailResizer.resize(source)) {
-                is OgThumbnailResizer.Resized -> result
-                is OgThumbnailResizer.Rejected -> return OgThumbnailResult.NotStored(result.reason)
+            when (val result = OGThumbnailResizer.resize(source)) {
+                is OGThumbnailResizer.Resized -> result
+                is OGThumbnailResizer.Rejected -> return OGThumbnailResult.NotStored(result.reason)
             }
 
         // 줄일 픽셀이 없는 작은 원본(YouTube hqdefault 480×360 등)은 다시 인코딩만 하면 더 커진다. 원본이 작으면 FE가 원본을
@@ -112,18 +112,18 @@ class OgThumbnailService(
         // 옛 사본은 같은 이름이라 지운다(확장자는 그때 판단과 다를 수 있어 둘 다)
         if (resized.bytes.size >= source.size) {
             EXTENSIONS.forEach { extension -> deleteQuietly(thumbnailName(postId, ogImage, extension)) }
-            return OgThumbnailResult.NotStored("not-smaller")
+            return OGThumbnailResult.NotStored("not-smaller")
         }
 
         val name = thumbnailName(postId, ogImage, resized.extension)
         val url = thumbnailStorage.put(name, resized.bytes, resized.contentType, CACHE_CONTROL)
 
-        if (postRepository.updateOgImageThumbnailIfOgImage(postId, ogImage, url) == 0) {
+        if (postRepository.updateOGImageThumbnailIfOGImage(postId, ogImage, url) == 0) {
             deleteQuietly(name)
-            return OgThumbnailResult.NotStored("post-changed")
+            return OGThumbnailResult.NotStored("post-changed")
         }
 
-        return OgThumbnailResult.Stored(url)
+        return OGThumbnailResult.Stored(url)
     }
 
     private sealed interface Fetched {

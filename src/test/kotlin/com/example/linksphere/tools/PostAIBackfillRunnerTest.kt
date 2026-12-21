@@ -8,7 +8,7 @@ import com.example.linksphere.domain.linkpreview.UrlMetadata
 import com.example.linksphere.domain.linkpreview.UrlMetadataExtractor
 import com.example.linksphere.domain.member.MemberRepository
 import com.example.linksphere.domain.member.TableMember
-import com.example.linksphere.domain.post.AiStatus
+import com.example.linksphere.domain.post.AIStatus
 import com.example.linksphere.domain.post.PostAIService
 import com.example.linksphere.domain.post.PostCreatedEvent
 import com.example.linksphere.domain.post.PostRepository
@@ -29,7 +29,7 @@ import java.time.Instant
 import java.util.UUID
 
 @ExtendWith(MockitoExtension::class)
-class PostAiBackfillRunnerTest {
+class PostAIBackfillRunnerTest {
 
     // Kotlin에서 ArgumentMatchers.any()/eq()/argThat()을 non-null 파라미터 자리에 그대로 쓰면
     // 반환값이 실제로는 null이라 호출부에서 NullPointerException이 나고, Mockito의 매처 스택까지
@@ -72,7 +72,7 @@ class PostAiBackfillRunnerTest {
 
     @Mock private lateinit var postAIService: PostAIService
 
-    @InjectMocks private lateinit var runner: PostAiBackfillRunner
+    @InjectMocks private lateinit var runner: PostAIBackfillRunner
 
     private val botId = UUID.randomUUID()
     private val bot = TableMember(id = botId, email = "bot@link-sphere.local", password = "not-a-real-hash", isBot = true)
@@ -95,7 +95,7 @@ class PostAiBackfillRunnerTest {
 
     // 대부분의 테스트는 "PENDING/FAILED 고착" 경로를 비워 둬 봇 글 경로만 격리해서 본다.
     private fun stubNoStuckBacklog() {
-        `when`(postRepository.findAllByAiStatusInAndCreatedAtBefore(eqValue(listOf(AiStatus.PENDING, AiStatus.FAILED)), anyValue()))
+        `when`(postRepository.findAllByAiStatusInAndCreatedAtBefore(eqValue(listOf(AIStatus.PENDING, AIStatus.FAILED)), anyValue()))
             .thenReturn(emptyList())
     }
 
@@ -162,7 +162,7 @@ class PostAiBackfillRunnerTest {
         @Suppress("UNCHECKED_CAST")
         val before = ArgumentCaptor.forClass(Instant::class.java) as ArgumentCaptor<Instant>
         verify(postRepository).findAllByAiStatusInAndCreatedAtBefore(
-            eqValue(listOf(AiStatus.PENDING, AiStatus.FAILED)),
+            eqValue(listOf(AIStatus.PENDING, AIStatus.FAILED)),
             captureValue(before),
         )
         // 방금 등록돼 self-invoke가 진행 중인 글과 겹치지 않도록 정확히 "1시간 지난 것만" 커트라인으로
@@ -224,7 +224,7 @@ class PostAiBackfillRunnerTest {
         `when`(postRepository.findAllByUserIdAndAiSummaryIsNull(botId)).thenReturn(emptyList())
         `when`(
             postRepository.findAllByAiStatusInAndCreatedAtBefore(
-                eqValue(listOf(AiStatus.PENDING, AiStatus.FAILED)),
+                eqValue(listOf(AIStatus.PENDING, AIStatus.FAILED)),
                 anyValue(),
             ),
         ).thenReturn(listOf(post(url)))

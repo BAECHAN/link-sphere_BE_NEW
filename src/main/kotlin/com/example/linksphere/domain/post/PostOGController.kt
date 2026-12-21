@@ -15,7 +15,7 @@ import java.time.Duration
 @Tag(name = "링크 미리보기 HTML", description = "메신저 미리보기 봇이 읽는 글 주소의 OG 태그")
 @RestController
 @RequestMapping("/og")
-class PostOgController(private val postOgService: PostOgService) {
+class PostOGController(private val postOGService: PostOGService) {
 
     // ApiResponse로 감싸지 않는 유일한 엔드포인트다 - 봇은 JSON을 읽지 않고 HTML의 <meta property="og:*">만 읽는다
     // (ControllerSignatureRulesTest의 HTML_ENDPOINTS)
@@ -33,7 +33,7 @@ class PostOgController(private val postOgService: PostOgService) {
     fun getPostOgHtml(@PathVariable postId: String): ResponseEntity<String> = ResponseEntity.ok()
         .cacheControl(OG_HTML_CACHE_CONTROL)
         .contentType(TEXT_HTML_UTF8)
-        .body(postOgService.renderPostHtml(postId))
+        .body(postOGService.renderPostHtml(postId))
 
     companion object {
         // 기본(S3) 비헤이비어의 CloudFront 캐시(Managed-CachingOptimized)가 이 값을 따라 같은 글을 5분 동안 한 번만 Lambda에 묻는다.

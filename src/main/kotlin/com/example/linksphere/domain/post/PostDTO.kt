@@ -76,7 +76,7 @@ data class PostResponse(
     val ogImageThumbnail: String?,
     val aiSummary: String?,
     val createdAt: Instant?,
-    val aiStatus: AiStatus,
+    val aiStatus: AIStatus,
     val isPrivate: Boolean,
     val stats: PostStats,
     val userInteractions: PostUserInteractions,
@@ -108,16 +108,16 @@ data class PostCreatedEvent(
     val url: String? = null,
 )
 
-// 글의 og_image가 바뀌었다(등록·주소 변경·빈 og:image 채움·삭제). OgThumbnailService가 커밋 뒤 듣고 옛 사본을 지운 뒤 새 사본 잡을
-// 맡긴다. 삭제면 ogImage가 null, 새 글이면 previousOgImage가 null이다
-data class PostOgImageChangedEvent(
+// 글의 og_image가 바뀌었다(등록·주소 변경·빈 og:image 채움·삭제). OGThumbnailService가 커밋 뒤 듣고 옛 사본을 지운 뒤 새 사본 잡을
+// 맡긴다. 삭제면 ogImage가 null, 새 글이면 previousOGImage가 null이다
+data class PostOGImageChangedEvent(
     val postId: UUID,
-    val previousOgImage: String?,
+    val previousOGImage: String?,
     val ogImage: String?,
 )
 
 // 잡 og-thumbnail이 받는 내용. ogImage는 맡길 때의 원본 주소다 - 저장 직전에 글의 og_image와 비교한다
-data class OgThumbnailJobEvent(
+data class OGThumbnailJobEvent(
     val postId: UUID,
     val ogImage: String,
 )

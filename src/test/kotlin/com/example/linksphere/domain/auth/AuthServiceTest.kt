@@ -172,7 +172,7 @@ class AuthServiceTest {
     }
 
     @Test
-    fun `login은 clientIp가 null이면 IP 버킷을 건드리지 않는다(RateLimitService의 null 무시에 위임)`() {
+    fun `login은 clientIP가 null이면 IP 버킷을 건드리지 않는다(RateLimitService의 null 무시에 위임)`() {
         val request = LoginRequest("test@example.com", "wrongpassword")
         `when`(memberService.findCredentialsByEmailOrNull(request.email)).thenReturn(null)
 
@@ -297,7 +297,7 @@ class AuthServiceTest {
     }
 
     @Test
-    fun `signup은 clientIp가 null이면 IP 버킷을 건드리지 않는다(RateLimitService의 null 무시에 위임)`() {
+    fun `signup은 clientIP가 null이면 IP 버킷을 건드리지 않는다(RateLimitService의 null 무시에 위임)`() {
         val request = SignupRequest("new@example.com", "maple7!River", "newuser")
         `when`(passwordEncoder.encode(request.password)).thenReturn("encoded")
         `when`(memberService.signup(request.copy(password = "encoded")))

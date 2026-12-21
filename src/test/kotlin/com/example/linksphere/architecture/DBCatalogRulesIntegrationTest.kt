@@ -19,7 +19,7 @@ import org.springframework.jdbc.core.JdbcTemplate
  * 실패하므로 낡은 예외가 남지 않는다. 회원 데이터를 담는 표의 탈퇴 처리는 AccountPurgeResidueIntegrationTest가 본다.
  */
 @PostgresIntegrationTest
-class DbCatalogRulesIntegrationTest {
+class DBCatalogRulesIntegrationTest {
 
     @Autowired private lateinit var jdbc: JdbcTemplate
 

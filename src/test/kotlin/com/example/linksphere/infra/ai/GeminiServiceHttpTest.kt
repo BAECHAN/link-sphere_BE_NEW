@@ -1,6 +1,6 @@
 package com.example.linksphere.infra.ai
 
-import com.example.linksphere.infra.ai.dto.AiAnalysisResult
+import com.example.linksphere.infra.ai.dto.AIAnalysisResult
 import com.sun.net.httpserver.HttpServer
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -176,9 +176,9 @@ class GeminiServiceHttpTest {
         reply("""{"summary":"요약입니다."}""")
         reply("""{"title":2026,"summary":"요약입니다."}""")
 
-        assertEquals(AiAnalysisResult("요약입니다.", listOf("React"), null, null), service.analyzeContent("제목", null, "본문"))
-        assertEquals(AiAnalysisResult("요약입니다.", emptyList(), null, null), service.analyzeContent("제목", null, "본문"))
-        assertEquals(AiAnalysisResult("요약입니다.", emptyList(), "2026", null), service.analyzeContent("제목", null, "본문"))
+        assertEquals(AIAnalysisResult("요약입니다.", listOf("React"), null, null), service.analyzeContent("제목", null, "본문"))
+        assertEquals(AIAnalysisResult("요약입니다.", emptyList(), null, null), service.analyzeContent("제목", null, "본문"))
+        assertEquals(AIAnalysisResult("요약입니다.", emptyList(), "2026", null), service.analyzeContent("제목", null, "본문"))
     }
 
     @Test
@@ -269,7 +269,7 @@ class GeminiServiceHttpTest {
         val result = service.analyzeContent("외부 제목", "외부 설명", "외부 본문")
 
         assertEquals(2, received.size)
-        assertEquals(AiAnalysisResult("풀 리퀘스트를 설명한다.", listOf("First"), "First title", "First description"), result)
+        assertEquals(AIAnalysisResult("풀 리퀘스트를 설명한다.", listOf("First"), "First title", "First description"), result)
 
         // 자료는 같고 한국어 요약만 묻는다. 원문 언어로 쓰는 제목·설명을 함께 물으면 일본어 글은 요약까지 일본어로 왔다(geminiLiveTest)
         assertEquals(received[0].body.path("contents"), received[1].body.path("contents"))

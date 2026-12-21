@@ -372,7 +372,7 @@ CloudWatch Logs로 보낼 때 [CloudWatch 요금](https://aws.amazon.com/cloudwa
 | 비밀번호 잠금 (로그인·현재 비밀번호 확인) | `domain/member/PasswordAttemptLimiter.kt`, 횟수 저장은 `domain/member/PasswordAttemptRepository.kt` |
 | 카운터 upsert·재조회 | `global/ratelimit/RateLimitRepository.kt` (`incrementHit`, `findHitCount`) |
 | 429 응답 + `Retry-After` | `global/exception/GlobalExceptionHandler.kt` (`handleRateLimitExceededException`) |
-| 실제 요청자 IP | `global/common/ClientIpResolver.kt` |
+| 실제 요청자 IP | `global/common/ClientIPResolver.kt` |
 | size 상한 | `global/common/Paging.kt` |
 
 | 하고 싶은 것 | 방법 | 재배포 |

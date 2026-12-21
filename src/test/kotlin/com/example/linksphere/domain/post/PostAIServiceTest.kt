@@ -2,7 +2,7 @@ package com.example.linksphere.domain.post
 
 import com.example.linksphere.global.job.JobPublisher
 import com.example.linksphere.infra.ai.GeminiService
-import com.example.linksphere.infra.ai.dto.AiAnalysisResult
+import com.example.linksphere.infra.ai.dto.AIAnalysisResult
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -32,9 +32,9 @@ class PostAIServiceTest {
 
     @Mock private lateinit var jobPublisher: JobPublisher
 
-    // 저장 규칙은 PostAiResultProcessor에 있어, 목으로 바꾸지 않고 같은 목 저장소로 만든 실물을 끼운다
+    // 저장 규칙은 PostAIResultProcessor에 있어, 목으로 바꾸지 않고 같은 목 저장소로 만든 실물을 끼운다
     private val postAIService by lazy {
-        PostAIService(postRepository, geminiService, postCategoryClassifier, jobPublisher, PostAiResultProcessor(postRepository))
+        PostAIService(postRepository, geminiService, postCategoryClassifier, jobPublisher, PostAIResultProcessor(postRepository))
     }
 
     private val userId = UUID.randomUUID()
@@ -75,7 +75,7 @@ class PostAIServiceTest {
         val target = post(title = "https://example.com/article")
         stubPost(postId, target)
         `when`(geminiService.analyzeContentAsync("", null, "본문 내용"))
-            .thenReturn(CompletableFuture.completedFuture(AiAnalysisResult(summary = "요약", tags = emptyList(), title = "AI가 지은 제목")))
+            .thenReturn(CompletableFuture.completedFuture(AIAnalysisResult(summary = "요약", tags = emptyList(), title = "AI가 지은 제목")))
 
         postAIService.analyzePost(event(postId))
 
@@ -88,7 +88,7 @@ class PostAIServiceTest {
         val target = post(title = "이미 좋은 제목입니다")
         stubPost(postId, target)
         `when`(geminiService.analyzeContentAsync("이미 좋은 제목입니다", null, "본문 내용"))
-            .thenReturn(CompletableFuture.completedFuture(AiAnalysisResult(summary = "요약", tags = emptyList(), title = "AI가 지은 제목")))
+            .thenReturn(CompletableFuture.completedFuture(AIAnalysisResult(summary = "요약", tags = emptyList(), title = "AI가 지은 제목")))
 
         postAIService.analyzePost(event(postId))
 
@@ -101,7 +101,7 @@ class PostAIServiceTest {
         val target = post(title = "이미 좋은 제목입니다", description = null)
         stubPost(postId, target)
         `when`(geminiService.analyzeContentAsync("이미 좋은 제목입니다", null, "본문 내용"))
-            .thenReturn(CompletableFuture.completedFuture(AiAnalysisResult(summary = "요약", tags = emptyList(), description = "AI가 지은 설명")))
+            .thenReturn(CompletableFuture.completedFuture(AIAnalysisResult(summary = "요약", tags = emptyList(), description = "AI가 지은 설명")))
 
         postAIService.analyzePost(event(postId))
 
@@ -114,7 +114,7 @@ class PostAIServiceTest {
         val target = post(title = "이미 좋은 제목입니다", description = "크롤링된 설명")
         stubPost(postId, target)
         `when`(geminiService.analyzeContentAsync("이미 좋은 제목입니다", null, "본문 내용"))
-            .thenReturn(CompletableFuture.completedFuture(AiAnalysisResult(summary = "요약", tags = emptyList(), description = "AI가 지은 설명")))
+            .thenReturn(CompletableFuture.completedFuture(AIAnalysisResult(summary = "요약", tags = emptyList(), description = "AI가 지은 설명")))
 
         postAIService.analyzePost(event(postId))
 
@@ -127,12 +127,12 @@ class PostAIServiceTest {
         val target = post(title = "이미 좋은 제목입니다")
         stubPost(postId, target)
         `when`(geminiService.analyzeContentAsync("이미 좋은 제목입니다", null, "본문 내용"))
-            .thenReturn(CompletableFuture.completedFuture(AiAnalysisResult(summary = null, tags = listOf("AI", "학습"))))
+            .thenReturn(CompletableFuture.completedFuture(AIAnalysisResult(summary = null, tags = listOf("AI", "학습"))))
 
         postAIService.analyzePost(event(postId))
 
         assertEquals(listOf("AI", "학습"), target.tags)
-        assertEquals(AiStatus.COMPLETED, target.aiStatus)
+        assertEquals(AIStatus.COMPLETED, target.aiStatus)
         assertEquals(null, target.aiSummary)
     }
 
@@ -142,12 +142,12 @@ class PostAIServiceTest {
         val target = post(title = "https://example.com/article")
         stubPost(postId, target)
         `when`(geminiService.analyzeContentAsync("", null, "본문 내용"))
-            .thenReturn(CompletableFuture.completedFuture(AiAnalysisResult(summary = null, tags = emptyList(), title = "AI가 지은 제목")))
+            .thenReturn(CompletableFuture.completedFuture(AIAnalysisResult(summary = null, tags = emptyList(), title = "AI가 지은 제목")))
 
         postAIService.analyzePost(event(postId))
 
         assertEquals("AI가 지은 제목", target.title)
-        assertEquals(AiStatus.COMPLETED, target.aiStatus)
+        assertEquals(AIStatus.COMPLETED, target.aiStatus)
     }
 
     @Test
@@ -156,11 +156,11 @@ class PostAIServiceTest {
         val target = post(title = "이미 좋은 제목입니다")
         stubPost(postId, target)
         `when`(geminiService.analyzeContentAsync("이미 좋은 제목입니다", null, "본문 내용"))
-            .thenReturn(CompletableFuture.completedFuture(AiAnalysisResult(summary = null, tags = emptyList())))
+            .thenReturn(CompletableFuture.completedFuture(AIAnalysisResult(summary = null, tags = emptyList())))
 
         postAIService.analyzePost(event(postId))
 
-        assertEquals(AiStatus.FAILED, target.aiStatus)
+        assertEquals(AIStatus.FAILED, target.aiStatus)
     }
 
     @Test
@@ -169,7 +169,7 @@ class PostAIServiceTest {
         val target = post(title = "이미 좋은 제목입니다").apply { aiSummary = "기존 요약" }
         stubPost(postId, target)
         `when`(geminiService.analyzeContentAsync("이미 좋은 제목입니다", null, "본문 내용"))
-            .thenReturn(CompletableFuture.completedFuture(AiAnalysisResult(summary = null, tags = listOf("새태그"))))
+            .thenReturn(CompletableFuture.completedFuture(AIAnalysisResult(summary = null, tags = listOf("새태그"))))
 
         postAIService.analyzePost(event(postId))
 
@@ -182,7 +182,7 @@ class PostAIServiceTest {
         val target = post(title = "이미 좋은 제목입니다")
         stubPost(postId, target)
         `when`(geminiService.analyzeContentAsync("이미 좋은 제목입니다", null, "본문 내용"))
-            .thenReturn(CompletableFuture.completedFuture(AiAnalysisResult(summary = "요약", tags = emptyList())))
+            .thenReturn(CompletableFuture.completedFuture(AIAnalysisResult(summary = "요약", tags = emptyList())))
         val embedding = FloatArray(768) { 0.1f }
         `when`(geminiService.embedDocument(anyString())).thenReturn(embedding)
 
@@ -197,12 +197,12 @@ class PostAIServiceTest {
         val target = post(title = "이미 좋은 제목입니다")
         stubPost(postId, target)
         `when`(geminiService.analyzeContentAsync("이미 좋은 제목입니다", null, "본문 내용"))
-            .thenReturn(CompletableFuture.completedFuture(AiAnalysisResult(summary = "요약", tags = emptyList())))
+            .thenReturn(CompletableFuture.completedFuture(AIAnalysisResult(summary = "요약", tags = emptyList())))
         `when`(geminiService.embedDocument(anyString())).thenThrow(RuntimeException("Gemini 임베딩 API 오류"))
 
         postAIService.analyzePost(event(postId))
 
-        assertEquals(AiStatus.COMPLETED, target.aiStatus)
+        assertEquals(AIStatus.COMPLETED, target.aiStatus)
         assertEquals("요약", target.aiSummary)
     }
 
@@ -212,7 +212,7 @@ class PostAIServiceTest {
         val target = post(title = "이미 좋은 제목입니다")
         stubPost(postId, target)
         `when`(geminiService.analyzeContentAsync("이미 좋은 제목입니다", null, "본문 내용"))
-            .thenReturn(CompletableFuture.completedFuture(AiAnalysisResult(summary = "요약", tags = emptyList())))
+            .thenReturn(CompletableFuture.completedFuture(AIAnalysisResult(summary = "요약", tags = emptyList())))
         `when`(geminiService.embedDocument(anyString())).thenReturn(null)
 
         postAIService.analyzePost(event(postId))
@@ -230,7 +230,7 @@ class PostAIServiceTest {
 
         postAIService.analyzePost(event(postId))
 
-        assertEquals(AiStatus.FAILED, target.aiStatus)
+        assertEquals(AIStatus.FAILED, target.aiStatus)
         assertEquals(null, target.aiSummary)
     }
 
@@ -240,7 +240,7 @@ class PostAIServiceTest {
         val target = post(title = "이미 좋은 제목입니다").apply { categoryIds.clear() }
         stubPost(postId, target)
         `when`(geminiService.analyzeContentAsync("이미 좋은 제목입니다", null, "본문 내용"))
-            .thenReturn(CompletableFuture.completedFuture(AiAnalysisResult(summary = "요약", tags = listOf("새태그"))))
+            .thenReturn(CompletableFuture.completedFuture(AIAnalysisResult(summary = "요약", tags = listOf("새태그"))))
         `when`(postCategoryClassifier.classifyAsync("이미 좋은 제목입니다", null, emptyList()))
             .thenReturn(CompletableFuture.failedFuture(RuntimeException("Gemini 분류 API 오류")))
 
@@ -248,7 +248,7 @@ class PostAIServiceTest {
 
         assertEquals("요약", target.aiSummary)
         assertEquals(listOf("새태그"), target.tags)
-        assertEquals(AiStatus.COMPLETED, target.aiStatus)
+        assertEquals(AIStatus.COMPLETED, target.aiStatus)
         assertEquals(emptySet<Long>(), target.categoryIds)
         val warning = output.all.lines().single { it.contains("카테고리 분류 실패(요약은 유지) - postId: $postId") }
         assertTrue(warning.contains("WARN"), warning)
@@ -267,7 +267,7 @@ class PostAIServiceTest {
 
         postAIService.analyzePost(event(postId))
 
-        assertEquals(AiStatus.FAILED, target.aiStatus)
+        assertEquals(AIStatus.FAILED, target.aiStatus)
         assertEquals(null, target.aiSummary)
     }
 
@@ -278,8 +278,8 @@ class PostAIServiceTest {
         stubPost(withSummary, post(title = "비밀-제목입니다", description = "비밀-설명"))
         stubPost(withoutSummary, post(title = "비밀-제목입니다", description = "비밀-설명"))
         `when`(geminiService.analyzeContentAsync("비밀-제목입니다", null, "본문 내용"))
-            .thenReturn(CompletableFuture.completedFuture(AiAnalysisResult(summary = "비밀-요약", tags = listOf("비밀-태그"))))
-            .thenReturn(CompletableFuture.completedFuture(AiAnalysisResult(summary = null, tags = listOf("비밀-태그"))))
+            .thenReturn(CompletableFuture.completedFuture(AIAnalysisResult(summary = "비밀-요약", tags = listOf("비밀-태그"))))
+            .thenReturn(CompletableFuture.completedFuture(AIAnalysisResult(summary = null, tags = listOf("비밀-태그"))))
 
         postAIService.analyzePost(event(withSummary))
         postAIService.analyzePost(event(withoutSummary))

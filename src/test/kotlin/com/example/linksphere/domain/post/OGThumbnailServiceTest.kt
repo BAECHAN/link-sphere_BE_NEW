@@ -36,7 +36,7 @@ import javax.imageio.stream.MemoryCacheImageOutputStream
  * 실제 UrlMetadataExtractor를 거친다. 검증기는 테스트 서버(127.0.0.1)만 통과시키고 나머지는 실제 SafeUrlValidator 판정을 쓴다 -
  * 사설 IP로 가는 리다이렉트가 정말 막히는지 보려는 것이다.
  */
-class OgThumbnailServiceTest {
+class OGThumbnailServiceTest {
 
     private var server: HttpServer? = null
     private val requests = AtomicInteger()
@@ -69,17 +69,17 @@ class OgThumbnailServiceTest {
         val ogImage = serve(contentType = "image/png", body = png(3200, 2160))
         val name = "$postId-${sha256Hex(ogImage).take(12)}.jpg"
         val url = "https://cdn.test/og-thumbnails/$name"
-        `when`(postRepository.updateOgImageThumbnailIfOgImage(postId, ogImage, url)).thenReturn(1)
+        `when`(postRepository.updateOGImageThumbnailIfOGImage(postId, ogImage, url)).thenReturn(1)
 
         val result = service().createThumbnail(postId, ogImage)
 
-        assertEquals(OgThumbnailResult.Stored(url), result)
+        assertEquals(OGThumbnailResult.Stored(url), result)
         val put = storage.puts.single()
         assertEquals(name, put.name)
         assertEquals("image/jpeg", put.contentType)
         assertEquals("public, max-age=31536000, immutable", put.cacheControl)
         assertEquals(960 to 648, ImageIO.read(put.bytes.inputStream()).let { it.width to it.height })
-        verify(postRepository).updateOgImageThumbnailIfOgImage(postId, ogImage, url)
+        verify(postRepository).updateOGImageThumbnailIfOGImage(postId, ogImage, url)
     }
 
     // 늦게 온 옛 잡: 글 주소가 바뀌어 og_image가 달라졌거나 글이 지워져 조건부 UPDATE가 0행이다.
@@ -90,7 +90,7 @@ class OgThumbnailServiceTest {
 
         val result = service().createThumbnail(postId, ogImage)
 
-        assertEquals(OgThumbnailResult.NotStored("post-changed"), result)
+        assertEquals(OGThumbnailResult.NotStored("post-changed"), result)
         assertEquals(listOf(storage.puts.single().name), storage.deletes)
     }
 
@@ -99,14 +99,14 @@ class OgThumbnailServiceTest {
     @Test
     fun `다시 인코딩한 결과가 원본보다 작지 않으면 올리지 않고 같은 이름의 옛 사본을 지운다`() {
         val source = jpeg(noisy(480, 360), quality = 0.3f)
-        val resized = OgThumbnailResizer.resize(source) as OgThumbnailResizer.Resized
+        val resized = OGThumbnailResizer.resize(source) as OGThumbnailResizer.Resized
         assertTrue(resized.bytes.size >= source.size, "고정물 전제: 다시 인코딩하면 원본보다 커야 한다")
         val ogImage = serve(contentType = "image/jpeg", body = source)
         val hash = sha256Hex(ogImage).take(12)
 
         val result = service().createThumbnail(postId, ogImage)
 
-        assertEquals(OgThumbnailResult.NotStored("not-smaller"), result)
+        assertEquals(OGThumbnailResult.NotStored("not-smaller"), result)
         assertEquals(emptyList<FakeThumbnailStorage.Put>(), storage.puts)
         assertEquals(listOf("$postId-$hash.jpg", "$postId-$hash.png"), storage.deletes)
         verifyNoInteractions(postRepository)
@@ -116,7 +116,7 @@ class OgThumbnailServiceTest {
     fun `8MB를 넘는 원본은 사본을 만들지 않는다`() {
         val ogImage = serve(contentType = "image/png", body = ByteArray(8 * 1024 * 1024 + 1))
 
-        assertEquals(OgThumbnailResult.NotStored("too-large"), service().createThumbnail(postId, ogImage))
+        assertEquals(OGThumbnailResult.NotStored("too-large"), service().createThumbnail(postId, ogImage))
         assertEquals(emptyList<FakeThumbnailStorage.Put>(), storage.puts)
         verifyNoInteractions(postRepository)
     }
@@ -128,14 +128,14 @@ class OgThumbnailServiceTest {
 
         val result = service().createThumbnail(postId, ogImage)
 
-        assertEquals(OgThumbnailResult.NotStored("post-changed"), result)
+        assertEquals(OGThumbnailResult.NotStored("post-changed"), result)
     }
 
     @Test
     fun `image가 아닌 응답이면 사본을 만들지 않는다`() {
         val ogImage = serve(contentType = "text/html; charset=utf-8", body = "<html></html>".toByteArray())
 
-        assertEquals(OgThumbnailResult.NotStored("not-image"), service().createThumbnail(postId, ogImage))
+        assertEquals(OGThumbnailResult.NotStored("not-image"), service().createThumbnail(postId, ogImage))
         assertEquals(emptyList<FakeThumbnailStorage.Put>(), storage.puts)
         verifyNoInteractions(postRepository)
     }
@@ -144,7 +144,7 @@ class OgThumbnailServiceTest {
     fun `원본이 2xx가 아니면 사본을 만들지 않는다`() {
         val ogImage = serve(contentType = "image/png", body = png(10, 10), status = 404)
 
-        assertEquals(OgThumbnailResult.NotStored("status-404"), service().createThumbnail(postId, ogImage))
+        assertEquals(OGThumbnailResult.NotStored("status-404"), service().createThumbnail(postId, ogImage))
     }
 
     // 공개 주소가 응답에서 내부 주소로 보내는 SSRF 우회. 리다이렉트마다 다시 검증한다 - 가는 곳은 같은 테스트 서버지만 이름이
@@ -154,7 +154,7 @@ class OgThumbnailServiceTest {
     fun `내부 주소로 가는 리다이렉트는 따라가지 않는다`() {
         val ogImage = serve(contentType = "image/png", body = png(1920, 1080), redirectToLocalhost = true)
 
-        assertEquals(OgThumbnailResult.NotStored("url-rejected"), service().createThumbnail(postId, ogImage))
+        assertEquals(OGThumbnailResult.NotStored("url-rejected"), service().createThumbnail(postId, ogImage))
         assertEquals(1, requests.get())
         assertEquals(emptyList<FakeThumbnailStorage.Put>(), storage.puts)
     }
@@ -163,7 +163,7 @@ class OgThumbnailServiceTest {
     fun `읽지 못하는 형식이면 사본을 만들지 않는다`() {
         val ogImage = serve(contentType = "image/webp", body = "RIFF".toByteArray() + ByteArray(4) + "WEBPVP8 ".toByteArray() + ByteArray(18))
 
-        assertEquals(OgThumbnailResult.NotStored("unsupported-format"), service().createThumbnail(postId, ogImage))
+        assertEquals(OGThumbnailResult.NotStored("unsupported-format"), service().createThumbnail(postId, ogImage))
         verifyNoInteractions(postRepository)
     }
 
@@ -174,7 +174,7 @@ class OgThumbnailServiceTest {
 
         val result = service(FakeThumbnailStorage(enabled = false)).createThumbnail(postId, ogImage)
 
-        assertEquals(OgThumbnailResult.NotStored("storage-off"), result)
+        assertEquals(OGThumbnailResult.NotStored("storage-off"), result)
         assertEquals(0, requests.get())
         verifyNoInteractions(postRepository)
     }
@@ -184,18 +184,18 @@ class OgThumbnailServiceTest {
         val old = "https://old.example/og.png"
         val new = "https://new.example/og.png"
 
-        service().handleOgImageChanged(PostOgImageChangedEvent(postId, previousOgImage = old, ogImage = new))
+        service().handleOGImageChanged(PostOGImageChangedEvent(postId, previousOGImage = old, ogImage = new))
 
         val hash = sha256Hex(old).take(12)
         assertEquals(listOf("$postId-$hash.jpg", "$postId-$hash.png"), storage.deletes)
-        verify(jobPublisher).publish(OgThumbnailJobHandler.JOB_NAME, OgThumbnailJobEvent(postId, new), "postId: $postId")
+        verify(jobPublisher).publish(OGThumbnailJobHandler.JOB_NAME, OGThumbnailJobEvent(postId, new), "postId: $postId")
     }
 
     @Test
     fun `글을 지우면 옛 사본만 지우고 잡을 맡기지 않는다`() {
         val old = "https://old.example/og.png"
 
-        service().handleOgImageChanged(PostOgImageChangedEvent(postId, previousOgImage = old, ogImage = null))
+        service().handleOGImageChanged(PostOGImageChangedEvent(postId, previousOGImage = old, ogImage = null))
 
         assertEquals(2, storage.deletes.size)
         verifyNoInteractions(jobPublisher)
@@ -205,10 +205,10 @@ class OgThumbnailServiceTest {
     fun `새 글은 지울 사본 없이 잡만 맡긴다`() {
         val new = "https://new.example/og.png"
 
-        service().handleOgImageChanged(PostOgImageChangedEvent(postId, previousOgImage = null, ogImage = new))
+        service().handleOGImageChanged(PostOGImageChangedEvent(postId, previousOGImage = null, ogImage = new))
 
         assertEquals(emptyList<String>(), storage.deletes)
-        verify(jobPublisher).publish(OgThumbnailJobHandler.JOB_NAME, OgThumbnailJobEvent(postId, new), "postId: $postId")
+        verify(jobPublisher).publish(OGThumbnailJobHandler.JOB_NAME, OGThumbnailJobEvent(postId, new), "postId: $postId")
     }
 
     // 지우기는 본 요청(삭제·수정)을 막지 않는다 - SupabaseStorageService.deleteObjectsByPublicUrls 선례
@@ -218,13 +218,13 @@ class OgThumbnailServiceTest {
         val new = "https://new.example/og.png"
 
         assertDoesNotThrow {
-            service(failing).handleOgImageChanged(PostOgImageChangedEvent(postId, previousOgImage = "https://old.example/og.png", ogImage = new))
+            service(failing).handleOGImageChanged(PostOGImageChangedEvent(postId, previousOGImage = "https://old.example/og.png", ogImage = new))
         }
 
-        verify(jobPublisher).publish(OgThumbnailJobHandler.JOB_NAME, OgThumbnailJobEvent(postId, new), "postId: $postId")
+        verify(jobPublisher).publish(OGThumbnailJobHandler.JOB_NAME, OGThumbnailJobEvent(postId, new), "postId: $postId")
     }
 
-    private fun service(storage: ThumbnailStorage = this.storage) = OgThumbnailService(postRepository, extractor, storage, jobPublisher)
+    private fun service(storage: ThumbnailStorage = this.storage) = OGThumbnailService(postRepository, extractor, storage, jobPublisher)
 
     // /og.png가 원본이다. redirectToLocalhost면 /og.png는 같은 서버의 localhost 주소(/inner.png)로 보내고 그쪽이 원본을 준다
     private fun serve(contentType: String, body: ByteArray, status: Int = 200, redirectToLocalhost: Boolean = false): String {

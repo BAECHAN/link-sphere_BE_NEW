@@ -58,7 +58,7 @@ class SafeConnectTest {
         assertTrue(receivedAcceptLanguage?.startsWith("ko-KR") == true, "actual=$receivedAcceptLanguage")
     }
 
-    // 사본 잡의 원본 받기(OgThumbnailService). 시간 한도는 연결부터 본문 끝까지 합친 값이라야 한다 - 한 바이트씩 흘려 보내는 서버가
+    // 사본 잡의 원본 받기(OGThumbnailService). 시간 한도는 연결부터 본문 끝까지 합친 값이라야 한다 - 한 바이트씩 흘려 보내는 서버가
     // 읽기마다 한도 안에 들어와도 잡이 끝나지 않으면 안 된다. 합친 값이 아니면 이 테스트는 @Timeout(10초)에 걸린다
     @Test
     @Timeout(10, unit = TimeUnit.SECONDS)

@@ -24,7 +24,7 @@ class UploadedImageCleaner(
     }
 
     /**
-     * 파일을 먼저 지운다. 실패하면 기록이 남아 고아 이미지 정리([OrphanImageGcService])가 다시 지울 수 있다. 부르는 쪽(댓글 삭제)을 막지
+     * 파일을 먼저 지운다. 실패하면 기록이 남아 고아 이미지 정리([OrphanImageGCService])가 다시 지울 수 있다. 부르는 쪽(댓글 삭제)을 막지
      * 않도록 실패는 로그만 남긴다.
      */
     fun delete(imageIds: List<UUID>) {

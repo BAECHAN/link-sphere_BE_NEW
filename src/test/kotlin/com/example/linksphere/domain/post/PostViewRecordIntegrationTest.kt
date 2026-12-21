@@ -73,7 +73,7 @@ class PostViewRecordIntegrationTest {
 
         assertEquals(1, postService.recordView(postId, viewer, null).viewCount)
 
-        assertEquals(1, viewCountInDb())
+        assertEquals(1, viewCountInDB())
         assertEquals(true, viewedAfter2001(viewer))
     }
 
@@ -107,7 +107,7 @@ class PostViewRecordIntegrationTest {
         assertEquals(2, postService.recordView(postId, null, null).viewCount)
     }
 
-    private fun viewCountInDb(): Int = jdbc.queryForObject("SELECT COALESCE(view_count, 0) FROM posts WHERE id = ?", Int::class.java, postId)!!
+    private fun viewCountInDB(): Int = jdbc.queryForObject("SELECT COALESCE(view_count, 0) FROM posts WHERE id = ?", Int::class.java, postId)!!
 
     private fun viewedAfter2001(userId: UUID): Boolean = jdbc.queryForObject(
         "SELECT viewed_at > '2001-01-01' FROM post_views WHERE user_id = ? AND post_id = ?",

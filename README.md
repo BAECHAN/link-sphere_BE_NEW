@@ -85,8 +85,8 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── PostVisibility.kt            # 비공개 글을 작성자 외에는 404로 숨기는 게이트
 │   │   ├── PostLookupService.kt         # 다른 패키지가 글을 id로 묻는 창구(볼 수 있는 글인지·작성자·제목·링크 카드 정보)
 │   │   ├── PostLinkParser.kt            # 주소가 우리 글 상세(/post/<id>)인지 읽어 글 id를 줌(댓글 링크 카드용)
-│   │   ├── PostOgController.kt          # 메신저 미리보기 봇용 글 OG 태그 HTML(GET /og/post/{id}) — ApiResponse로 감싸지 않음
-│   │   ├── PostOgService.kt             # 그 HTML 조립(항상 비로그인 기준, 볼 수 없는 글은 사이트 기본값)
+│   │   ├── PostOGController.kt          # 메신저 미리보기 봇용 글 OG 태그 HTML(GET /og/post/{id}) — ApiResponse로 감싸지 않음
+│   │   ├── PostOGService.kt             # 그 HTML 조립(항상 비로그인 기준, 볼 수 없는 글은 사이트 기본값)
 │   │   ├── PostLinkPreview.kt           # comment에 내주는 전용 객체(링크 카드에 쓸 글 제목·설명·썸네일, TablePost 대신)
 │   │   ├── PostCandidateService.kt      # 다른 패키지가 가진 글 id 가운데로 목록을 묻는 창구(보이는 글·정렬 키·응답 조립)
 │   │   ├── PostSearchFlow.kt            # 피드·북마크함 공통 검색 흐름(임베딩·자판 보정·검색 로그)
@@ -94,17 +94,17 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── PostInteractionPort.kt       # 글 응답의 좋아요·북마크와 글 등록 때의 북마크 저장을 묻는 약속(interaction이 구현)
 │   │   ├── PostLifecycleEvents.kt       # 글 삭제 직전 이벤트(다른 패키지가 듣고 자기 데이터를 정리)
 │   │   ├── PostAIService.kt             # AI 분석 비동기 처리
-│   │   ├── PostAiResultProcessor.kt     # 그 분석이 글을 읽고 쓰는 짧은 트랜잭션(저장 직전에 잠그고 다시 읽음)
+│   │   ├── PostAIResultProcessor.kt     # 그 분석이 글을 읽고 쓰는 짧은 트랜잭션(저장 직전에 잠그고 다시 읽음)
 │   │   ├── PostWriteProcessor.kt        # 글 등록·수정이 읽고 쓰는 짧은 트랜잭션(크롤링은 그 밖에서, 저장 직전에 다시 확인)
-│   │   ├── AiAnalysisJobHandler.kt      # ai-analysis 잡 처리기(JobHandler)
+│   │   ├── AIAnalysisJobHandler.kt      # ai-analysis 잡 처리기(JobHandler)
 │   │   ├── PostResponseAssembler.kt     # 목록·상세 응답 조립(작성자·좋아요·북마크·댓글수 batch fetch)
 │   │   ├── PostCategoryClassifier.kt    # AI 카테고리 분류
 │   │   ├── PostSearchQuery.kt           # 키워드·의미 검색 조건 조립
 │   │   ├── LinkPreviewController.kt     # 등록 전 링크 미리보기 API(GET /link-preview) — 부품은 linkpreview/
-│   │   ├── OgThumbnailService.kt        # 피드 카드용 og 이미지 사본: 받기·줄이기·저장, 원본 주소가 그대로일 때만 컬럼 갱신(docs/OG-THUMBNAIL.md)
-│   │   ├── OgThumbnailResizer.kt        # 사본 줄이기(960×540을 덮는 최소 크기, 투명하면 PNG·아니면 JPEG)
-│   │   ├── OgThumbnailJobHandler.kt     # og-thumbnail 잡 처리기
-│   │   ├── OgThumbnailBackfillService.kt / OgThumbnailBackfillJobHandler.kt  # 사본 없는 기존 글 소급(og-thumbnail-backfill, 사람이 부름)
+│   │   ├── OGThumbnailService.kt        # 피드 카드용 og 이미지 사본: 받기·줄이기·저장, 원본 주소가 그대로일 때만 컬럼 갱신(docs/OG-THUMBNAIL.md)
+│   │   ├── OGThumbnailResizer.kt        # 사본 줄이기(960×540을 덮는 최소 크기, 투명하면 PNG·아니면 JPEG)
+│   │   ├── OGThumbnailJobHandler.kt     # og-thumbnail 잡 처리기
+│   │   ├── OGThumbnailBackfillService.kt / OGThumbnailBackfillJobHandler.kt  # 사본 없는 기존 글 소급(og-thumbnail-backfill, 사람이 부름)
 │   │   ├── PostMemberEventListener.kt   # 회원 영구 삭제 때 그 회원의 조회 기록 삭제
 │   │   └── TablePost.kt
 │   ├── linkpreview/                     # URL 검증·메타데이터 추출·미리보기 캐시(API는 post/LinkPreviewController)
@@ -170,14 +170,14 @@ src/main/kotlin/com/example/linksphere/
 │       ├── ImageUploadDTO.kt
 │       ├── UploadedImageRepository.kt / TableUploadedImage.kt
 │       ├── UploadedImageCleaner.kt      # 쓰지 않게 된 이미지의 사본과 기록 삭제(댓글 삭제 이벤트·삭제 API·정리 잡)
-│       ├── OrphanImageGcService.kt      # 어디서도 참조하지 않는 스토리지 이미지 회수(EventBridge 잡)
-│       └── OrphanImageGcJobHandler.kt   # orphan-image-gc 잡 처리기
+│       ├── OrphanImageGCService.kt      # 어디서도 참조하지 않는 스토리지 이미지 회수(EventBridge 잡)
+│       └── OrphanImageGCJobHandler.kt   # orphan-image-gc 잡 처리기
 ├── global/
 │   ├── common/
 │   │   ├── ApiResponse.kt               # 공통 응답 래퍼
 │   │   ├── SecurityUtils.kt             # Authentication?.getUserId() 확장 함수
 │   │   ├── SecureToken.kt               # 세션·비밀번호재설정 등 불투명 토큰 발급·해시
-│   │   ├── ClientIpResolver.kt          # CloudFront-Viewer-Address 헤더에서 요청자 IP 추출
+│   │   ├── ClientIPResolver.kt          # CloudFront-Viewer-Address 헤더에서 요청자 IP 추출
 │   │   ├── Paging.kt                    # 목록 size 상한(1~50)
 │   │   ├── CursorCodec.kt               # 목록 cursor 인코딩·검증
 │   │   ├── SeekPredicate.kt             # "이 키 다음부터" 조건식(방향 혼합)
@@ -290,7 +290,7 @@ src/main/kotlin/com/example/linksphere/
 
 `/og/post/{id}`는 JSON이 아니라 HTML을 준다. 카카오톡·Slack 같은 미리보기 봇이 글 주소(`/post/<id>`)를 열면 CloudFront Function이
 그 요청만 이리로 보낸다. 항상 비로그인 기준이라 공개 글만 그 글의 제목·설명·썸네일이 실리고, 볼 수 없는 글·없는 글은 사이트 이름·소개만
-실린다(`PostOgController`).
+실린다(`PostOGController`).
 
 **게시글 목록 쿼리 파라미터**: `category`, `search`, `filter`, `nickname`, `cursor`, `size`. 첫 쪽은 `cursor` 없이 요청하고 다음 쪽은 응답의 `nextCursor`를 보낸다(`null`이면 끝). `page`는 받지 않는다([`docs/PAGINATION.md`](docs/PAGINATION.md) §5.1).
 

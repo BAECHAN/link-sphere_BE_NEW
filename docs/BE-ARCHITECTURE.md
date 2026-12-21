@@ -7,7 +7,7 @@
 > **읽고 나면**: 요청이 어느 코드를 거치는지, 레이어끼리 무엇을 참조하고 어떤 타입을 주고받는지(§3) 따라갈 수 있고, 자동 검사(§2)와 선례 패턴(§7)에 맞춰 새 코드를 쓸 수 있다.
 > 지금 코드가 규칙과 어긋나는 곳은 §9에 모아 두었다 — 그쪽을 본떠 쓰지 않는다.
 >
-> **마지막 검토**: 2026-12-21 ("남은 것"의 "없어질 예정인 기능"만 고침 — Firebase 발송을 FID로 바꿔 남은 것이 없음). 같은 날 앞서 (§3에 "다른 도메인에 일을 시키는 방법"만 더함 — 직접 부르기·`*Port`·이벤트를 고르는 기준). 같은 날 앞서 (§3의 참조 표와 "다른 도메인의 것은 어디까지 쓰나"만 고침 — 다른 도메인의 저장소도 된다고 틀리게 적힌 칸을 바로잡고 기준을 적음). 같은 날 앞서 (§3 "함수 이름"만 고침 — 지우는 낱말 네 개와 `resolve…`의 뜻을 더함). 같은 날 앞서 (§2 검사 표, §3 "함수 이름", §7-8, §10만 고침 — 여러 개짜리 함수의 `List`·`Map` 접미사를 복수형으로 되돌리고 `s` 짝 검사를 뺌). 같은 날 앞서 (§1 잡 표의 `orphan-image-gc` 행만 고침 — `OrphanImageGcService.collect`가 `purgeOrphans`로 바뀜). 같은 날 앞서 (§1 잡 표, §2 검사 표, §3 "함수 이름", §6·§7-5의 함수 이름, §10만 고침 — 함수 이름에 `Job`을 넣지 않는 규칙을 더하고 바뀐 함수 이름을 맞춤). 같은 날 앞서 (Spring Boot 4 이동: §11 지원 버전 행과 "남은 것"의 같은 항목만 고침). 같은 날 앞서 ("남은 것"의 2026-10-31 `integrationTest` 항목에 재검사 건너뛰기만 덧붙임). 2026-12-20 (§2 검사 표, §3 "함수 이름", §7-8, §10만 고침 — 하나짜리와 여러 개짜리 함수의 이름 규칙을 더하고 바뀐 함수 이름을 맞춤). 같은 날 앞서 (§1 패키지 역할 표의 `infra` 행만 고침 — `infra/fcm`이 `domain`을 참조하는 예외를 적음). 같은 날 앞서 (§1 패키지 그래프의 comment → ratelimit과 §3 컨트롤러 레이트리밋 항목만 고침 — 댓글 횟수 한도를 더함). 같은 날 앞서 ("남은 것"의 Spring Boot 4 항목과 §11 표의 지원 버전 행만 고침 — 3.5.16에 걸리는 취약점 권고가 나옴). 이전 2026-12-19 (§3 "조회 함수의 인자를 묶을 때"에 피드의 예와 화면이 보낸 글자의 기준만 더함). 같은 날 앞서 (§3에 "조회 함수의 인자를 묶을 때"만 더함 — 북마크 목록 조회의 인자를 묶음). 같은 날 앞서 (§3의 다른 도메인 금지 항목과 `*Finder` 기준, §7-8의 내 댓글 항목, §11의 Spring Modulith 행, "남은 것"의 linkpreview 항목만 고침 — 목록 조회를 `*Finder`로 떼는 기준을 정하고 Modulith 도입을 보류로 바꿈). 같은 날 앞서 (§2 검사 표, §3의 함수 이름·역할 접미사 표, §10의 새 클래스·함수 항목, §7의 바뀐 함수 이름만 고침 — 이름 규칙을 정하고 테스트로 막음). 이전 2026-12-17 (§1의 `global/common` 목록과 §6의 외부 호출 항목만 고침 — 봇이 먼저 읽은 결과를 인자로 넘김, LIKE 패턴 함수). 같은 날 앞서 (§5 세션 토큰 항목과 §7-2의 세션을 바꾸는 코드 항목만 고침 — 세션을 바꾸기 전에 회원을 잠금). 같은 날 앞서 (§1 잡 표의 `account-purge`와 패키지 그래프의 member → ratelimit, §3 컨트롤러 레이트리밋, §4의 오류 응답과 code 표, §7-12의 예시만 고침 — 비밀번호를 이어서 5번 틀리면 잠금, 쉬운 비밀번호 막기). 이전 2026-12-16 (§7-5의 잠그고 다시 읽기 항목에 댓글과 잠그는 순서만 더함). 이전 2026-12-16 (§1 패키지 그래프의 member → ratelimit, §3 컨트롤러 레이트리밋 항목만 고침 — 비밀번호 시도와 링크를 다시 읽는 글 수정의 한도를 더함). 이전 2026-12-16 (§5 "역할을 추가하려면", §8 표의 DB 구조 규칙 행, §10 "새 도메인" 항목만 고침 — DB 구조를 검사하는 테스트를 더함). 이전 2026-12-16 (§1 잡 표의 `feed-item`, §3 접미사 표의 `*Processor` 행, §6의 선언 위치와 외부 호출 항목, §7-5·§7-14의 저장 클래스와 크롤링 횟수, §9 표의 외부 호출 행만 고침 — 크롤링하는 동안 DB 연결을 놓음). 이전 2026-12-16 (§7-6에 등록하지 않은 이미지를 지우는 API만 더함). 이전 2026-12-16 (§3 접미사 표의 `*Processor` 행, §6의 외부 호출 항목, §7-5의 원본이 바뀌는 잡 항목, §9 표의 외부 호출 행만 고침 — AI 분석이 그 사이의 글 수정을 덮지 않게 함). 이전 2026-12-15 (§1 패키지 역할·그래프의 `global/storage`, §4 code 표의 이미지 업로드 세 행만 고침 — 내용으로 검사하는 이미지 업로드 API를 더함). 이전 2026-11-30 (§1 잡 표의 `comment-postprocess` 맡기는 조건만 고침 — 댓글 수정은 다시 크롤링할 외부 링크가 있을 때만 뒷일을 맡김). 이전 2026-11-25 (§1 그림·잡 표·패키지 역할·그래프, §7-5·§7-7·§7-11만 고침 — og 이미지 사본 잡 두 개와 사본 저장 인터페이스 `global/storage`를 더함). 이전 2026-11-23 (§4 code 표의 `LoginRequiredException` 행, §5 공개 GET 항목, §7-8 id 집합 필터 문장만 고침 — 토큰 없이 보낸 로그인 전용 `filter`를 401로 거절함). 이전 2026-11-19 (§2 반환 규칙 행과 §4 성공 응답의 HTML 예외만 고침 — 메신저 미리보기 봇용 OG HTML 엔드포인트를 더함). 같은 날 앞서 (§7-8·§7-10의 `PostLookupService` 항목만 고침 — 댓글의 우리 글 링크 카드를 글에서 직접 읽게 함). 이전 2026-11-18 (§7-8의 id 집합 필터 항목만 고침 — `filter=isLiked`가 최근 좋아요 10,000개만 넘기게 함). 같은 날 앞서 (§4 실패 표의 `BOOKMARK_LIMIT_EXCEEDED` 행과 §7 상수 항목의 `BookmarkLimits`만 고침 — 회원당 북마크 저장 한도를 더함). 이전 2026-11-17 (§2 검사 표와 §3의 다른 도메인 금지 항목만 고침 — `@Query` 문자열에 적은 다른 패키지의 엔티티·테이블 이름 검사를 더함). 이전 2026-11-16 (§2·§3의 위반 수, §5 역할·권한 흐름, §6 메서드 이름만 고침 — auth가 회원 테이블을 조인하지 않고 역할을 member에 묻게 함). 같은 날 앞서 (§1 그래프, §2·§3의 위반 수, §3 접미사 표, §7-5만 고침 — 탈퇴 로직을 member로 옮기고 다른 패키지의 데이터는 동기 이벤트를 듣는 쪽이 지우게 함). 같은 날 앞서 (§1 패키지 역할·그래프, §2 검사 표, §3 global → domain 예외, §9 순환 간선만 고침 — `ErrorResponse`를 `global/exception`으로 옮기고 `SecurityConfig`가 auth 필터의 구체 타입을 모르게 함). 같은 날 앞서 (§1 잡 표·패키지 역할·그래프, §3 접미사 표, §7-5, §9 순환 간선만 고침 — 뒷일 전달을 `global/job`으로 옮김). 이전 2026-11-15 (§1 패키지 그래프, §8 순수 함수 테스트 예시 경로, "남은 것"의 linkpreview 항목만 고침. 같은 날 §11 도구 선택 표의 Detekt 행도 고침). 이전 2026-11-12 (§4 실패 표의 `page=-1` 예, §7-8 N+1의 `countQuery` 예, §7-9 페이징의 `page` 서술만 고침, 같은 날 `page` 400 코드 제거를 반영). 이전 2026-11-11 (§3 컨트롤러·Service에 두는 한도와 §7-3 조회 기록만 고침). 이전 2026-11-10 (§1 요청 파이프라인의 서빙 경로만 고침), 2026-11-07
+> **마지막 검토**: 2026-12-21 (§2 검사 표, §3 "약어 표기", §10만 고침 — 두 글자 약어를 모두 대문자로 쓰는 규칙을 더하고 바뀐 이름을 맞춤). 같은 날 앞서 ("남은 것"의 "없어질 예정인 기능"만 고침 — Firebase 발송을 FID로 바꿔 남은 것이 없음). 같은 날 앞서 (§3에 "다른 도메인에 일을 시키는 방법"만 더함 — 직접 부르기·`*Port`·이벤트를 고르는 기준). 같은 날 앞서 (§3의 참조 표와 "다른 도메인의 것은 어디까지 쓰나"만 고침 — 다른 도메인의 저장소도 된다고 틀리게 적힌 칸을 바로잡고 기준을 적음). 같은 날 앞서 (§3 "함수 이름"만 고침 — 지우는 낱말 네 개와 `resolve…`의 뜻을 더함). 같은 날 앞서 (§2 검사 표, §3 "함수 이름", §7-8, §10만 고침 — 여러 개짜리 함수의 `List`·`Map` 접미사를 복수형으로 되돌리고 `s` 짝 검사를 뺌). 같은 날 앞서 (§1 잡 표의 `orphan-image-gc` 행만 고침 — `OrphanImageGCService.collect`가 `purgeOrphans`로 바뀜). 같은 날 앞서 (§1 잡 표, §2 검사 표, §3 "함수 이름", §6·§7-5의 함수 이름, §10만 고침 — 함수 이름에 `Job`을 넣지 않는 규칙을 더하고 바뀐 함수 이름을 맞춤). 같은 날 앞서 (Spring Boot 4 이동: §11 지원 버전 행과 "남은 것"의 같은 항목만 고침). 같은 날 앞서 ("남은 것"의 2026-10-31 `integrationTest` 항목에 재검사 건너뛰기만 덧붙임). 2026-12-20 (§2 검사 표, §3 "함수 이름", §7-8, §10만 고침 — 하나짜리와 여러 개짜리 함수의 이름 규칙을 더하고 바뀐 함수 이름을 맞춤). 같은 날 앞서 (§1 패키지 역할 표의 `infra` 행만 고침 — `infra/fcm`이 `domain`을 참조하는 예외를 적음). 같은 날 앞서 (§1 패키지 그래프의 comment → ratelimit과 §3 컨트롤러 레이트리밋 항목만 고침 — 댓글 횟수 한도를 더함). 같은 날 앞서 ("남은 것"의 Spring Boot 4 항목과 §11 표의 지원 버전 행만 고침 — 3.5.16에 걸리는 취약점 권고가 나옴). 이전 2026-12-19 (§3 "조회 함수의 인자를 묶을 때"에 피드의 예와 화면이 보낸 글자의 기준만 더함). 같은 날 앞서 (§3에 "조회 함수의 인자를 묶을 때"만 더함 — 북마크 목록 조회의 인자를 묶음). 같은 날 앞서 (§3의 다른 도메인 금지 항목과 `*Finder` 기준, §7-8의 내 댓글 항목, §11의 Spring Modulith 행, "남은 것"의 linkpreview 항목만 고침 — 목록 조회를 `*Finder`로 떼는 기준을 정하고 Modulith 도입을 보류로 바꿈). 같은 날 앞서 (§2 검사 표, §3의 함수 이름·역할 접미사 표, §10의 새 클래스·함수 항목, §7의 바뀐 함수 이름만 고침 — 이름 규칙을 정하고 테스트로 막음). 이전 2026-12-17 (§1의 `global/common` 목록과 §6의 외부 호출 항목만 고침 — 봇이 먼저 읽은 결과를 인자로 넘김, LIKE 패턴 함수). 같은 날 앞서 (§5 세션 토큰 항목과 §7-2의 세션을 바꾸는 코드 항목만 고침 — 세션을 바꾸기 전에 회원을 잠금). 같은 날 앞서 (§1 잡 표의 `account-purge`와 패키지 그래프의 member → ratelimit, §3 컨트롤러 레이트리밋, §4의 오류 응답과 code 표, §7-12의 예시만 고침 — 비밀번호를 이어서 5번 틀리면 잠금, 쉬운 비밀번호 막기). 이전 2026-12-16 (§7-5의 잠그고 다시 읽기 항목에 댓글과 잠그는 순서만 더함). 이전 2026-12-16 (§1 패키지 그래프의 member → ratelimit, §3 컨트롤러 레이트리밋 항목만 고침 — 비밀번호 시도와 링크를 다시 읽는 글 수정의 한도를 더함). 이전 2026-12-16 (§5 "역할을 추가하려면", §8 표의 DB 구조 규칙 행, §10 "새 도메인" 항목만 고침 — DB 구조를 검사하는 테스트를 더함). 이전 2026-12-16 (§1 잡 표의 `feed-item`, §3 접미사 표의 `*Processor` 행, §6의 선언 위치와 외부 호출 항목, §7-5·§7-14의 저장 클래스와 크롤링 횟수, §9 표의 외부 호출 행만 고침 — 크롤링하는 동안 DB 연결을 놓음). 이전 2026-12-16 (§7-6에 등록하지 않은 이미지를 지우는 API만 더함). 이전 2026-12-16 (§3 접미사 표의 `*Processor` 행, §6의 외부 호출 항목, §7-5의 원본이 바뀌는 잡 항목, §9 표의 외부 호출 행만 고침 — AI 분석이 그 사이의 글 수정을 덮지 않게 함). 이전 2026-12-15 (§1 패키지 역할·그래프의 `global/storage`, §4 code 표의 이미지 업로드 세 행만 고침 — 내용으로 검사하는 이미지 업로드 API를 더함). 이전 2026-11-30 (§1 잡 표의 `comment-postprocess` 맡기는 조건만 고침 — 댓글 수정은 다시 크롤링할 외부 링크가 있을 때만 뒷일을 맡김). 이전 2026-11-25 (§1 그림·잡 표·패키지 역할·그래프, §7-5·§7-7·§7-11만 고침 — og 이미지 사본 잡 두 개와 사본 저장 인터페이스 `global/storage`를 더함). 이전 2026-11-23 (§4 code 표의 `LoginRequiredException` 행, §5 공개 GET 항목, §7-8 id 집합 필터 문장만 고침 — 토큰 없이 보낸 로그인 전용 `filter`를 401로 거절함). 이전 2026-11-19 (§2 반환 규칙 행과 §4 성공 응답의 HTML 예외만 고침 — 메신저 미리보기 봇용 OG HTML 엔드포인트를 더함). 같은 날 앞서 (§7-8·§7-10의 `PostLookupService` 항목만 고침 — 댓글의 우리 글 링크 카드를 글에서 직접 읽게 함). 이전 2026-11-18 (§7-8의 id 집합 필터 항목만 고침 — `filter=isLiked`가 최근 좋아요 10,000개만 넘기게 함). 같은 날 앞서 (§4 실패 표의 `BOOKMARK_LIMIT_EXCEEDED` 행과 §7 상수 항목의 `BookmarkLimits`만 고침 — 회원당 북마크 저장 한도를 더함). 이전 2026-11-17 (§2 검사 표와 §3의 다른 도메인 금지 항목만 고침 — `@Query` 문자열에 적은 다른 패키지의 엔티티·테이블 이름 검사를 더함). 이전 2026-11-16 (§2·§3의 위반 수, §5 역할·권한 흐름, §6 메서드 이름만 고침 — auth가 회원 테이블을 조인하지 않고 역할을 member에 묻게 함). 같은 날 앞서 (§1 그래프, §2·§3의 위반 수, §3 접미사 표, §7-5만 고침 — 탈퇴 로직을 member로 옮기고 다른 패키지의 데이터는 동기 이벤트를 듣는 쪽이 지우게 함). 같은 날 앞서 (§1 패키지 역할·그래프, §2 검사 표, §3 global → domain 예외, §9 순환 간선만 고침 — `ErrorResponse`를 `global/exception`으로 옮기고 `SecurityConfig`가 auth 필터의 구체 타입을 모르게 함). 같은 날 앞서 (§1 잡 표·패키지 역할·그래프, §3 접미사 표, §7-5, §9 순환 간선만 고침 — 뒷일 전달을 `global/job`으로 옮김). 이전 2026-11-15 (§1 패키지 그래프, §8 순수 함수 테스트 예시 경로, "남은 것"의 linkpreview 항목만 고침. 같은 날 §11 도구 선택 표의 Detekt 행도 고침). 이전 2026-11-12 (§4 실패 표의 `page=-1` 예, §7-8 N+1의 `countQuery` 예, §7-9 페이징의 `page` 서술만 고침, 같은 날 `page` 400 코드 제거를 반영). 이전 2026-11-11 (§3 컨트롤러·Service에 두는 한도와 §7-3 조회 기록만 고침). 이전 2026-11-10 (§1 요청 파이프라인의 서빙 경로만 고침), 2026-11-07
 
 시스템 전체(CloudFront·S3·Lambda·배포 파이프라인)는 FE 레포
 [`docs/SYSTEM-ARCHITECTURE.md`](https://github.com/BAECHAN/link-sphere_FE_NEW/blob/main/docs/SYSTEM-ARCHITECTURE.md)가,
@@ -43,14 +43,14 @@ flowchart TD
 
 | 잡(`linksphereJob`) | 누가 보내나 | 처리기(`JobHandler`) → 받는 Service |
 |---|---|---|
-| `ai-analysis` | 글 등록·수정 커밋 뒤 `PostAIService.handlePostCreatedEvent` → `JobPublisher` | `AiAnalysisJobHandler` → `PostAIService.analyzePost` |
+| `ai-analysis` | 글 등록·수정 커밋 뒤 `PostAIService.handlePostCreatedEvent` → `JobPublisher` | `AIAnalysisJobHandler` → `PostAIService.analyzePost` |
 | `comment-postprocess` | 댓글 등록·답글 커밋 뒤, 수정은 다시 크롤링할 외부 링크가 있을 때만(링크가 바뀌었거나 크롤링으로 얻은 저장값이 없을 때) 그 커밋 뒤 `CommentPostProcessService.handleCommentPostProcess` → `JobPublisher` | `CommentPostProcessJobHandler` → `CommentPostProcessService.notifyAndUpdateLinkMetadata`(FCM 알림·링크 프리뷰) |
 | `feed-crawl` | EventBridge `link-sphere-feed-crawl` 룰 | `FeedCrawlJobHandler` → `FeedCrawlService.collectAndDispatch` → `JobPublisher` |
 | `feed-item` | `FeedCrawlService`(5건씩) | `FeedItemJobHandler` → `FeedCrawlService.processFeedItemAll` → 항목마다 `FeedItemProcessor.prefetch`(원문 미리 읽기)·`processFeedItem` → `PostService.createPost` → 다시 `ai-analysis` |
 | `account-purge` | 같은 EventBridge 룰 | `AccountPurgeJobHandler` → `AccountPurgeService.purgeExpired`, `RateLimitService.purgeExpired`, `PasswordAttemptLimiter.purgeExpired` |
-| `orphan-image-gc` | 같은 EventBridge 룰(`dryRun` 지원) | `OrphanImageGcJobHandler` → `OrphanImageGcService.purgeOrphans` |
-| `og-thumbnail` | 글 등록·og 이미지 주소 변경 커밋 뒤 `OgThumbnailService.handleOgImageChanged` → `JobPublisher` | `OgThumbnailJobHandler` → `OgThumbnailService.createThumbnail` |
-| `og-thumbnail-backfill` | 사람이 CloudShell에서 직접(`limit`·`cursor`, [DEPLOY.md](./DEPLOY.md) 14장) | `OgThumbnailBackfillJobHandler` → `OgThumbnailBackfillService.run` → 글마다 `createThumbnail` |
+| `orphan-image-gc` | 같은 EventBridge 룰(`dryRun` 지원) | `OrphanImageGCJobHandler` → `OrphanImageGCService.purgeOrphans` |
+| `og-thumbnail` | 글 등록·og 이미지 주소 변경 커밋 뒤 `OGThumbnailService.handleOGImageChanged` → `JobPublisher` | `OGThumbnailJobHandler` → `OGThumbnailService.createThumbnail` |
+| `og-thumbnail-backfill` | 사람이 CloudShell에서 직접(`limit`·`cursor`, [DEPLOY.md](./DEPLOY.md) 14장) | `OGThumbnailBackfillJobHandler` → `OGThumbnailBackfillService.run` → 글마다 `createThumbnail` |
 
 - 잡 이름 여덟 개는 떠 있는 호출, EventBridge 룰의 입력, DEPLOY.md의 수동 호출 명령이 쓰는 값이라 바꾸지 않는다(`JobWiringTest`가 고정한다).
 - **뒷일을 어떻게 넘길지는 `app.job.publisher` 설정이 고른다**(`application.yml`). 운영은 `lambda`(`LambdaHandler`가 init에서
@@ -71,7 +71,7 @@ flowchart TD
 |---|---|---|
 | 루트 | `LambdaHandler`(진입점, 잡이면 `JobRunner`로 넘김), `FunctionUrlOriginGuard`, `FunctionUrlResponse`(응답 직렬화) | 전부 |
 | `domain/<도메인>/` | 도메인별 평면 구조 — Controller·Service·Repository·`Table*` 엔티티·`*DTO.kt`와 그 도메인 전용 헬퍼 | 다른 도메인(§3), `global`, `infra` |
-| `global/common/` | 응답 래퍼, `SecurityUtils`, `SecureToken`, `ClientIpResolver`, `Paging`, `CursorCodec`, `SeekPredicate`, `LikePattern`, `KeysetQuery`, `SupabaseStorageService`, `TransactionCallbacks`, `BatchJobLimits` | `domain` 금지(§3) |
+| `global/common/` | 응답 래퍼, `SecurityUtils`, `SecureToken`, `ClientIPResolver`, `Paging`, `CursorCodec`, `SeekPredicate`, `LikePattern`, `KeysetQuery`, `SupabaseStorageService`, `TransactionCallbacks`, `BatchJobLimits` | `domain` 금지(§3) |
 | `global/ratelimit/` | 범용 고정 윈도 레이트리밋 `RateLimitService`와 그 저장소 `RateLimitRepository`·`TableRateLimit`(테이블 이름은 옛 이름 `auth_rate_limits` 그대로) | 위와 같음 |
 | `global/config/` | Security·Swagger·Async 설정. `security/RequestAuthenticationFilter`는 `SecurityConfig`가 받는 요청 인증 필터 타입이고 구현은 auth에 있다(§3) | 위와 같음 |
 | `global/job/` | 뒷일 전달의 인터페이스 `JobPublisher`(맡긴다)·`JobHandler`(처리한다), 이름으로 처리기를 찾는 `JobRunner`, 개발 환경용 `InProcessJobPublisher`, 도구용 `SkippingJobPublisher` | 위와 같음 |
@@ -213,6 +213,7 @@ flowchart LR
 | `find는 없을 수 있는 값을 돌려준다` · `get은 반드시 있는 값을 돌려준다` · `get이 목록을 돌려주면 화면에 보낼 응답이다` | `find…`·`get…`의 이름과 반환형이 어긋남(§3 "함수 이름") | `architecture/NamingRulesTest.kt` |
 | `is와 has는 Boolean을 돌려준다` · `check는 확인한 결과를 돌려준다` · `assert로 시작하는 함수를 만들지 않는다` | Boolean이 아닌 `is…`, 예외만 던지는 `check…`, `assert…`(§3 "함수 이름") | 위와 같음 |
 | `함수 이름에 Job을 넣지 않는다` | 이름에 `Job`이 든 함수 — 누가 부르는지로 지은 이름이다. `global/job` 패키지는 보지 않는다(§3 "함수 이름") | 위와 같음 |
+| `두 글자 약어는 모두 대문자로 쓴다` | `OgThumbnail`처럼 두 글자 약어의 둘째 글자를 소문자로 쓴 클래스·필드·함수·매개변수(§3 "약어 표기") | 위와 같음 |
 | `빈의 이름은 문서의 역할 접미사 표에 있는 접미사로 끝난다` | §3 "역할 접미사" 표에 없는 접미사를 쓴 `@Component`·`@Service` — 표를 직접 읽어 비교한다 | 위와 같음 |
 | `예외 목록의 항목은 모두 실제로 쓰인다` | 없어진 예외가 `NamingRulesTest`의 목록에 남아 다시 생겨도 조용히 통과 | 위와 같음 |
 
@@ -371,8 +372,8 @@ flowchart TD
 | `delete…` | 그것 자체를 없앤다 | `PostService.deletePost` |
 | `remove…` | 묶음에서 뺀다 — 뺀 것은 남는다 | `InteractionService.removeBookmarkFolder`(마지막 폴더에서 뺄 때 북마크도 지우는 것은 `removeBookmarkIfEmpty`를 켠 때뿐이다) |
 | `clear…` | 딸린 것을 한 번에 비운다 | `InteractionService.clearBookmarkFolders`, `PasswordAttemptLimiter.clearLogin` |
-| `purge…` | 정해진 때 도는 잡이 기한이 지났거나 안 쓰는 것을 치운다 | `RateLimitService.purgeExpired`, `OrphanImageGcService.purgeOrphans` |
-| `resolve…` | 받은 값을 풀어 실제로 쓸 값을 정한다. DB에서 찾기만 하면 `find…`·`get…`이다 | `ClientIpResolver.resolve`, `BookmarkFolderService.resolveFolderKey` |
+| `purge…` | 정해진 때 도는 잡이 기한이 지났거나 안 쓰는 것을 치운다 | `RateLimitService.purgeExpired`, `OrphanImageGCService.purgeOrphans` |
+| `resolve…` | 받은 값을 풀어 실제로 쓸 값을 정한다. DB에서 찾기만 하면 `find…`·`get…`이다 | `ClientIPResolver.resolve`, `BookmarkFolderService.resolveFolderKey` |
 
 여러 개짜리 함수는 복수형으로 쓴다. 목록을 돌려주든 id로 찾는 표를 돌려주든 같고, 하나짜리와 `s` 한 글자만 달라도 된다
 (2026-12-21 사용자 결정으로 12-20의 `List`·`Map` 접미사를 되돌렸다, `docs/plans/2026-12-21-plural-naming.md`).
@@ -383,7 +384,7 @@ flowchart TD
 | 없다 — 여러 개에 같은 일을 한다 | `…All` | `PostLookupService.requireVisible` / `requireAllVisible` |
 
 - **하는 일로 짓는다** — 함수 이름에 `Job`을 넣지 않는다. 잡 처리기(`*JobHandler`)가 부르는 함수도 누가 부르는지가 아니라 하는 일로
-  이름 짓는다(`PostAIService.analyzePost`, `OgThumbnailService.createThumbnail`). 같은 함수를 잡 밖(백필 도구)에서도 부르기 때문이다.
+  이름 짓는다(`PostAIService.analyzePost`, `OGThumbnailService.createThumbnail`). 같은 함수를 잡 밖(백필 도구)에서도 부르기 때문이다.
   `Job`이라는 말은 클래스 이름(`*JobHandler`·`*JobPublisher` 등)과 `global/job`에만 쓴다(2026-12-21 사용자 결정,
   `docs/plans/2026-12-21-job-function-naming.md`).
 - **막는 검사** — `NamingRulesTest`가 이름과 반환형이 어긋난 함수와, 이름에 `Job`이 든 함수(`global/job` 제외)를 막는다.
@@ -394,6 +395,34 @@ flowchart TD
 - **예외** — `Authentication?.getUserId()`·`getSessionFamilyId()`는 null을 돌려주지만 이름을 유지한다. 컨트롤러 전체가 쓰는 이름이고,
   null 처리를 빠뜨리면 컴파일러가 잡는다. 목록을 다른 값과 함께 담은 `KeysetSlice`·`LikedPostIds`는 안의 목록이 빌 수 있어 `find…`가
   돌려줘도 된다. 예외를 더하려면 `NamingRulesTest`의 목록에 이유와 함께 적는다.
+
+### 약어 표기
+
+두 글자 약어는 두 글자 모두 대문자로, 더 긴 약어는 첫 글자만 대문자로 쓴다. 클래스·파일·함수·변수에 모두 적용한다(2026-12-21 사용자
+결정, `docs/plans/2026-12-21-two-letter-acronyms.md`). Kotlin 공식 규칙이다: _"두 글자 약어는 두 글자 모두 대문자. 예: `IOStream`"_,
+_"두 글자보다 길면 첫 글자만 대문자. 예: `XmlFormatter`, `HttpInputStream`"_ (번역,
+[Kotlin 코딩 규칙](https://kotlinlang.org/docs/coding-conventions.html)).
+
+| 약어 | 예 |
+|---|---|
+| 두 글자(AI, OG, GC, IP, DB, LD) | `AIStatus`, `OGThumbnailService`, `OrphanImageGCService`, `ClientIPResolver`, `linkOGImage` |
+| 세 글자 이상(URL, FCM, RSS) | `UrlMetadata`, `FcmService` |
+| 변수·함수 이름의 맨 앞 | 모두 소문자 — `aiStatus`, `ogImage` |
+
+그대로 두는 이름:
+
+| 이름 | 이유 |
+|---|---|
+| `userId`의 `Id` | API 필드 이름과 이어져 있다. Kotlin 문서에는 언급이 없고, Microsoft 표기표도 `ID`가 아니라 `Id`를 쓴다([.NET 대소문자 규칙](https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/capitalization-conventions)) |
+| 저장소의 `findAllByAiStatusInAndCreatedAtBefore`, `findAllByUserIdAndAiSummaryIsNull` | Spring Data가 함수 이름에서 엔티티 필드 `aiStatus`·`aiSummary`를 찾는다. 이름으로 조회문을 만드는 함수는 모두 같다 |
+| `PostOGController.getPostOgHtml` | 함수 이름이 공개 스펙의 `operationId`라 FE 생성 코드가 바뀐다 |
+| `*DTO.kt` 파일 이름 | 구조 테스트와 문서가 이 이름으로 파일을 찾는다. 클래스 이름에는 `DTO`를 붙이지 않는다 |
+| 로그 앞머리 `[OgThumbnail]`·`[OgThumbnailBackfill]`·`[OrphanImageGc]` | 지난 로그와 같은 글자로 찾으려고 둔다 |
+
+`durationMs`의 `Ms`처럼 낱말을 줄인 것은 약어로 보지 않는다. `NamingRulesTest`가 위 표의 두 글자 약어를 클래스·필드·함수·매개변수
+이름에서 검사한다. 새 두 글자 약어를 쓰기 시작하면 테스트의 목록에도 더한다. 지역 변수, 테스트
+코드, 값을 저장하지 않는 프로퍼티(인터페이스의 `val` 등)는 보지 않는다. 함수와 매개변수는 저장소·컨트롤러·`tools/`·`global/config`·루트
+패키지에서도 보지 않는다. 이런 곳은 리뷰로 본다.
 
 ### 역할 접미사
 
@@ -406,8 +435,8 @@ flowchart TD
 | `*Finder` | 다른 기능에 물어 가며 한 쪽을 채우는 목록 조회 하나를 맡아, 어떤 항목이 어떤 순서로 나오고 다음 쪽이 있는지 정함. 응답은 만들지 않는다(떼는 기준은 표 아래) | `BookmarkedPostFinder`, `MyCommentFinder` |
 | `*Flow` | 여러 Service가 함께 쓰는 처리 순서 하나. 순서 안의 조회는 부르는 쪽이 넘긴다 | `PostSearchFlow` |
 | `*Assembler` | 여러 Repository를 모아 응답 DTO를 조립(트랜잭션은 호출부 것을 씀) | `PostResponseAssembler` |
-| `*Processor` | 잡이나 외부 호출이 낀 흐름의 DB 작업을 독립된 짧은 트랜잭션으로 처리(같은 클래스 self-invocation을 피하려는 별도 빈) | `FeedItemProcessor`, `PostAiResultProcessor`, `PostWriteProcessor` |
-| `*JobHandler` | 맡겨진 뒷일 한 종류를 받아 Service를 부름(`JobHandler` 구현) | `AiAnalysisJobHandler` |
+| `*Processor` | 잡이나 외부 호출이 낀 흐름의 DB 작업을 독립된 짧은 트랜잭션으로 처리(같은 클래스 self-invocation을 피하려는 별도 빈) | `FeedItemProcessor`, `PostAIResultProcessor`, `PostWriteProcessor` |
+| `*JobHandler` | 맡겨진 뒷일 한 종류를 받아 Service를 부름(`JobHandler` 구현) | `AIAnalysisJobHandler` |
 | `*JobPublisher` | 뒷일을 넘기는 방식 하나(`JobPublisher` 구현) | `LambdaJobPublisher` |
 | `*EventListener` | 다른 패키지가 낸 이벤트를 듣고 자기 데이터만 정리(같은 트랜잭션, §7-5) | `InteractionMemberEventListener` |
 | `*Port` | 다른 패키지에 묻고 싶은 것을 묻는 쪽이 정한 인터페이스(§7-8). 구현은 그 데이터를 가진 패키지가 한다 | `PostCommentPort` |
@@ -423,7 +452,7 @@ flowchart TD
 | `*Filter` | 컨트롤러 앞에서 요청을 거르는 서블릿 필터 | `SessionAuthenticationFilter` |
 | `*Validator` · `*Parser` · `*Extractor` · `*Normalizer` · `*Classifier` · `*Detector` | 한 가지 판단·변환 | `SafeUrlValidator`, `FeedParser` |
 
-상태도 의존성도 없으면 `object`(예: `WeakTitleDetector`, `SecureToken`, `ClientIpResolver`), 다른 빈이나 I/O가 필요하거나
+상태도 의존성도 없으면 `object`(예: `WeakTitleDetector`, `SecureToken`, `ClientIPResolver`), 다른 빈이나 I/O가 필요하거나
 테스트에서 mock해야 하면 `@Component`(예: `FeedParser`, `UrlMetadataExtractor`)로 둔다. I/O 없는 순수한 부분은 별도
 함수로 떼어 네트워크 없이 테스트한다(`FeedParser.parse(xml)`, `YoutubeVideoClient`의 `internal fun parseSnippet`).
 
@@ -475,7 +504,7 @@ return ApiResponse(HttpStatus.OK.value(), "Link preview", postService.previewLin
   그 밖은 200이다(`본문 status가 201인 엔드포인트는 HTTP 상태도 201이다`). 2026-10-26 전에는 생성 5곳이 본문만 201이었다.
 - 응답 헤더(쿠키·캐시)를 붙이는 곳만 `ResponseEntity<ApiResponse<T>>`를 쓴다 — `AuthController`의 쿠키 6곳(로그인·갱신·로그아웃·전체 로그아웃·비밀번호 변경·탈퇴),
   `CategoryController`의 목록(`ResponseEntity는 응답 헤더를 붙이는 엔드포인트만 반환한다`). 상태만 바꿀 때는 `@ResponseStatus`다.
-- **HTML을 주는 엔드포인트 하나만 `ApiResponse`로 감싸지 않는다** — `PostOgController.getPostOgHtml`(`GET /og/post/{id}`,
+- **HTML을 주는 엔드포인트 하나만 `ApiResponse`로 감싸지 않는다** — `PostOGController.getPostOgHtml`(`GET /og/post/{id}`,
   `ResponseEntity<String>`, `text/html;charset=UTF-8`)이다. 메신저 미리보기 봇은 JSON을 읽지 않고 HTML의 `<meta property="og:*">`만
   읽는다(2026-11-19, FE `docs/plans/2026-11-19-post-link-in-app-and-og.md` Phase 2-1). 반환 규칙 검사의 예외 목록(`htmlEndpoints`)에
   이 하나만 있다. `@Controller`로 바꿔 검사를 피하면 `@RestController` 기준의 레이어 규칙(§2)에서 빠지므로 그렇게 하지 않는다.
@@ -633,7 +662,7 @@ fun getPosts(authentication: Authentication?, ...): ApiResponse<PostPageResponse
 - **역할을 추가하려면**: ① 새 번호의 SQL(`src/main/resources/db/migration/`)로 CHECK 제약 `members_role_check`를 새 값까지
   넓히고 ② `MemberRole`에 값을 추가해 배포한다. 제약을 넓히지 않으면 회원에게 새 역할을 주는 SQL이 실패한다. 반대로 enum에 없는
   값이 DB에 들어가면 그 회원을 읽을 때 enum 변환이 실패하므로, 새 역할을 DB에 쓰는 것은 배포 뒤에 한다. 제약과 `MemberRole`이
-  다르면 `DbCatalogRulesIntegrationTest`가 실패한다.
+  다르면 `DBCatalogRulesIntegrationTest`가 실패한다.
 
 ---
 
@@ -646,7 +675,7 @@ fun getPosts(authentication: Authentication?, ...): ApiResponse<PostPageResponse
   필요하면 별도 빈으로 뺀다(`FeedCrawlService` → `FeedItemProcessor`, `AccountPurgeService` → `AccountDeletionService.purge`).
 - **외부 호출을 기다리는 동안 트랜잭션을 열어 두지 않는다** — DB 연결과 행 잠금을 그 시간만큼 쥐고, 먼저 읽은 값으로 저장해 그 사이의
   변경을 덮기 쉽다. 짧게 읽기 → 외부 호출(트랜잭션 없음) → 짧게 쓰기로 나누고, 쓸 때는 다시 읽어 판단한다. 정석은
-  `PostAIService.analyzePost`(순서만 맡음)과 `PostAiResultProcessor`(짧은 트랜잭션들), 크롤링은 `PostService.createPost`·`updatePost`와
+  `PostAIService.analyzePost`(순서만 맡음)과 `PostAIResultProcessor`(짧은 트랜잭션들), 크롤링은 `PostService.createPost`·`updatePost`와
   `PostWriteProcessor`다. 쓰기가 문장 하나면 저장소 메서드에 `@Transactional`을 붙인다(`CommentRepository.updateLinkPreviewIfLinkUrl`).
   외부 결과와 다른 쓰기를 한 트랜잭션으로 묶어야 하면 먼저 받아 인자로 넘긴다(`FeedItemProcessor.prefetch`). 클래스 선언을
   `SUPPORTS`·`NOT_SUPPORTED`로 덮지 않는다 — 트랜잭션이 없어도 그 범위 전체가 DB 연결을 나눠 쓸 수 있다(spring-tx 6.2.19
@@ -758,17 +787,17 @@ if (memberActionTokenRepository.consumeIfActive(token.id, Instant.now()) == 0) {
 
 - **언제**: 오래 걸리는 후처리(AI 분석, 알림·링크 프리뷰, og 이미지 사본)를 요청 응답과 분리할 때.
 - **정석**: `PostWriteProcessor.create`(이벤트 발행) → `PostAIService.handlePostCreatedEvent`(AFTER_COMMIT, 맡기기만) →
-  `JobPublisher.publish("ai-analysis", event, …)` → (전달) → `JobRunner` → `AiAnalysisJobHandler` → `PostAIService.analyzePost`
+  `JobPublisher.publish("ai-analysis", event, …)` → (전달) → `JobRunner` → `AIAnalysisJobHandler` → `PostAIService.analyzePost`
 - **콘센트와 플러그**: 맡기는 쪽과 처리하는 쪽은 `global/job`의 인터페이스(`JobPublisher`·`JobHandler`)만 안다. 전달 방식은
   구현이 정한다 — 운영은 `infra/aws/LambdaJobPublisher`(self-invoke, 받는 쪽은 `LambdaHandler`), 개발 환경은
   `InProcessJobPublisher`(전용 스레드), 도구는 `SkippingJobPublisher`(§1). 그래서 `infra.aws`가 도메인의 이벤트 DTO를 모른다.
 - **모양**: 이벤트 DTO는 그 도메인 `*DTO.kt`에(`PostCreatedEvent`), payload는 `{linksphereJob, event}`(`JobMessage`).
   리스너는 맡기기만 하고 즉시 리턴한다. 처리부는 대상이 이미 지워졌을 수 있다고 보고 `?: return`. 처리기는 `event` 필드를
-  DTO로 되돌려 Service를 부르고, "정상적인 경합"으로 볼 예외만 삼킨다(`AiAnalysisJobHandler`).
+  DTO로 되돌려 Service를 부르고, "정상적인 경합"으로 볼 예외만 삼킨다(`AIAnalysisJobHandler`).
 - 잡이 도는 사이 원본이 바뀔 수 있으면 결과를 저장할 때 잡을 맡긴 때의 값과 같은지 조건부 UPDATE로 확인한다 — 0행이면 늦게 온
-  옛 잡이라 결과를 버린다(`PostRepository.updateOgImageThumbnailIfOgImage`, [OG-THUMBNAIL.md](OG-THUMBNAIL.md) §5).
+  옛 잡이라 결과를 버린다(`PostRepository.updateOGImageThumbnailIfOGImage`, [OG-THUMBNAIL.md](OG-THUMBNAIL.md) §5).
   채우는 조건이 컬럼마다 달라 UPDATE 한 문장으로 쓰기 어려우면 행을 잠그고 다시 읽어 판단한다(`PostRepository.findByIdForUpdate` →
-  `PostAiResultProcessor.saveResult`, [AI-ASYNC-PROCESSING.md](AI-ASYNC-PROCESSING.md) §6). 잠근 채로 외부 API를 부르지 않는다.
+  `PostAIResultProcessor.saveResult`, [AI-ASYNC-PROCESSING.md](AI-ASYNC-PROCESSING.md) §6). 잠근 채로 외부 API를 부르지 않는다.
   사용자 요청끼리 겹칠 때도 같다(댓글 수정·삭제·답글, `CommentRepository.findByIdForUpdate`). 글과 댓글을 함께 잠글 때는 글부터
   잠근다 — 글 삭제가 그 순서라 반대로 잠그면 서로 기다리다 글 삭제가 실패한다(`PostLookupService.holdAgainstDeletion`).
 - 새 잡을 추가할 때: 그 도메인에 `<이름>JobHandler`(`@Component`, `JOB_NAME` 상수) + 맡기는 쪽의 `jobPublisher.publish` +
@@ -802,7 +831,7 @@ if (memberActionTokenRepository.consumeIfActive(token.id, Instant.now()) == 0) {
 ### 7-7. 배치 잡 형태
 
 - **언제**: EventBridge가 주기적으로 부르는 정리·수집 잡.
-- **정석**: `AccountPurgeService.purgeExpired`(`FeedCrawlService`, `OrphanImageGcService`, 사람이 부르는 `OgThumbnailBackfillService`도 같은 형태)
+- **정석**: `AccountPurgeService.purgeExpired`(`FeedCrawlService`, `OrphanImageGCService`, 사람이 부르는 `OGThumbnailBackfillService`도 같은 형태)
 - **모양**: 대상 id를 한 번에 조회 → 90초 데드라인(Lambda 120초 안) → 항목마다 별도 빈의 `@Transactional` 메서드를
   `runCatching`으로 호출해 한 건 실패가 나머지를 막지 않게 → 남은 건 다음 실행으로 → 요약 로그(`purged=…, failed=…`).
 
@@ -913,7 +942,7 @@ for (id in ids) {
   사용자 시간대로 바꿔 보여 준다. 현재 시각은 앱에서 `Instant.now()`, SQL에서 `CURRENT_TIMESTAMP`로 넣는다. 둘 다 시점이라
   시간대 때문에 어긋나지 않는다(앱과 DB의 시계 차이는 남는다).
   - `LocalDateTime`은 시간대가 없어 넣은 쪽과 읽는 쪽의 기준이 다르면 9시간 어긋난다. 실제로 앱은 서울, SQL은 UTC로 넣고 있었다(2026-12-16에
-    통일, `docs/plans/2026-12-16-unify-time-zone.md`). `appCodeMustNotUseLocalDateTime`과 `DbCatalogRulesIntegrationTest`가 막는다.
+    통일, `docs/plans/2026-12-16-unify-time-zone.md`). `appCodeMustNotUseLocalDateTime`과 `DBCatalogRulesIntegrationTest`가 막는다.
   - 테스트에서 `JdbcTemplate`으로 시각을 넣을 때는 `Timestamp.from(instant)`을 넘긴다.
 - **안티패턴**: `@GeneratedValue`와 `= UUID.randomUUID()` 기본값을 함께 쓰기(옛 `/new-domain` 템플릿이 그랬다).
 
@@ -970,7 +999,7 @@ FE와 BE가 같은 테스트 원칙을 쓰면서 층 구성과 도구를 다르�
 | 보안 규칙·사용자 추출 | `@WebMvcTest` + `@Import(SecurityConfig, CustomAuthenticationEntryPoint, CustomAccessDeniedHandler)` + `MemberSessionService` mock으로 `X-Access-Token` 판정 | `domain/comment/CommentControllerTest.kt`, `domain/post/PostSecurityTest.kt` |
 | 실제 Postgres | `@PostgresIntegrationTest`(`@DataJpaTest` + Testcontainers `pgvector:pg17` + Flyway가 실행하는 번호 붙은 SQL `db/migration/` + `@Tag("integration")`) | `support/PostgresIntegrationTest.kt` |
 | 커밋 동작·동시성 | 위 + `@Import(Service)` + `@Transactional(propagation = NOT_SUPPORTED)` | `domain/auth/MemberSessionServiceIntegrationTest.kt` |
-| DB 구조 규칙 | `@PostgresIntegrationTest`에서 Postgres 카탈로그를 읽어 검사(RLS·외래 키 인덱스·시각 열 타입·역할 제약). 일부러 어긴 것은 이유와 함께 예외 목록에 둔다 | `architecture/DbCatalogRulesIntegrationTest.kt` |
+| DB 구조 규칙 | `@PostgresIntegrationTest`에서 Postgres 카탈로그를 읽어 검사(RLS·외래 키 인덱스·시각 열 타입·역할 제약). 일부러 어긴 것은 이유와 함께 예외 목록에 둔다 | `architecture/DBCatalogRulesIntegrationTest.kt` |
 | 순수 함수 | 일반 클래스에서 직접 호출 | `domain/linkpreview/WeakTitleDetectorTest.kt` |
 | 아키텍처 | ArchUnit `@AnalyzeClasses` + `@ArchTest` | `architecture/AppWideArchitectureRulesTest.kt` |
 
@@ -1026,7 +1055,7 @@ FE와 BE가 같은 테스트 원칙을 쓰면서 층 구성과 도구를 다르�
 
 - [ ] `domain/<단수 소문자>/`에 평면 구조: `Table*` · `*Repository` · `*DTO` · `*Service` · `*Controller` (`/new-domain`)
 - [ ] 엔티티 PK는 앱에서 만든 UUID(§7-13), 새 테이블 SQL은 `src/main/resources/db/migration/`에 다음 번호로(`docs/DEPLOY.md` 16장). 표 이름은 `public.<표>`로 적는다
-- [ ] 새 테이블 SQL에는 `ENABLE ROW LEVEL SECURITY`, 외래 키 열의 인덱스, `TIMESTAMPTZ` 시각 열을 넣는다(`DbCatalogRulesIntegrationTest`)
+- [ ] 새 테이블 SQL에는 `ENABLE ROW LEVEL SECURITY`, 외래 키 열의 인덱스, `TIMESTAMPTZ` 시각 열을 넣는다(`DBCatalogRulesIntegrationTest`)
 - [ ] 회원 번호가 든 테이블이면 탈퇴 때 지울지 정한다 — 지우면 `*MemberEventListener`, 남기면 이유(`AccountPurgeResidueIntegrationTest`)
 - [ ] 다른 도메인 Service를 참조해 순환이 생기면 조립기로 뺀다(§3)
 - [ ] 다른 패키지를 새로 참조하면 §1 그래프가 바뀐다 — `PackageGraphDocTest` 실패 메시지의 블록으로 갱신한다. 순환이 생기면
@@ -1037,6 +1066,7 @@ FE와 BE가 같은 테스트 원칙을 쓰면서 층 구성과 도구를 다르�
 - [ ] 함수의 첫 동사는 §3 "함수 이름" 표대로 고른다(`NamingRulesTest`)
 - [ ] 여러 개짜리 함수는 복수형으로 쓴다. 이름 끝에 `List`·`Map`을 붙이지 않는다(§3 "함수 이름")
 - [ ] 함수 이름에 `Job`을 넣지 않고 하는 일로 짓는다. 잡 처리기가 부르는 함수도 같다(§3 "함수 이름")
+- [ ] 두 글자 약어는 `OGThumbnail`처럼 모두 대문자로, 더 긴 약어는 `UrlMetadata`처럼 첫 글자만 대문자로 쓴다(§3 "약어 표기")
 - [ ] 빈(`@Component`·`@Service`)의 이름은 §3 "역할 접미사" 표의 접미사로 끝낸다. 새 역할이면 표에 먼저 더한다
 
 ### 새 예외

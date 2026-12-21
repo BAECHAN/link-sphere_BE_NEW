@@ -7,7 +7,7 @@ import org.hibernate.type.SqlTypes
 import java.time.Instant
 import java.util.UUID
 
-enum class AiStatus {
+enum class AIStatus {
     NONE,
     PENDING,
     COMPLETED,
@@ -15,7 +15,7 @@ enum class AiStatus {
 }
 
 // 글 수정·공개 설정·AI 분석·조회수가 같은 행을 겹쳐 고친다. 기본 UPDATE는 갱신 가능한 컬럼을 모두 써서 고치지 않은 값까지
-// 옛값으로 덮으므로 바뀐 컬럼만 쓴다(PostAiJobConcurrencyIntegrationTest에서 재현)
+// 옛값으로 덮으므로 바뀐 컬럼만 쓴다(PostAIJobConcurrencyIntegrationTest에서 재현)
 @Entity
 @Table(name = "posts")
 @DynamicUpdate
@@ -40,7 +40,7 @@ class TablePost(
     @Column(name = "created_at") val createdAt: Instant? = Instant.now(),
     @Enumerated(EnumType.STRING)
     @Column(name = "ai_status")
-    var aiStatus: AiStatus = AiStatus.NONE,
+    var aiStatus: AIStatus = AIStatus.NONE,
     @Column(name = "is_private", nullable = false) var isPrivate: Boolean = false,
     // 검색 의미 매칭용 임베딩(pgvector). 쓰기는 항상 PostRepository.updateEmbedding()의
     // 네이티브 UPDATE로만 한다 - insertable/updatable=false로 막아, 다른 경로의 save()가

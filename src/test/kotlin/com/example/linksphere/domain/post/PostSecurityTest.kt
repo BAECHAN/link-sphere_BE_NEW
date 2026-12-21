@@ -86,7 +86,7 @@ class PostSecurityTest {
         ogImageThumbnail = null,
         aiSummary = null,
         createdAt = null,
-        aiStatus = AiStatus.NONE,
+        aiStatus = AIStatus.NONE,
         isPrivate = false,
         stats = PostStats(viewCount = 0, likeCount = 0, commentCount = 0, bookmarkCount = 0),
         userInteractions = PostUserInteractions(isLiked = false, isBookmarked = false),

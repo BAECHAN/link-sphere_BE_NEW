@@ -19,14 +19,16 @@ import kotlin.reflect.full.isSubclassOf
 import kotlin.reflect.jvm.kotlinFunction
 
 /**
- * 함수 이름과 클래스 접미사 규칙(docs/BE-ARCHITECTURE.md §3 "함수 이름"·"역할 접미사"). 이름이 하는 약속(없을 수 있는지, Boolean인지,
+ * 함수 이름, 약어 표기, 클래스 접미사 규칙(docs/BE-ARCHITECTURE.md §3 "함수 이름"·"약어 표기"·"역할 접미사"). 이름이 하는 약속(없을 수 있는지, Boolean인지,
  * 예외를 던지는지)이 반환형과 어긋나지 않는지 본다. Kotlin nullability를 봐야 해서 ControllerSignatureRulesTest처럼 리플렉션으로
  * 검사한다. private 함수와 파일 최상위 함수도 본다. 이름에 `Job`이 든 함수도 막는다.
+ * 약어 표기는 클래스와 필드를 모든 패키지에서, 함수와 매개변수를 아래 "보지 않는 곳"을 뺀 곳에서 본다.
  *
  * 보지 않는 곳: 컨트롤러(함수 이름이 공개 스펙에 실릴 수 있다), 저장소(Spring Data가 이름을 문법으로 읽는다), `tools/`(1회성 도구),
  * `global/config`와 루트(프레임워크가 이름을 정한다).
  *
  * 못 막는 것: `require…`·`validate…`가 정말 예외를 던지는지, `get…`이 없을 때 예외를 던지는지는 반환형에 드러나지 않는다 - 리뷰로 본다.
+ * 지역 변수의 약어 표기는 리플렉션으로 보이지 않는다.
  */
 class NamingRulesTest {
 
@@ -48,9 +50,15 @@ class NamingRulesTest {
     // 리플렉션이 IncompatibleClassChangeError를 낸다
     private val anonymousClassName = Regex("""\$\d+$""")
 
-    private val classes: List<JavaClass> by lazy {
-        ClassFileImporter().withImportOption(ImportOption.DoNotIncludeTests()).importPackages(basePackage).filter(::isChecked)
+    // `OgThumbnail`은 걸리고 `OGThumbnail`, 맨 앞의 `ogImage`, 글자만 겹치는 `Description`은 걸리지 않는다. 새 두 글자 약어를 쓰기 시작하면
+    // 여기에 더한다. `Id`는 넣지 않는다(API 필드 이름과 이어진 예외)
+    private val lowercasedAcronym = Regex("(Ai|Og|Gc|Ip|Db|Ld)(?![a-z])")
+
+    private val allClasses: List<JavaClass> by lazy {
+        ClassFileImporter().withImportOption(ImportOption.DoNotIncludeTests()).importPackages(basePackage).toList()
     }
+
+    private val classes: List<JavaClass> by lazy { allClasses.filter(::isChecked) }
 
     private val functions: List<NamedFunction> by lazy {
         val found =
@@ -119,6 +127,27 @@ class NamingRulesTest {
         assertNoViolations(violations, "함수 이름은 누가 부르는지가 아니라 하는 일로 짓는다. Job이라는 말은 *JobHandler 같은 클래스 이름과 global/job에만 쓴다")
     }
 
+    // Kotlin 공식 규칙: 두 글자 약어는 두 글자 모두 대문자(https://kotlinlang.org/docs/coding-conventions.html, 2026-12-21 사용자 결정)
+    @Test
+    fun `두 글자 약어는 모두 대문자로 쓴다`() {
+        val classNames = allClasses.map { it.simpleName }
+        val fieldNames = allClasses.flatMap { javaClass -> javaClass.fields.map { "${javaClass.simpleName}.${it.name}" to it.name } }
+        val functionNames = functions.map { it.label to it.name }
+        val parameterNames = functions.flatMap { function -> function.parameterNames.map { "${function.label}($it)" to it } }
+        val violations =
+            (classNames.map { it to it } + fieldNames + functionNames + parameterNames)
+                .filter { (_, name) -> lowercasedAcronym.containsMatchIn(name) }
+                .map { (label, _) -> label }
+                .distinct()
+                .sorted()
+
+        assertTrue(
+            violations.isEmpty(),
+            "두 글자 약어의 둘째 글자를 소문자로 쓴 이름이 ${violations.size}개 있다. `OGThumbnail`처럼 모두 대문자로 쓴다" +
+                "(${docFile.path} §3 \"약어 표기\"):\n" + violations.joinToString("\n") { "  - $it" },
+        )
+    }
+
     @Test
     fun `빈의 이름은 문서의 역할 접미사 표에 있는 접미사로 끝난다`() {
         val suffixes = documentedSuffixes()
@@ -145,6 +174,7 @@ class NamingRulesTest {
     private class NamedFunction(val label: String, val owner: String, function: KFunction<*>) {
         val name: String = function.name
         val type: KType = function.returnType
+        val parameterNames: List<String> = function.parameters.mapNotNull { it.name }
     }
 
     private fun isChecked(javaClass: JavaClass): Boolean {

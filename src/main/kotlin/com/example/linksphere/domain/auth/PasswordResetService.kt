@@ -46,10 +46,10 @@ class PasswordResetService(
     // 이메일이 존재하지 않아도 항상 같은 방식으로 조용히 끝난다(컨트롤러가 항상 200) -
     // 존재 여부를 응답 차이로 노출하지 않는다.
     @Transactional
-    fun requestReset(email: String, clientIp: String?, idempotencyKey: UUID) {
+    fun requestReset(email: String, clientIP: String?, idempotencyKey: UUID) {
         val normalizedEmail = EmailNormalizer.normalize(email)
         val emailBucket = "password-reset:${SecureToken.hash(normalizedEmail)}"
-        val ipBucket = clientIp?.let { "password-reset:ip:$it" }
+        val ipBucket = clientIP?.let { "password-reset:ip:$it" }
         rateLimitService.consume(emailBucket, REQUEST_EMAIL_LIMIT, REQUEST_EMAIL_WINDOW)
         rateLimitService.consume(ipBucket, REQUEST_IP_LIMIT, REQUEST_IP_WINDOW)
 
