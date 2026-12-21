@@ -2,6 +2,8 @@ package com.example.linksphere.domain.comment
 
 import com.example.linksphere.domain.linkpreview.UrlMetadataExtractor
 import com.example.linksphere.domain.member.MemberService
+import com.example.linksphere.domain.notification.NotificationFinder
+import com.example.linksphere.domain.notification.NotificationService
 import com.example.linksphere.domain.post.PostLinkParser
 import com.example.linksphere.domain.post.PostLookupService
 import com.example.linksphere.global.common.AdvisoryLock
@@ -43,7 +45,7 @@ import java.util.concurrent.TimeUnit
 // 같은 키를 INSERT하고 커밋을 늦춰 재현한다. 뒤 요청은 사전 조회를 통과한 뒤 유니크 인덱스에서 기다렸다가 위반으로 끝난다.
 // 커밋이 겹쳐야 하므로 테스트 트랜잭션 밖에서 돌고 끝나면 지운다.
 @PostgresIntegrationTest
-@Import(CommentService::class, CommentImageService::class, MyCommentFinder::class, CommentPostProcessService::class, AdvisoryLock::class, MemberService::class, PostLookupService::class, PostLinkParser::class, UploadedImageUrls::class)
+@Import(CommentService::class, NotificationService::class, NotificationFinder::class, NotificationCommentAdapter::class, CommentImageService::class, MyCommentFinder::class, CommentPostProcessService::class, AdvisoryLock::class, MemberService::class, PostLookupService::class, PostLinkParser::class, UploadedImageUrls::class)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class CommentIdempotencyIntegrationTest {
 
@@ -241,6 +243,27 @@ class CommentIdempotencyIntegrationTest {
         assertEquals(key, jdbc.queryForObject("SELECT idempotency_key FROM comments WHERE id = ?", UUID::class.java, id))
     }
 
+    @Test
+    fun `같은 키로 다시 보낸 댓글은 알림도 하나만 남긴다`() {
+        val key = UUID.randomUUID()
+
+        repeat(2) { createComment(key, "내용", member = otherUserId) }
+
+        assertEquals(1, countNotifications())
+    }
+
+    // 알림을 커밋 뒤에 따로 저장하면 없는 댓글의 알림이 남거나, 등록된 댓글의 알림이 사라질 수 있다
+    @Test
+    fun `댓글 등록이 취소되면 알림도 남지 않는다`() {
+        TransactionTemplate(transactionManager).executeWithoutResult { status ->
+            createComment(UUID.randomUUID(), "내용", member = otherUserId)
+            status.setRollbackOnly()
+        }
+
+        assertEquals(0, countComments())
+        assertEquals(0, countNotifications())
+    }
+
     /**
      * 다른 트랜잭션이 같은 키의 행을 먼저 INSERT하고 커밋을 늦추는 동안 [loser]를 돌린다. 이긴 행의 id와 [loser]의 결과를 돌려준다.
      * [lockKey]를 주면 서비스와 같은 advisory lock을 쥔 채로 INSERT한다.
@@ -287,6 +310,8 @@ class CommentIdempotencyIntegrationTest {
     private fun authOf(member: UUID) = UsernamePasswordAuthenticationToken(member.toString(), null)
 
     private fun countComments(): Int = jdbc.queryForObject("SELECT COUNT(*) FROM comments WHERE post_id = ?", Int::class.java, postId)!!
+
+    private fun countNotifications(): Int = jdbc.queryForObject("SELECT COUNT(*) FROM notifications WHERE recipient_id = ?", Int::class.java, userId)!!
 
     private fun <T> anyNonNull(): T {
         ArgumentMatchers.any<T>()

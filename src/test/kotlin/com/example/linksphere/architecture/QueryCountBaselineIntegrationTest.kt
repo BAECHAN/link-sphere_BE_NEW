@@ -8,6 +8,7 @@ import com.example.linksphere.domain.comment.CommentImageService
 import com.example.linksphere.domain.comment.CommentPostEventListener
 import com.example.linksphere.domain.comment.CommentService
 import com.example.linksphere.domain.comment.MyCommentFinder
+import com.example.linksphere.domain.comment.NotificationCommentAdapter
 import com.example.linksphere.domain.interaction.BookmarkFolderService
 import com.example.linksphere.domain.interaction.BookmarkedPostFinder
 import com.example.linksphere.domain.interaction.PostInteractionAdapter
@@ -15,6 +16,8 @@ import com.example.linksphere.domain.linkpreview.LinkPreviewService
 import com.example.linksphere.domain.linkpreview.SafeUrlValidator
 import com.example.linksphere.domain.linkpreview.UrlMetadataExtractor
 import com.example.linksphere.domain.member.MemberService
+import com.example.linksphere.domain.notification.NotificationFinder
+import com.example.linksphere.domain.notification.NotificationService
 import com.example.linksphere.domain.post.PostCandidateService
 import com.example.linksphere.domain.post.PostLinkParser
 import com.example.linksphere.domain.post.PostLookupService
@@ -61,6 +64,9 @@ import java.util.UUID
     PostResponseAssembler::class,
     PostInteractionAdapter::class,
     CommentService::class,
+    NotificationService::class,
+    NotificationFinder::class,
+    NotificationCommentAdapter::class,
     CommentImageService::class,
     MyCommentFinder::class,
     CommentCountAdapter::class,
@@ -79,6 +85,8 @@ class QueryCountBaselineIntegrationTest {
     @Autowired private lateinit var postService: PostService
 
     @Autowired private lateinit var commentService: CommentService
+
+    @Autowired private lateinit var notificationService: NotificationService
 
     @Autowired private lateinit var bookmarkFolderService: BookmarkFolderService
 
@@ -227,6 +235,25 @@ class QueryCountBaselineIntegrationTest {
         assertEquals(2, page.content.size)
     }
 
+    // 알림이 몇 개든 늘지 않아야 한다 - 이름·본문·제목을 줄마다 따로 읽으면 여기서 걸린다
+    @Test
+    fun `알림 목록`() {
+        insertNotifications()
+
+        val page = countingQueries(NOTIFICATION_LIST) { notificationService.getNotificationsByCursor(viewer, null, 20) }
+
+        assertTrue(page.content.size >= 2)
+    }
+
+    @Test
+    fun `알림 요약`() {
+        insertNotifications()
+
+        val summary = countingQueries(NOTIFICATION_SUMMARY) { notificationService.getSummary(viewer) }
+
+        assertTrue(summary.unseenCount >= 2)
+    }
+
     @Test
     fun `북마크 목록 - 전체, 최신순`() {
         val page = countingQueries(BOOKMARK_LIST) { bookmarkFolderService.getBookmarkedPostsByCursor(viewer, "all", null, null, null, 20) }
@@ -273,6 +300,14 @@ class QueryCountBaselineIntegrationTest {
         val check = countingQueries(SESSION_CHECK) { memberSessionService.checkAccessToken(ACCESS_TOKEN) }
 
         assertTrue(check is AccessTokenCheck.Valid)
+    }
+
+    private fun insertNotifications() {
+        jdbc.update(
+            "INSERT INTO notifications (id, recipient_id, type, post_id, comment_id, created_at) " +
+                "SELECT gen_random_uuid(), ?, 'COMMENT', c.post_id, c.id, c.created_at FROM comments c JOIN posts p ON p.id = c.post_id WHERE NOT p.is_private",
+            viewer,
+        )
     }
 
     private fun feed(
@@ -331,6 +366,12 @@ class QueryCountBaselineIntegrationTest {
         // PR-8(댓글이 글 테이블을 직접 읽지 않는다): 내 댓글은 댓글과 글을 조인해 한 문장으로 읽던 것이 "댓글 읽기"와
         // "post에 볼 수 있는 글의 제목 묻기"로 나뉘었다. 볼 수 없는 글의 댓글이 빠져 쪽이 덜 차면 다시 읽는 만큼 더 든다
         private const val MY_COMMENTS = 2L
+
+        // 알림, 글 제목, 댓글, 쓴 사람
+        private const val NOTIFICATION_LIST = 4L
+
+        // 확인 안 한 수(글마다), 볼 수 있는 글, 안 읽은 알림
+        private const val NOTIFICATION_SUMMARY = 3L
 
         // PR-9c(북마크함이 글 테이블을 직접 읽지 않는다): 최신순·오래된순은 북마크와 글을 조인해 한 문장으로 읽던 것이 "북마크 읽기"와
         // "post에 보이는 글 묻기"로 나뉘어 하나 더 든다(11 → 12, 폴더 안 12 → 13). 보이지 않는 글 때문에 쪽이 덜 차면 다시 읽는 만큼 더 든다.

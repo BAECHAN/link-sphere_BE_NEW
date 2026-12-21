@@ -11,6 +11,20 @@
 
 ### Added
 
+- `comment` 내 글의 댓글과 내 댓글의 답글 알림을 서버에 90일 동안 저장
+  <details><summary>배경·구현</summary>
+
+  알림이 푸시로만 나가서, 놓치면 무엇이 왔는지 다시 볼 곳이 없고 푸시를 받지 못하는 브라우저에서는 처음부터 알 수 없었다. 댓글·답글을
+  등록하는 트랜잭션에서 받는 사람마다 한 행을 넣고, 화면이 쓸 API 네 개(`GET /notifications`, `GET /notifications/summary`,
+  `POST /notifications/seen`, `POST /notifications/read`)를 더했다. 이름·본문·글 제목은 저장하지 않고 볼 때 읽어 수정·삭제·비공개·탈퇴가 바로
+  반영된다. 댓글을 지우면 그 알림도 사라지고, 볼 수 없게 된 글의 알림은 목록과 숫자에서 빠진다. 확인(알림함을 열었나)과 읽음(그 댓글을
+  봤나)을 따로 기록한다. 90일이 지난 행은 4일마다 도는 `account-purge` 잡이 지운다. 알림 저장이 실패하면 댓글 등록도 실패한다. 푸시는
+  그대로다. 화면은 FE에서 따로 배포한다. 계획은 `docs/plans/2026-12-21-notification-inbox.md`.
+  (`domain/notification/`(신규), `NotificationCommentAdapter.kt`(신규), `CommentService.kt`, `MemberService.kt`, `AccountPurgeJobHandler.kt`,
+  [PR #328](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/328))
+
+  </details>
+
 - `fcm` 운영 알림이 서비스 계정 키 없이 AWS 역할로 Firebase에 인증
   <details><summary>배경·구현</summary>
 
@@ -266,6 +280,10 @@
 
 ### Migration
 
+- DB: `db/migration/V5__create_notifications.sql`, `V6__link_notifications_to_comments.sql`, `V7__fill_recent_notifications.sql`. 병합하면 배포가
+  승인을 기다린다. 새 표 `notifications`를 만들고 최근 90일의 댓글(2026-12-21 기준 20건)을 읽은 상태로 채운다. 외래 키를 붙이는 동안
+  `members`와 `comments`를 잠깐 잠그고, 5초 안에 못 잠그면 실패로 끝난다. 지금 도는 코드는 이 표를 쓰지 않아 영향이 없다. SQL을 실행하고 새
+  코드가 나가기까지 몇 분 동안 달린 댓글은 알림함에 들어가지 않는다. 코드만 되돌려도 되고, 그때 표는 쓰이지 않고 남는다.
 - FE 의존: 알림의 제목·내용을 `data`에서 읽는 FE [PR #825](https://github.com/BAECHAN/link-sphere_FE_NEW/pull/825)가 먼저 배포돼 있어야 한다. 거꾸로 나가면 제목이
   "새로운 알림"이고 내용이 빈 알림이 뜬다. FE가 배포돼도 옛 서비스 워커는 열린 탭이 모두 닫혀야 바뀌므로, 알림을 받는 기기에서 탭과 홈 화면 앱을
   모두 닫았다 연 뒤에 배포한다. 되돌릴 때는 BE를 먼저 되돌린다.

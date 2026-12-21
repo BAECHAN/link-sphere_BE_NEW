@@ -95,6 +95,9 @@ class MemberService(private val memberRepository: MemberRepository) {
     // 단건은 memberRepository.findById로 읽는다 - 같은 트랜잭션에서 requireEmailVerified가 이미 읽은 회원이면 쿼리가 다시 나가지 않는다.
     fun getProfile(id: UUID): MemberProfile = MemberProfile.from(getMember(id))
 
+    // 탈퇴 유예가 끝나 영구 삭제된 회원인가. 유예 중인 회원은 돌아올 수 있어 false다(NotificationService.record).
+    fun isPurged(id: UUID): Boolean = getMember(id).deletedAt != null
+
     // 글쓰기·댓글쓰기·링크 미리보기 전에 부른다. action은 메시지에만 쓴다(EmailVerificationGate).
     fun requireEmailVerified(id: UUID, action: String) = EmailVerificationGate.require(getMember(id), action)
 

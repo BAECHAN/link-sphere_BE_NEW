@@ -3,6 +3,7 @@ package com.example.linksphere.domain.comment
 import com.example.linksphere.domain.member.MemberProfile
 import com.example.linksphere.domain.member.MemberService
 import com.example.linksphere.domain.member.TableMember
+import com.example.linksphere.domain.notification.NotificationService
 import com.example.linksphere.domain.post.PostLinkParser
 import com.example.linksphere.domain.post.PostLookupService
 import com.example.linksphere.domain.post.PostRepository
@@ -67,6 +68,8 @@ class CommentServiceTest {
 
     @Mock private lateinit var rateLimitService: RateLimitService
 
+    @Mock private lateinit var notificationService: NotificationService
+
     private lateinit var commentService: CommentService
 
     // 글은 실제 PostLookupService(post의 공개 조회)를 거쳐 읽는다 - 저장소만 mock이라 "비공개 글은 없는 글로 답한다"는
@@ -82,6 +85,7 @@ class CommentServiceTest {
                 memberService,
                 commentReactionRepository,
                 CommentImageService(commentRepository, memberService, supabaseStorageClient, UploadedImageUrls("https://linksphere.click/uploads/"), eventPublisher),
+                notificationService,
                 eventPublisher,
                 advisoryLock,
                 rateLimitService,
