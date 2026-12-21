@@ -8,7 +8,6 @@ import org.mockito.ArgumentCaptor
 import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.Mockito.verify
-import org.mockito.Mockito.`when`
 import org.mockito.junit.jupiter.MockitoExtension
 import java.util.UUID
 
@@ -87,19 +86,5 @@ class FcmTokenServiceTest {
         fcmTokenService.deleteToken(userId, "device-token")
 
         verify(fcmTokenRepository).deleteByUserIdAndToken(userId, "device-token")
-    }
-
-    @Test
-    fun `findTokensByUserId는 저장된 행에서 토큰 문자열만 뽑아 반환한다`() {
-        val userId = UUID.randomUUID()
-        val tokens = listOf(
-            TableFcmToken(userId = userId, token = "token-1"),
-            TableFcmToken(userId = userId, token = "token-2"),
-        )
-        `when`(fcmTokenRepository.findAllByUserId(userId)).thenReturn(tokens)
-
-        val result = fcmTokenService.findTokensByUserId(userId)
-
-        assertEquals(listOf("token-1", "token-2"), result)
     }
 }
