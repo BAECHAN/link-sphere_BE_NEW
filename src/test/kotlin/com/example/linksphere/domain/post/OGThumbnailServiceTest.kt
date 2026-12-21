@@ -211,7 +211,7 @@ class OGThumbnailServiceTest {
         verify(jobPublisher).publish(OGThumbnailJobHandler.JOB_NAME, OGThumbnailJobEvent(postId, new), "postId: $postId")
     }
 
-    // 지우기는 본 요청(삭제·수정)을 막지 않는다 - SupabaseStorageService.deleteObjectsByPublicUrls 선례
+    // 지우기는 본 요청(삭제·수정)을 막지 않는다 - SupabaseStorageClient.deleteObjectsByPublicUrls 선례
     @Test
     fun `옛 사본 지우기가 실패해도 예외를 내지 않고 새 사본 잡을 맡긴다`() {
         val failing = FakeThumbnailStorage(failDelete = true)

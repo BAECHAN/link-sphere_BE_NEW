@@ -11,10 +11,10 @@ import com.example.linksphere.domain.linkpreview.SafeUrlValidator
 import com.example.linksphere.domain.linkpreview.UrlMetadataExtractor
 import com.example.linksphere.domain.member.MemberService
 import com.example.linksphere.global.common.AdvisoryLock
-import com.example.linksphere.global.common.SupabaseStorageService
+import com.example.linksphere.global.common.SupabaseStorageClient
 import com.example.linksphere.global.ratelimit.RateLimitService
 import com.example.linksphere.global.storage.UploadedImageUrls
-import com.example.linksphere.infra.ai.GeminiService
+import com.example.linksphere.infra.ai.GeminiClient
 import com.example.linksphere.support.PostgresIntegrationTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -52,7 +52,7 @@ class PostDeleteCommentImageIntegrationTest {
 
     @MockitoBean private lateinit var safeUrlValidator: SafeUrlValidator
 
-    @MockitoBean private lateinit var geminiService: GeminiService
+    @MockitoBean private lateinit var geminiClient: GeminiClient
 
     @MockitoBean private lateinit var linkPreviewService: LinkPreviewService
 
@@ -60,7 +60,7 @@ class PostDeleteCommentImageIntegrationTest {
 
     @MockitoBean private lateinit var rateLimitService: RateLimitService
 
-    @MockitoBean private lateinit var supabaseStorageService: SupabaseStorageService
+    @MockitoBean private lateinit var supabaseStorageClient: SupabaseStorageClient
 
     private val writer = UUID.randomUUID()
     private val deletedPost = UUID.randomUUID()
@@ -72,7 +72,7 @@ class PostDeleteCommentImageIntegrationTest {
         listOf(deletedPost, otherPost).forEach {
             jdbc.update("INSERT INTO posts (id, user_id, url, title, is_private) VALUES (?, ?, 'https://example.com', 't', false)", it, writer)
         }
-        `when`(supabaseStorageService.isManagedUrl(anyString())).thenAnswer { (it.arguments[0] as String).startsWith(BUCKET) }
+        `when`(supabaseStorageClient.isManagedUrl(anyString())).thenAnswer { (it.arguments[0] as String).startsWith(BUCKET) }
     }
 
     @AfterEach
@@ -92,7 +92,7 @@ class PostDeleteCommentImageIntegrationTest {
         postService.deletePost(deletedPost, writer)
 
         // 다른 글의 댓글이 아직 쓰는 이미지와 우리 버킷이 아닌 URL은 지우지 않는다
-        verify(supabaseStorageService).deleteObjectsByPublicUrls(listOf(onlyHere))
+        verify(supabaseStorageClient).deleteObjectsByPublicUrls(listOf(onlyHere))
         assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM comments WHERE post_id = ?", Int::class.java, deletedPost))
         assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM comments WHERE post_id = ?", Int::class.java, otherPost))
     }

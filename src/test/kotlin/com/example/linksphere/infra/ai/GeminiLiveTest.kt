@@ -33,10 +33,10 @@ class GeminiLiveTest {
         writeText("")
     }
 
-    private fun service(model: String): GeminiService {
+    private fun service(model: String): GeminiClient {
         val apiKey = System.getenv("GEMINI_API_KEY")
         check(!apiKey.isNullOrBlank()) { "환경 변수 GEMINI_API_KEY가 없다" }
-        return GeminiService(apiKey, listOf(model), "https://generativelanguage.googleapis.com/v1beta/models")
+        return GeminiClient(apiKey, listOf(model), "https://generativelanguage.googleapis.com/v1beta/models")
     }
 
     private fun record(case: String, model: String, result: Any) {

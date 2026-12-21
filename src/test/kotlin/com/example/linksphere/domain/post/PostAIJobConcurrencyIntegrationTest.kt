@@ -1,7 +1,7 @@
 package com.example.linksphere.domain.post
 
 import com.example.linksphere.global.job.JobPublisher
-import com.example.linksphere.infra.ai.GeminiService
+import com.example.linksphere.infra.ai.GeminiClient
 import com.example.linksphere.infra.ai.dto.AIAnalysisResult
 import com.example.linksphere.support.PostgresIntegrationTest
 import org.junit.jupiter.api.AfterEach
@@ -47,7 +47,7 @@ class PostAIJobConcurrencyIntegrationTest {
 
     @Autowired private lateinit var jdbc: JdbcTemplate
 
-    @MockitoBean private lateinit var geminiService: GeminiService
+    @MockitoBean private lateinit var geminiClient: GeminiClient
 
     @MockitoBean private lateinit var postCategoryClassifier: PostCategoryClassifier
 
@@ -83,7 +83,7 @@ class PostAIJobConcurrencyIntegrationTest {
     fun `겹친 변경이 없으면 분석 결과를 모두 저장한다`() {
         setTitle(URL)
         analyze(promptTitle = "", result = RESULT.copy(title = "AI가 지은 제목", description = "AI가 지은 설명"), categories = listOf(categoryIds[0]))
-        `when`(geminiService.embedDocument(anyString())).thenReturn(FloatArray(768) { 0.1f })
+        `when`(geminiClient.embedDocument(anyString())).thenReturn(FloatArray(768) { 0.1f })
 
         runJob()
 
@@ -187,14 +187,14 @@ class PostAIJobConcurrencyIntegrationTest {
 
         runJob(url = URL)
 
-        verifyNoInteractions(geminiService, postCategoryClassifier)
+        verifyNoInteractions(geminiClient, postCategoryClassifier)
         assertLinkChanged("PENDING")
     }
 
     @Test
     fun `임베딩을 만드는 도중 링크가 바뀌면 옛 링크의 임베딩을 쓰지 않는다`() {
         analyze()
-        `when`(geminiService.embedDocument(anyString())).thenAnswer {
+        `when`(geminiClient.embedDocument(anyString())).thenAnswer {
             commitInOtherTransaction { changeLink("PENDING") }
             FloatArray(768) { 0.1f }
         }
@@ -220,7 +220,7 @@ class PostAIJobConcurrencyIntegrationTest {
         analyze()
         `when`(postCategoryClassifier.classifyAsync(TITLE, null, TAGS))
             .thenReturn(CompletableFuture.failedFuture(HttpServerErrorException(HttpStatus.SERVICE_UNAVAILABLE)))
-        `when`(geminiService.embedDocument(anyString())).thenReturn(FloatArray(768) { 0.1f })
+        `when`(geminiClient.embedDocument(anyString())).thenReturn(FloatArray(768) { 0.1f })
 
         runJob()
 
@@ -273,11 +273,11 @@ class PostAIJobConcurrencyIntegrationTest {
     fun `Gemini를 기다리는 동안 트랜잭션을 열어 두지 않는다`() {
         val transactionOpen = mutableListOf<Boolean>()
         `when`(postCategoryClassifier.classifyAsync(TITLE, null, TAGS)).thenReturn(CompletableFuture.completedFuture(emptyList()))
-        `when`(geminiService.analyzeContentAsync(TITLE, null, CONTENT)).thenAnswer {
+        `when`(geminiClient.analyzeContentAsync(TITLE, null, CONTENT)).thenAnswer {
             transactionOpen.add(TransactionSynchronizationManager.isActualTransactionActive())
             CompletableFuture.completedFuture(RESULT)
         }
-        `when`(geminiService.embedDocument(anyString())).thenAnswer {
+        `when`(geminiClient.embedDocument(anyString())).thenAnswer {
             transactionOpen.add(TransactionSynchronizationManager.isActualTransactionActive())
             null
         }
@@ -307,7 +307,7 @@ class PostAIJobConcurrencyIntegrationTest {
         categories: List<Long> = emptyList(),
         duringAnalysis: () -> Unit = {},
     ) {
-        `when`(geminiService.analyzeContentAsync(promptTitle, null, CONTENT)).thenReturn(CompletableFuture.completedFuture(result))
+        `when`(geminiClient.analyzeContentAsync(promptTitle, null, CONTENT)).thenReturn(CompletableFuture.completedFuture(result))
         // 분류는 요약 다음에, 글의 카테고리가 비었는지 본 뒤에 불린다. 여기서 끼어들어야 그 판단이 낡은 값이 된다
         `when`(postCategoryClassifier.classifyAsync(promptTitle, null, TAGS)).thenAnswer {
             commitInOtherTransaction(duringAnalysis)
@@ -317,7 +317,7 @@ class PostAIJobConcurrencyIntegrationTest {
 
     private fun failAnalysisAfter(change: () -> Unit) {
         `when`(postCategoryClassifier.classifyAsync(TITLE, null, TAGS)).thenReturn(CompletableFuture.completedFuture(emptyList()))
-        `when`(geminiService.analyzeContentAsync(TITLE, null, CONTENT)).thenAnswer {
+        `when`(geminiClient.analyzeContentAsync(TITLE, null, CONTENT)).thenAnswer {
             commitInOtherTransaction(change)
             CompletableFuture.failedFuture<AIAnalysisResult>(RuntimeException("Gemini 오류"))
         }

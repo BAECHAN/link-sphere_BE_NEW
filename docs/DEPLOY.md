@@ -849,7 +849,7 @@ aws events put-targets \
 
 ### 9. SES 설정 (비밀번호 찾기·이메일 인증 메일 발송) — 적용 완료, 프로덕션 액세스 승인 완료 (GRANTED, 2026-09-30 확인)
 
-`MailService`가 AWS SES로 비밀번호 재설정·이메일 인증 메일을 보낸다. 처음엔
+`MailClient`가 AWS SES로 비밀번호 재설정·이메일 인증 메일을 보낸다. 처음엔
 도메인이 미확정이라 개별 이메일 주소 검증(샌드박스 모드)으로 시작했는데, 도메인
 (`linksphere.click`)이 정해진 뒤 **도메인 전체를 Easy DKIM으로 검증**하는 쪽으로
 바꿨다 - 개별 주소 검증과 달리 그 도메인의 어떤 발신 주소든(`noreply@`,
@@ -933,7 +933,7 @@ aws iam put-role-policy \
 #### 9-3. Lambda 환경변수
 
 §4 표의 `APP_MAIL_FROM`에 9-1에서 검증한 도메인 위의 발신 주소를 설정한다
-(현재 `noreply@linksphere.click`). 미설정이면 `MailService`가 발송을 건너뛴다
+(현재 `noreply@linksphere.click`). 미설정이면 `MailClient`가 발송을 건너뛴다
 (fail-open) - 로그인·가입 등 나머지 인증 흐름은 이 값과 무관하게 정상 동작한다.
 
 ### 10. 탈퇴 유예 만료 계정 정리 (기존 EventBridge 룰에 타겟 추가) — 적용 완료 (2026-09-29)
@@ -1066,7 +1066,7 @@ aws events put-targets \
    `aws events list-targets-by-rule --rule link-sphere-feed-crawl --region ap-northeast-1`로
    `feed-crawl`·`account-purge`·`orphan-image-gc` 세 타겟이 다 남아있는지 확인한다.
 
-- 스토리지 삭제 실패는 `SupabaseStorageService.deleteObjectsByPublicUrls`와 `UploadedImageCleaner.delete`가 로그만 남기므로,
+- 스토리지 삭제 실패는 `SupabaseStorageClient.deleteObjectsByPublicUrls`와 `UploadedImageCleaner.delete`가 로그만 남기므로,
   다음 실행에서 같은 파일이 다시 후보로 잡혀 재시도된다(별도 재처리 코드 없음).
 - 로컬에서 예전 이미지(Supabase)의 판정을 미리 보려면 `tools/OrphanImageCleanupRunner.kt` 머리말의 명령을 쓴다. 로컬은 새 이미지 저장소가
   꺼져 있어 `uploaded_images`는 보지 않는다. 새 이미지의 후보는 위 2번의 운영 dry-run으로 본다.

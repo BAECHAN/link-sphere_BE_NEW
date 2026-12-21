@@ -1,7 +1,7 @@
 package com.example.linksphere.domain.post
 
 import com.example.linksphere.global.job.JobPublisher
-import com.example.linksphere.infra.ai.GeminiService
+import com.example.linksphere.infra.ai.GeminiClient
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -12,7 +12,7 @@ import java.util.UUID
 @Service
 class PostAIService(
     private val postRepository: PostRepository,
-    private val geminiService: GeminiService,
+    private val geminiClient: GeminiClient,
     private val postCategoryClassifier: PostCategoryClassifier,
     private val jobPublisher: JobPublisher,
     private val postAIResultProcessor: PostAIResultProcessor,
@@ -74,7 +74,7 @@ class PostAIService(
         // 임베딩은 요약과 독립된 실패 단위다 - runCatching으로 감싸 실패해도 위에서 이미
         // 커밋된 COMPLETED 상태·요약을 FAILED로 되돌리지 않는다.
         runCatching {
-            val embedding = geminiService.embedDocument(embeddingText)
+            val embedding = geminiClient.embedDocument(embeddingText)
 
             if (embedding != null && !postAIResultProcessor.saveEmbedding(postId, target.url, embedding)) {
                 logDiscarded(postId)
@@ -97,7 +97,7 @@ class PostAIService(
         // 요약과 카테고리 분류를 병렬로 돌린다. 카테고리 분류는 요약이 만들어낼 AI 태그
         // 대신 크롤링 시점의 기존 태그만 입력으로 쓴다 — 순차 의존을 끊어야 병렬화가 되고,
         // 태그 매칭 1차 필터는 기존 태그만으로도 대체로 충분하다.
-        val summaryFuture = geminiService.analyzeContentAsync(promptTitle, description, content)
+        val summaryFuture = geminiClient.analyzeContentAsync(promptTitle, description, content)
         val categoryFuture =
             if (target.hasCategories) {
                 null

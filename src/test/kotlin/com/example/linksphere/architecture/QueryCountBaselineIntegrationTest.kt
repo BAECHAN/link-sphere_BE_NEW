@@ -23,10 +23,10 @@ import com.example.linksphere.domain.post.PostService
 import com.example.linksphere.domain.post.PostWriteProcessor
 import com.example.linksphere.global.common.AdvisoryLock
 import com.example.linksphere.global.common.SecureToken
-import com.example.linksphere.global.common.SupabaseStorageService
+import com.example.linksphere.global.common.SupabaseStorageClient
 import com.example.linksphere.global.ratelimit.RateLimitService
 import com.example.linksphere.global.storage.UploadedImageUrls
-import com.example.linksphere.infra.ai.GeminiService
+import com.example.linksphere.infra.ai.GeminiClient
 import com.example.linksphere.support.PostgresIntegrationTest
 import jakarta.persistence.EntityManager
 import org.hibernate.SessionFactory
@@ -91,7 +91,7 @@ class QueryCountBaselineIntegrationTest {
 
     @MockitoBean private lateinit var safeUrlValidator: SafeUrlValidator
 
-    @MockitoBean private lateinit var geminiService: GeminiService
+    @MockitoBean private lateinit var geminiClient: GeminiClient
 
     @MockitoBean private lateinit var linkPreviewService: LinkPreviewService
 
@@ -99,7 +99,7 @@ class QueryCountBaselineIntegrationTest {
 
     @MockitoBean private lateinit var rateLimitService: RateLimitService
 
-    @MockitoBean private lateinit var supabaseStorageService: SupabaseStorageService
+    @MockitoBean private lateinit var supabaseStorageClient: SupabaseStorageClient
 
     private val writer = UUID.randomUUID()
     private val bot = UUID.randomUUID()

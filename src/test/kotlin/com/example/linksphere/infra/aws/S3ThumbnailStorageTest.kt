@@ -15,7 +15,7 @@ import java.net.URI
 
 /**
  * S3에 실제로 보내는 요청(메서드·키·형식·캐시 헤더)을 본다. 로컬 HttpServer를 S3 주소로 두고 받은 요청을 기록한다 - 실제 AWS·자격
- * 증명 없이 돈다(MailServiceTest와 같은 이유). 운영 버킷(HTTPS, 서울)에 실제로 쓰이는지는 배포 뒤 첫 소급 호출로 확인한다.
+ * 증명 없이 돈다(MailClientTest와 같은 이유). 운영 버킷(HTTPS, 서울)에 실제로 쓰이는지는 배포 뒤 첫 소급 호출로 확인한다.
  */
 class S3ThumbnailStorageTest {
 

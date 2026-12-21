@@ -14,7 +14,7 @@ import com.example.linksphere.global.exception.DuplicateFolderNameException
 import com.example.linksphere.global.exception.ForbiddenException
 import com.example.linksphere.global.exception.InvalidInputException
 import com.example.linksphere.global.exception.PostNotFoundException
-import com.example.linksphere.infra.ai.GeminiService
+import com.example.linksphere.infra.ai.GeminiClient
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -54,14 +54,14 @@ class BookmarkFolderServiceTest {
 
     @Mock private lateinit var postCandidateService: PostCandidateService
 
-    @Mock private lateinit var geminiService: GeminiService
+    @Mock private lateinit var geminiClient: GeminiClient
 
     @Mock private lateinit var postRepository: PostRepository
 
     private lateinit var bookmarkFolderService: BookmarkFolderService
 
     // 글은 실제 PostLookupService(post의 공개 조회)를 거쳐 읽는다 - 저장소만 mock이라 공개 여부 판정까지 이 테스트가 그대로 본다.
-    // 검색 흐름도 실제 PostSearchFlow에 mock GeminiService를 물린다. 글 id 조회(BookmarkedPostFinder)와 응답 조립(PostCandidateService)은
+    // 검색 흐름도 실제 PostSearchFlow에 mock GeminiClient를 물린다. 글 id 조회(BookmarkedPostFinder)와 응답 조립(PostCandidateService)은
     // mock이다 - 실제 쿼리는 BookmarkedPostsQueryIntegrationTest·BookmarkedPostsByCursorIntegrationTest가 본다.
     @BeforeEach
     fun setUp() {
@@ -71,7 +71,7 @@ class BookmarkFolderServiceTest {
                 bookmarkRepository,
                 bookmarkFolderItemRepository,
                 bookmarkedPostFinder,
-                PostSearchFlow(geminiService),
+                PostSearchFlow(geminiClient),
                 postCandidateService,
                 PostLookupService(postRepository),
             )
@@ -307,7 +307,7 @@ class BookmarkFolderServiceTest {
     fun `getBookmarkedPostsByCursor 는 검색 첫 쪽에서 의미 검색 여부를 cursor에 담고 건수를 센다`() {
         val userId = UUID.randomUUID()
         val embedding = floatArrayOf(1f)
-        `when`(geminiService.embedQuery(PostEmbeddingText.query("spring"))).thenReturn(embedding)
+        `when`(geminiClient.embedQuery(PostEmbeddingText.query("spring"))).thenReturn(embedding)
         `when`(bookmarkedPostFinder.findAfter(BookmarkListQuery(userId, search = "spring", queryEmbedding = embedding), BookmarkListSort.RELEVANCE, null, 10, withTotal = true))
             .thenReturn(KeysetSlice(listOf(UUID.randomUUID()), relevanceKeys, 5L))
 
@@ -321,7 +321,7 @@ class BookmarkFolderServiceTest {
         val userId = UUID.randomUUID()
         val embedding = floatArrayOf(1f)
         val cursor = CursorCodec.encode(BookmarkListSort.RELEVANCE.name, relevanceKeys, semantic = true)
-        `when`(geminiService.embedQuery(PostEmbeddingText.query("spring"))).thenReturn(embedding)
+        `when`(geminiClient.embedQuery(PostEmbeddingText.query("spring"))).thenReturn(embedding)
         `when`(bookmarkedPostFinder.findAfter(BookmarkListQuery(userId, search = "spring", queryEmbedding = embedding), BookmarkListSort.RELEVANCE, relevanceKeys, 10, withTotal = false))
             .thenReturn(KeysetSlice(listOf(UUID.randomUUID()), relevanceKeys))
 
@@ -339,7 +339,7 @@ class BookmarkFolderServiceTest {
 
         val result = bookmarkFolderService.getBookmarkedPostsByCursor(userId, "all", null, "spring", cursor, 10)
 
-        verifyNoInteractions(geminiService)
+        verifyNoInteractions(geminiClient)
         assertEquals(false, relevanceState(result.nextCursor).semantic)
     }
 
@@ -347,7 +347,7 @@ class BookmarkFolderServiceTest {
     fun `getBookmarkedPostsByCursor 는 뒤쪽에서 임베딩이 실패하면 키워드로 내려가 유지한다`() {
         val userId = UUID.randomUUID()
         val cursor = CursorCodec.encode(BookmarkListSort.RELEVANCE.name, relevanceKeys, semantic = true)
-        `when`(geminiService.embedQuery(PostEmbeddingText.query("spring"))).thenReturn(null)
+        `when`(geminiClient.embedQuery(PostEmbeddingText.query("spring"))).thenReturn(null)
         `when`(bookmarkedPostFinder.findAfter(BookmarkListQuery(userId, search = "spring"), BookmarkListSort.RELEVANCE, relevanceKeys, 10, withTotal = false))
             .thenReturn(KeysetSlice(listOf(UUID.randomUUID()), relevanceKeys))
 
@@ -359,7 +359,7 @@ class BookmarkFolderServiceTest {
     @Test
     fun `getBookmarkedPostsByCursor 는 첫 쪽이 비면 자판 보정으로 재검색하고 뒤쪽도 보정어로 읽는다`() {
         val userId = UUID.randomUUID()
-        `when`(geminiService.embedQuery(PostEmbeddingText.query("spdlqj"))).thenReturn(null)
+        `when`(geminiClient.embedQuery(PostEmbeddingText.query("spdlqj"))).thenReturn(null)
         `when`(bookmarkedPostFinder.findAfter(BookmarkListQuery(userId, search = "spdlqj"), BookmarkListSort.RELEVANCE, null, 10, withTotal = true))
             .thenReturn(KeysetSlice(emptyList(), null, 0L))
         `when`(bookmarkedPostFinder.findAfter(BookmarkListQuery(userId, search = "네이버"), BookmarkListSort.RELEVANCE, null, 10, withTotal = true))

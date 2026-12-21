@@ -147,7 +147,7 @@ AI·댓글 발행만 잡힌다. 피드 발행은 빠져 있다.
 `WarmUpDiscovery.runSafely`가 warn(`Warm-up failed for X and was skipped.`)으로 남긴다.
 
 **덮지 못하는 것.** 실제 `invoke`는 돌지 않고, 자격 증명은 anonymous라 실제 체인을 지나지 않으며, 복원 뒤 Lambda API로 가는 새
-TLS 연결도 그대로다. 메일 쪽은 `MailService`가 실패 때만 로그를 남겨 전후 수치를 낼 수 없다.
+TLS 연결도 그대로다. 메일 쪽은 `MailClient`가 실패 때만 로그를 남겨 전후 수치를 낼 수 없다.
 
 **로컬 비교(직접 측정, 2026-11-05).** `shadowJar` 결과물 위에서 새 JVM(Corretto 17)마다 `LambdaSelfInvoker`와 같은 모양으로
 클라이언트를 만들어 첫 `invoke` 시간을 쟀다. 가짜 자격 증명이라 AWS가 403으로 거절해 아무것도 실행되지 않는다. 각 5회의 p50이다.

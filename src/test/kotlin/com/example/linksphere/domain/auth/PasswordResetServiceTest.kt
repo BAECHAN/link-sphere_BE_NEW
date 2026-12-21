@@ -8,7 +8,7 @@ import com.example.linksphere.global.common.SecureToken
 import com.example.linksphere.global.exception.InvalidActionTokenException
 import com.example.linksphere.global.exception.RateLimitExceededException
 import com.example.linksphere.global.ratelimit.RateLimitService
-import com.example.linksphere.infra.mail.MailService
+import com.example.linksphere.infra.mail.MailClient
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -36,7 +36,7 @@ class PasswordResetServiceTest {
     private lateinit var memberActionTokenRepository: MemberActionTokenRepository
     private lateinit var memberSessionService: MemberSessionService
     private lateinit var passwordEncoder: PasswordEncoder
-    private lateinit var mailService: MailService
+    private lateinit var mailClient: MailClient
     private lateinit var rateLimitService: RateLimitService
     private lateinit var passwordAttemptLimiter: PasswordAttemptLimiter
     private lateinit var service: PasswordResetService
@@ -51,7 +51,7 @@ class PasswordResetServiceTest {
         memberActionTokenRepository = mock(MemberActionTokenRepository::class.java)
         memberSessionService = mock(MemberSessionService::class.java)
         passwordEncoder = mock(PasswordEncoder::class.java)
-        mailService = mock(MailService::class.java)
+        mailClient = mock(MailClient::class.java)
         rateLimitService = mock(RateLimitService::class.java)
         passwordAttemptLimiter = mock(PasswordAttemptLimiter::class.java)
         service =
@@ -60,7 +60,7 @@ class PasswordResetServiceTest {
                 memberActionTokenRepository,
                 memberSessionService,
                 passwordEncoder,
-                mailService,
+                mailClient,
                 rateLimitService,
                 passwordAttemptLimiter,
                 "https://test.example",
@@ -102,7 +102,7 @@ class PasswordResetServiceTest {
 
         service.requestReset("test@example.com", "203.0.113.1", idempotencyKey)
 
-        verifyNoInteractions(mailService, memberActionTokenRepository)
+        verifyNoInteractions(mailClient, memberActionTokenRepository)
     }
 
     @Test
@@ -114,7 +114,7 @@ class PasswordResetServiceTest {
         TransactionSynchronizationManager.initSynchronization()
         try {
             service.requestReset("test@example.com", "203.0.113.1", idempotencyKey)
-            verifyNoInteractions(mailService)
+            verifyNoInteractions(mailClient)
             TransactionSynchronizationManager.getSynchronizations().forEach { it.afterCommit() }
         } finally {
             TransactionSynchronizationManager.clearSynchronization()
@@ -122,7 +122,7 @@ class PasswordResetServiceTest {
 
         verify(memberActionTokenRepository).save(any())
         // 링크는 FE 라우트(route-paths.ts의 AUTH.RESET_PASSWORD)와 같아야 한다 - 2026-11-02까지 /auth가 빠져 404였다
-        verify(mailService).send(
+        verify(mailClient).send(
             org.mockito.ArgumentMatchers.anyString(),
             org.mockito.ArgumentMatchers.anyString(),
             org.mockito.ArgumentMatchers.contains("https://test.example/auth/reset-password?token="),
@@ -137,7 +137,7 @@ class PasswordResetServiceTest {
 
         service.requestReset("test@example.com", "203.0.113.1", idempotencyKey)
 
-        verifyNoInteractions(mailService, memberActionTokenRepository)
+        verifyNoInteractions(mailClient, memberActionTokenRepository)
     }
 
     @Test
@@ -160,7 +160,7 @@ class PasswordResetServiceTest {
         service.requestReset("test@example.com", "203.0.113.1", idempotencyKey)
 
         verify(memberActionTokenRepository, never()).save(any())
-        verifyNoInteractions(mailService)
+        verifyNoInteractions(mailClient)
     }
 
     // 응답이 끊긴 탭에서 나중에 다시 요청한 경우 - 옛 링크는 쓸 수 없으니 메일이 가야 한다. 키는 옛 토큰이 쓰고 있어 유니크 인덱스에 걸리므로 비운다.

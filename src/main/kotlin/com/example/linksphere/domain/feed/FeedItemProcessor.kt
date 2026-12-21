@@ -13,7 +13,7 @@ import java.util.UUID
  * 피드 항목 하나를 봇 게시글로 등록한다. FeedCrawlService가 항목마다 이 빈을 통해 호출해야
  * @Transactional이 실제로 적용된다 — 같은 클래스 안에서 this.processFeedItem(...)으로 부르면
  * Spring 프록시를 우회해 트랜잭션 경계가 무시되고, 한 항목의 실패가 세션을 오염시켜
- * 나머지 항목까지 연쇄로 실패할 수 있다(다른 빈에서 호출해야 하는 이유는 GeminiService의
+ * 나머지 항목까지 연쇄로 실패할 수 있다(다른 빈에서 호출해야 하는 이유는 GeminiClient의
  * @Async와 동일 — "다른 빈에서 호출해야 프록시 적용" 주석 참고).
  */
 @Component

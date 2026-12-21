@@ -41,7 +41,7 @@ class S3ThumbnailStorage internal constructor(
         publicBaseUrl,
         {
             // 버킷은 서울, Lambda는 도쿄라 리전을 설정으로 따로 받는다. 지우기는 글 삭제·수정 요청이 커밋된 뒤 그 요청 안에서 돈다 -
-            // S3가 느려도 요청이 오래 붙잡히지 않게 재시도를 합친 한 번의 호출을 10초로 끊는다(SupabaseStorageService 읽기 한도와 같은 값)
+            // S3가 느려도 요청이 오래 붙잡히지 않게 재시도를 합친 한 번의 호출을 10초로 끊는다(SupabaseStorageClient 읽기 한도와 같은 값)
             S3Client.builder()
                 .region(Region.of(region))
                 .httpClientBuilder(UrlConnectionHttpClient.builder())

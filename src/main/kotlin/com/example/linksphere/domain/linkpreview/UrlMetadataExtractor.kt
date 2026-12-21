@@ -217,7 +217,7 @@ class UrlMetadataExtractor(
 
         // (3) 본문이 껍데기(네비·푸터·봇 차단 안내)뿐일 때의 폴백. JSON-LD articleBody는 기사
         //     전문을 담는 사이트가 있어 진짜 정보 이득이고, description류는 이미 Gemini 프롬프트의
-        //     '설명' 필드로 따로 들어가므로(GeminiService.analyzeContent) 정보 이득은 없다 -
+        //     '설명' 필드로 따로 들어가므로(GeminiClient.analyzeContent) 정보 이득은 없다 -
         //     그럼에도 넣는 이유는 PostWriteProcessor의 `aiStatus = if (pageContent != null) PENDING`
         //     게이트를 통과시켜 태그·카테고리·AI 제목만이라도 건지기 위해서다.
         val jsonLD = jsonLDNodes(doc)

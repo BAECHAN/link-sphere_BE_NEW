@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit
  * 않는지(기본 생성자 RestTemplate()에는 타임아웃이 없어 부른 쪽이 Lambda 제한시간까지 붙잡혔다)와, 지우기·목록 요청의
  * 메서드·경로·헤더·본문을 확인한다. 뒤의 두 가지는 HTTP 클라이언트를 바꿔도 요청이 같은지 보려고 더했다.
  */
-class SupabaseStorageServiceTest {
+class SupabaseStorageClientTest {
 
     private class Received(val method: String, val path: String, val authorization: String?, val apiKey: String?, val contentType: String?, val body: String)
 
@@ -36,7 +36,7 @@ class SupabaseStorageServiceTest {
     }
 
     /** 받은 요청을 적어 두고, 몇 번째 요청인지(0부터)에 따라 [responseFor]가 준 JSON을 200으로 돌려준다. */
-    private fun startServer(responseFor: (Int) -> String): SupabaseStorageService {
+    private fun startServer(responseFor: (Int) -> String): SupabaseStorageClient {
         server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.createContext("/") { exchange ->
             val headers = exchange.requestHeaders
@@ -52,7 +52,7 @@ class SupabaseStorageServiceTest {
         }
         server.start()
 
-        return SupabaseStorageService("http://127.0.0.1:${server.address.port}", "test-key", "test-bucket")
+        return SupabaseStorageClient("http://127.0.0.1:${server.address.port}", "test-key", "test-bucket")
     }
 
     private fun publicUrl(name: String) = "http://127.0.0.1:${server.address.port}/storage/v1/object/public/test-bucket/$name"
@@ -66,7 +66,7 @@ class SupabaseStorageServiceTest {
             exchange.close()
         }
         server.start()
-        val service = SupabaseStorageService("http://127.0.0.1:${server.address.port}", "test-key", "test-bucket")
+        val service = SupabaseStorageClient("http://127.0.0.1:${server.address.port}", "test-key", "test-bucket")
 
         // 읽기 타임아웃보다 넉넉하되 "끝없이 멈춤"은 잡을 만큼만 기다린다
         assertTimeoutPreemptively(Duration.ofSeconds(20)) {

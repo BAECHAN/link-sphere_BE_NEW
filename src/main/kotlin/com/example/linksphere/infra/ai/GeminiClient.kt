@@ -6,7 +6,7 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.MediaType
 import org.springframework.http.client.JdkClientHttpRequestFactory
 import org.springframework.scheduling.annotation.Async
-import org.springframework.stereotype.Service
+import org.springframework.stereotype.Component
 import org.springframework.web.client.HttpStatusCodeException
 import org.springframework.web.client.RestClient
 import tools.jackson.databind.DeserializationFeature
@@ -16,8 +16,8 @@ import java.net.http.HttpClient
 import java.time.Duration
 import java.util.concurrent.CompletableFuture
 
-@Service
-class GeminiService(
+@Component
+class GeminiClient(
     @Value("\${gemini.api.key}") private val apiKey: String,
     // 앞에서부터 시도하고, 쿼터 소진(429)·서버 오류(5xx)면 다음 모델로 폴백한다
     @Value("\${gemini.api.models:gemini-3.5-flash-lite,gemini-3.1-flash-lite}")
@@ -25,7 +25,7 @@ class GeminiService(
     @Value("\${gemini.api.base-url:https://generativelanguage.googleapis.com/v1beta/models}")
     private val baseUrl: String,
 ) {
-    private val logger = LoggerFactory.getLogger(GeminiService::class.java)
+    private val logger = LoggerFactory.getLogger(GeminiClient::class.java)
     private val mapper = jacksonObjectMapper()
 
     // Gemini가 JSON 뒤에 글자를 덧붙여도 앞의 값은 쓴다. Jackson 3은 기본으로 이런 답에 예외를 던진다
@@ -53,7 +53,7 @@ class GeminiService(
     private val embeddingDimensions = 768
 
     init {
-        logger.info("[GeminiService] Initialized with models: $models")
+        logger.info("[GeminiClient] Initialized with models: $models")
     }
 
     /**

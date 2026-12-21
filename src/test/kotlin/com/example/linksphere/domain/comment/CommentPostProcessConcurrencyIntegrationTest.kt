@@ -6,7 +6,7 @@ import com.example.linksphere.domain.member.MemberService
 import com.example.linksphere.domain.post.PostLinkParser
 import com.example.linksphere.domain.post.PostLookupService
 import com.example.linksphere.global.common.AdvisoryLock
-import com.example.linksphere.global.common.SupabaseStorageService
+import com.example.linksphere.global.common.SupabaseStorageClient
 import com.example.linksphere.global.job.JobPublisher
 import com.example.linksphere.global.ratelimit.RateLimitService
 import com.example.linksphere.global.storage.UploadedImageUrls
@@ -52,7 +52,7 @@ class CommentPostProcessConcurrencyIntegrationTest {
 
     @Autowired private lateinit var jdbc: JdbcTemplate
 
-    @MockitoBean private lateinit var supabaseStorageService: SupabaseStorageService
+    @MockitoBean private lateinit var supabaseStorageClient: SupabaseStorageClient
 
     @MockitoBean private lateinit var rateLimitService: RateLimitService
 

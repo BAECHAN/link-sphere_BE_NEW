@@ -11,7 +11,7 @@ import com.example.linksphere.domain.post.VisiblePostTitle
 import com.example.linksphere.global.common.AdvisoryLock
 import com.example.linksphere.global.common.CursorCodec
 import com.example.linksphere.global.common.CursorKeyType
-import com.example.linksphere.global.common.SupabaseStorageService
+import com.example.linksphere.global.common.SupabaseStorageClient
 import com.example.linksphere.global.exception.CommentDeletedException
 import com.example.linksphere.global.exception.CommentNotFoundException
 import com.example.linksphere.global.exception.EmailNotVerifiedException
@@ -59,7 +59,7 @@ class CommentServiceTest {
 
     @Mock private lateinit var commentReactionRepository: CommentReactionRepository
 
-    @Mock private lateinit var supabaseStorageService: SupabaseStorageService
+    @Mock private lateinit var supabaseStorageClient: SupabaseStorageClient
 
     @Mock private lateinit var eventPublisher: ApplicationEventPublisher
 
@@ -81,7 +81,7 @@ class CommentServiceTest {
                 PostLinkParser("https://linksphere.click"),
                 memberService,
                 commentReactionRepository,
-                supabaseStorageService,
+                supabaseStorageClient,
                 UploadedImageUrls("https://linksphere.click/uploads/"),
                 eventPublisher,
                 advisoryLock,
@@ -215,7 +215,7 @@ class CommentServiceTest {
 
         `when`(postRepository.findById(postId)).thenReturn(Optional.of(post))
         `when`(memberService.getProfile(userId)).thenReturn(MemberProfile.from(member))
-        `when`(supabaseStorageService.isManagedUrl(imageUrl)).thenReturn(true)
+        `when`(supabaseStorageClient.isManagedUrl(imageUrl)).thenReturn(true)
 
         val captor = ArgumentCaptor.forClass(TableComment::class.java)
         `when`(commentRepository.save(captor.capture())).thenAnswer { captor.value }
@@ -236,8 +236,8 @@ class CommentServiceTest {
 
         `when`(postRepository.findById(postId)).thenReturn(Optional.of(post))
         `when`(memberService.getProfile(userId)).thenReturn(MemberProfile.from(member))
-        `when`(supabaseStorageService.isManagedUrl(imageUrl)).thenReturn(true)
-        `when`(supabaseStorageService.isManagedUrl(articleUrl)).thenReturn(false)
+        `when`(supabaseStorageClient.isManagedUrl(imageUrl)).thenReturn(true)
+        `when`(supabaseStorageClient.isManagedUrl(articleUrl)).thenReturn(false)
 
         val captor = ArgumentCaptor.forClass(TableComment::class.java)
         `when`(commentRepository.save(captor.capture())).thenAnswer { captor.value }
@@ -330,7 +330,7 @@ class CommentServiceTest {
 
         `when`(commentRepository.findByIdForUpdate(commentId)).thenReturn(comment)
         `when`(commentRepository.existsByParentId(commentId)).thenReturn(false)
-        `when`(supabaseStorageService.isManagedUrl(imageUrl)).thenReturn(true)
+        `when`(supabaseStorageClient.isManagedUrl(imageUrl)).thenReturn(true)
 
         TransactionSynchronizationManager.initSynchronization()
         try {
@@ -343,7 +343,7 @@ class CommentServiceTest {
         verify(commentRepository).delete(comment)
         @Suppress("UNCHECKED_CAST")
         val captor = ArgumentCaptor.forClass(Collection::class.java) as ArgumentCaptor<Collection<String>>
-        verify(supabaseStorageService).deleteObjectsByPublicUrls(captureValue(captor))
+        verify(supabaseStorageClient).deleteObjectsByPublicUrls(captureValue(captor))
         assertEquals(setOf(imageUrl), captor.value.toSet())
     }
 
@@ -389,7 +389,7 @@ class CommentServiceTest {
         val (imageUrl) = imageUrls(1)
 
         `when`(commentRepository.findAllContentByPostId(postId)).thenReturn(listOf("내용\n\n$imageUrl"))
-        `when`(supabaseStorageService.isManagedUrl(imageUrl)).thenReturn(true)
+        `when`(supabaseStorageClient.isManagedUrl(imageUrl)).thenReturn(true)
 
         TransactionSynchronizationManager.initSynchronization()
         try {
@@ -401,7 +401,7 @@ class CommentServiceTest {
 
         @Suppress("UNCHECKED_CAST")
         val captor = ArgumentCaptor.forClass(Collection::class.java) as ArgumentCaptor<Collection<String>>
-        verify(supabaseStorageService).deleteObjectsByPublicUrls(captureValue(captor))
+        verify(supabaseStorageClient).deleteObjectsByPublicUrls(captureValue(captor))
         assertEquals(setOf(imageUrl), captor.value.toSet())
     }
 
@@ -415,8 +415,8 @@ class CommentServiceTest {
 
         `when`(commentRepository.findByIdForUpdate(commentId)).thenReturn(comment)
         `when`(commentRepository.existsByParentId(commentId)).thenReturn(false)
-        `when`(supabaseStorageService.isManagedUrl(pastedUrl)).thenReturn(true)
-        `when`(supabaseStorageService.isManagedUrl(ownUrl)).thenReturn(true)
+        `when`(supabaseStorageClient.isManagedUrl(pastedUrl)).thenReturn(true)
+        `when`(supabaseStorageClient.isManagedUrl(ownUrl)).thenReturn(true)
         `when`(commentRepository.existsOtherCommentContaining("%$pastedUrl%", commentId)).thenReturn(true)
 
         TransactionSynchronizationManager.initSynchronization()
@@ -429,7 +429,7 @@ class CommentServiceTest {
 
         @Suppress("UNCHECKED_CAST")
         val captor = ArgumentCaptor.forClass(Collection::class.java) as ArgumentCaptor<Collection<String>>
-        verify(supabaseStorageService).deleteObjectsByPublicUrls(captureValue(captor))
+        verify(supabaseStorageClient).deleteObjectsByPublicUrls(captureValue(captor))
         assertEquals(setOf(ownUrl), captor.value.toSet())
     }
 
@@ -442,7 +442,7 @@ class CommentServiceTest {
 
         `when`(commentRepository.findByIdForUpdate(commentId)).thenReturn(comment)
         `when`(commentRepository.existsByParentId(commentId)).thenReturn(false)
-        `when`(supabaseStorageService.isManagedUrl(avatarUrl)).thenReturn(true)
+        `when`(supabaseStorageClient.isManagedUrl(avatarUrl)).thenReturn(true)
         `when`(memberService.isImageInUse(avatarUrl)).thenReturn(true)
 
         TransactionSynchronizationManager.initSynchronization()
@@ -463,7 +463,7 @@ class CommentServiceTest {
 
         `when`(commentRepository.findByIdForUpdate(commentId)).thenReturn(comment)
         `when`(commentRepository.existsByParentId(commentId)).thenReturn(false)
-        `when`(supabaseStorageService.isManagedUrl(url)).thenReturn(true)
+        `when`(supabaseStorageClient.isManagedUrl(url)).thenReturn(true)
 
         TransactionSynchronizationManager.initSynchronization()
         try {
@@ -484,8 +484,8 @@ class CommentServiceTest {
         val (sharedUrl, ownUrl) = imageUrls(2)
 
         `when`(commentRepository.findAllContentByPostId(postId)).thenReturn(listOf("$sharedUrl\n$ownUrl", ownUrl))
-        `when`(supabaseStorageService.isManagedUrl(sharedUrl)).thenReturn(true)
-        `when`(supabaseStorageService.isManagedUrl(ownUrl)).thenReturn(true)
+        `when`(supabaseStorageClient.isManagedUrl(sharedUrl)).thenReturn(true)
+        `when`(supabaseStorageClient.isManagedUrl(ownUrl)).thenReturn(true)
         `when`(commentRepository.existsCommentOutsidePostContaining("%$sharedUrl%", postId)).thenReturn(true)
 
         TransactionSynchronizationManager.initSynchronization()
@@ -498,7 +498,7 @@ class CommentServiceTest {
 
         @Suppress("UNCHECKED_CAST")
         val captor = ArgumentCaptor.forClass(Collection::class.java) as ArgumentCaptor<Collection<String>>
-        verify(supabaseStorageService).deleteObjectsByPublicUrls(captureValue(captor))
+        verify(supabaseStorageClient).deleteObjectsByPublicUrls(captureValue(captor))
         assertEquals(listOf(ownUrl), captor.value.toList())
     }
 
@@ -513,7 +513,7 @@ class CommentServiceTest {
 
         `when`(commentRepository.findByIdForUpdate(commentId)).thenReturn(comment)
         `when`(commentRepository.existsByParentId(commentId)).thenReturn(false)
-        `when`(supabaseStorageService.isManagedUrl(oldUrl)).thenReturn(true)
+        `when`(supabaseStorageClient.isManagedUrl(oldUrl)).thenReturn(true)
 
         TransactionSynchronizationManager.initSynchronization()
         try {
@@ -523,7 +523,7 @@ class CommentServiceTest {
             TransactionSynchronizationManager.clearSynchronization()
         }
 
-        verify(supabaseStorageService).deleteObjectsByPublicUrls(listOf(oldUrl))
+        verify(supabaseStorageClient).deleteObjectsByPublicUrls(listOf(oldUrl))
         verify(eventPublisher).publishEvent(CommentImagesRemovedEvent(listOf(uploadedId)))
     }
 
@@ -802,7 +802,7 @@ class CommentServiceTest {
         `when`(commentRepository.save(comment)).thenReturn(comment)
         `when`(memberService.getProfile(userId)).thenReturn(MemberProfile.from(member))
         listOf(keptUrl, removedUrl1, removedUrl2).forEach {
-            `when`(supabaseStorageService.isManagedUrl(it)).thenReturn(true)
+            `when`(supabaseStorageClient.isManagedUrl(it)).thenReturn(true)
         }
 
         TransactionSynchronizationManager.initSynchronization()
@@ -815,7 +815,7 @@ class CommentServiceTest {
 
         @Suppress("UNCHECKED_CAST")
         val captor = ArgumentCaptor.forClass(Collection::class.java) as ArgumentCaptor<Collection<String>>
-        verify(supabaseStorageService).deleteObjectsByPublicUrls(captureValue(captor))
+        verify(supabaseStorageClient).deleteObjectsByPublicUrls(captureValue(captor))
         assertEquals(setOf(removedUrl1, removedUrl2), captor.value.toSet())
     }
 
@@ -830,7 +830,7 @@ class CommentServiceTest {
         `when`(commentRepository.findByIdForUpdate(commentId)).thenReturn(comment)
         `when`(commentRepository.save(comment)).thenReturn(comment)
         `when`(memberService.getProfile(userId)).thenReturn(MemberProfile.from(member))
-        `when`(supabaseStorageService.isManagedUrl(pastedUrl)).thenReturn(true)
+        `when`(supabaseStorageClient.isManagedUrl(pastedUrl)).thenReturn(true)
         `when`(commentRepository.existsOtherCommentContaining("%$pastedUrl%", commentId)).thenReturn(true)
 
         TransactionSynchronizationManager.initSynchronization()
@@ -855,7 +855,7 @@ class CommentServiceTest {
         `when`(commentRepository.findByIdForUpdate(commentId)).thenReturn(comment)
         `when`(commentRepository.save(comment)).thenReturn(comment)
         `when`(memberService.getProfile(userId)).thenReturn(MemberProfile.from(member))
-        `when`(supabaseStorageService.isManagedUrl(typedUrl)).thenReturn(true)
+        `when`(supabaseStorageClient.isManagedUrl(typedUrl)).thenReturn(true)
 
         TransactionSynchronizationManager.initSynchronization()
         try {
@@ -897,7 +897,7 @@ class CommentServiceTest {
         `when`(commentRepository.findByIdForUpdate(commentId)).thenReturn(comment)
         `when`(commentRepository.save(comment)).thenReturn(comment)
         `when`(memberService.getProfile(userId)).thenReturn(MemberProfile.from(member))
-        `when`(supabaseStorageService.isManagedUrl(url)).thenReturn(true)
+        `when`(supabaseStorageClient.isManagedUrl(url)).thenReturn(true)
 
         TransactionSynchronizationManager.initSynchronization()
         try {

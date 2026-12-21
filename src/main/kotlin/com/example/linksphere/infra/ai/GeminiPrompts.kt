@@ -7,7 +7,7 @@ import tools.jackson.databind.ObjectMapper
  *
  * 크롤링한 글은 누가 썼는지 모르는 외부 입력이라 지시문에 끼워 넣지 않는다. 지시는 systemInstruction으로, 글은 JSON 문자열로
  * 나눠 보낸다 - JSON이면 따옴표·줄바꿈이 이스케이프돼 글이 자료의 틀을 빠져나오지 못하고, 태그로 감쌀 때처럼 `<`·`&`를 바꿔
- * 쓰지 않아 코드가 많은 글의 요약에 `&lt;`가 섞이지 않는다. 나눠도 모델이 따르지 않는다는 보장은 없어 답은 GeminiService가
+ * 쓰지 않아 코드가 많은 글의 요약에 `&lt;`가 섞이지 않는다. 나눠도 모델이 따르지 않는다는 보장은 없어 답은 GeminiClient가
  * 다시 검사한다(docs/AI-ASYNC-PROCESSING.md §7).
  */
 internal object GeminiPrompts {

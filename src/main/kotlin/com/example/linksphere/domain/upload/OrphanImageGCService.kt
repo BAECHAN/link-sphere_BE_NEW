@@ -3,7 +3,7 @@ package com.example.linksphere.domain.upload
 import com.example.linksphere.domain.comment.CommentService
 import com.example.linksphere.domain.member.MemberService
 import com.example.linksphere.global.common.BatchJobLimits
-import com.example.linksphere.global.common.SupabaseStorageService
+import com.example.linksphere.global.common.SupabaseStorageClient
 import com.example.linksphere.global.storage.ImageStorage
 import com.example.linksphere.global.storage.UploadedImageUrls
 import org.slf4j.LoggerFactory
@@ -34,7 +34,7 @@ private val URL_REGEX = Regex("""https?://\S+""")
 class OrphanImageGCService(
     private val commentService: CommentService,
     private val memberService: MemberService,
-    private val supabaseStorageService: SupabaseStorageService,
+    private val supabaseStorageClient: SupabaseStorageClient,
     private val uploadedImageRepository: UploadedImageRepository,
     private val uploadedImageCleaner: UploadedImageCleaner,
     private val uploadedImageUrls: UploadedImageUrls,
@@ -52,7 +52,7 @@ class OrphanImageGCService(
 
     /**
      * total: 버킷 전체 객체 수 + MIN_AGE가 지난 업로드 기록 수, referenced: 참조된 우리 이미지 수, candidates: 지울 대상(dry-run이면
-     * 보고만), deleteRequested: 실제 삭제를 요청한 수(삭제 실패는 SupabaseStorageService·UploadedImageCleaner가 로그만
+     * 보고만), deleteRequested: 실제 삭제를 요청한 수(삭제 실패는 SupabaseStorageClient·UploadedImageCleaner가 로그만
      * 남기므로 다음 실행이 다시 후보로 잡는다), aborted: 예전 이미지나 새 이미지 중 한쪽이라도 참조가 0건이라 건너뛰었는지.
      */
     data class GCSummary(
@@ -72,14 +72,14 @@ class OrphanImageGCService(
         val cutoff = now.minus(MIN_AGE)
 
         // 버킷과 업로드 기록을 먼저 읽고 참조를 나중에 읽는다 - 사이에 새로 생긴 참조까지 반영해 덜 지우는 쪽으로 기운다.
-        val objects = supabaseStorageService.listAllObjects()
+        val objects = supabaseStorageClient.listAllObjects()
         // 로컬 도구는 저장소가 꺼져 있어 지울 수 없다. 후보로도 보고하지 않는다.
         val uploadedImages = if (imageStorage.enabled) uploadedImageRepository.findIdsCreatedBefore(cutoff) else emptyList()
         val texts = commentService.findAllContent() + memberService.findAllImageUrls()
         val referencedObjects =
             texts
                 .flatMap { URL_REGEX.findAll(it).map(MatchResult::value) }
-                .filter { supabaseStorageService.isManagedUrl(it) }
+                .filter { supabaseStorageClient.isManagedUrl(it) }
                 .toSet()
         val referencedImages = texts.flatMap { uploadedImageUrls.idsIn(it) }.toSet()
 
@@ -112,7 +112,7 @@ class OrphanImageGCService(
             val imagesToDelete = if (skipsImages) emptyList() else orphanImages.take(MAX_DELETE_PER_RUN - objectsToDelete.size)
             val deletions =
                 objectsToDelete.chunked(DELETE_CHUNK_SIZE)
-                    .map { chunk -> chunk.size to { supabaseStorageService.deleteObjectsByPublicUrls(chunk) } } +
+                    .map { chunk -> chunk.size to { supabaseStorageClient.deleteObjectsByPublicUrls(chunk) } } +
                     imagesToDelete.chunked(DELETE_CHUNK_SIZE)
                         .map { chunk -> chunk.size to { uploadedImageCleaner.delete(chunk) } }
 

@@ -8,7 +8,7 @@ import com.example.linksphere.domain.post.PostLookupService
 import com.example.linksphere.domain.post.PostResponseAssembler
 import com.example.linksphere.domain.post.PostSearchFlow
 import com.example.linksphere.global.exception.BookmarkLimitExceededException
-import com.example.linksphere.infra.ai.GeminiService
+import com.example.linksphere.infra.ai.GeminiClient
 import com.example.linksphere.support.PostgresIntegrationTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -46,7 +46,7 @@ class BookmarkLimitIntegrationTest {
 
     @Autowired private lateinit var jdbc: JdbcTemplate
 
-    @MockitoBean private lateinit var geminiService: GeminiService
+    @MockitoBean private lateinit var geminiClient: GeminiClient
 
     private val me = UUID.randomUUID()
     private val writer = UUID.randomUUID()

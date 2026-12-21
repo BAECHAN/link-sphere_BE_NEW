@@ -2,7 +2,7 @@ package com.example.linksphere.domain.post
 
 import com.example.linksphere.global.common.CursorState
 import com.example.linksphere.global.common.KeysetSlice
-import com.example.linksphere.infra.ai.GeminiService
+import com.example.linksphere.infra.ai.GeminiClient
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 
@@ -25,7 +25,7 @@ data class PostSearchResult<T>(
  * find가 정한다 - 이 클래스는 저장소를 모른다.
  */
 @Component
-class PostSearchFlow(private val geminiService: GeminiService) {
+class PostSearchFlow(private val geminiClient: GeminiClient) {
 
     private val logger = LoggerFactory.getLogger(PostSearchFlow::class.java)
 
@@ -43,7 +43,7 @@ class PostSearchFlow(private val geminiService: GeminiService) {
         val searchTokens = PostSearchQuery.tokenize(search)
         val correctedSearch = search?.takeIf { state?.corrected == true }?.let { HangulKeyboardConverter.convertIfMislayout(it) }
         val wantsEmbedding = searchTokens.isNotEmpty() && correctedSearch == null && state?.semantic != false
-        val queryEmbedding = search?.takeIf { wantsEmbedding && tryConsumeEmbedding() }?.let { geminiService.embedQuery(PostEmbeddingText.query(it)) }
+        val queryEmbedding = search?.takeIf { wantsEmbedding && tryConsumeEmbedding() }?.let { geminiClient.embedQuery(PostEmbeddingText.query(it)) }
         val semantic = queryEmbedding != null
         val isFirstSearchPage = state == null && searchTokens.isNotEmpty()
 
