@@ -27,12 +27,13 @@ import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
 import software.amazon.awssdk.auth.credentials.AwsSessionCredentials
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider
+import tools.jackson.databind.JsonNode
 import tools.jackson.databind.ObjectMapper
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * 어떤 주소로 보내는지, 그리고 알림 발송이 실패했을 때 로그에 무엇이 남는지 본다. 여기서 보는 두 실패(Google의 인증 거절, 무효가
+ * 어떤 주소로 무엇을 담아 보내는지, 그리고 알림 발송이 실패했을 때 로그에 무엇이 남는지 본다. 여기서 보는 두 실패(Google의 인증 거절, 무효가
  * 된 기기 토큰)는 예외로 던져지지 않고 응답 안에 기기마다 담겨 돌아온다 - 그 이유를 남기지 않으면 로그에는 실패한 개수만 보인다.
  *
  * 발송은 기본 FirebaseApp(JVM 전역)으로 나간다. 테스트마다 만들고 지우며, Google로 나가는 요청은 모두 가짜 응답이 받는다.
@@ -104,6 +105,31 @@ class FcmServiceTest {
 
     @Test
     fun `저장된 기기 주소를 등록 토큰이 아니라 FID로 보낸다`() {
+        registerTokens("first-fid", "second-fid")
+
+        val messages = captureMessages { it.sendToUser(userId, "새 댓글", "내용") }
+
+        assertEquals(setOf("first-fid", "second-fid"), messages.map { it.path("fid").asString("") }.toSet())
+        assertTrue(messages.none { it.has("token") }, messages.toString())
+    }
+
+    @Test
+    fun `알림이 두 개 뜨지 않게 제목과 내용을 notification이 아니라 data로 보낸다`() {
+        registerTokens("fid")
+
+        val message = captureMessages { it.sendToUser(userId, "새 댓글", "내용", mapOf("type" to "COMMENT", "postId" to "p1")) }.single()
+
+        val data = message.path("data")
+
+        assertEquals("새 댓글", data.path("title").asString(""))
+        assertEquals("내용", data.path("body").asString(""))
+        assertEquals("COMMENT", data.path("type").asString(""))
+        assertEquals("p1", data.path("postId").asString(""))
+        assertFalse(message.has("notification"), message.toString())
+    }
+
+    /** 발송이 성공하는 가짜 Firebase로 [send]를 실행하고, 기기마다 나간 메시지를 돌려준다. */
+    private fun captureMessages(send: (FcmService) -> Unit): List<JsonNode> {
         val sent = CopyOnWriteArrayList<MockLowLevelHttpRequest>()
         val fcm = object : MockHttpTransport() {
             override fun buildRequest(method: String, url: String): LowLevelHttpRequest = MockLowLevelHttpRequest(url)
@@ -111,14 +137,10 @@ class FcmServiceTest {
                 .also { sent.add(it) }
         }
         initializeDefaultApp(GoogleCredentials.create(AccessToken("test-token", null)), fcm)
-        registerTokens("first-fid", "second-fid")
 
-        FcmService(fcmTokenRepository, memberSessionService).sendToUser(userId, "새 댓글", "내용")
+        send(FcmService(fcmTokenRepository, memberSessionService))
 
-        val messages = sent.map { ObjectMapper().readTree(it.contentAsString).path("message") }
-
-        assertEquals(setOf("first-fid", "second-fid"), messages.map { it.path("fid").asString("") }.toSet())
-        assertTrue(messages.none { it.has("token") }, messages.toString())
+        return sent.map { ObjectMapper().readTree(it.contentAsString).path("message") }
     }
 
     private fun initializeDefaultApp(credentials: GoogleCredentials, fcm: MockHttpTransport) {

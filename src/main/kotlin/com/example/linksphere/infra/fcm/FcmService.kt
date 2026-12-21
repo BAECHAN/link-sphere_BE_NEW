@@ -6,7 +6,6 @@ import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.FirebaseMessagingException
 import com.google.firebase.messaging.MessagingErrorCode
 import com.google.firebase.messaging.MulticastMessage
-import com.google.firebase.messaging.Notification
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Propagation
@@ -42,14 +41,12 @@ class FcmService(
                 return
             }
 
+            // 제목·내용을 setNotification이 아니라 data에 담는다 - notification이 있으면 앱을 보고 있지 않을 때 Firebase SDK가 알림을
+            // 하나 띄우고 FE 서비스 워커(firebase-messaging-sw.js)도 하나 띄워 두 개가 된다. 알림은 FE 서비스 워커만 띄운다
             val message = MulticastMessage.builder()
-                .setNotification(
-                    Notification.builder()
-                        .setTitle(title)
-                        .setBody(body)
-                        .build(),
-                )
                 .putAllData(data)
+                .putData("title", title)
+                .putData("body", body)
                 .addAllFids(tokens)
                 .build()
 

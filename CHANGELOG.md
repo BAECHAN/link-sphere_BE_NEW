@@ -85,6 +85,16 @@
 
 ### Fixed
 
+- `fcm` 앱을 보고 있지 않을 때 댓글 하나에 시스템 알림이 두 개 뜨던 문제를 고침
+  <details><summary>배경·구현</summary>
+
+  메시지에 제목·내용을 담은 `notification`이 있으면 Firebase SDK가 알림을 하나 띄우고, FE 서비스 워커(탭이 닫혀 있어도 도는 스크립트)도 하나를 더
+  띄웠다. SDK가 띄운 쪽은 눌러도 닫히기만 했다. 제목·내용을 `data`의 `title`·`body`로 옮기고 `notification`을 빼서, 누르면 그 댓글로 가는 FE의
+  알림만 남긴다. 알림 문구와 API, DB는 그대로다. 계획은 `docs/plans/2026-12-21-duplicate-system-notification.md`.
+  (`FcmService.kt`, `FcmServiceTest.kt`, [PR #318](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/318))
+
+  </details>
+
 - `post` 미리보기가 실패한 링크를 등록하면 제목이 주소로 남던 문제
   <details><summary>배경·구현</summary>
 
@@ -245,6 +255,9 @@
 
 ### Migration
 
+- FE 의존: 알림의 제목·내용을 `data`에서 읽는 FE [PR #825](https://github.com/BAECHAN/link-sphere_FE_NEW/pull/825)가 먼저 배포돼 있어야 한다. 거꾸로 나가면 제목이
+  "새로운 알림"이고 내용이 빈 알림이 뜬다. FE가 배포돼도 옛 서비스 워커는 열린 탭이 모두 닫혀야 바뀌므로, 알림을 받는 기기에서 탭과 홈 화면 앱을
+  모두 닫았다 연 뒤에 배포한다. 되돌릴 때는 BE를 먼저 되돌린다.
 - FE 의존: 푸시 알림 주소를 FID로 올리는 FE [PR #819](https://github.com/BAECHAN/link-sphere_FE_NEW/pull/819)가 먼저 배포돼 있어야 한다(2026-12-21
   배포됨). 되돌릴 때는 BE를 먼저 되돌린다. 거꾸로 하면 FE가 다시 올리는 옛 등록 토큰을 이 버전이 거부해 알림이 가지 않는다.
 - DB: `db/migration/V4__create_password_attempts.sql`. 병합하면 배포가 승인을 기다린다. 새 표 하나만 만들어 옛 코드와 다른 표에는 영향이
