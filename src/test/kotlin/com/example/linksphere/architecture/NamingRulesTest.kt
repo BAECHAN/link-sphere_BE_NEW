@@ -162,6 +162,19 @@ class NamingRulesTest {
         )
     }
 
+    // 두 어노테이션은 동작이 같아 무엇을 붙일지 매번 고르게 된다 - 이름으로 정한다(2026-12-21 사용자 결정)
+    @Test
+    fun `이름이 Service로 끝나는 빈에만 @Service를 붙인다`() {
+        val beans = classes.filter { it.isAnnotatedWith(Component::class.java) || it.isAnnotatedWith(Service::class.java) }
+        val violations = beans.filter { it.simpleName.endsWith("Service") != it.isAnnotatedWith(Service::class.java) }.map { it.simpleName }.sorted()
+
+        assertTrue(beans.size >= minimumBeanCount, "빈을 최소 $minimumBeanCount 개 찾아야 하는데 ${beans.size}개만 찾았다.")
+        assertTrue(
+            violations.isEmpty(),
+            "이름이 Service로 끝나면 @Service, 아니면 @Component를 붙인다(${docFile.path} §3 \"역할 접미사\"):\n" + violations.joinToString("\n") { "  - $it" },
+        )
+    }
+
     // 예외 목록에 이미 없어진 항목이 남으면 같은 이름이 다시 생겨도 조용히 통과한다(ModuleBoundaryRulesTest와 같은 방식)
     @Test
     fun `예외 목록의 항목은 모두 실제로 쓰인다`() {
