@@ -29,7 +29,7 @@ import java.util.UUID
  * "비공개 글의 제목이 새지 않는다"는 comment의 조립과 post의 쿼리가 함께 돌아야 확인된다.
  */
 @PostgresIntegrationTest
-@Import(CommentService::class, MyCommentFinder::class, PostLookupService::class, PostLinkParser::class, UploadedImageUrls::class, MemberService::class)
+@Import(CommentService::class, CommentImageService::class, MyCommentFinder::class, PostLookupService::class, PostLinkParser::class, UploadedImageUrls::class, MemberService::class)
 @TestPropertySource(properties = ["app.frontend.url=https://linksphere.click"])
 class CommentLinkedPostIntegrationTest {
 

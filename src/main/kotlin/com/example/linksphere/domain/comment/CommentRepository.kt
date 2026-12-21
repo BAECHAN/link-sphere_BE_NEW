@@ -99,7 +99,7 @@ interface CommentRepository : JpaRepository<TableComment, UUID> {
     @Query("SELECT c.content FROM TableComment c")
     fun findAllContent(): List<String>
 
-    // 이미지를 지우기 직전에 "다른 댓글이 아직 본문에 이 URL을 쓰는가"를 확인한다(CommentService
+    // 이미지를 지우기 직전에 "다른 댓글이 아직 본문에 이 URL을 쓰는가"를 확인한다(CommentImageService
     // 삭제 경로). pattern은 호출부가 '!'로 이스케이프한 LIKE 패턴이다. 지우는 댓글 자신은 제외한다.
     @Query(
         "SELECT CASE WHEN COUNT(c) > 0 THEN true ELSE false END FROM TableComment c " +

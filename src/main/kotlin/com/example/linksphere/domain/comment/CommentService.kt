@@ -8,17 +8,13 @@ import com.example.linksphere.domain.post.PostLookupService
 import com.example.linksphere.global.common.AdvisoryLock
 import com.example.linksphere.global.common.CursorCodec
 import com.example.linksphere.global.common.CursorKeyType
-import com.example.linksphere.global.common.LikePattern
 import com.example.linksphere.global.common.Paging
-import com.example.linksphere.global.common.SupabaseStorageClient
-import com.example.linksphere.global.common.TransactionCallbacks
 import com.example.linksphere.global.exception.CommentDeletedException
 import com.example.linksphere.global.exception.CommentNotFoundException
 import com.example.linksphere.global.exception.DuplicateCommentException
 import com.example.linksphere.global.exception.ForbiddenException
 import com.example.linksphere.global.exception.InvalidInputException
 import com.example.linksphere.global.ratelimit.RateLimitService
-import com.example.linksphere.global.storage.UploadedImageUrls
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
@@ -39,8 +35,6 @@ private val MY_COMMENTS_KEYS = listOf(CursorKeyType.TIME, CursorKeyType.ID)
 // 같은 문구를 쓴다 - 둘 다 "이 댓글의 작성자 정보를 보여줄 수 없다"는 같은 상황이라 사용자에게
 // 굳이 구분해 보일 이유가 없다.
 private const val DELETED_MEMBER_NICKNAME = "탈퇴한 사용자"
-
-private val URL_REGEX = Regex("""https?://\S+""")
 
 // 같은 회원이 같은 대상에 같은 본문을 다른 키로 다시 쓰면 막는 창. 더 길면 일부러 쓴 말까지 막는다
 // (운영 3쌍 중 5초 간격 1쌍만 잡고 32·44분 간격은 두었다, 2026-11-04 사용자 결정, docs/plans/2026-11-04-idempotent-create.md).
@@ -67,8 +61,7 @@ class CommentService(
     private val postLinkParser: PostLinkParser,
     private val memberService: MemberService,
     private val commentReactionRepository: CommentReactionRepository,
-    private val supabaseStorageClient: SupabaseStorageClient,
-    private val uploadedImageUrls: UploadedImageUrls,
+    private val commentImageService: CommentImageService,
     private val eventPublisher: ApplicationEventPublisher,
     private val advisoryLock: AdvisoryLock,
     private val rateLimitService: RateLimitService,
@@ -323,7 +316,7 @@ class CommentService(
             throw ForbiddenException("Not authorized to delete this comment")
         }
 
-        val imageUrls = extractManagedImageUrls(comment.content).filterNot { isReferencedOutsideComment(it, commentId) }
+        commentImageService.deleteUnusedImages(commentId, previousContent = comment.content, newContent = "")
 
         // 톰스톤은 comments row가 살아남아 FK 캐스케이드가 발동하지 않으므로 명시 삭제가 유일한 수단이다.
         // 하드 삭제 경로에서는 comment_reactions FK ON DELETE CASCADE 가 백스톱으로 남는다.
@@ -338,77 +331,11 @@ class CommentService(
         } else {
             commentRepository.delete(comment)
         }
-
-        // 이미지 삭제는 반드시 커밋 이후에 실행한다 - updateComment와 동일한 이유: 위 DB 작업이
-        // 실패해 트랜잭션이 롤백되면 댓글은 DB에 그대로 남았는데 파일만 사라진 상태가 된다.
-        if (imageUrls.isNotEmpty()) {
-            deleteImagesAfterCommit(imageUrls)
-        }
-    }
-
-    /**
-     * 게시글이 지워지기 직전에 호출된다(CommentPostEventListener가 PostDeletingEvent를 듣는다). comments.post_id FK가 ON DELETE CASCADE라 DB에서는
-     * 게시글과 함께 자동으로 지워지지만, 그 댓글들에 딸린 스토리지 이미지는 별도로
-     * 정리해야 하므로 게시글이 실제로 삭제되기 전에 댓글 내용을 읽어 URL을 추출해둔다.
-     * 실제 스토리지 삭제는 deleteComment/updateComment와 동일한 이유로 커밋 이후로 미룬다 -
-     * 글 삭제(PostService.deletePost)가 실패해 롤백되면 게시글·댓글은
-     * DB에 그대로 남았는데 파일만 사라진 상태가 되는 걸 막는다.
-     */
-    @Transactional(readOnly = true)
-    fun deleteImagesForPost(postId: UUID) {
-        val contents = commentRepository.findAllContentByPostId(postId)
-        val imageUrls = contents.flatMap { extractManagedImageUrls(it) }
-            .distinct()
-            .filterNot { isReferencedOutsidePost(it, postId) }
-        if (imageUrls.isNotEmpty()) {
-            deleteImagesAfterCommit(imageUrls)
-        }
     }
 
     /** 고아 이미지 정리(OrphanImageGCService)가 "아직 쓰이는 URL"을 모으려고 모든 댓글 본문을 읽는다. */
     @Transactional(readOnly = true)
     fun findAllContent(): List<String> = commentRepository.findAllContent()
-
-    private fun extractManagedImageUrls(content: String): List<String> = URL_REGEX.findAll(content)
-        .map { it.value }
-        .filter { isManagedImage(it) }
-        .toList()
-
-    // 검사를 거친 새 이미지(FE 버킷 uploads/)와 그 전에 올린 이미지(Supabase)가 함께 있다.
-    private fun isManagedImage(url: String): Boolean = supabaseStorageClient.isManagedUrl(url) || uploadedImageUrls.idOf(url) != null
-
-    private fun deleteImagesAfterCommit(urls: List<String>) {
-        val (uploaded, supabase) = urls.partition { uploadedImageUrls.idOf(it) != null }
-
-        if (supabase.isNotEmpty()) {
-            TransactionCallbacks.afterCommit { supabaseStorageClient.deleteObjectsByPublicUrls(supabase) }
-        }
-
-        if (uploaded.isNotEmpty()) {
-            eventPublisher.publishEvent(CommentImagesRemovedEvent(uploaded.mapNotNull(uploadedImageUrls::idOf).distinct()))
-        }
-    }
-
-    // 삭제 경로는 본문에 든 우리 버킷 URL을 지우지만, 그 파일을 누가 올렸는지는 모른다. 그래서 남의
-    // 이미지 URL을 내 댓글에 붙여넣고 그 댓글을 지우거나 고치면 원래 주인의 파일까지 지워졌다. 다른
-    // 댓글 본문이나 회원 아바타가 아직 쓰는 URL은 지우지 않는다(남은 파일은 OrphanImageGCService의
-    // 참조 스캔이 아무도 안 쓰게 됐을 때 회수한다).
-    private fun isReferencedOutsideComment(url: String, commentId: UUID): Boolean = referenceKey(url).let {
-        commentRepository.existsOtherCommentContaining(LikePattern.contains(it), commentId) || memberService.isImageInUse(it)
-    }
-
-    private fun isReferencedOutsidePost(url: String, postId: UUID): Boolean = referenceKey(url).let {
-        commentRepository.existsCommentOutsidePostContaining(LikePattern.contains(it), postId) || memberService.isImageInUse(it)
-    }
-
-    /** 댓글 본문이나 회원 아바타가 이 이미지를 쓰는가. */
-    @Transactional(readOnly = true)
-    fun isImageInUse(url: String): Boolean = referenceKey(url).let {
-        commentRepository.existsCommentContaining(LikePattern.contains(it)) || memberService.isImageInUse(it)
-    }
-
-    // 새 이미지는 크기별 사본(`<id>_800.webp`)까지 함께 지우므로 사본의 주소로 쓰는 곳도 찾게 확장자를 뗀다. 화면의 "이미지 주소 복사"가 사본의 주소를 준다.
-    private fun referenceKey(url: String): String = if (uploadedImageUrls.idOf(url) != null) url.removeSuffix(".webp") else url
 
     @Transactional
     fun updateComment(
@@ -431,8 +358,7 @@ class CommentService(
             throw CommentDeletedException(commentId)
         }
 
-        val previousImageUrls = extractManagedImageUrls(comment.content)
-
+        val previousContent = comment.content
         val finalContent = buildFinalContent(content, images)
         val linkUrl = extractFirstNonImageUrl(finalContent)
         // 링크가 그대로이고 크롤링으로 얻은 저장값이 있으면 지우지도 다시 크롤링하지도 않는다 - 본문만 고쳐도 썸네일이 사라졌다 다시 뜨고,
@@ -459,15 +385,7 @@ class CommentService(
         comment.updatedAt = Instant.now()
         val updated = commentRepository.save(comment)
 
-        // 이미지 삭제는 반드시 커밋 이후에 실행한다 - 아래 회원 조회가 실패하면
-        // 트랜잭션이 롤백되는데, 여기서 바로 지우면 DB엔 옛 URL이 남고 파일은 이미 사라진
-        // 상태가 되어 깨진 이미지가 된다. 본문 텍스트에 직접 써둔 URL은 새 content에도
-        // 남으므로 차집합에서 빠져 보존된다.
-        val removedImageUrls = previousImageUrls
-            .filterNot { referenceKey(it) in finalContent || isReferencedOutsideComment(it, commentId) }
-        if (removedImageUrls.isNotEmpty()) {
-            deleteImagesAfterCommit(removedImageUrls)
-        }
+        commentImageService.deleteUnusedImages(commentId, previousContent, finalContent)
 
         if (crawlsLink) {
             eventPublisher.publishEvent(CommentPostProcessEvent(commentId = updated.id, notify = false))
@@ -503,7 +421,7 @@ class CommentService(
      */
     private fun extractFirstNonImageUrl(content: String): String? = URL_REGEX.findAll(content)
         .map { it.value }
-        .firstOrNull { !isManagedImage(it) }
+        .firstOrNull { !commentImageService.isManagedImage(it) }
 
     // 등록·답글·수정 세 경로가 같은 입력 규칙을 쓴다
     private fun validateContent(content: String?, images: List<String>?) {

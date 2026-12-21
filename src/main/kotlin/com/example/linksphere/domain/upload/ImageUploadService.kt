@@ -1,6 +1,6 @@
 package com.example.linksphere.domain.upload
 
-import com.example.linksphere.domain.comment.CommentService
+import com.example.linksphere.domain.comment.CommentImageService
 import com.example.linksphere.global.exception.InvalidImageException
 import com.example.linksphere.global.exception.UploadedImageNotFoundException
 import com.example.linksphere.global.storage.ImageStorage
@@ -16,7 +16,7 @@ class ImageUploadService(
     private val imageStorage: ImageStorage,
     private val uploadedImageUrls: UploadedImageUrls,
     private val uploadedImageCleaner: UploadedImageCleaner,
-    private val commentService: CommentService,
+    private val commentImageService: CommentImageService,
 ) {
     companion object {
         const val MAX_BYTES = 10L * 1024 * 1024
@@ -74,7 +74,7 @@ class ImageUploadService(
     fun delete(memberId: UUID, uploadId: UUID) {
         val image = uploadedImageRepository.findByIdAndMemberId(uploadId, memberId) ?: throw UploadedImageNotFoundException()
 
-        if (image.status != UploadedImageStatus.READY || commentService.isImageInUse(uploadedImageUrls.urlOf(uploadId))) {
+        if (image.status != UploadedImageStatus.READY || commentImageService.isImageInUse(uploadedImageUrls.urlOf(uploadId))) {
             return
         }
 

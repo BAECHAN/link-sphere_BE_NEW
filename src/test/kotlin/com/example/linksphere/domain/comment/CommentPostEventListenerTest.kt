@@ -13,10 +13,10 @@ class CommentPostEventListenerTest {
     @Test
     fun `글이 지워지기 직전에 그 글의 댓글 이미지를 정리한다`() {
         val postId = UUID.randomUUID()
-        val commentService = mock(CommentService::class.java)
+        val commentImageService = mock(CommentImageService::class.java)
 
-        CommentPostEventListener(commentService).onPostDeleting(PostDeletingEvent(postId))
+        CommentPostEventListener(commentImageService).onPostDeleting(PostDeletingEvent(postId))
 
-        verify(commentService).deleteImagesForPost(postId)
+        verify(commentImageService).deleteImagesForPost(postId)
     }
 }

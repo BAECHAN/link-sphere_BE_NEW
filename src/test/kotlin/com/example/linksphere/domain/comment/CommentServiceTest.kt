@@ -81,8 +81,7 @@ class CommentServiceTest {
                 PostLinkParser("https://linksphere.click"),
                 memberService,
                 commentReactionRepository,
-                supabaseStorageClient,
-                UploadedImageUrls("https://linksphere.click/uploads/"),
+                CommentImageService(commentRepository, memberService, supabaseStorageClient, UploadedImageUrls("https://linksphere.click/uploads/"), eventPublisher),
                 eventPublisher,
                 advisoryLock,
                 rateLimitService,
@@ -384,28 +383,6 @@ class CommentServiceTest {
     }
 
     @Test
-    fun `deleteImagesForPost 는 댓글 이미지를 커밋 이후에만 스토리지에서 지운다`() {
-        val postId = UUID.randomUUID()
-        val (imageUrl) = imageUrls(1)
-
-        `when`(commentRepository.findAllContentByPostId(postId)).thenReturn(listOf("내용\n\n$imageUrl"))
-        `when`(supabaseStorageClient.isManagedUrl(imageUrl)).thenReturn(true)
-
-        TransactionSynchronizationManager.initSynchronization()
-        try {
-            commentService.deleteImagesForPost(postId)
-            TransactionSynchronizationManager.getSynchronizations().forEach { it.afterCommit() }
-        } finally {
-            TransactionSynchronizationManager.clearSynchronization()
-        }
-
-        @Suppress("UNCHECKED_CAST")
-        val captor = ArgumentCaptor.forClass(Collection::class.java) as ArgumentCaptor<Collection<String>>
-        verify(supabaseStorageClient).deleteObjectsByPublicUrls(captureValue(captor))
-        assertEquals(setOf(imageUrl), captor.value.toSet())
-    }
-
-    @Test
     fun `deleteComment 는 다른 댓글 본문이 아직 쓰는 이미지를 지우지 않는다`() {
         val userId = UUID.randomUUID()
         val commentId = UUID.randomUUID()
@@ -479,30 +456,6 @@ class CommentServiceTest {
     }
 
     @Test
-    fun `deleteImagesForPost 는 다른 게시글 댓글이 쓰는 이미지를 지우지 않는다`() {
-        val postId = UUID.randomUUID()
-        val (sharedUrl, ownUrl) = imageUrls(2)
-
-        `when`(commentRepository.findAllContentByPostId(postId)).thenReturn(listOf("$sharedUrl\n$ownUrl", ownUrl))
-        `when`(supabaseStorageClient.isManagedUrl(sharedUrl)).thenReturn(true)
-        `when`(supabaseStorageClient.isManagedUrl(ownUrl)).thenReturn(true)
-        `when`(commentRepository.existsCommentOutsidePostContaining("%$sharedUrl%", postId)).thenReturn(true)
-
-        TransactionSynchronizationManager.initSynchronization()
-        try {
-            commentService.deleteImagesForPost(postId)
-            TransactionSynchronizationManager.getSynchronizations().forEach { it.afterCommit() }
-        } finally {
-            TransactionSynchronizationManager.clearSynchronization()
-        }
-
-        @Suppress("UNCHECKED_CAST")
-        val captor = ArgumentCaptor.forClass(Collection::class.java) as ArgumentCaptor<Collection<String>>
-        verify(supabaseStorageClient).deleteObjectsByPublicUrls(captureValue(captor))
-        assertEquals(listOf(ownUrl), captor.value.toList())
-    }
-
-    @Test
     fun `deleteComment 는 검사를 거친 이미지를 이벤트로 넘기고 예전 이미지만 직접 지운다`() {
         val userId = UUID.randomUUID()
         val commentId = UUID.randomUUID()
@@ -544,20 +497,6 @@ class CommentServiceTest {
         assertNull(comment.linkUrl)
         verify(eventPublisher).publishEvent(CommentImagesRemovedEvent(listOf(removed)))
         verifyNoMoreInteractions(eventPublisher)
-    }
-
-    @Test
-    fun `deleteImagesForPost 는 이미지가 없으면 정리 훅을 등록하지 않는다`() {
-        val postId = UUID.randomUUID()
-        `when`(commentRepository.findAllContentByPostId(postId)).thenReturn(listOf("내용"))
-
-        TransactionSynchronizationManager.initSynchronization()
-        try {
-            commentService.deleteImagesForPost(postId)
-            assertTrue(TransactionSynchronizationManager.getSynchronizations().isEmpty())
-        } finally {
-            TransactionSynchronizationManager.clearSynchronization()
-        }
     }
 
     @Test

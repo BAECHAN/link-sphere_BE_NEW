@@ -120,6 +120,7 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── CommentEvents.kt             # 댓글이 알리는 이벤트(후처리 요청·업로드 이미지를 더 쓰지 않음)
 │   │   ├── CommentRepository.kt
 │   │   ├── CommentService.kt            # 댓글·답글 CRUD (알림·외부 링크 프리뷰는 CommentPostProcessService가 커밋 후 별도 처리하고 크롤링 전에는 링크 카드에 isPending을 실음, 링크가 그대로이고 크롤링으로 얻은 저장값이 있는 수정은 그 값을 유지, 우리 글 링크 카드는 응답 때 post에 물음)
+│   │   ├── CommentImageService.kt       # 댓글 본문에 든 이미지 파일 정리(다른 댓글이나 아바타가 쓰면 남김)
 │   │   ├── MyCommentFinder.kt           # 내 댓글을 cursor로 읽음(볼 수 있는 원글의 제목은 post에 물음)
 │   │   ├── CommentLimits.kt             # 댓글 이미지 5장·본문 6,000바이트(서비스 검사, 스펙에도 실림)
 │   │   ├── CommentPostProcessService.kt # 커밋 뒤 뒷일(잡): FCM 알림·링크 프리뷰

@@ -12,11 +12,11 @@ import org.springframework.transaction.annotation.Transactional
  * 발행한 쪽의 트랜잭션 안에서 실행돼야 해서 트랜잭션이 없으면 실패한다(MANDATORY) - 파일 삭제는 그 트랜잭션의 커밋 뒤로 미뤄진다.
  */
 @Component
-class CommentPostEventListener(private val commentService: CommentService) {
+class CommentPostEventListener(private val commentImageService: CommentImageService) {
 
     @EventListener
     @Transactional(propagation = Propagation.MANDATORY)
     fun onPostDeleting(event: PostDeletingEvent) {
-        commentService.deleteImagesForPost(event.postId)
+        commentImageService.deleteImagesForPost(event.postId)
     }
 }
