@@ -103,7 +103,7 @@ class FcmStaleTokenIntegrationTest {
         assertEquals(emptyList<String>(), tokensOf(memberId))
     }
 
-    private fun tokensOf(userId: UUID): List<String> = jdbc.queryForList("SELECT token FROM fcm_tokens WHERE user_id = ? ORDER BY token", String::class.java, userId)
+    private fun tokensOf(userId: UUID): List<String> = jdbc.queryForList("SELECT token FROM fcm_tokens WHERE user_id = ? ORDER BY token", String::class.java, userId).filterNotNull()
 
     private fun insertSession(member: UUID, familyId: UUID = UUID.randomUUID(), revoked: Boolean = false, expired: Boolean = false): UUID {
         jdbc.update(

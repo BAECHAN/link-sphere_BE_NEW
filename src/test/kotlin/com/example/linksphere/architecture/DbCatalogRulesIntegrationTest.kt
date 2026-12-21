@@ -104,7 +104,7 @@ class DbCatalogRulesIntegrationTest {
         assertEquals(setOf("flyway_schema_history"), relations, "SQL 파일에서 표 이름을 public.<표>로 적는다")
     }
 
-    private fun strings(sql: String): Set<String> = jdbc.queryForList(sql.trimIndent(), String::class.java).toSortedSet()
+    private fun strings(sql: String): Set<String> = jdbc.queryForList(sql.trimIndent(), String::class.java).filterNotNull().toSortedSet()
 
     companion object {
         private val FOREIGN_KEYS_WITHOUT_INDEX =

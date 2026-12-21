@@ -4,8 +4,6 @@ import ch.qos.logback.classic.Level
 import ch.qos.logback.classic.LoggerContext
 import ch.qos.logback.classic.spi.LoggingEvent
 import ch.qos.logback.classic.util.LogbackMDCAdapter
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -13,6 +11,8 @@ import org.junit.jupiter.api.Test
 import org.springframework.boot.logging.logback.StructuredLogEncoder
 import org.springframework.core.env.Environment
 import org.springframework.mock.env.MockEnvironment
+import tools.jackson.databind.JsonNode
+import tools.jackson.module.kotlin.jacksonObjectMapper
 
 // 프로퍼티 이름과 값 처리기가 실제로 맞물리는지 보려고 Lambda가 쓰는 logstash 인코더를 그대로 태운다.
 class EmailMaskingLogCustomizerTest {

@@ -150,7 +150,7 @@ class AccountPurgeResidueIntegrationTest {
                 WHERE contype = 'f' AND confrelid = 'public.members'::regclass
                 """.trimIndent(),
                 String::class.java,
-            ).toSortedSet()
+            ).filterNotNull().toSortedSet()
 
         assertEquals(
             (PURGED_TABLES + KEPT_TABLES).toSortedSet(),
@@ -163,7 +163,7 @@ class AccountPurgeResidueIntegrationTest {
 
     private fun liveSessions(member: UUID): Int = jdbc.queryForObject("SELECT count(*) FROM member_sessions WHERE member_id = ? AND revoked_at IS NULL", Int::class.java, member)!!
 
-    private fun saveMember(email: String, nickname: String): UUID = memberRepository.saveAndFlush(TableMember(email = email, password = passwordEncoder.encode(RAW_PASSWORD), nickname = nickname)).id!!
+    private fun saveMember(email: String, nickname: String): UUID = memberRepository.saveAndFlush(TableMember(email = email, password = passwordEncoder.encode(RAW_PASSWORD)!!, nickname = nickname)).id!!
 
     companion object {
         private const val RAW_PASSWORD = "password1!"

@@ -1,12 +1,12 @@
 package com.example.linksphere.domain.post
 
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.Mockito.`when`
+import tools.jackson.module.kotlin.jacksonObjectMapper
 import java.util.UUID
 
 // 사용자가 CloudShell에서 보내는 입력(docs/DEPLOY.md "og 이미지 사본 소급")을 읽는 규칙을 본다

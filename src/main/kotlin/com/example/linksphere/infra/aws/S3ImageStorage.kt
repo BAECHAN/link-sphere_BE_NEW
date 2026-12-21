@@ -2,7 +2,6 @@ package com.example.linksphere.infra.aws
 
 import com.example.linksphere.global.storage.ImageCheckResult
 import com.example.linksphere.global.storage.ImageStorage
-import com.fasterxml.jackson.databind.ObjectMapper
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Value
@@ -29,6 +28,8 @@ import software.amazon.awssdk.services.s3.model.ObjectIdentifier
 import software.amazon.awssdk.services.s3.model.PutObjectRequest
 import software.amazon.awssdk.services.s3.presigner.S3Presigner
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest
+import tools.jackson.databind.DeserializationFeature
+import tools.jackson.databind.ObjectMapper
 import java.time.Duration
 import java.util.UUID
 import java.util.concurrent.Callable
@@ -49,7 +50,7 @@ class S3ImageStorage internal constructor(
     private val quarantine: ImageBucket,
     private val site: ImageBucket,
     private val keyPrefix: String,
-    private val objectMapper: ObjectMapper,
+    objectMapper: ObjectMapper,
     presignerFactory: () -> S3Presigner,
 ) : ImageStorage {
 
@@ -72,6 +73,9 @@ class S3ImageStorage internal constructor(
     override val enabled = true
 
     private val logger = LoggerFactory.getLogger(S3ImageStorage::class.java)
+
+    // 검사 함수가 쓴 결과 파일을 읽는다. 값 뒤에 글자가 남아도 예전처럼 앞의 값만 읽는다(Jackson 3은 기본으로 예외를 던진다)
+    private val jsonReader = objectMapper.reader().without(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
 
     // 첫 사용 구간 로그용 상태(docs/PERFORMANCE.md 4.7). 실행 환경당 요청은 한 번에 하나라 동기화하지 않는다.
     private var firstUploadUrlPending = true
@@ -112,10 +116,10 @@ class S3ImageStorage internal constructor(
             } catch (_: NoSuchKeyException) {
                 return null
             }
-        val result = objectMapper.readTree(json)
-        return when (val status = result.path("status").asText()) {
+        val result = jsonReader.readTree(json)
+        return when (val status = result.path("status").asString("")) {
             "READY" -> ImageCheckResult(rejectedReason = null)
-            "REJECTED" -> ImageCheckResult(rejectedReason = result.path("reason").asText())
+            "REJECTED" -> ImageCheckResult(rejectedReason = result.path("reason").asString(""))
             else -> throw IllegalStateException("unknown image check status: $status")
         }
     }

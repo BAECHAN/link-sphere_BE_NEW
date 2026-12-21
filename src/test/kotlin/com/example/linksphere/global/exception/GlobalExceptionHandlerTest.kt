@@ -4,11 +4,12 @@ import com.example.linksphere.domain.auth.MemberSessionService
 import com.example.linksphere.domain.category.CategoryController
 import com.example.linksphere.domain.category.CategoryResponse
 import com.example.linksphere.domain.category.CategoryService
+import org.apache.tomcat.util.http.InvalidParameterException
 import org.hamcrest.Matchers.startsWith
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.`when`
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.context.annotation.ComponentScan
 import org.springframework.context.annotation.FilterType
 import org.springframework.http.HttpHeaders
@@ -78,6 +79,27 @@ class GlobalExceptionHandlerTest {
         mockMvc.perform(get("/common/category-option/bad"))
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.code").value("INVALID_INPUT"))
+    }
+
+    // Tomcat 11은 깨진 쿼리(이름 없는 쌍 `?=x`, 잘못된 퍼센트 인코딩 `%ZZ`)를 getParameter에서 InvalidParameterException으로 알린다.
+    // 이 예외가 Tomcat까지 가면 예외에 담긴 상태(기본 400)로 답하는데, Exception 안전망이 먼저 잡으면 500이 된다.
+    @Test
+    @WithMockUser
+    fun `Tomcat의 깨진 파라미터 예외는 500이 아니라 400 INVALID_INPUT으로 나간다`() {
+        `when`(categoryService.getCategoryBySlug("bad-query")).thenThrow(InvalidParameterException("Invalid parameter"))
+
+        mockMvc.perform(get("/common/category-option/bad-query"))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.code").value("INVALID_INPUT"))
+    }
+
+    @Test
+    @WithMockUser
+    fun `Tomcat의 파라미터 한도 초과 예외는 예외에 담긴 413으로 나간다`() {
+        `when`(categoryService.getCategoryBySlug("too-many")).thenThrow(InvalidParameterException("Too many parameters", 413))
+
+        mockMvc.perform(get("/common/category-option/too-many"))
+            .andExpect(status().isPayloadTooLarge)
     }
 
     @Test

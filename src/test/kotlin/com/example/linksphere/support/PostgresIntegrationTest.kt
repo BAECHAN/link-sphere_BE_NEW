@@ -1,13 +1,13 @@
 package com.example.linksphere.support
 
 import org.junit.jupiter.api.Tag
-import org.springframework.boot.autoconfigure.flyway.FlywayConfigurationCustomizer
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest
+import org.springframework.boot.flyway.autoconfigure.FlywayConfigurationCustomizer
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
-import org.testcontainers.containers.PostgreSQLContainer
+import org.testcontainers.postgresql.PostgreSQLContainer
 import org.testcontainers.utility.DockerImageName
 
 /**
@@ -34,7 +34,7 @@ class PostgresTestContainers {
     // 운영 서버가 PostgreSQL 17.6이고 posts.embedding이 pgvector라 pgvector 이미지의 17을 쓴다
     @Bean
     @ServiceConnection
-    fun postgres(): PostgreSQLContainer<*> = PostgreSQLContainer(DockerImageName.parse("pgvector/pgvector:pg17").asCompatibleSubstituteFor("postgres"))
+    fun postgres(): PostgreSQLContainer = PostgreSQLContainer(DockerImageName.parse("pgvector/pgvector:pg17").asCompatibleSubstituteFor("postgres"))
         .withInitScript("db/prelude.sql")
 
     // 실행 기록을 운영(scripts/db/flyway.sh)과 같은 스키마에 둔다

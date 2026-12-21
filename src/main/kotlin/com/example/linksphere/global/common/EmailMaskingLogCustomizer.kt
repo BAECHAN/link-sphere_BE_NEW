@@ -15,7 +15,7 @@ class EmailMaskingLogCustomizer : StructuredLoggingJsonMembersCustomizer<Any> {
 
     override fun customize(members: JsonWriter.Members<Any>) {
         members.applyingValueProcessor(
-            JsonWriter.ValueProcessor.of(String::class.java, UnaryOperator { EMAIL.replace(it, MASK) }),
+            JsonWriter.ValueProcessor.of(String::class.java, UnaryOperator { it?.let { v -> EMAIL.replace(v, MASK) } }),
         )
     }
 

@@ -1,6 +1,5 @@
 package com.example.linksphere.global.config
 
-import com.fasterxml.jackson.databind.JavaType
 import io.swagger.v3.core.converter.AnnotatedType
 import io.swagger.v3.core.converter.ModelConverter
 import io.swagger.v3.core.converter.ModelConverterContext
@@ -9,6 +8,7 @@ import io.swagger.v3.oas.models.media.Schema
 import org.slf4j.LoggerFactory
 import org.springdoc.core.customizers.OpenApiCustomizer
 import org.springframework.stereotype.Component
+import tools.jackson.databind.JavaType
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.reflect.KClass
 import kotlin.reflect.full.memberProperties

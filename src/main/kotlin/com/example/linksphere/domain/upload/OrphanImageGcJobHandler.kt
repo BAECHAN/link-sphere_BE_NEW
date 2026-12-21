@@ -1,9 +1,9 @@
 package com.example.linksphere.domain.upload
 
 import com.example.linksphere.global.job.JobHandler
-import com.fasterxml.jackson.databind.JsonNode
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
+import tools.jackson.databind.JsonNode
 
 // EventBridge cron(4일마다, link-sphere-feed-crawl 룰을 공유)이 호출하는 고아 이미지 정리.
 // 수동 확인용으로 {"linksphereJob":"orphan-image-gc","dryRun":true}를 보내면 지우지 않고
@@ -18,7 +18,7 @@ class OrphanImageGcJobHandler(
     override val jobName = JOB_NAME
 
     override fun handle(job: JsonNode) {
-        val dryRun = job.get("dryRun")?.asBoolean() ?: false
+        val dryRun = job.get("dryRun")?.asBoolean(false) ?: false
         val summary = orphanImageGcService.collect(dryRun)
 
         if (dryRun) {

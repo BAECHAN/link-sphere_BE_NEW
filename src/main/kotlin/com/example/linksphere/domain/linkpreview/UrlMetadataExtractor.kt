@@ -2,12 +2,13 @@ package com.example.linksphere.domain.linkpreview
 
 import com.example.linksphere.infra.youtube.YoutubeVideoClient
 import com.example.linksphere.infra.youtube.dto.YoutubeSnippet
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.ObjectMapper
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
+import tools.jackson.databind.DeserializationFeature
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.ObjectMapper
 import java.net.URI
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -68,10 +69,14 @@ data class UrlMetadata(
 
 @Component
 class UrlMetadataExtractor(
-    private val objectMapper: ObjectMapper,
+    objectMapper: ObjectMapper,
     private val safeUrlValidator: SafeUrlValidator,
     private val youtubeVideoClient: YoutubeVideoClient,
 ) {
+
+    // Jackson 3은 JSON 값 뒤에 다른 글자가 남아 있으면 예외를 던진다(FAIL_ON_TRAILING_TOKENS의 기본값이 바뀌었다). 남의 페이지에 심긴
+    // JSON은 뒤에 `;`나 다른 코드가 붙어 있는 것이 보통이라, 앞의 값 하나만 읽고 나머지는 무시한다.
+    private val jsonReader = objectMapper.reader().without(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
 
     private val logger = LoggerFactory.getLogger(UrlMetadataExtractor::class.java)
 
@@ -138,7 +143,7 @@ class UrlMetadataExtractor(
 
         val title = doc.select("meta[property=og:title]")
             .attr("content")
-            .ifEmpty { videoDetails?.path("title")?.textValue().orEmpty() }
+            .ifEmpty { videoDetails?.path("title")?.stringValue(null).orEmpty() }
             // 403 에러 페이지의 <title>(Cloudflare는 "Just a moment..." - 실측)까지 제목으로
             // 승격하면 WeakTitleDetector가 "쓸 만한 제목"으로 오인해 AI 제목 대체를 막아버려
             // 지금보다 나빠진다. 2xx가 아니면 사이트가 명시적으로 심은 og:title만 인정한다.
@@ -200,7 +205,7 @@ class UrlMetadataExtractor(
      */
     private fun resolvePageContent(doc: Document, videoDetails: JsonNode?, ogDescription: String?, url: String): String? {
         // (1) YouTube: HTML 본문 텍스트가 푸터뿐이라 인라인 JSON의 영상 설명이 유일한 본문이다.
-        videoDetails?.path("shortDescription")?.textValue()
+        videoDetails?.path("shortDescription")?.stringValue(null)
             ?.let(::normalizeContent)
             ?.takeIf { it.length >= MIN_META_DESCRIPTION_LENGTH }
             ?.let { return it }
@@ -217,8 +222,8 @@ class UrlMetadataExtractor(
         //     게이트를 통과시켜 태그·카테고리·AI 제목만이라도 건지기 위해서다.
         val jsonLd = jsonLdNodes(doc)
         val fallback = listOfNotNull(
-            jsonLd.firstNotNullOfOrNull { it.path("articleBody").textValue() },
-            jsonLd.firstNotNullOfOrNull { it.path("description").textValue() },
+            jsonLd.firstNotNullOfOrNull { it.path("articleBody").stringValue(null) },
+            jsonLd.firstNotNullOfOrNull { it.path("description").stringValue(null) },
             ogDescription,
         ).firstNotNullOfOrNull { candidate ->
             normalizeContent(candidate)?.takeIf { it.length >= MIN_META_DESCRIPTION_LENGTH }
@@ -242,8 +247,8 @@ class UrlMetadataExtractor(
      *
      * `};`까지 정규식으로 잘라내는 방식은 쓰지 않는다 - 이 JSON은 실측 70KB가 넘고 중첩 객체와
      * 문자열 리터럴 안에도 `}`·`;`가 섞여 있어 어디서 끊길지 보장할 수 없다. 대신 여는 `{`의
-     * 위치만 정규식으로 찾고, 그 지점부터 Jackson 파서에게 "JSON 값 하나만 읽으라"고 시킨다 -
-     * readTree(JsonParser)는 트레일링 토큰을 검사하지 않으므로 뒤에 붙은 `;var meta = ...`는
+     * 위치만 정규식으로 찾고, 그 지점부터 Jackson에게 "JSON 값 하나만 읽으라"고 시킨다 -
+     * jsonReader는 값 뒤에 남은 글자를 검사하지 않으므로 뒤에 붙은 `;var meta = ...`는
      * 그대로 무시된다.
      *
      * 페이지에 `ytInitialPlayerResponse` 문자열은 3번 나오지만 `= {` 형태로 이어지는 건 첫
@@ -256,9 +261,7 @@ class UrlMetadataExtractor(
             val match = YT_PLAYER_RESPONSE.find(data) ?: continue
             val root: JsonNode? =
                 runCatching {
-                    objectMapper.factory.createParser(data.substring(match.range.last)).use { parser ->
-                        objectMapper.readTree<JsonNode>(parser)
-                    }
+                    jsonReader.readTree(data.substring(match.range.last))
                 }.getOrElse { e ->
                     // maxBodySize 상한에 걸려 HTML이 잘리면 JSON도 중간에서 끊긴다.
                     // 본문 없이 아래 폴백으로 내려가면 되므로 경고만 남긴다.
@@ -276,7 +279,7 @@ class UrlMetadataExtractor(
      * 블록 단위로 실패를 흡수한다.
      */
     private fun jsonLdNodes(doc: Document): List<JsonNode> = doc.select("script[type=application/ld+json]")
-        .mapNotNull { runCatching { objectMapper.readTree(it.data()) }.getOrNull() }
+        .mapNotNull { runCatching { jsonReader.readTree(it.data()) }.getOrNull() }
         .flatMap { node -> if (node.isArray) node.toList() else listOf(node) }
         .flatMap { node -> node.get("@graph")?.toList() ?: listOf(node) }
 
@@ -389,10 +392,10 @@ class UrlMetadataExtractor(
         // 타임아웃을 안 주면 Jsoup 기본값 30초다 - 등록 요청 경로에서 그만큼 매달릴 수 있어
         // safeConnect와 같은 5초로 맞춘다.
         val json = Jsoup.connect(oembedUrl).ignoreContentType(true).timeout(5000).execute().body()
-        val node = objectMapper.readTree(json)
+        val node = jsonReader.readTree(json)
         mapOf(
-            "title" to (node.get("title")?.asText() ?: ""),
-            "thumbnail_url" to (node.get("thumbnail_url")?.asText() ?: ""),
+            "title" to (node.get("title")?.asString("") ?: ""),
+            "thumbnail_url" to (node.get("thumbnail_url")?.asString("") ?: ""),
         )
     } catch (e: Exception) {
         logger.warn("Failed to fetch YouTube oEmbed data for: $url", e)

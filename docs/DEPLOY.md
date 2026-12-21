@@ -1,6 +1,6 @@
 # AWS Lambda SnapStart 배포 가이드
 
-> 마지막 검토: 2026-12-21 ("배포 흐름"에 "배포 전 재검사 건너뛰기"를 더하고 파이프라인 그림과 `test` 행만 맞춤). 같은 날 앞서 ("AWS 초기 설정" 안내, 메모리 변경 순서, 4장 머리말, 4-1 "환경변수에 남은 값"을 환경변수가 `link-sphere-infra` 코드로 옮겨진 것에 맞춤). 2026-12-20 (Shadow JAR 절의 크기 표에 Netty를 뺀 행을 더하고 `verifyShadowJar` 확인 목록·배포 단계 표 5번 칸·"취약점 알림이 오면"의 예시만 맞춤). 2026-12-20 (4장 표에서 비밀값 4개를 빼고 4-1 "비밀값 4개는 Parameter Store에서 읽는다"를 더함. 13-2 복구 6번, 배포 단계 표 11번 칸, "수동 개입" 절, "로컬 개발 환경" 끝 문장, Shadow JAR 크기 표만 맞춤). 2026-12-20 ("취약점 알림이 오면" 절과 "액션 버전 관리" 표의 `dependency-submission.yml` 행만 더함). 2026-12-19 (Shadow JAR 절에 버전별 클래스를 담지 않는 설정과 크기 측정을 더하고 배포 단계 표의 5번 칸만 맞춤). 2026-12-19 (5-1장의 호출 권한 표와 롤백 안내만 고침). 2026-12-17 (13장 백업 범위에 구조만 백업하는 `password_attempts`를 더하고 13-3 행 수 비교에서 뺌). 2026-12-16 (16장 DB 마이그레이션(전과 후 비교 포함)과 구조 비교를 더하고 12장 쓰기 안내, 13장 백업 범위·복구 2~4번·13-4, "배포 흐름", Secrets 표만 맞춤. 11장 `MIN_AGE` 이유와 15장 "지울 때"에 등록하지 않은 이미지를 지우는 API만 더함. `warmUpAwsSdk()` 설명에 이미지 업로드 연습만 더함). 2026-11-25 (14장 og 이미지 사본을 더하고, "Lambda 실행 구조"의 잡 목록과 "SnapStart 동작 흐름"의 데우는 클라이언트만 고침). 2026-11-20 (환경변수 표의 `APP_FRONTEND_URL` 설명만 고침 — 미리보기 봇용 OG HTML의 `og:url`). 2026-11-16 (spring.factories 절에 "`minimize()`를 쓰지 않는 이유"만 더함). 2026-11-12 (13번 검증의 호출 구성만 고침). 2026-11-11 (SES 승인 전 영향 문단의 `PostService`·`CommentService` 줄 번호만 고침). 2026-11-10 (서빙 경로를 serverless-java-container로 옮긴 것에 맞춰 "Lambda 실행 구조", "요청 경로를 serverless-java-container로 처리하는 이유", "SnapStart 동작 흐름", spring.factories 절, 13번 검증, 시행착오 3·5·7의 메모만 고침. 2026-11-07에는 같은 절에 비교 실험 결과와 깨진 주소의 운영 측정만 더함. 2026-11-06에는 AWS 설정 변경 경로와 명령 실행 위치만 다시 봄. 같은 날 "MockMvc 방식을 사용하는 이유", "init 단계에서 워밍업을 실행하는 이유", "메모리 2048MB인 이유"만 다시 봄. 2026-11-05에는 TLS 인자·임시 조회 이메일 제외·덤프 처리·로그 가림·cursor 스모크 테스트·요청 경로·Lambda 실행 역할·백업 보존 설정·CDK 안내만 다시 봄. 전체 검토는 2026-10-30)
+> 마지막 검토: 2026-12-21 (Spring Boot 4 이동: "요청 경로를 serverless-java-container로 처리하는 이유"에 `ForwardedHeaderFilter` 우회와 로컬 웹 서버 설정을 더하고, 크기 표·의존성 업데이트·"취약점 알림이 오면"의 버전을 맞춤). 같은 날 앞서 ("배포 흐름"에 "배포 전 재검사 건너뛰기"를 더하고 파이프라인 그림과 `test` 행만 맞춤). 같은 날 앞서 ("AWS 초기 설정" 안내, 메모리 변경 순서, 4장 머리말, 4-1 "환경변수에 남은 값"을 환경변수가 `link-sphere-infra` 코드로 옮겨진 것에 맞춤). 2026-12-20 (Shadow JAR 절의 크기 표에 Netty를 뺀 행을 더하고 `verifyShadowJar` 확인 목록·배포 단계 표 5번 칸·"취약점 알림이 오면"의 예시만 맞춤). 2026-12-20 (4장 표에서 비밀값 4개를 빼고 4-1 "비밀값 4개는 Parameter Store에서 읽는다"를 더함. 13-2 복구 6번, 배포 단계 표 11번 칸, "수동 개입" 절, "로컬 개발 환경" 끝 문장, Shadow JAR 크기 표만 맞춤). 2026-12-20 ("취약점 알림이 오면" 절과 "액션 버전 관리" 표의 `dependency-submission.yml` 행만 더함). 2026-12-19 (Shadow JAR 절에 버전별 클래스를 담지 않는 설정과 크기 측정을 더하고 배포 단계 표의 5번 칸만 맞춤). 2026-12-19 (5-1장의 호출 권한 표와 롤백 안내만 고침). 2026-12-17 (13장 백업 범위에 구조만 백업하는 `password_attempts`를 더하고 13-3 행 수 비교에서 뺌). 2026-12-16 (16장 DB 마이그레이션(전과 후 비교 포함)과 구조 비교를 더하고 12장 쓰기 안내, 13장 백업 범위·복구 2~4번·13-4, "배포 흐름", Secrets 표만 맞춤. 11장 `MIN_AGE` 이유와 15장 "지울 때"에 등록하지 않은 이미지를 지우는 API만 더함. `warmUpAwsSdk()` 설명에 이미지 업로드 연습만 더함). 2026-11-25 (14장 og 이미지 사본을 더하고, "Lambda 실행 구조"의 잡 목록과 "SnapStart 동작 흐름"의 데우는 클라이언트만 고침). 2026-11-20 (환경변수 표의 `APP_FRONTEND_URL` 설명만 고침 — 미리보기 봇용 OG HTML의 `og:url`). 2026-11-16 (spring.factories 절에 "`minimize()`를 쓰지 않는 이유"만 더함). 2026-11-12 (13번 검증의 호출 구성만 고침). 2026-11-11 (SES 승인 전 영향 문단의 `PostService`·`CommentService` 줄 번호만 고침). 2026-11-10 (서빙 경로를 serverless-java-container로 옮긴 것에 맞춰 "Lambda 실행 구조", "요청 경로를 serverless-java-container로 처리하는 이유", "SnapStart 동작 흐름", spring.factories 절, 13번 검증, 시행착오 3·5·7의 메모만 고침. 2026-11-07에는 같은 절에 비교 실험 결과와 깨진 주소의 운영 측정만 더함. 2026-11-06에는 AWS 설정 변경 경로와 명령 실행 위치만 다시 봄. 같은 날 "MockMvc 방식을 사용하는 이유", "init 단계에서 워밍업을 실행하는 이유", "메모리 2048MB인 이유"만 다시 봄. 2026-11-05에는 TLS 인자·임시 조회 이메일 제외·덤프 처리·로그 가림·cursor 스모크 테스트·요청 경로·Lambda 실행 역할·백업 보존 설정·CDK 안내만 다시 봄. 전체 검토는 2026-10-30)
 
 ## 아키텍처 개요
 
@@ -67,18 +67,19 @@ API 요청 (linksphere.click, HTTPS)
 
 ### 요청 경로를 serverless-java-container로 처리하는 이유
 
-**지금 동작(2026-11-10부터)**: `LambdaHandler`가 Function URL 이벤트를 serverless-java-container 2.1.7
-(`aws-serverless-java-container-springboot3`, 2.x가 Spring Boot 3 라인)에 넘긴다. 라이브러리가 이벤트를 서블릿 요청으로 바꿔
+**지금 동작(2026-11-10부터)**: `LambdaHandler`가 Function URL 이벤트를 serverless-java-container 3.0.6
+(`aws-serverless-java-container-springboot4`, 3.x가 Spring Boot 4 라인. 2026-12-20 전에는 2.1.7)에 넘긴다. 라이브러리가 이벤트를 서블릿 요청으로 바꿔
 서블릿 필터 전체와 `DispatcherServlet`을 돌린다. Tomcat은 만들지 않는다 — 라이브러리가 자기 웹 서버 팩토리
 (`ServerlessServletEmbeddedServerFactory`)를 부트 소스로 넣어 포트를 열지 않는다. 로컬 `bootRun`(`LinkSphereBeApplication`)은
-그대로 Tomcat 8080이다.
+그대로 Tomcat 8080이다. 이 라이브러리가 끌어오는 `spring-cloud-function-serverless-web` 5.x의 `ServerlessAutoConfiguration`은 Tomcat보다
+먼저 적용돼 포트를 열지 않는 웹 서버를 끼운다. 그러면 `bootRun`이 뜨자마자 끝나서 `application.yml`의 `spring.autoconfigure.exclude`로 껐다.
 
 **왜 옮겼나**: 2026-07-25부터 11-10까지는 테스트 도구인 MockMvc로 `DispatcherServlet`을 직접 불렀다. 보안 필터만 돌았고, 쿼리·헤더를
 Tomcat과 다르게 읽은 일이 세 번 있었다(공백 `+` 검색 #177, `Vary` 첫 값 #121, HSTS #40). 아래 비교 실험과 콜드 스타트 측정에서
 serverless-java-container가 정상 동작 차이 없이 콜드 스타트도 같은 수준이라 옮겼다. 계획은
 [`docs/plans/2026-11-10-serving-path-switch.md`](./plans/2026-11-10-serving-path-switch.md)다.
 
-**라이브러리 기본값과 달라 직접 맞춘 것**(`LambdaHandler` init, core 2.1.7 `ContainerConfig.defaultConfig` 기준):
+**라이브러리 기본값과 달라 직접 맞춘 것**(`LambdaHandler` init, core 3.0.6 `ContainerConfig.defaultConfig` 기준):
 
 | 무엇 | 어떻게 | 안 하면 |
 | --- | --- | --- |
@@ -93,9 +94,17 @@ serverless-java-container가 정상 동작 차이 없이 콜드 스타트도 같
 
 HSTS는 따로 맞추지 않는다. CloudFront는 `X-Forwarded-Proto`를 지우고 `X-Forwarded-For`를 붙여 넘긴다(AWS CloudFront 문서
 [Request and response behavior for custom origins](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/RequestAndResponseBehaviorCustomOrigin.html)의
-요청 헤더 표). 이 헤더로 `ForwardedHeaderFilter`(`forward-headers-strategy: framework`)가 돌고, 라이브러리 scheme 기본값이 `https`라
-보안 연결로 읽힌다(spring-web 6.2.19 `ForwardedHeaderFilter`, core 2.1.7 `AwsHttpServletRequest.getSchemeFromHeader`). MockMvc 때의
+요청 헤더 표). 이 헤더로 `ForwardedHeaderFilter`(`ForwardedHeaderConfig`)가 돌고, 라이브러리 scheme 기본값이 `https`라
+보안 연결로 읽힌다(spring-web 7.1.1 `ForwardedHeaderFilter`, core 3.0.6 `AwsHttpServletRequest.getSchemeFromHeader`). MockMvc 때의
 `secure(true)` 보정이 필요 없다.
+
+**`ForwardedHeaderFilter`를 직접 등록한 이유(임시 우회, 2026-12-20)**: Spring Framework 7.1의 이 필터는 서버 주소(`getLocalAddr`)도 읽는데,
+serverless-java-container 3.0.6은 이 값을 `null`로 준다. Boot의 설정(`server.request.header.forwarded.strategy: framework`)으로 켜면 Lambda에서
+**모든 API가 본문 없는 400**이 된다(로컬 RIE에서 재현, 라이브러리의 [열린 이슈 #1733](https://github.com/aws/serverless-java-container/issues/1733)).
+Boot가 만드는 필터에는 요청을 감쌀 자리가 없어, 주소가 없을 때 `0.0.0.0`을 돌려주는 요청으로 감싼 필터를
+[`ForwardedHeaderConfig.kt`](../src/main/kotlin/com/example/linksphere/global/config/ForwardedHeaderConfig.kt)가 등록한다. 설정을 끄기만 하면
+HSTS 판단이 달라져 쓰지 않았다. 라이브러리가 고쳐지면 이 파일을 지우고 위 설정으로 돌아간다. 배포는 새 버전을 먼저 호출해 보므로 이
+우회가 빠지면 `prod`로 바뀌기 전에 멈춘다.
 
 **Tomcat과 다른 채로 둔 것**: 끝 슬래시(`/api/post/`)는 라이브러리가 지워 200이다(2026-11-10 사용자 결정, FE는 보내지 않는다). 그 밖의
 차이와 이유는 [`scripts/serving-path-experiment/accepted-differences.json`](../scripts/serving-path-experiment/accepted-differences.json)에
@@ -222,6 +231,7 @@ _"Java 런타임과 도구가 그 JAR 파일을 다중 릴리스 JAR 파일로 �
 | `exclude("META-INF/versions/**")` | 94,213,202바이트(−4.8%) | 56,510개 | 230,565,888바이트 | 31,578,112바이트(약 30.1MB) |
 | Parameter Store 클라이언트(`ssm`)를 더한 뒤(2026-12-20, 기준 커밋 `2e9cc0c`에 더함) | 100,611,032바이트 | 60,023개 | 250,446,980바이트 | 11,697,020바이트(약 11.2MB) |
 | Netty를 뺀 뒤(2026-12-20, 기준 커밋 `e28173a`) | 97,297,299바이트 | 57,857개 | 243,421,698바이트 | 18,722,302바이트(약 17.9MB) |
+| Spring Boot 4.2.1로 올린 뒤(2026-12-21, 이 행을 더한 PR의 빌드) | 101,668,040바이트 | 59,862개 | 254,954,907바이트 | 7,189,093바이트(약 6.9MB) |
 
 MB는 한도 250MB와 같은 단위(1MB = 1,048,576바이트)로 적었다. 빠진 것은 `META-INF/versions/` 아래 3,019개(압축 푼 크기
 11,070,485바이트)뿐이다. 측정은 로컬에서 `./gradlew shadowJar`로 만든 JAR의 항목 크기를 더한 값이다. 로컬 JAR에는 로컬 설정 파일이
@@ -238,6 +248,9 @@ MB는 한도 250MB와 같은 단위(1MB = 1,048,576바이트)로 적었다. 빠�
 전 빌드에서 "2154개 있다"로 실패하는 것을 확인했다). Firebase 실시간 DB를 쓰게 되면 되돌린다. Spring Boot 4.2.1은 약 12.2MB(1MB =
 1,000,000바이트) 더 커서 그 전에 자리를 만든 것이다(`docs/plans/2026-12-20-spring-boot-4.md`). **라이브러리를 더하거나 올릴 때는 이 표를
 다시 잰다.**
+
+다섯째 행은 Spring Boot 4.2.1로 올린 뒤다. 넷째 행보다 압축 푼 크기가 11,533,209바이트 늘었다. `io/netty/` 아래 파일은 0개다.
+남은 여유가 약 6.9MB라 큰 라이브러리를 더하기 전에는 이 표부터 다시 잰다.
 
 ---
 
@@ -1605,7 +1618,7 @@ squash 병합한 뒤 워크플로별로 확인한다:
 ### Gradle 의존성 업데이트 (Dependabot)
 
 [`.github/dependabot.yml`](../.github/dependabot.yml)의 `gradle` 항목이 한 달에 한 번 minor·patch 업데이트를 PR 하나로 묶어
-올린다. Spring Boot·springdoc 메이저(Boot 4·springdoc 3)는 무시해 따로 계획하고, 그 밖의 메이저는 그룹 밖 개별 PR로 온다. 2026-10-26에 추가했다: Spring Boot 3.5.8·springdoc
+올린다. Spring Boot·springdoc 메이저는 무시해 따로 계획하고, 그 밖의 메이저는 그룹 밖 개별 PR로 온다. 2026-10-26에 추가했다: Spring Boot 3.5.8·springdoc
 2.7.0이 Spring Security CVE-2026-22732(critical)·springdoc GHSA-rhhx-6j8h-8cvw(high)·Boot CVE-2026-40973(high)에 걸린 채
 지나간 것을 그때 처음 알았다.
 
@@ -1646,16 +1659,16 @@ main에서 빌드 설정(`build.gradle.kts`·`settings.gradle.kts`·`gradle/`)�
    | 라이브러리 | 고치는 곳 |
    |---|---|
    | `build.gradle.kts`에 버전을 직접 적은 것(jsoup, firebase-admin, AWS SDK 등) | 그 줄의 버전 |
-   | Spring Boot가 버전을 정하는 것(tomcat, jackson, postgresql 등) | `extra["<속성>"]`. 속성 이름은 [Boot 3.5 속성 목록](https://docs.spring.io/spring-boot/3.5/appendix/dependency-versions/properties.html)에서 찾는다 |
+   | Spring Boot가 버전을 정하는 것(tomcat, jackson, postgresql 등) | 먼저 Boot 패치를 올린다. 아직 패치가 없으면 `extra["<속성>"]`로 덮어쓰고, 그 버전을 담은 Boot 패치가 나오면 지운다. 속성 이름은 [Boot 4.2 속성 목록](https://docs.spring.io/spring-boot/4.2/appendix/dependency-versions/properties.html)에서 찾는다 |
    | 둘 다 아닌 것(다른 라이브러리가 끌어온 guava 등) | `dependencyManagement` 블록 |
-   | Spring Framework처럼 고친 버전이 다음 메이저에만 있는 것 | 여기서 못 고친다. 우리 코드가 문제의 기능을 쓰는지 확인하고 Spring Boot 4 이동에서 고친다(`docs/BE-ARCHITECTURE.md` "남은 것") |
+   | 고친 버전이 다음 메이저에만 있는 것(지원이 끝난 Boot의 Spring Framework 등) | 여기서 못 고친다. 우리 코드가 문제의 기능을 쓰는지 확인하고 메이저 이동을 따로 계획한다(2026-12-20 Spring Boot 4 이동이 그 예다) |
 
 3. `./gradlew ktlintCheck test integrationTest shadowJar`를 돌린다. Boot가 시험한 조합이 아니라서 실제 DB로 도는 통합 테스트까지 본다.
    압축 푼 JAR 크기가 Lambda 한도(250MB)에 가까워지지 않는지도 본다.
 4. 병합이 곧 운영 배포이므로 위 "Gradle 의존성 업데이트"의 4번 운영 확인을 한다. 제출 워크플로가 끝나면 그 알림이 고쳐진
    것으로 바뀌었는지 본다.
 
-Spring Boot 4로만 고칠 수 있는 알림은 닫지(dismiss) 않고 둔다. 닫으면 열린 목록에서 빠져 남은 일로 보이지 않는다.
+다음 메이저로만 고칠 수 있는 알림은 닫지(dismiss) 않고 둔다. 닫으면 열린 목록에서 빠져 남은 일로 보이지 않는다.
 
 ---
 

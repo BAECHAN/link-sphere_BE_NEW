@@ -1,9 +1,9 @@
 package com.example.linksphere.global.job
 
-import com.fasterxml.jackson.databind.JsonNode
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.SmartInitializingSingleton
 import org.springframework.stereotype.Component
+import tools.jackson.databind.JsonNode
 
 /**
  * 잡 이벤트를 이름이 맞는 [JobHandler]에게 넘긴다. LambdaHandler(운영)와 [InProcessJobPublisher](개발 환경)가 함께 쓴다.
@@ -27,7 +27,7 @@ class JobRunner(
 
     /** [job]의 잡 이름에 맞는 처리기를 실행한다. 잡 이벤트가 아니거나 모르는 이름이면 아무것도 하지 않고 false. */
     fun run(job: JsonNode): Boolean {
-        val handler = handlersByName[job.get(JobMessage.NAME_FIELD)?.asText()] ?: return false
+        val handler = handlersByName[job.get(JobMessage.NAME_FIELD)?.asString("")] ?: return false
         handler.handle(job)
         return true
     }

@@ -1,7 +1,6 @@
 package com.example.linksphere.global.storage
 
 import com.example.linksphere.infra.aws.S3ImageStorage
-import com.fasterxml.jackson.databind.ObjectMapper
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Test
@@ -9,6 +8,7 @@ import org.springframework.boot.env.YamlPropertySourceLoader
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
 import org.springframework.core.io.ClassPathResource
+import tools.jackson.databind.ObjectMapper
 
 /**
  * 이미지 저장 설정에서 바뀌면 조용히 깨지는 값들을 고정한다.

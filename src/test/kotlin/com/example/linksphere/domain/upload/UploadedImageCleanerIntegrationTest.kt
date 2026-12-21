@@ -185,7 +185,7 @@ class UploadedImageCleanerIntegrationTest {
         assertEquals(setOf(image, sharedImage), remainingImages().toSet())
     }
 
-    private fun remainingImages(): List<UUID> = jdbc.queryForList("SELECT id FROM uploaded_images WHERE member_id = ?", UUID::class.java, writer)
+    private fun remainingImages(): List<UUID> = jdbc.queryForList("SELECT id FROM uploaded_images WHERE member_id = ?", UUID::class.java, writer).filterNotNull()
 
     private fun insertComment(content: String): UUID {
         val id = UUID.randomUUID()

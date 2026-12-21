@@ -12,7 +12,6 @@ import com.example.linksphere.domain.post.OgThumbnailBackfillJobHandler
 import com.example.linksphere.domain.post.OgThumbnailJobHandler
 import com.example.linksphere.domain.post.PostCreatedEvent
 import com.example.linksphere.domain.upload.OrphanImageGcJobHandler
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import com.tngtech.archunit.core.importer.ClassFileImporter
 import com.tngtech.archunit.core.importer.ImportOption
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -20,6 +19,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.boot.env.YamlPropertySourceLoader
 import org.springframework.context.annotation.Profile
 import org.springframework.core.io.ClassPathResource
+import tools.jackson.module.kotlin.jacksonObjectMapper
 import java.util.UUID
 
 /**

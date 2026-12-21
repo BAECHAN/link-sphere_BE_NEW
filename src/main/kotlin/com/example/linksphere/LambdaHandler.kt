@@ -16,21 +16,21 @@ import com.amazonaws.services.lambda.runtime.RequestStreamHandler
 import com.example.linksphere.global.common.EmailMaskingLogCustomizer
 import com.example.linksphere.global.job.JobRunner
 import com.example.linksphere.infra.aws.S3ImageStorage
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import org.slf4j.MDC
 import org.springframework.web.context.support.WebApplicationContextUtils
 import software.amazon.awssdk.core.warmup.SdkWarmUp
 import software.amazon.awssdk.services.lambda.LambdaClient
 import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.ses.SesClient
+import tools.jackson.databind.JsonNode
+import tools.jackson.module.kotlin.jacksonObjectMapper
 import java.io.InputStream
 import java.io.OutputStream
 
 /**
  * AWS Lambda SnapStart 핸들러.
  *
- * Function URL 이벤트를 serverless-java-container(2.1.7)가 서블릿 요청으로 바꾸고, 서블릿 필터 전체와 DispatcherServlet을
+ * Function URL 이벤트를 serverless-java-container(3.0.6)가 서블릿 요청으로 바꾸고, 서블릿 필터 전체와 DispatcherServlet을
  * 거쳐 응답을 만든다. Tomcat은 만들지 않는다 — 라이브러리가 자기 웹 서버 팩토리(`ServerlessServletEmbeddedServerFactory`)를
  * 부트 소스로 넣어 내장 Tomcat 팩토리 대신 쓰므로 포트를 열지 않는다(init 블록 주석 참고).
  *
@@ -86,7 +86,7 @@ class LambdaHandler : RequestStreamHandler {
             // shadow JAR의 classloader로 교체한다.
             Thread.currentThread().contextClassLoader = LambdaHandler::class.java.classLoader
 
-            // 로그는 Lambda에서만 logstash JSON 한 줄로 낸다(spring-boot 3.5 structured logging). Text 로그는 RequestId가
+            // 로그는 Lambda에서만 logstash JSON 한 줄로 낸다(Spring Boot structured logging). Text 로그는 RequestId가
             // 없고 예외 1건의 스택이 CloudWatch 이벤트 약 110개로 쪼개졌다(2026-10-26 운영 로그). JSON은 스택을
             // stack_trace 필드 한 줄에 담고 MDC(아래 handleRequest의 awsRequestId)를 최상위 키로 싣는다. 로컬 로그는 그대로다.
             // 이메일 가림과 TLS 강제도 운영에만 건다 - pgjdbc 기본값은 PREFER라(42.7.11 SslMode.of) TLS를 못 쓰면 평문으로
@@ -108,7 +108,7 @@ class LambdaHandler : RequestStreamHandler {
             // 던져 init이 실패하고, 배포는 검증 단계에서 멈춰 prod가 이전 버전을 유지한다. 리전과 함수 이름은 Lambda가 주는 환경변수다.
             LambdaParameters.client(System.getenv("AWS_REGION")).use { LambdaParameters.load(System.getenv("AWS_LAMBDA_FUNCTION_NAME"), it) }
 
-            // 기본값이 Tomcat·예전 경로와 다른 설정만 바꾼다(core 2.1.7 ContainerConfig.defaultConfig):
+            // 기본값이 Tomcat·예전 경로와 다른 설정만 바꾼다(core 3.0.6 ContainerConfig.defaultConfig):
             // - rawPath의 /api를 떼고 요청의 context-path를 /api로 보여 준다. 보안 필터의 requestMatchers("/auth/login")가
             //   서블릿 경로로 맞는다.
             // - 필터 예외를 502 응답으로 바꾸지 않고 함수 실패로 남긴다. DB가 죽어 인증 필터가 던지면 Errors 알람이 울려야 한다.
@@ -130,7 +130,7 @@ class LambdaHandler : RequestStreamHandler {
                     .springBootApplication(LinkSphereBeApplication::class.java)
                     .buildAndInitialize()
             // 요청마다 클라이언트 IP를 INFO로 남기는 접속 로그를 끈다. 예전 경로에도 접속 로그는 없었다
-            // (null이면 건너뛴다, core 2.1.7 LambdaContainerHandler.proxy).
+            // (null이면 건너뛴다, core 3.0.6 LambdaContainerHandler.proxy).
             container.setLogFormatter(null)
             jobRunner = WebApplicationContextUtils.getRequiredWebApplicationContext(container.servletContext).getBean(JobRunner::class.java)
 
@@ -229,7 +229,7 @@ class LambdaHandler : RequestStreamHandler {
 
         // Phase 0: CloudFront를 거치지 않고 Function URL을 직접 두드린 요청을 막는다
         // (FunctionUrlOriginGuard 참고, docs/plans/2026-09-28-auth-hardening.md).
-        val domainName = event.at("/requestContext/domainName")?.asText()
+        val domainName = event.at("/requestContext/domainName").asString("")
         val originVerifyHeader = findHeader(event, FunctionUrlOriginGuard.HEADER_NAME)
         if (!FunctionUrlOriginGuard.isAllowed(domainName, originVerifyHeader, System.getenv("ORIGIN_VERIFY_SECRET"))) {
             mapper.writeValue(
@@ -253,12 +253,12 @@ class LambdaHandler : RequestStreamHandler {
     // x-origin-verify) 매번 순회하며 대소문자 구분 없이 찾는다(지금은 X-Origin-Verify만 이 함수로 찾는다).
     private fun findHeader(event: JsonNode, name: String): String? {
         val headers = event.get("headers") ?: return null
-        val names = headers.fieldNames()
+        val names = headers.propertyNames().iterator()
         var found: String? = null
         while (names.hasNext()) {
             val key = names.next()
             if (key.equals(name, ignoreCase = true)) {
-                found = headers.get(key).asText()
+                found = headers.get(key).asString("")
             }
         }
         return found

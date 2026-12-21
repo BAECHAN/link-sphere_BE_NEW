@@ -10,7 +10,6 @@ import com.example.linksphere.global.storage.UploadedImageUrls
 import com.example.linksphere.infra.aws.ImageBucket
 import com.example.linksphere.infra.aws.S3ImageStorage
 import com.example.linksphere.support.PostgresIntegrationTest
-import com.fasterxml.jackson.databind.ObjectMapper
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -35,6 +34,7 @@ import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.S3Configuration
 import software.amazon.awssdk.services.s3.model.S3Exception
 import software.amazon.awssdk.services.s3.presigner.S3Presigner
+import tools.jackson.databind.ObjectMapper
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest

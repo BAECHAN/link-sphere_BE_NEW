@@ -502,6 +502,25 @@ class GlobalExceptionHandler {
         return ResponseEntity.status(status).headers(e.headers).body(response)
     }
 
+    // Tomcat 11은 깨진 쿼리(이름 없는 쌍 `?=x`, 잘못된 퍼센트 인코딩 `%ZZ`)와 파라미터 한도 초과를 getParameter에서 이 예외로
+    // 알린다(Tomcat 11 이동 안내 "Servlet 6.1 API"). 예외가 Tomcat까지 가면 담긴 상태(기본 400, 한도 초과 413)로 답하는데
+    // (tomcat-embed-core 11.0.30 StandardWrapperValve.java:203-209), 아래 Exception 안전망이 먼저 잡으면 500이 되므로 같은 상태로
+    // 답한다. 로컬 Tomcat에서만 생긴다 - Lambda는 쿼리를 serverless-java-container가 따로 읽어 이 예외가 나지 않는다.
+    @ExceptionHandler(org.apache.tomcat.util.http.InvalidParameterException::class)
+    fun handleInvalidParameterException(e: org.apache.tomcat.util.http.InvalidParameterException): ResponseEntity<ErrorResponse> {
+        val status = HttpStatus.resolve(e.errorCode) ?: HttpStatus.BAD_REQUEST
+
+        logger.warn("Rejected request parameters ({}): {}", status.value(), e.message)
+
+        val response =
+            ErrorResponse(
+                status = status.value(),
+                code = if (status == HttpStatus.BAD_REQUEST) "INVALID_INPUT" else status.name,
+                message = e.message ?: status.reasonPhrase,
+            )
+        return ResponseEntity.status(status).body(response)
+    }
+
     @ExceptionHandler(Exception::class)
     fun handleException(e: Exception): ResponseEntity<ErrorResponse> {
         logger.error("Unhandled exception", e)

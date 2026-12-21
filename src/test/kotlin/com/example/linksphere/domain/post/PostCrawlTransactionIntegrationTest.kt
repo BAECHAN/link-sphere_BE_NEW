@@ -339,7 +339,7 @@ class PostCrawlTransactionIntegrationTest {
 
     private fun row(id: UUID = postId): Map<String, Any?> = jdbc.queryForMap("SELECT url, title, description, ai_status, is_private FROM posts WHERE id = ?", id)
 
-    private fun savedCategoryIds(id: UUID = postId): List<Long> = jdbc.queryForList("SELECT category_id FROM post_categories WHERE post_id = ? ORDER BY category_id", Long::class.java, id)
+    private fun savedCategoryIds(id: UUID = postId): List<Long> = jdbc.queryForList("SELECT category_id FROM post_categories WHERE post_id = ? ORDER BY category_id", Long::class.java, id).filterNotNull()
 
     private companion object {
         val CRAWLED = UrlMetadata(title = "크롤링으로 얻은 제목", description = "크롤링 설명", ogImage = null, tags = listOf("example.org"), pageContent = "본문")

@@ -2,12 +2,12 @@ package com.example.linksphere.domain.linkpreview
 
 import com.example.linksphere.infra.youtube.YoutubeVideoClient
 import com.example.linksphere.infra.youtube.dto.YoutubeSnippet
-import com.fasterxml.jackson.databind.ObjectMapper
 import org.jsoup.Jsoup
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
+import tools.jackson.databind.ObjectMapper
 
 class UrlMetadataExtractorTest {
 

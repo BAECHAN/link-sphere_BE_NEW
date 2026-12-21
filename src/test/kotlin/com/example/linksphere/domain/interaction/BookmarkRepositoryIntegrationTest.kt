@@ -7,7 +7,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
-import org.testcontainers.containers.PostgreSQLContainer
+import org.testcontainers.postgresql.PostgreSQLContainer
 import java.util.UUID
 import javax.sql.DataSource
 
@@ -18,7 +18,7 @@ class BookmarkRepositoryIntegrationTest {
 
     @Autowired private lateinit var dataSource: DataSource
 
-    @Autowired private lateinit var postgres: PostgreSQLContainer<*>
+    @Autowired private lateinit var postgres: PostgreSQLContainer
 
     @Autowired private lateinit var bookmarkRepository: BookmarkRepository
 

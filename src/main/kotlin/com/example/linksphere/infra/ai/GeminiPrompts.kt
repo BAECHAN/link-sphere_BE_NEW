@@ -1,6 +1,6 @@
 package com.example.linksphere.infra.ai
 
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 
 /**
  * Gemini에 보내는 고정 지시문·출력 스키마·자료.

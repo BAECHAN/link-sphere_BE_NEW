@@ -16,7 +16,7 @@
 | 구분           | 기술                                              |
 | -------------- | ------------------------------------------------- |
 | **Language**   | Kotlin 2.4.21                                     |
-| **Framework**  | Spring Boot 3.5.16                                |
+| **Framework**  | Spring Boot 4.2.1                                 |
 | **JDK**        | Java 17                                           |
 | **Build Tool** | Gradle 9.9.3 (Kotlin DSL) + Shadow JAR(`com.gradleup.shadow` 9.6.1) |
 | **Database**   | Supabase (PostgreSQL)                             |

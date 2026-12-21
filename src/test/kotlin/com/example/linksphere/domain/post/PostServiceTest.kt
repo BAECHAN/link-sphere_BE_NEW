@@ -27,7 +27,6 @@ import com.example.linksphere.global.exception.PostNotFoundException
 import com.example.linksphere.global.exception.RateLimitExceededException
 import com.example.linksphere.global.ratelimit.RateLimitService
 import com.example.linksphere.infra.ai.GeminiService
-import com.fasterxml.jackson.databind.ObjectMapper
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -55,7 +54,6 @@ import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.data.domain.Limit
-import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder
 import java.time.Duration
 import java.time.Instant
 import java.util.Optional
@@ -778,7 +776,7 @@ class PostServiceTest {
     @ParameterizedTest
     @ValueSource(strings = ["{}", """{"url":null,"title":null,"categoryIds":null,"isPrivate":null}"""])
     fun `수정 요청에 없거나 null인 칸은 모두 null로 읽힌다`(body: String) {
-        val request = Jackson2ObjectMapperBuilder.json().build<ObjectMapper>().readValue(body, PostUpdateRequest::class.java)
+        val request = tools.jackson.module.kotlin.jacksonObjectMapper().readValue(body, PostUpdateRequest::class.java)
 
         assertEquals(listOf(null, null, null, null), listOf(request.url, request.title, request.categoryIds, request.isPrivate))
     }

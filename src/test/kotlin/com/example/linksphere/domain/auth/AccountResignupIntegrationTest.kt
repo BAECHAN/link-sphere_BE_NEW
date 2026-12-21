@@ -89,7 +89,7 @@ class AccountResignupIntegrationTest {
         assertEquals(oldId, jdbc.queryForObject("SELECT user_id FROM posts WHERE id = ?", UUID::class.java, postId))
     }
 
-    private fun saveMember(email: String, nickname: String): TableMember = memberRepository.saveAndFlush(TableMember(email = email, password = passwordEncoder.encode(RAW_PASSWORD), nickname = nickname))
+    private fun saveMember(email: String, nickname: String): TableMember = memberRepository.saveAndFlush(TableMember(email = email, password = passwordEncoder.encode(RAW_PASSWORD)!!, nickname = nickname))
 
     companion object {
         private const val EMAIL = "leaver@example.com"

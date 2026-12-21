@@ -3,8 +3,10 @@ package com.example.linksphere
 /**
  * Function URL 이벤트의 rawQueryString을 serverless-java-container가 Tomcat과 같은 파라미터로 읽도록 고친다.
  *
- * 라이브러리는 쌍을 `split("=")`로 나눈다(core 2.1.7 `AwsHttpApiV2ProxyHttpServletRequest.parseRawQueryString`). 그래서
- * Tomcat(첫 `=`만 나누고 이름이 빈 쌍은 버린다)과 세 곳이 다르다.
+ * 라이브러리는 쌍을 `split("=")`로 나눈다(core 3.0.6 `AwsHttpApiV2ProxyHttpServletRequest.parseRawQueryString`). 그래서
+ * Tomcat(첫 `=`만 나눈다)과 세 곳이 다르다. 이름이 빈 쌍은 Tomcat 10까지 버렸지만 Tomcat 11은 파라미터를 읽을 때 예외를 던져
+ * 로컬 서버에서는 `GlobalExceptionHandler.handleInvalidParameterException`이 400으로 답한다(`Request.parseParameters`,
+ * `scripts/serving-path-experiment/accepted-differences.json`의 `q-empty-name`).
  * - `search=a=b`: 조각이 3개라 값이 `""`가 된다(검색어가 사라진다) → 값 안의 `=`를 `%3D`로 바꾼다.
  * - `search`: 값이 `null`이 되고 경고 로그가 남는다 → `search=`로 바꿔 Tomcat처럼 빈 값으로 읽게 한다.
  * - `=`: `"=".split("=")`가 빈 배열이라 `ArrayIndexOutOfBoundsException`이 나고, 잡는 예외가

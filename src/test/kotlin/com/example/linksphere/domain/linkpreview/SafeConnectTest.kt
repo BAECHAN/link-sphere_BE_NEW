@@ -1,7 +1,6 @@
 package com.example.linksphere.domain.linkpreview
 
 import com.example.linksphere.infra.youtube.YoutubeVideoClient
-import com.fasterxml.jackson.databind.ObjectMapper
 import com.sun.net.httpserver.HttpServer
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -12,6 +11,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.mockito.Mockito.mock
+import tools.jackson.databind.ObjectMapper
 import java.net.InetSocketAddress
 import java.net.SocketTimeoutException
 import java.util.concurrent.TimeUnit

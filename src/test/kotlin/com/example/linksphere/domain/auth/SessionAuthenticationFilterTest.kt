@@ -126,7 +126,7 @@ class SessionAuthenticationFilterTest {
 
         filter.doFilter(request, MockHttpServletResponse(), filterChain)
 
-        assertEquals(memberId.toString(), SecurityContextHolder.getContext().authentication.principal)
+        assertEquals(memberId.toString(), SecurityContextHolder.getContext().authentication!!.principal)
     }
 
     @Test
@@ -140,7 +140,7 @@ class SessionAuthenticationFilterTest {
 
         filter.doFilter(request, MockHttpServletResponse(), filterChain)
 
-        assertEquals(familyId, SecurityContextHolder.getContext().authentication.details)
+        assertEquals(familyId, SecurityContextHolder.getContext().authentication!!.details)
     }
 
     // 컨트롤러 @PreAuthorize("hasAuthority(...)")가 이 권한 목록으로 판정한다(MemberRole.permissions)
@@ -155,7 +155,7 @@ class SessionAuthenticationFilterTest {
 
         assertEquals(
             setOf("ACCOUNT_PROFILE_UPDATE", "ACCOUNT_PASSWORD_CHANGE", "ACCOUNT_DELETE", "SESSION_LOGOUT_ALL"),
-            SecurityContextHolder.getContext().authentication.authorities.map { it.authority }.toSet(),
+            SecurityContextHolder.getContext().authentication!!.authorities.map { it.authority }.toSet(),
         )
 
         SecurityContextHolder.clearContext()
@@ -166,6 +166,6 @@ class SessionAuthenticationFilterTest {
 
         filter.doFilter(demoRequest, MockHttpServletResponse(), filterChain)
 
-        assertEquals(emptySet<String>(), SecurityContextHolder.getContext().authentication.authorities.map { it.authority }.toSet())
+        assertEquals(emptySet<String>(), SecurityContextHolder.getContext().authentication!!.authorities.map { it.authority }.toSet())
     }
 }

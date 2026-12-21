@@ -1,8 +1,6 @@
 package com.example.linksphere.infra.ai
 
 import com.example.linksphere.infra.ai.dto.AiAnalysisResult
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import com.sun.net.httpserver.HttpServer
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -15,6 +13,8 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
+import tools.jackson.databind.JsonNode
+import tools.jackson.module.kotlin.jacksonObjectMapper
 import java.net.InetSocketAddress
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -84,7 +84,7 @@ class GeminiServiceHttpTest {
 
     private fun systemText() = received.single().body.at("/systemInstruction/parts/0/text").asText()
 
-    private fun userParts() = received.single().body.at("/contents/0/parts").map { it.path("text").asText() }
+    private fun userParts() = received.single().body.at("/contents/0/parts").values().map { it.path("text").asText() }
 
     @Test
     fun `외부 글은 지시문에 섞이지 않고 JSON 자료로만 나간다`() {
@@ -114,7 +114,7 @@ class GeminiServiceHttpTest {
         assertEquals("외부 제목", data.path("title").asText())
         assertEquals("외부태그", data.path("tags").path(0).asText())
         val allowed = received.single().body.at("/generationConfig/responseFormat/text/schema/properties/categories/items/enum")
-        assertEquals(listOf("프론트엔드", "AI"), allowed.map { it.asText() })
+        assertEquals(listOf("프론트엔드", "AI"), allowed.values().map { it.asText() })
     }
 
     @Test
@@ -127,7 +127,7 @@ class GeminiServiceHttpTest {
         assertEquals("APPLICATION_JSON", format.path("mimeType").asText())
         assertEquals(
             listOf("title", "description", "summary", "tags"),
-            format.at("/schema/required").map { it.asText() },
+            format.at("/schema/required").values().map { it.asText() },
         )
     }
 
@@ -274,8 +274,8 @@ class GeminiServiceHttpTest {
         // 자료는 같고 한국어 요약만 묻는다. 원문 언어로 쓰는 제목·설명을 함께 물으면 일본어 글은 요약까지 일본어로 왔다(geminiLiveTest)
         assertEquals(received[0].body.path("contents"), received[1].body.path("contents"))
         val schema = received[1].body.at("/generationConfig/responseFormat/text/schema")
-        assertEquals(listOf("summary"), schema.path("properties").fieldNames().asSequence().toList())
-        assertEquals(listOf("summary"), schema.path("required").map { it.asText() })
+        assertEquals(listOf("summary"), schema.path("properties").propertyNames().toList())
+        assertEquals(listOf("summary"), schema.path("required").values().map { it.asText() })
 
         // 앞선 답은 외부 글에서 나온 값이라 지시문에 넣지 않는다
         val instruction = received[1].body.at("/systemInstruction/parts/0/text").asText()

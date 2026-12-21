@@ -81,7 +81,7 @@ class AccountDeletionService(
         // 어떤 입력으로도 다시 매칭될 수 없다(SecureToken.generate()는 세션 토큰과 같은
         // 32바이트 난수 - 여기선 세션이 아니라 "matches() 불가능한 값"이 필요할 뿐이다).
         member.email = "deleted-$id@deleted.invalid"
-        member.password = passwordEncoder.encode(SecureToken.generate())
+        member.password = passwordEncoder.encode(SecureToken.generate())!!
         member.nickname = null
         member.image = null
         // deletedAt은 claimForPurge가 이미 세팅했다.
