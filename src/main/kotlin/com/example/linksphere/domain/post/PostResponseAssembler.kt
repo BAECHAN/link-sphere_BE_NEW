@@ -4,7 +4,7 @@ import com.example.linksphere.domain.category.CategoryInfo
 import com.example.linksphere.domain.category.CategoryResponse
 import com.example.linksphere.domain.category.CategoryService
 import com.example.linksphere.domain.member.MemberService
-import org.springframework.stereotype.Service
+import org.springframework.stereotype.Component
 import java.util.UUID
 
 /**
@@ -23,7 +23,7 @@ import java.util.UUID
  * 메서드 안에서 호출되는 것을 전제로 한다(Spring은 같은 스레드의 트랜잭션 컨텍스트를 공유하므로
  * 이 클래스에 @Transactional이 없어도 호출부의 트랜잭션 안에서 그대로 실행된다).
  */
-@Service
+@Component
 class PostResponseAssembler(
     private val memberService: MemberService,
     private val postInteractionPort: PostInteractionPort,

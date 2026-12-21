@@ -5,7 +5,7 @@ import com.example.linksphere.domain.linkpreview.UrlMetadata
 import com.example.linksphere.domain.post.PostCreateRequest
 import com.example.linksphere.domain.post.PostService
 import org.slf4j.LoggerFactory
-import org.springframework.stereotype.Service
+import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
@@ -16,7 +16,7 @@ import java.util.UUID
  * 나머지 항목까지 연쇄로 실패할 수 있다(다른 빈에서 호출해야 하는 이유는 GeminiService의
  * @Async와 동일 — "다른 빈에서 호출해야 프록시 적용" 주석 참고).
  */
-@Service
+@Component
 class FeedItemProcessor(
     private val feedItemRepository: FeedItemRepository,
     private val postService: PostService,
