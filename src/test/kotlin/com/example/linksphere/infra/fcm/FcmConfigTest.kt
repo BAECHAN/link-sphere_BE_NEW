@@ -102,6 +102,18 @@ class FcmConfigTest {
         }
     }
 
+    // 라이브러리의 기본값 0은 무한정 기다린다는 뜻이다. 인증 방식이 둘이라 한쪽만 빠뜨리지 않게 둘 다 본다
+    @Test
+    fun `어느 방식으로 인증하든 연결은 3초, 답은 10초까지만 기다린다`() {
+        val byKeyFile = assertNotNull(config(keyPath = keyFile()).firebaseOptions())
+        val byWorkloadIdentity = assertNotNull(config(projectId = "configured-project", audience = audience, serviceAccountEmail = serviceAccountEmail).firebaseOptions())
+
+        listOf(byKeyFile, byWorkloadIdentity).forEach { options ->
+            assertEquals(3_000, options.connectTimeout)
+            assertEquals(10_000, options.readTimeout)
+        }
+    }
+
     @Test
     fun `연결 대상만 있고 함께 있어야 할 설정이 없으면 빠진 이름을 적고 실패한다`() {
         val both = assertFailsWith<IllegalStateException> { config(audience = audience).firebaseOptions() }

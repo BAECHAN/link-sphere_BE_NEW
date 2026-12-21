@@ -43,8 +43,15 @@ class FcmConfig(
 
         val credentials = loadFromFile() ?: return null
 
-        return FirebaseOptions.builder().setCredentials(credentials).build()
+        return optionsBuilder().setCredentials(credentials).build()
     }
+
+    // 정하지 않으면 0이고, 0은 무한정 기다린다는 뜻이다(firebase-admin 9.12.0 FirebaseOptions.getConnectTimeout·getReadTimeout). Google이 답하지
+    // 않으면 Lambda 제한인 120초까지 멈출 수 있고, 그러면 알림 다음에 하는 댓글 링크 미리보기도 채우지 못한다. 시간이 넘은 요청은 라이브러리가 다시
+    // 보내지 않아 알림이 두 번 가지 않는다(다시 보내는 것은 503 응답뿐이다, 같은 버전 ApiClientUtils.DEFAULT_RETRY_CONFIG).
+    private fun optionsBuilder(): FirebaseOptions.Builder = FirebaseOptions.builder()
+        .setConnectTimeout(CONNECT_TIMEOUT_MILLIS)
+        .setReadTimeout(READ_TIMEOUT_MILLIS)
 
     // 프로젝트 ID는 지금까지 Firebase가 키 파일에서 읽었다(firebase-admin 9.12.0 FirebaseApp.getProjectId). 키가 없으면 직접 준다.
     private fun workloadIdentityOptions(): FirebaseOptions {
@@ -57,7 +64,7 @@ class FcmConfig(
 
         logger.info("[FCM] Using workload identity federation (no service account key)")
 
-        return FirebaseOptions.builder()
+        return optionsBuilder()
             .setCredentials(AwsWorkloadIdentity.credentials(workloadIdentityAudience, workloadIdentityServiceAccountEmail))
             .setProjectId(projectId)
             .build()
@@ -72,5 +79,10 @@ class FcmConfig(
         }
         logger.info("[FCM] Loaded credentials from file: $keyPath")
         return GoogleCredentials.fromStream(resource.inputStream)
+    }
+
+    private companion object {
+        const val CONNECT_TIMEOUT_MILLIS = 3_000
+        const val READ_TIMEOUT_MILLIS = 10_000
     }
 }
