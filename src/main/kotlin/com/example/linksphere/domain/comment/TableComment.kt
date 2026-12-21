@@ -16,7 +16,7 @@ class TableComment(
     @Column(name = "link_url", columnDefinition = "text") var linkUrl: String? = null,
     @Column(name = "link_title", columnDefinition = "text") var linkTitle: String? = null,
     @Column(name = "link_description", columnDefinition = "text") var linkDescription: String? = null,
-    @Column(name = "link_og_image", columnDefinition = "text") var linkOgImage: String? = null,
+    @Column(name = "link_og_image", columnDefinition = "text") var linkOGImage: String? = null,
     @Column(name = "created_at", nullable = false)
     val createdAt: Instant = Instant.now(),
     // 수정·톰스톤 삭제 때 CommentService가 갱신한다 - val이던 동안은 생성 시각에 고정돼 있었다

@@ -12,11 +12,11 @@ import java.util.zip.CRC32
 import javax.imageio.ImageIO
 
 // 피드 카드용 사본의 크기·형식 규칙(docs/plans/2026-11-25-og-thumbnail.md "크기 규칙"·"형식"·"받기 상한")을 네트워크 없이 본다
-class OgThumbnailResizerTest {
+class OGThumbnailResizerTest {
 
     @Test
     fun `3200×2160 PNG는 960×648 JPEG로 줄인다`() {
-        val result = OgThumbnailResizer.resize(encode(opaque(3200, 2160), "png")) as OgThumbnailResizer.Resized
+        val result = OGThumbnailResizer.resize(encode(opaque(3200, 2160), "png")) as OGThumbnailResizer.Resized
 
         assertEquals("jpg", result.extension)
         assertEquals("image/jpeg", result.contentType)
@@ -27,14 +27,14 @@ class OgThumbnailResizerTest {
     // 카드가 16:9 가운데를 잘라 그리므로 960×540을 덮어야 한다 - 세로가 긴 그림은 가로 960에 맞춘다
     @Test
     fun `세로가 긴 원본도 960×540을 덮는 최소 크기로 줄인다`() {
-        val result = OgThumbnailResizer.resize(encode(opaque(1000, 2000), "png")) as OgThumbnailResizer.Resized
+        val result = OGThumbnailResizer.resize(encode(opaque(1000, 2000), "png")) as OGThumbnailResizer.Resized
 
         assertEquals(960 to 1920, decodedSize(result.bytes))
     }
 
     @Test
     fun `원본이 960×540보다 작으면 키우지 않고 다시 인코딩만 한다`() {
-        val result = OgThumbnailResizer.resize(encode(opaque(800, 400), "png")) as OgThumbnailResizer.Resized
+        val result = OGThumbnailResizer.resize(encode(opaque(800, 400), "png")) as OGThumbnailResizer.Resized
 
         assertEquals("jpg", result.extension)
         assertEquals(800 to 400, decodedSize(result.bytes))
@@ -49,7 +49,7 @@ class OgThumbnailResizerTest {
         graphics.fillRect(0, 0, 960, 1080)
         graphics.dispose()
 
-        val result = OgThumbnailResizer.resize(encode(image, "png")) as OgThumbnailResizer.Resized
+        val result = OGThumbnailResizer.resize(encode(image, "png")) as OGThumbnailResizer.Resized
 
         assertEquals("png", result.extension)
         assertEquals("image/png", result.contentType)
@@ -68,7 +68,7 @@ class OgThumbnailResizerTest {
         graphics.fillRect(0, 0, 1200, 630)
         graphics.dispose()
 
-        val result = OgThumbnailResizer.resize(encode(image, "png")) as OgThumbnailResizer.Resized
+        val result = OGThumbnailResizer.resize(encode(image, "png")) as OGThumbnailResizer.Resized
 
         assertEquals("jpg", result.extension)
         assertEquals(1029 to 540, decodedSize(result.bytes))
@@ -77,29 +77,29 @@ class OgThumbnailResizerTest {
     // 압축 폭탄: 몇십 바이트짜리 파일이 머리에는 10000×6000이라고 적혀 있다. 픽셀을 풀었다면 본문이 없어 읽기 실패가 났을 것이다
     @Test
     fun `머리에 적힌 픽셀 수가 5,000만을 넘으면 픽셀을 풀기 전에 거절한다`() {
-        val result = OgThumbnailResizer.resize(pngHeaderOnly(width = 10_000, height = 6_000))
+        val result = OGThumbnailResizer.resize(pngHeaderOnly(width = 10_000, height = 6_000))
 
-        assertEquals(OgThumbnailResizer.Rejected("too-many-pixels"), result)
+        assertEquals(OGThumbnailResizer.Rejected("too-many-pixels"), result)
     }
 
     @Test
     fun `JDK가 읽지 못하는 형식이면 사본을 만들지 않는다`() {
         val webp = "RIFF".toByteArray() + byteArrayOf(26, 0, 0, 0) + "WEBPVP8 ".toByteArray() + ByteArray(18)
 
-        assertEquals(OgThumbnailResizer.Rejected("unsupported-format"), OgThumbnailResizer.resize(webp))
-        assertEquals(OgThumbnailResizer.Rejected("unsupported-format"), OgThumbnailResizer.resize("<html></html>".toByteArray()))
+        assertEquals(OGThumbnailResizer.Rejected("unsupported-format"), OGThumbnailResizer.resize(webp))
+        assertEquals(OGThumbnailResizer.Rejected("unsupported-format"), OGThumbnailResizer.resize("<html></html>".toByteArray()))
     }
 
     @Test
     fun `머리는 읽혀도 본문이 깨졌으면 사본을 만들지 않는다`() {
-        val result = OgThumbnailResizer.resize(pngHeaderOnly(width = 100, height = 100))
+        val result = OGThumbnailResizer.resize(pngHeaderOnly(width = 100, height = 100))
 
-        assertEquals(OgThumbnailResizer.Rejected("decode-failed"), result)
+        assertEquals(OGThumbnailResizer.Rejected("decode-failed"), result)
     }
 
     @Test
     fun `GIF도 첫 장면을 JPEG로 줄인다`() {
-        val result = OgThumbnailResizer.resize(encode(opaque(1920, 1080, BufferedImage.TYPE_BYTE_INDEXED), "gif")) as OgThumbnailResizer.Resized
+        val result = OGThumbnailResizer.resize(encode(opaque(1920, 1080, BufferedImage.TYPE_BYTE_INDEXED), "gif")) as OGThumbnailResizer.Resized
 
         assertTrue(result.extension == "jpg", "extension=${result.extension}")
         assertEquals(960 to 540, decodedSize(result.bytes))

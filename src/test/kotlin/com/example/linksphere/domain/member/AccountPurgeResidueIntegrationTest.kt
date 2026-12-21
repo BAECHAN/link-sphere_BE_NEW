@@ -178,7 +178,7 @@ class AccountPurgeResidueIntegrationTest {
                 // 작성자만 "탈퇴한 사용자"로 바뀌고 글은 남는다(docs/ACCOUNT-DELETION.md)
                 "posts",
                 "comments",
-                // 이미지가 댓글과 함께 남는다. 아무도 쓰지 않게 되면 탈퇴와 별개로 지운다(UploadedImageCleaner·OrphanImageGcService)
+                // 이미지가 댓글과 함께 남는다. 아무도 쓰지 않게 되면 탈퇴와 별개로 지운다(UploadedImageCleaner·OrphanImageGCService)
                 "uploaded_images",
                 // 세션은 모두 끊고 행은 남긴다 - 회원 번호·토큰 해시·세션 묶음 번호·시각만 있다
                 "member_sessions",

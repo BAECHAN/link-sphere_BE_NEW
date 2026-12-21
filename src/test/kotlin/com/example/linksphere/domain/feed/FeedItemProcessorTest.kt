@@ -1,7 +1,7 @@
 package com.example.linksphere.domain.feed
 
 import com.example.linksphere.domain.linkpreview.LinkPreviewService
-import com.example.linksphere.domain.post.AiStatus
+import com.example.linksphere.domain.post.AIStatus
 import com.example.linksphere.domain.post.PostCreateRequest
 import com.example.linksphere.domain.post.PostResponse
 import com.example.linksphere.domain.post.PostService
@@ -58,7 +58,7 @@ class FeedItemProcessorTest {
         ogImageThumbnail = null,
         aiSummary = null,
         createdAt = null,
-        aiStatus = AiStatus.NONE,
+        aiStatus = AIStatus.NONE,
         isPrivate = false,
         stats = PostStats(0, 0, 0, 0),
         userInteractions = PostUserInteractions(false, false),

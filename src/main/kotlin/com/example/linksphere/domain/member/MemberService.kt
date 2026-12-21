@@ -109,7 +109,7 @@ class MemberService(private val memberRepository: MemberRepository) {
     // 댓글 이미지를 지우기 직전에 이 URL을 누군가 아바타로 쓰는지 확인한다(CommentService 삭제 경로).
     fun isImageInUse(url: String): Boolean = memberRepository.existsByImageStartingWith(url)
 
-    // 고아 이미지 정리(OrphanImageGcService)가 참조 집합을 만들 때 쓴다.
+    // 고아 이미지 정리(OrphanImageGCService)가 참조 집합을 만들 때 쓴다.
     fun findAllImageUrls(): List<String> = memberRepository.findAllImageUrls()
 
     private fun getMember(id: UUID): TableMember = memberRepository.findById(id).orElseThrow { IllegalStateException("Member not found with id: $id") }

@@ -25,7 +25,7 @@ data class PostRecrawl(
 
 /**
  * 글 등록·수정(PostService.createPost·updatePost)이 DB를 읽고 쓰는 짧은 트랜잭션들. 외부 사이트를 읽는 몇 초 동안 DB 연결과 잠금을
- * 쥐지 않으려고 별도 빈으로 뺐다(같은 클래스 안에서 부르면 @Transactional이 적용되지 않는다, PostAiResultProcessor와 같은 모양).
+ * 쥐지 않으려고 별도 빈으로 뺐다(같은 클래스 안에서 부르면 @Transactional이 적용되지 않는다, PostAIResultProcessor와 같은 모양).
  *
  * 쓰는 쪽은 크롤링 전에 확인한 것을 다시 확인한다 - 그 사이 같은 등록이 먼저 끝났거나, AI 분석·다른 탭이 글을 고쳤을 수 있다.
  */
@@ -106,7 +106,7 @@ class PostWriteProcessor(
                 tags = metadata.tags.toMutableList(),
                 categoryIds = categoryIds,
                 ogImage = metadata.ogImage,
-                aiStatus = if (pageContent != null) AiStatus.PENDING else AiStatus.NONE,
+                aiStatus = if (pageContent != null) AIStatus.PENDING else AIStatus.NONE,
                 isPrivate = request.isPrivate,
                 idempotencyKey = idempotencyKey,
             )
@@ -119,9 +119,9 @@ class PostWriteProcessor(
             postInteractionPort.bookmarkNewPost(userId, savedPost.id!!, request.folderIds.orEmpty().distinct())
         }
 
-        // 피드 카드용 사본은 커밋 뒤 따로 만든다(OgThumbnailService) - 원본을 받아 줄이는 데 시간이 걸려 등록 응답을 붙잡지 않는다
+        // 피드 카드용 사본은 커밋 뒤 따로 만든다(OGThumbnailService) - 원본을 받아 줄이는 데 시간이 걸려 등록 응답을 붙잡지 않는다
         if (!savedPost.ogImage.isNullOrBlank()) {
-            eventPublisher.publishEvent(PostOgImageChangedEvent(postId = savedPost.id!!, previousOgImage = null, ogImage = savedPost.ogImage))
+            eventPublisher.publishEvent(PostOGImageChangedEvent(postId = savedPost.id!!, previousOGImage = null, ogImage = savedPost.ogImage))
         }
 
         if (pageContent != null) {
@@ -149,7 +149,7 @@ class PostWriteProcessor(
     @Transactional
     fun update(id: UUID, userId: UUID, request: PostUpdateRequest, recrawled: PostRecrawl?): PostResponse {
         // 크롤링하는 사이 AI 분석이 카테고리를 넣었거나 다른 탭이 글을 고쳤을 수 있어 잠그고 다시 읽는다. AI 분석도 같은 잠금을
-        // 쓰므로(PostAiResultProcessor) 둘은 차례로 저장한다
+        // 쓰므로(PostAIResultProcessor) 둘은 차례로 저장한다
         val post = postRepository.findByIdForUpdate(id).requireOwnedBy(userId, id)
 
         // 제목만 비운 수정은 지금 링크를 다시 읽는다. 그 사이 링크가 바뀌었으면 읽어 온 것은 옛 링크의 것이라 쓰지 않는다
@@ -160,7 +160,7 @@ class PostWriteProcessor(
         val newUrl = recrawl?.takeIf { it.isNewUrl }?.url
         val metadata = recrawl?.metadata
 
-        val previousOgImage = post.ogImage
+        val previousOGImage = post.ogImage
         // 안 보낸 칸(null)은 방금 읽은 최신 값을 그대로 둔다
         request.isPrivate?.let { post.isPrivate = it }
         request.categoryIds?.let { ids ->
@@ -203,17 +203,17 @@ class PostWriteProcessor(
         // 요약이 남는다. URL 변경 경로는 위에서 이미 aiSummary를 리셋했다.
         val pageContent = metadata?.pageContent
         when {
-            pageContent != null -> post.aiStatus = AiStatus.PENDING
+            pageContent != null -> post.aiStatus = AIStatus.PENDING
             // 본문을 못 건진 새 링크는 NONE으로 되돌린다. 제목만 비운 경우엔 기존 상태를
             // 그대로 둔다 - COMPLETED를 NONE으로 강등시키면 백필 러너의 대상 판정이 흔들린다.
-            newUrl != null -> post.aiStatus = AiStatus.NONE
+            newUrl != null -> post.aiStatus = AIStatus.NONE
         }
 
         // og 이미지가 바뀌면(주소 변경·빈 og:image 채움) 옛 사본은 새 원본과 맞지 않는다. 같은 트랜잭션에서 사본 주소를 비우고
-        // 커밋 뒤 옛 사본을 지운 다음 새로 만든다(OgThumbnailService). 사본 주소는 save로 써지지 않아 네이티브 UPDATE로 비운다
-        val ogImageChanged = previousOgImage.blankToNull() != post.ogImage.blankToNull()
+        // 커밋 뒤 옛 사본을 지운 다음 새로 만든다(OGThumbnailService). 사본 주소는 save로 써지지 않아 네이티브 UPDATE로 비운다
+        val ogImageChanged = previousOGImage.blankToNull() != post.ogImage.blankToNull()
         if (ogImageChanged) {
-            postRepository.clearOgImageThumbnail(id)
+            postRepository.clearOGImageThumbnail(id)
             post.ogImageThumbnail = null
         }
 
@@ -235,7 +235,7 @@ class PostWriteProcessor(
         }
 
         if (ogImageChanged) {
-            eventPublisher.publishEvent(PostOgImageChangedEvent(postId = id, previousOgImage = previousOgImage, ogImage = post.ogImage))
+            eventPublisher.publishEvent(PostOGImageChangedEvent(postId = id, previousOGImage = previousOGImage, ogImage = post.ogImage))
         }
 
         return postResponseAssembler.toResponse(savedPost, userId)

@@ -14,7 +14,7 @@ import java.util.UUID
  * 이미 값을 갖고 있으면 덮어쓰지 않는다(사용자가 손댄 값을 실수로 되돌리지 않기 위한 설계,
  * PostWriteProcessor.kt 참고) - 그래서 "값은 있지만 죽은" 썸네일(서명 URL 만료, 원본 이미지 삭제 등)은
  * 그 경로로 못 고친다. 대상을 DB 조건(예: og_image IS NULL)으로 못 고르는 이유도 같다 - 죽은
- * URL도 컬럼값은 non-null이라 살아있는 것과 구분이 안 된다. PostAiBackfillRunner가 상태 컬럼으로
+ * URL도 컬럼값은 non-null이라 살아있는 것과 구분이 안 된다. PostAIBackfillRunner가 상태 컬럼으로
  * 못 거르는 대상(원인 5)에 --url-like를 쓰는 것과 같은 이유로, 여기서는 대상을 게시글 ID로 직접
  * 받는다.
  *
@@ -26,7 +26,7 @@ import java.util.UUID
  * 새 og:image가 실제로 살아있는지는 이 도구가 검증하지 않는다 - 매번 새 HTTP 클라이언트를
  * 두는 대신, dry-run으로 출력된 신규 URL을 --commit 전에 직접 curl로 확인하는 것을 전제로 한다.
  *
- * OrphanImageCleanupRunner/PostAiBackfillRunner와 동일하게 dry-run이 기본이며, 관리자 API가
+ * OrphanImageCleanupRunner/PostAIBackfillRunner와 동일하게 dry-run이 기본이며, 관리자 API가
  * 없는 이 코드베이스에서 admin 성격의 작업은 로컬 실행 도구로만 노출한다.
  *
  * 실행: ./gradlew bootRun --args='--spring.profiles.active=secret,og-image-backfill --post-id=<uuid>,<uuid>'
@@ -36,7 +36,7 @@ import java.util.UUID
  */
 @Component
 @Profile("og-image-backfill")
-class OgImageBackfillRunner(
+class OGImageBackfillRunner(
     private val postRepository: PostRepository,
     private val urlMetadataExtractor: UrlMetadataExtractor,
 ) : CommandLineRunner {
@@ -61,9 +61,9 @@ class OgImageBackfillRunner(
         var updated = 0
         var unresolved = 0
         targets.forEach { post ->
-            val newOgImage = runCatching { urlMetadataExtractor.extract(post.url).ogImage }.getOrNull()
+            val newOGImage = runCatching { urlMetadataExtractor.extract(post.url).ogImage }.getOrNull()
 
-            if (newOgImage == null) {
+            if (newOGImage == null) {
                 unresolved++
                 println("  [미해결] ${post.title} | ${post.url} - 새 og:image를 못 구함")
                 return@forEach
@@ -71,10 +71,10 @@ class OgImageBackfillRunner(
 
             println("  ${post.title} | ${post.url}")
             println("    기존: ${post.ogImage}")
-            println("    신규: $newOgImage")
+            println("    신규: $newOGImage")
 
             if (commit) {
-                post.ogImage = newOgImage
+                post.ogImage = newOGImage
                 postRepository.save(post)
                 updated++
             }

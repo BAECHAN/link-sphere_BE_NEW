@@ -13,7 +13,7 @@ import jakarta.servlet.http.HttpServletRequest
  * 호출부는 null을 "IP를 특정할 수 없음"으로 처리하고 그 축의 레이트리밋만 건너뛴다 - 헤더
  * 하나 누락으로 로그인·가입 자체가 막히는 것보다 안전하다.
  */
-object ClientIpResolver {
+object ClientIPResolver {
     private const val HEADER_NAME = "CloudFront-Viewer-Address"
 
     fun resolve(request: HttpServletRequest): String? {

@@ -39,7 +39,7 @@ private fun <T> captureValue(captor: ArgumentCaptor<T>): T {
 }
 
 @ExtendWith(MockitoExtension::class)
-class OrphanImageGcServiceTest {
+class OrphanImageGCServiceTest {
 
     @Mock private lateinit var commentService: CommentService
 
@@ -55,7 +55,7 @@ class OrphanImageGcServiceTest {
 
     @Spy private var uploadedImageUrls = UploadedImageUrls("https://linksphere.click/uploads/")
 
-    @InjectMocks private lateinit var service: OrphanImageGcService
+    @InjectMocks private lateinit var service: OrphanImageGCService
 
     private val now = Instant.parse("2026-10-05T00:00:00Z")
     private val old = now.minus(Duration.ofHours(25))
@@ -128,14 +128,14 @@ class OrphanImageGcServiceTest {
     @Test
     fun `한 번 실행에 최대 개수까지만 100개씩 나눠 지운다`() {
         stubReferences()
-        val orphans = (1..OrphanImageGcService.MAX_DELETE_PER_RUN + 1).map { StoredObject(url("orphan-$it"), old) }
+        val orphans = (1..OrphanImageGCService.MAX_DELETE_PER_RUN + 1).map { StoredObject(url("orphan-$it"), old) }
         `when`(supabaseStorageService.listAllObjects()).thenReturn(orphans)
 
         val summary = service.purgeOrphans(dryRun = false, now = now)
 
-        verify(supabaseStorageService, times(OrphanImageGcService.MAX_DELETE_PER_RUN / 100)).deleteObjectsByPublicUrls(anyCollection())
-        assertEquals(OrphanImageGcService.MAX_DELETE_PER_RUN, summary.deleteRequested)
-        assertEquals(OrphanImageGcService.MAX_DELETE_PER_RUN + 1, summary.candidates.size)
+        verify(supabaseStorageService, times(OrphanImageGCService.MAX_DELETE_PER_RUN / 100)).deleteObjectsByPublicUrls(anyCollection())
+        assertEquals(OrphanImageGCService.MAX_DELETE_PER_RUN, summary.deleteRequested)
+        assertEquals(OrphanImageGCService.MAX_DELETE_PER_RUN + 1, summary.candidates.size)
     }
 
     private fun stubUploadedImages(vararg ids: UUID) {
@@ -154,7 +154,7 @@ class OrphanImageGcServiceTest {
 
         verify(uploadedImageCleaner).delete(listOf(orphan))
         assertEquals(listOf(uploadedImageUrls.urlOf(orphan)), summary.candidates)
-        assertEquals(OrphanImageGcService.GcSummary(3, 2, summary.candidates, 1, aborted = false), summary)
+        assertEquals(OrphanImageGCService.GCSummary(3, 2, summary.candidates, 1, aborted = false), summary)
     }
 
     @Test
@@ -209,7 +209,7 @@ class OrphanImageGcServiceTest {
         val summary = service.purgeOrphans(dryRun = false, now = now)
 
         verify(uploadedImageCleaner).delete(ids.take(50))
-        assertEquals(OrphanImageGcService.MAX_DELETE_PER_RUN, summary.deleteRequested)
+        assertEquals(OrphanImageGCService.MAX_DELETE_PER_RUN, summary.deleteRequested)
     }
 
     @Test

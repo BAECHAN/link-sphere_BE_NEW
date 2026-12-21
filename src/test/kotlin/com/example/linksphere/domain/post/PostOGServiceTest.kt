@@ -17,11 +17,11 @@ private const val SITE_DESCRIPTION_TEXT = "유용한 아티클과 리소스 링�
 
 // 메신저 미리보기 봇이 글 주소를 열면 CloudFront Function이 이 HTML로 보낸다(docs/plans/2026-11-19-post-link-in-app-and-og.md Phase 2).
 // 봇은 <meta property="og:*">만 읽는다 - 볼 수 없는 글은 사이트 이름·소개만 싣고 이미지를 넣지 않는다(사용자 결정).
-class PostOgServiceTest {
+class PostOGServiceTest {
 
     private val postLookupService: PostLookupService = mock(PostLookupService::class.java)
 
-    private val service = PostOgService(postLookupService, SITE)
+    private val service = PostOGService(postLookupService, SITE)
 
     private val postId = UUID.randomUUID()
 
@@ -136,7 +136,7 @@ class PostOgServiceTest {
     fun `사이트 주소 끝의 슬래시는 한 번만 쓴다`() {
         givenPreview(null)
 
-        val html = PostOgService(postLookupService, "$SITE/").renderPostHtml(postId.toString())
+        val html = PostOGService(postLookupService, "$SITE/").renderPostHtml(postId.toString())
 
         assertTrue(html.contains("""<meta property="og:url" content="$SITE/post/$postId">"""), html)
     }

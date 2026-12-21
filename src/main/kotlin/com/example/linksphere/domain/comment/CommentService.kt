@@ -105,7 +105,7 @@ class CommentService(
         val linkedPosts = findLinkedPosts(comments, currentUserId)
 
         // Map to DTOs first, keep flat list
-        val commentDTOs =
+        val commentDtos =
             comments.map { comment ->
                 val author =
                     profiles[comment.userId]?.let { authorOf(it) }
@@ -118,7 +118,7 @@ class CommentService(
         // 1. Separate roots and replies
 
         // Efficient O(N) reconstruction
-        val dtosById = commentDTOs.associateBy { it.id }
+        val dtosById = commentDtos.associateBy { it.id }
         val rootComments = mutableListOf<CommentResponse>()
         val repliesMap = mutableMapOf<UUID, MutableList<CommentResponse>>()
 
@@ -365,7 +365,7 @@ class CommentService(
         }
     }
 
-    /** 고아 이미지 정리(OrphanImageGcService)가 "아직 쓰이는 URL"을 모으려고 모든 댓글 본문을 읽는다. */
+    /** 고아 이미지 정리(OrphanImageGCService)가 "아직 쓰이는 URL"을 모으려고 모든 댓글 본문을 읽는다. */
     @Transactional(readOnly = true)
     fun findAllContent(): List<String> = commentRepository.findAllContent()
 
@@ -391,7 +391,7 @@ class CommentService(
 
     // 삭제 경로는 본문에 든 우리 버킷 URL을 지우지만, 그 파일을 누가 올렸는지는 모른다. 그래서 남의
     // 이미지 URL을 내 댓글에 붙여넣고 그 댓글을 지우거나 고치면 원래 주인의 파일까지 지워졌다. 다른
-    // 댓글 본문이나 회원 아바타가 아직 쓰는 URL은 지우지 않는다(남은 파일은 OrphanImageGcService의
+    // 댓글 본문이나 회원 아바타가 아직 쓰는 URL은 지우지 않는다(남은 파일은 OrphanImageGCService의
     // 참조 스캔이 아무도 안 쓰게 됐을 때 회수한다).
     private fun isReferencedOutsideComment(url: String, commentId: UUID): Boolean = referenceKey(url).let {
         commentRepository.existsOtherCommentContaining(LikePattern.contains(it), commentId) || memberService.isImageInUse(it)
@@ -453,7 +453,7 @@ class CommentService(
             comment.linkUrl = linkUrl
             comment.linkTitle = null
             comment.linkDescription = null
-            comment.linkOgImage = null
+            comment.linkOGImage = null
         }
 
         comment.updatedAt = Instant.now()
@@ -480,7 +480,7 @@ class CommentService(
     // 제목이 그 대체값이고 설명·썸네일이 없으면 얻은 게 없는 것으로 본다 - 그런 값까지 지키면 수정으로 되던 재시도가 사라진다
     private fun hasCrawledLinkPreview(comment: TableComment): Boolean {
         val title = comment.linkTitle ?: return false
-        val isFallbackOnly = title == comment.linkUrl?.take(100) && comment.linkDescription == null && comment.linkOgImage == null
+        val isFallbackOnly = title == comment.linkUrl?.take(100) && comment.linkDescription == null && comment.linkOGImage == null
 
         return !isFallbackOnly
     }
@@ -564,7 +564,7 @@ class CommentService(
             url = url,
             title = comment.linkTitle ?: url,
             description = comment.linkDescription,
-            ogImage = comment.linkOgImage,
+            ogImage = comment.linkOGImage,
             isPending = isLinkPreviewPending(comment),
         )
     }

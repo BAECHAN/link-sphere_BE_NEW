@@ -7,14 +7,14 @@ import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
 
-class ClientIpResolverTest {
+class ClientIPResolverTest {
 
     @Test
     fun `헤더가 없으면 null을 반환한다`() {
         val request = mock(HttpServletRequest::class.java)
         `when`(request.getHeader("CloudFront-Viewer-Address")).thenReturn(null)
 
-        assertNull(ClientIpResolver.resolve(request))
+        assertNull(ClientIPResolver.resolve(request))
     }
 
     @Test
@@ -22,7 +22,7 @@ class ClientIpResolverTest {
         val request = mock(HttpServletRequest::class.java)
         `when`(request.getHeader("CloudFront-Viewer-Address")).thenReturn("203.0.113.178:41487")
 
-        assertEquals("203.0.113.178", ClientIpResolver.resolve(request))
+        assertEquals("203.0.113.178", ClientIPResolver.resolve(request))
     }
 
     @Test
@@ -30,6 +30,6 @@ class ClientIpResolverTest {
         val request = mock(HttpServletRequest::class.java)
         `when`(request.getHeader("CloudFront-Viewer-Address")).thenReturn("[2001:db8::1]:41487")
 
-        assertEquals("2001:db8::1", ClientIpResolver.resolve(request))
+        assertEquals("2001:db8::1", ClientIPResolver.resolve(request))
     }
 }

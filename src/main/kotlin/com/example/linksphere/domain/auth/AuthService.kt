@@ -59,11 +59,11 @@ class AuthService(
     }
 
     @Transactional
-    fun signup(request: SignupRequest, clientIp: String?): AccountResponse {
+    fun signup(request: SignupRequest, clientIP: String?): AccountResponse {
         // IP 한도보다 먼저 본다 - 비밀번호를 고쳐 다시 내는 사람의 가입 횟수를 깎지 않는다
         PasswordStrengthPolicy.validate(request.password, request.email)
 
-        val ipBucket = clientIp?.let { "signup:ip:$it" }
+        val ipBucket = clientIP?.let { "signup:ip:$it" }
         rateLimitService.consume(ipBucket, SIGNUP_IP_LIMIT, SIGNUP_IP_WINDOW)
 
         val account =
@@ -88,10 +88,10 @@ class AuthService(
     // 공개 API - 로그인 여부와 무관하게 이메일만으로 재발송 가능하다. 존재하지 않는 이메일·
     // 이미 인증된 이메일이어도 항상 같은 방식으로 조용히 끝난다(컨트롤러가 항상 200).
     @Transactional
-    fun requestEmailVerification(email: String, clientIp: String?, idempotencyKey: UUID) {
+    fun requestEmailVerification(email: String, clientIP: String?, idempotencyKey: UUID) {
         val normalizedEmail = EmailNormalizer.normalize(email)
         val emailBucket = "email-verify:${SecureToken.hash(normalizedEmail)}"
-        val ipBucket = clientIp?.let { "email-verify:ip:$it" }
+        val ipBucket = clientIP?.let { "email-verify:ip:$it" }
         rateLimitService.consume(emailBucket, EMAIL_VERIFY_EMAIL_LIMIT, EMAIL_VERIFY_EMAIL_WINDOW)
         rateLimitService.consume(ipBucket, EMAIL_VERIFY_IP_LIMIT, EMAIL_VERIFY_IP_WINDOW)
 
@@ -151,8 +151,8 @@ class AuthService(
     }
 
     @Transactional
-    fun login(request: LoginRequest, clientIp: String?): AuthResult {
-        val ipBucket = clientIp?.let { "login-fail:ip:$it" }
+    fun login(request: LoginRequest, clientIP: String?): AuthResult {
+        val ipBucket = clientIP?.let { "login-fail:ip:$it" }
         rateLimitService.requireNotExceeded(ipBucket, LOGIN_FAIL_IP_LIMIT, LOGIN_FAIL_IP_WINDOW)
         val attempt = passwordAttemptLimiter.consumeLogin(request.email)
 

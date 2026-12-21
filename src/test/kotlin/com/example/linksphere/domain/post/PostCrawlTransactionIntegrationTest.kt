@@ -12,7 +12,7 @@ import com.example.linksphere.global.exception.PostNotFoundException
 import com.example.linksphere.global.job.JobPublisher
 import com.example.linksphere.global.ratelimit.RateLimitService
 import com.example.linksphere.infra.ai.GeminiService
-import com.example.linksphere.infra.ai.dto.AiAnalysisResult
+import com.example.linksphere.infra.ai.dto.AIAnalysisResult
 import com.example.linksphere.support.PostgresIntegrationTest
 import com.zaxxer.hikari.HikariDataSource
 import org.junit.jupiter.api.AfterEach
@@ -42,14 +42,14 @@ import javax.sql.DataSource
 // 글 등록·수정·미리보기는 외부 사이트를 읽는 몇 초 동안 DB 연결을 쥐지 않아야 하고, 수정은 그 사이 커밋된 변경을 다시 읽어
 // 판단해야 한다(docs/plans/2026-12-16-crawl-outside-transaction.md). 풀에서 빌려 간 연결 수와 겹친 커밋은 mock으로 보이지 않아
 // 실제 Postgres로 본다. "크롤링 도중"은 크롤러 대역이 불리는 순간 새 트랜잭션(REQUIRES_NEW)으로 커밋해 만든다
-// (PostAiJobConcurrencyIntegrationTest와 같은 방식). 테스트 트랜잭션 밖에서 돌고 끝나면 지운다.
+// (PostAIJobConcurrencyIntegrationTest와 같은 방식). 테스트 트랜잭션 밖에서 돌고 끝나면 지운다.
 @PostgresIntegrationTest
 @Import(
     PostService::class,
     PostWriteProcessor::class,
     PostSearchFlow::class,
     PostAIService::class,
-    PostAiResultProcessor::class,
+    PostAIResultProcessor::class,
     PostResponseAssembler::class,
     PostInteractionAdapter::class,
     LinkPreviewService::class,
@@ -62,7 +62,7 @@ class PostCrawlTransactionIntegrationTest {
 
     @Autowired private lateinit var postService: PostService
 
-    @Autowired private lateinit var postAiResultProcessor: PostAiResultProcessor
+    @Autowired private lateinit var postAIResultProcessor: PostAIResultProcessor
 
     @Autowired private lateinit var transactionManager: PlatformTransactionManager
 
@@ -328,10 +328,10 @@ class PostCrawlTransactionIntegrationTest {
     }
 
     private fun finishAnalysis(categoryId: Long) {
-        postAiResultProcessor.saveResult(
+        postAIResultProcessor.saveResult(
             postId,
-            PostAiTarget(url = url, title = "처음 제목", titleIsWeak = false, hasCategories = false),
-            AiAnalysisResult(summary = "요약", tags = listOf("새태그")),
+            PostAITarget(url = url, title = "처음 제목", titleIsWeak = false, hasCategories = false),
+            AIAnalysisResult(summary = "요약", tags = listOf("새태그")),
             listOf("새태그"),
             listOf(categoryId),
         )

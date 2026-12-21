@@ -122,7 +122,7 @@ class CommentLinkPendingIntegrationTest {
 
     @Test
     fun `링크가 그대로인 수정은 크롤링으로 얻은 저장값을 유지하고 뒷일을 맡기지 않는다`() {
-        val commentId = insertComment("원래 본문 $LINK", LINK, linkTitle = "Article", linkDescription = "desc", linkOgImage = IMAGE)
+        val commentId = insertComment("원래 본문 $LINK", LINK, linkTitle = "Article", linkDescription = "desc", linkOGImage = IMAGE)
 
         val updated = commentService.updateComment(commentId, userId, "고친 본문 $LINK", null)
 
@@ -134,7 +134,7 @@ class CommentLinkPendingIntegrationTest {
 
     @Test
     fun `링크가 바뀐 수정은 저장값을 비우고 크롤링 중으로 표시하며 뒷일을 맡긴다`() {
-        val commentId = insertComment("본문 $LINK", LINK, linkTitle = "Article", linkDescription = "desc", linkOgImage = IMAGE)
+        val commentId = insertComment("본문 $LINK", LINK, linkTitle = "Article", linkDescription = "desc", linkOGImage = IMAGE)
 
         val updated = commentService.updateComment(commentId, userId, "본문 $OTHER_LINK", null)
 
@@ -144,7 +144,7 @@ class CommentLinkPendingIntegrationTest {
 
     @Test
     fun `링크를 지운 수정은 카드가 없고 뒷일을 맡기지 않는다`() {
-        val commentId = insertComment("본문 $LINK", LINK, linkTitle = "Article", linkDescription = "desc", linkOgImage = IMAGE)
+        val commentId = insertComment("본문 $LINK", LINK, linkTitle = "Article", linkDescription = "desc", linkOGImage = IMAGE)
 
         val updated = commentService.updateComment(commentId, userId, "링크 없는 본문", null)
 
@@ -172,7 +172,7 @@ class CommentLinkPendingIntegrationTest {
     // 제목은 대체값이어도 썸네일을 얻었으면 지킬 값이다
     @Test
     fun `제목이 주소 대체값이어도 썸네일이 있으면 저장값을 유지하고 뒷일을 맡기지 않는다`() {
-        val commentId = insertComment("원래 본문 $LINK", LINK, linkTitle = LINK, linkOgImage = IMAGE)
+        val commentId = insertComment("원래 본문 $LINK", LINK, linkTitle = LINK, linkOGImage = IMAGE)
 
         val updated = commentService.updateComment(commentId, userId, "고친 본문 $LINK", null)
 
@@ -221,7 +221,7 @@ class CommentLinkPendingIntegrationTest {
         linkUrl: String,
         linkTitle: String? = null,
         linkDescription: String? = null,
-        linkOgImage: String? = null,
+        linkOGImage: String? = null,
     ): UUID {
         val id = UUID.randomUUID()
         jdbc.update(
@@ -233,7 +233,7 @@ class CommentLinkPendingIntegrationTest {
             linkUrl,
             linkTitle,
             linkDescription,
-            linkOgImage,
+            linkOGImage,
         )
 
         return id

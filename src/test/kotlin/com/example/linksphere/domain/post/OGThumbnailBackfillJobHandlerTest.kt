@@ -10,14 +10,14 @@ import tools.jackson.module.kotlin.jacksonObjectMapper
 import java.util.UUID
 
 // 사용자가 CloudShell에서 보내는 입력(docs/DEPLOY.md "og 이미지 사본 소급")을 읽는 규칙을 본다
-class OgThumbnailBackfillJobHandlerTest {
+class OGThumbnailBackfillJobHandlerTest {
 
     private val mapper = jacksonObjectMapper()
-    private val backfillService = mock(OgThumbnailBackfillService::class.java)
-    private val handler = OgThumbnailBackfillJobHandler(backfillService)
+    private val backfillService = mock(OGThumbnailBackfillService::class.java)
+    private val handler = OGThumbnailBackfillJobHandler(backfillService)
 
     private val cursor = UUID.fromString("00000000-0000-4000-8000-000000000009")
-    private val emptySummary = OgThumbnailBackfillSummary(0, 0, emptyMap(), 0L, null, false)
+    private val emptySummary = OGThumbnailBackfillSummary(0, 0, emptyMap(), 0L, null, false)
 
     @Test
     fun `limit을 빼면 1건만 처리한다`() {

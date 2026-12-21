@@ -9,8 +9,8 @@ import java.util.UUID
 // {"linksphereJob":"og-thumbnail-backfill","limit":1} → 요약 로그의 nextCursor를 받아 {"…","limit":50,"cursor":"<nextCursor>"}.
 // limit을 빼면 1건만 처리한다 - 첫 호출은 결과를 보고 넘어가기로 했다(docs/plans/2026-11-25-og-thumbnail.md "소급 실행").
 @Component
-class OgThumbnailBackfillJobHandler(
-    private val ogThumbnailBackfillService: OgThumbnailBackfillService,
+class OGThumbnailBackfillJobHandler(
+    private val ogThumbnailBackfillService: OGThumbnailBackfillService,
 ) : JobHandler {
 
     override val jobName = JOB_NAME

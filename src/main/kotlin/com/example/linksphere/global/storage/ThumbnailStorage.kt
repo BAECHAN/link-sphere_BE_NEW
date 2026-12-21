@@ -6,7 +6,7 @@ package com.example.linksphere.global.storage
  * 아무것도 하지 않는 [SkippingThumbnailStorage]다. 발행 구현을 `app.job.publisher`가 고르는 것과 같은 방식이다(global/job/JobPublisher).
  */
 interface ThumbnailStorage {
-    /** false면 사본을 만들지 않는다. 원본도 받지 않는다(OgThumbnailService). */
+    /** false면 사본을 만들지 않는다. 원본도 받지 않는다(OGThumbnailService). */
     val enabled: Boolean
 
     /** 접두어 뒤의 이름([name])으로 올리고, 브라우저가 받을 절대 주소를 돌려준다. */

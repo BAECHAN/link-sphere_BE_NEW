@@ -22,7 +22,7 @@ private val CANONICAL_UUID = Regex("""^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9
  * 구분하지 않고 사이트 이름·소개만 싣는다(이미지 없음, 2026-11-19 사용자 결정).
  */
 @Service
-class PostOgService(
+class PostOGService(
     private val postLookupService: PostLookupService,
     // 메일 링크·우리 글 주소 판정과 같은 설정이다(AuthService, PostLinkParser). og:url을 글 주소로 두어 봇이 같은 글로 묶게 한다
     @Value("\${app.frontend.url:}") frontendUrl: String,

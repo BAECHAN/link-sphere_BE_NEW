@@ -7,11 +7,11 @@ import com.example.linksphere.domain.feed.FeedCrawlItem
 import com.example.linksphere.domain.feed.FeedCrawlJobHandler
 import com.example.linksphere.domain.feed.FeedItemJobEvent
 import com.example.linksphere.domain.feed.FeedItemJobHandler
-import com.example.linksphere.domain.post.AiAnalysisJobHandler
-import com.example.linksphere.domain.post.OgThumbnailBackfillJobHandler
-import com.example.linksphere.domain.post.OgThumbnailJobHandler
+import com.example.linksphere.domain.post.AIAnalysisJobHandler
+import com.example.linksphere.domain.post.OGThumbnailBackfillJobHandler
+import com.example.linksphere.domain.post.OGThumbnailJobHandler
 import com.example.linksphere.domain.post.PostCreatedEvent
-import com.example.linksphere.domain.upload.OrphanImageGcJobHandler
+import com.example.linksphere.domain.upload.OrphanImageGCJobHandler
 import com.tngtech.archunit.core.importer.ClassFileImporter
 import com.tngtech.archunit.core.importer.ImportOption
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -39,12 +39,12 @@ class JobWiringTest {
         assertEquals(
             listOf("ai-analysis", "comment-postprocess", "feed-crawl", "feed-item", "account-purge", "orphan-image-gc"),
             listOf(
-                AiAnalysisJobHandler.JOB_NAME,
+                AIAnalysisJobHandler.JOB_NAME,
                 CommentPostProcessJobHandler.JOB_NAME,
                 FeedCrawlJobHandler.JOB_NAME,
                 FeedItemJobHandler.JOB_NAME,
                 AccountPurgeJobHandler.JOB_NAME,
-                OrphanImageGcJobHandler.JOB_NAME,
+                OrphanImageGCJobHandler.JOB_NAME,
             ),
         )
     }
@@ -54,7 +54,7 @@ class JobWiringTest {
     fun `og 이미지 사본 잡 이름은 og-thumbnail과 og-thumbnail-backfill이다`() {
         assertEquals(
             listOf("og-thumbnail", "og-thumbnail-backfill"),
-            listOf(OgThumbnailJobHandler.JOB_NAME, OgThumbnailBackfillJobHandler.JOB_NAME),
+            listOf(OGThumbnailJobHandler.JOB_NAME, OGThumbnailBackfillJobHandler.JOB_NAME),
         )
     }
 

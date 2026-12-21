@@ -16,7 +16,7 @@ import kotlin.math.roundToInt
 
 /**
  * og 이미지 원본을 피드 카드용 사본으로 줄인다(docs/plans/2026-11-25-og-thumbnail.md "크기 규칙"·"형식"·"받기 상한"). 네트워크와
- * 저장은 [OgThumbnailService]가 맡고 여기는 바이트만 다룬다.
+ * 저장은 [OGThumbnailService]가 맡고 여기는 바이트만 다룬다.
  *
  * - 크기: 카드가 16:9 가운데를 잘라 그리므로 960×540을 덮는 최소 크기로 줄인다(`max(960/가로, 540/세로)` 배율). 작은 원본은 키우지 않는다.
  * - 형식: 실제로 투명한 픽셀이 하나라도 있으면 PNG, 아니면 JPEG 품질 0.8. 원본 형식과 상관없이 늘 다시 인코딩한다.
@@ -25,7 +25,7 @@ import kotlin.math.roundToInt
  * AWT 그래픽(BufferedImage·Graphics2D)만 쓰고 글꼴·화면(Toolkit)은 쓰지 않는다. 화면 없는 환경(headless)에서 돈다 - Spring Boot가
  * 시작할 때 `java.awt.headless`를 따로 정하지 않았으면 true로 넣는다(4.2.1 SpringApplication.configureHeadlessProperty).
  */
-internal object OgThumbnailResizer {
+internal object OGThumbnailResizer {
 
     private const val TARGET_WIDTH = 960
     private const val TARGET_HEIGHT = 540

@@ -144,7 +144,7 @@ class PostServiceTest {
             ogImageThumbnail = null,
             aiSummary = null,
             createdAt = null,
-            aiStatus = AiStatus.NONE,
+            aiStatus = AIStatus.NONE,
             isPrivate = false,
             stats = PostStats(viewCount = 0, likeCount = 0, commentCount = 0, bookmarkCount = if (isBookmarked) 1 else 0),
             userInteractions = PostUserInteractions(isLiked = false, isBookmarked = isBookmarked, bookmarkFolderIds = bookmarkFolderIds),
@@ -420,7 +420,7 @@ class PostServiceTest {
 
         postService.createPost(userId, PostCreateRequest(url = url), fallbackContent = "RSS 본문")
 
-        assertEquals(AiStatus.PENDING, savedPostCaptor.value.aiStatus)
+        assertEquals(AIStatus.PENDING, savedPostCaptor.value.aiStatus)
         val eventCaptor = ArgumentCaptor.forClass(PostCreatedEvent::class.java)
         verify(eventPublisher).publishEvent(eventCaptor.capture())
         assertEquals("RSS 본문", eventCaptor.value.content)
@@ -442,7 +442,7 @@ class PostServiceTest {
 
         postService.createPost(userId, PostCreateRequest(url = url))
 
-        assertEquals(AiStatus.NONE, savedPostCaptor.value.aiStatus)
+        assertEquals(AIStatus.NONE, savedPostCaptor.value.aiStatus)
         verify(eventPublisher, never()).publishEvent(any())
     }
 
@@ -656,7 +656,7 @@ class PostServiceTest {
             tags = listOf("기존태그"),
             ogImage = "기존 이미지",
             aiSummary = "기존 요약",
-            aiStatus = AiStatus.COMPLETED,
+            aiStatus = AIStatus.COMPLETED,
             isPrivate = false,
         )
         val savedPost = post
@@ -683,7 +683,7 @@ class PostServiceTest {
         assertEquals(listOf("기존태그"), savedPostCaptor.value.tags)
         assertEquals("기존 이미지", savedPostCaptor.value.ogImage)
         assertEquals("기존 요약", savedPostCaptor.value.aiSummary)
-        assertEquals(AiStatus.COMPLETED, savedPostCaptor.value.aiStatus)
+        assertEquals(AIStatus.COMPLETED, savedPostCaptor.value.aiStatus)
     }
 
     @Test
@@ -740,7 +740,7 @@ class PostServiceTest {
             tags = listOf("기존태그"),
             ogImage = "기존 이미지",
             aiSummary = "기존 요약",
-            aiStatus = AiStatus.COMPLETED,
+            aiStatus = AIStatus.COMPLETED,
             isPrivate = false,
         )
         val savedPost = post
@@ -769,7 +769,7 @@ class PostServiceTest {
         assertEquals(listOf("new.example.com"), savedPostCaptor.value.tags)
         assertEquals("새 링크 이미지", savedPostCaptor.value.ogImage)
         assertEquals(null, savedPostCaptor.value.aiSummary)
-        assertEquals(AiStatus.NONE, savedPostCaptor.value.aiStatus)
+        assertEquals(AIStatus.NONE, savedPostCaptor.value.aiStatus)
     }
 
     // 화면은 바꾼 칸만 보낸다. 없는 칸이 공개(false)나 빈 목록으로 읽히면 안 보낸 값이 덮인다
@@ -850,7 +850,7 @@ class PostServiceTest {
         verifyNoInteractions(rateLimitService)
     }
 
-    // ── 피드 카드용 og 이미지 사본(OgThumbnailService가 커밋 뒤 이벤트를 듣는다) ──────────────
+    // ── 피드 카드용 og 이미지 사본(OGThumbnailService가 커밋 뒤 이벤트를 듣는다) ──────────────
 
     @Test
     fun `createPost는 og 이미지가 있으면 커밋 뒤 사본을 만들도록 알린다`() {
@@ -868,7 +868,7 @@ class PostServiceTest {
 
         postService.createPost(userId, PostCreateRequest(url = url))
 
-        verify(eventPublisher).publishEvent(PostOgImageChangedEvent(postId, previousOgImage = null, ogImage = "https://example.com/og.png"))
+        verify(eventPublisher).publishEvent(PostOGImageChangedEvent(postId, previousOGImage = null, ogImage = "https://example.com/og.png"))
     }
 
     @Test
@@ -896,11 +896,11 @@ class PostServiceTest {
 
         postService.updatePost(postId, userId, PostUpdateRequest(url = newUrl))
 
-        verify(postRepository).clearOgImageThumbnail(postId)
+        verify(postRepository).clearOGImageThumbnail(postId)
         // 응답을 만드는 엔티티도 옛 사본 주소를 들고 있지 않는다
         assertNull(savedPostCaptor.value.ogImageThumbnail)
         verify(eventPublisher).publishEvent(
-            PostOgImageChangedEvent(postId, previousOgImage = "https://old.example.com/og.png", ogImage = "https://new.example.com/og.png"),
+            PostOGImageChangedEvent(postId, previousOGImage = "https://old.example.com/og.png", ogImage = "https://new.example.com/og.png"),
         )
     }
 
@@ -920,8 +920,8 @@ class PostServiceTest {
 
         postService.updatePost(postId, userId, PostUpdateRequest(title = ""))
 
-        verify(postRepository).clearOgImageThumbnail(postId)
-        verify(eventPublisher).publishEvent(PostOgImageChangedEvent(postId, previousOgImage = null, ogImage = "https://example.com/og.png"))
+        verify(postRepository).clearOGImageThumbnail(postId)
+        verify(eventPublisher).publishEvent(PostOGImageChangedEvent(postId, previousOGImage = null, ogImage = "https://example.com/og.png"))
     }
 
     @Test
@@ -943,8 +943,8 @@ class PostServiceTest {
 
         postService.updatePost(postId, userId, PostUpdateRequest(title = ""))
 
-        verify(postRepository, never()).clearOgImageThumbnail(anyUuid())
-        verify(eventPublisher, never()).publishEvent(ArgumentMatchers.any(PostOgImageChangedEvent::class.java))
+        verify(postRepository, never()).clearOGImageThumbnail(anyUuid())
+        verify(eventPublisher, never()).publishEvent(ArgumentMatchers.any(PostOGImageChangedEvent::class.java))
         assertEquals(thumbnail, savedPostCaptor.value.ogImageThumbnail)
     }
 
@@ -957,7 +957,7 @@ class PostServiceTest {
 
         postService.deletePost(postId, ownerId)
 
-        verify(eventPublisher).publishEvent(PostOgImageChangedEvent(postId, previousOgImage = "https://example.com/og.png", ogImage = null))
+        verify(eventPublisher).publishEvent(PostOGImageChangedEvent(postId, previousOGImage = "https://example.com/og.png", ogImage = null))
     }
 
     // ── cursor 목록 ──────────────────────────────────────

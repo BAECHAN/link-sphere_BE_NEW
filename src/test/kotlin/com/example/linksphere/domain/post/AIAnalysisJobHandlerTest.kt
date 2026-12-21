@@ -10,12 +10,12 @@ import org.springframework.orm.ObjectOptimisticLockingFailureException
 import tools.jackson.module.kotlin.jacksonObjectMapper
 import java.util.UUID
 
-// LambdaHandler.handleAiJob에 있던 삭제 경합 처리가 처리기로 옮겨진 뒤에도 같은지 본다.
-class AiAnalysisJobHandlerTest {
+// LambdaHandler에 있던 삭제 경합 처리가 처리기로 옮겨진 뒤에도 같은지 본다.
+class AIAnalysisJobHandlerTest {
 
     private val mapper = jacksonObjectMapper()
     private val postAIService = mock(PostAIService::class.java)
-    private val handler = AiAnalysisJobHandler(mapper, postAIService)
+    private val handler = AIAnalysisJobHandler(mapper, postAIService)
 
     private val event = PostCreatedEvent(UUID.randomUUID(), UUID.randomUUID(), "제목", null, "본문", listOf("a"))
     private val job = mapper.readTree(mapper.writeValueAsString(mapOf("linksphereJob" to "ai-analysis", "event" to event)))

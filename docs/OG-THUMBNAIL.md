@@ -23,13 +23,13 @@
 ```mermaid
 flowchart TD
   A["글 등록 · og 이미지 주소 변경 · 글 삭제<br/>(등록·수정은 PostWriteProcessor, 삭제는 PostService, 한 트랜잭션)"] --> B["주소가 바뀌었으면 사본 주소 비우기<br/>UPDATE posts SET og_image_thumbnail = NULL"]
-  B --> C["PostOgImageChangedEvent<br/>(이전 주소, 새 주소)"]
-  C --> D["커밋 뒤 OgThumbnailService.handleOgImageChanged<br/>이전 주소의 사본 이름 두 개(jpg·png) 지우기"]
+  B --> C["PostOGImageChangedEvent<br/>(이전 주소, 새 주소)"]
+  C --> D["커밋 뒤 OGThumbnailService.handleOGImageChanged<br/>이전 주소의 사본 이름 두 개(jpg·png) 지우기"]
   D -->|"새 주소 있음"| E["JobPublisher.publish('og-thumbnail')<br/>운영: Lambda 비동기 self-invoke"]
   D -->|"새 주소 없음(삭제)"| Z["끝"]
-  E --> F["OgThumbnailJobHandler → createThumbnail"]
+  E --> F["OGThumbnailJobHandler → createThumbnail"]
   F --> G["원본 받기 safeConnectImage<br/>리다이렉트마다 주소 검증 · 10초 · 8MB"]
-  G -->|"2xx · image/*"| H["OgThumbnailResizer<br/>머리로 픽셀 수 확인 → 풀기 → 960×540 덮게 줄이기<br/>투명하면 PNG, 아니면 JPEG 0.8"]
+  G -->|"2xx · image/*"| H["OGThumbnailResizer<br/>머리로 픽셀 수 확인 → 풀기 → 960×540 덮게 줄이기<br/>투명하면 PNG, 아니면 JPEG 0.8"]
   G -->|"실패"| N["컬럼 null 그대로<br/>로그 '사본 없음 - reason'"]
   H -->|"못 읽음 · 상한"| N
   H --> S{"줄인 결과 바이트 < 받은 원본 바이트?"}
@@ -93,7 +93,7 @@ flowchart TD
 - **이름에 원본 주소가 들어간다**: `<글 id>-<원본 주소 SHA-256 앞 12자>.<jpg|png>`. 원본이 바뀌면 이름도 바뀌어, 한 번 올린 이름의
   내용은 바뀌지 않는다(그래서 `immutable` 캐시를 단다). 같은 잡이 두 번 돌아도 같은 이름을 덮어쓴다.
 - **저장 직전에 원본을 다시 본다**: 컬럼은 `UPDATE … WHERE id = :id AND og_image = :ogImage`(`PostRepository.kt:124`)로만 채운다.
-  0행이면 그 사이 주소가 바뀌었거나 글이 지워진 것이라 막 올린 사본을 지운다(`OgThumbnailService.kt:121`). 수정 트랜잭션이 사본
+  0행이면 그 사이 주소가 바뀌었거나 글이 지워진 것이라 막 올린 사본을 지운다(`OGThumbnailService.kt:121`). 수정 트랜잭션이 사본
   주소를 비우는 UPDATE가 행 잠금을 잡고 있으면 잡의 UPDATE는 기다렸다가 커밋된 새 `og_image`로 조건을 다시 본다(Postgres READ
   COMMITTED의 UPDATE 재확인 — 이 문서에서 원문을 인용하지 않았다).
 - 옛 사본은 컬럼 값이 아니라 이전 주소로 이름을 다시 계산해 지운다. 수정이 글을 읽은 뒤 커밋하기 전에 A 잡이 사본을 올렸으면
@@ -106,13 +106,13 @@ flowchart TD
 - **받기**(`UrlMetadataExtractor.safeConnectImage`): 리다이렉트를 직접 따라가며 매번 `SafeUrlValidator`로 검증한다. 공개 주소가 응답으로
   내부 주소를 가리키는 우회를 막는다. 본문은 8MB+1바이트까지만 읽고 8MB를 넘으면 버린다. 2xx이고 `Content-Type`이 `image/`로
   시작할 때만 다음으로 간다.
-- **읽기**(`OgThumbnailResizer`): 머리(헤더)의 가로×세로로 픽셀 수를 먼저 보고 5천만을 넘으면 풀지 않는다(작은 파일이 거대한
+- **읽기**(`OGThumbnailResizer`): 머리(헤더)의 가로×세로로 픽셀 수를 먼저 보고 5천만을 넘으면 풀지 않는다(작은 파일이 거대한
   그림으로 풀리는 압축 폭탄 방어). WBMP 읽기는 건너뛴다 — 머리가 0 두 바이트와 크기뿐이라 0으로 시작하는 아무 바이트나 WBMP로
   받아들인다(§10). JDK ImageIO에는 WebP 읽기가 없어 WebP는 사본을 만들지 않는다.
 - **크기**: 배율 `min(1, max(960/가로, 540/세로))`. 카드가 16:9 가운데를 잘라 그리므로 960×540을 덮는 가장 작은 크기이고, 작은 원본은
   키우지 않는다. 절반씩 여러 번 줄여 한 번에 크게 줄일 때의 계단 현상을 줄인다.
 - **형식**: 실제로 투명한 픽셀이 하나라도 있으면 PNG, 아니면 JPEG 품질 0.8. 원본 형식과 상관없이 늘 다시 인코딩한다. GIF는 첫 장면만 쓴다.
-- **크기 비교**(`OgThumbnailService.kt:113`, 2026-11-26): 줄인 결과가 받은 원본보다 작을 때만 올린다. 같거나 크면 올리지 않고
+- **크기 비교**(`OGThumbnailService.kt:113`, 2026-11-26): 줄인 결과가 받은 원본보다 작을 때만 올린다. 같거나 크면 올리지 않고
   `not-smaller`로 끝내며, 그 글·그 원본 주소의 사본 이름 두 개(jpg·png)를 지운다 — 다시 판단받는 글(§8)에 남은 옛 사본이다.
   원본을 그대로 올리지는 않는다(늘 다시 인코딩한 JPEG·PNG만 올린다).
   - 커지는 이유: 줄일 픽셀이 없는 작은 원본(YouTube `hqdefault.jpg` 480×360 등)은 다시 인코딩만 남는데, 이미 잘 압축된 원본보다
@@ -167,15 +167,15 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
 
 | 값 | 실제 위치 |
 | --- | --- |
-| 덮을 크기 960×540 | `OgThumbnailResizer.kt:30-31`(`TARGET_WIDTH`·`TARGET_HEIGHT`) |
-| 픽셀 수 상한 5천만 | `OgThumbnailResizer.kt:34`(`MAX_PIXELS`) |
-| JPEG 품질 0.8 | `OgThumbnailResizer.kt:36`(`JPEG_QUALITY`) |
-| 원본 상한 8MB | `OgThumbnailService.kt:46`(`MAX_SOURCE_BYTES`) |
-| 원본 받기 한도 10초(Jsoup `timeout`, 조금씩 흘리는 서버면 더 걸릴 수 있다 §10) | `OgThumbnailService.kt:49`(`FETCH_TIMEOUT_MILLIS`) |
-| 사본 캐시 헤더 `public, max-age=31536000, immutable` | `OgThumbnailService.kt:52`(`CACHE_CONTROL`) |
+| 덮을 크기 960×540 | `OGThumbnailResizer.kt:30-31`(`TARGET_WIDTH`·`TARGET_HEIGHT`) |
+| 픽셀 수 상한 5천만 | `OGThumbnailResizer.kt:34`(`MAX_PIXELS`) |
+| JPEG 품질 0.8 | `OGThumbnailResizer.kt:36`(`JPEG_QUALITY`) |
+| 원본 상한 8MB | `OGThumbnailService.kt:46`(`MAX_SOURCE_BYTES`) |
+| 원본 받기 한도 10초(Jsoup `timeout`, 조금씩 흘리는 서버면 더 걸릴 수 있다 §10) | `OGThumbnailService.kt:49`(`FETCH_TIMEOUT_MILLIS`) |
+| 사본 캐시 헤더 `public, max-age=31536000, immutable` | `OGThumbnailService.kt:52`(`CACHE_CONTROL`) |
 | S3 호출 한도 10초 | `S3ThumbnailStorage.kt:48`(`apiCallTimeout`) |
 | 저장 구현·버킷·리전·접두어·공개 주소 | `application.yml:106-116`(`app.og-thumbnail`), 운영의 `s3`는 `LambdaHandler.kt:103` |
-| 소급 한 번의 건수(기본 1)·시작점 | 잡 입력 `limit`·`cursor`(`OgThumbnailBackfillJobHandler.kt:19-20`) |
+| 소급 한 번의 건수(기본 1)·시작점 | 잡 입력 `limit`·`cursor`(`OGThumbnailBackfillJobHandler.kt:19-20`) |
 | 소급 마감 90초 | `BatchJobLimits.kt:10`(`DEADLINE_MILLIS`, 예약 배치와 공용) |
 
 로그의 못 만든 이유(`reason`):
@@ -198,14 +198,14 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
 | 등록 때 이벤트 | `domain/post/PostWriteProcessor.kt:124` | 예 |
 | 수정 때 비교·사본 주소 비우기·이벤트 | `domain/post/PostWriteProcessor.kt:214-216`, `:237-238` | 예 |
 | 삭제 때 이벤트 | `domain/post/PostService.kt:301` | 예 |
-| 커밋 뒤 옛 사본 지우기·잡 맡기기 | `domain/post/OgThumbnailService.kt:68`(`handleOgImageChanged`) | 예 |
-| 잡 처리기 | `domain/post/OgThumbnailJobHandler.kt` | 예 |
-| 받기·줄이기·크기 비교·저장·조건부 UPDATE | `domain/post/OgThumbnailService.kt:82`(`createThumbnail`), `:113`(크기 비교), `:135`(`fetch`) | 예 |
+| 커밋 뒤 옛 사본 지우기·잡 맡기기 | `domain/post/OGThumbnailService.kt:68`(`handleOGImageChanged`) | 예 |
+| 잡 처리기 | `domain/post/OGThumbnailJobHandler.kt` | 예 |
+| 받기·줄이기·크기 비교·저장·조건부 UPDATE | `domain/post/OGThumbnailService.kt:82`(`createThumbnail`), `:113`(크기 비교), `:135`(`fetch`) | 예 |
 | 안전 연결(이미지용) | `domain/linkpreview/UrlMetadataExtractor.kt:324`(`safeConnectImage`), `:345`(리다이렉트 검증 루프) | 예 |
-| 줄이기·형식 | `domain/post/OgThumbnailResizer.kt:44`(`resize`) | 예 |
+| 줄이기·형식 | `domain/post/OGThumbnailResizer.kt:44`(`resize`) | 예 |
 | 저장 | `global/storage/ThumbnailStorage.kt`, `infra/aws/S3ThumbnailStorage.kt` | 예 |
 | 조회·갱신 쿼리 | `domain/post/PostRepository.kt:116-136` | 예 |
-| 소급 | `domain/post/OgThumbnailBackfillService.kt:44`, `OgThumbnailBackfillJobHandler.kt` | 예 |
+| 소급 | `domain/post/OGThumbnailBackfillService.kt:44`, `OGThumbnailBackfillJobHandler.kt` | 예 |
 | 응답 필드 | `domain/post/PostDTO.kt:76`, `PostResponseAssembler.kt:107` | 예 |
 | FE가 사본을 고르는 곳 | FE `PostCard`(FE 계획 PR 4) | FE 별도 배포 |
 
@@ -218,16 +218,16 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
   실행, `WHERE og_image_thumbnail IS NOT NULL AND id IN (…)`)을 돌린 뒤 소급을 cursor 없이 처음부터 돌린다. 소급은 사본이 없는
   글만 고르므로 비운 글과 전부터 실패하던 글만 다시 본다. 다시 판단에서 `not-smaller`가 나오면 같은 이름의 옛 사본을 지운다.
   명령은 [`DEPLOY.md`](./DEPLOY.md) 14장.
-- **WebP 원본도 줄이기**: ImageIO WebP 플러그인(새 의존성)이 필요하다. `OgThumbnailResizerTest`의 `unsupported-format` 기대가 바뀐다.
+- **WebP 원본도 줄이기**: ImageIO WebP 플러그인(새 의존성)이 필요하다. `OGThumbnailResizerTest`의 `unsupported-format` 기대가 바뀐다.
 - **로컬에서 실제로 S3에 올려 보기**: 하지 않는다. 로컬 실행은 운영 DB에 붙고 버킷도 운영 버킷이다. 줄이기는 단위 테스트와
-  `OgThumbnailResizer.resize`를 직접 부르는 임시 실행기로 본다(§9).
+  `OGThumbnailResizer.resize`를 직접 부르는 임시 실행기로 본다(§9).
 - **사본이 없는 글의 이유 찾기**: CloudWatch에서 `[OgThumbnail] 사본 없음 - postId: <id>`를 찾아 `reason`을 본다(§7 표).
 
 ## 9. 검증 결과
 
 - 실패하는 테스트를 먼저 쓰고(줄이기·받기 상한·리다이렉트 검증·늦게 온 잡·지우기·소급 마감과 cursor·잡 이름·응답 필드·엔티티 보호·
   조건부 UPDATE), 구현 뒤 통과를 확인했다. 새 테스트마다 구현을 한 번 깨 실패하는 것을 확인했다(단위 43개, 통합 5개 모두 실패).
-- 실제 원본 23개(계획 단계에서 내려받은 500KB 초과 og 이미지, 합계 34,093,757바이트)를 `OgThumbnailResizer`로 줄인 결과(2026-11-25,
+- 실제 원본 23개(계획 단계에서 내려받은 500KB 초과 og 이미지, 합계 34,093,757바이트)를 `OGThumbnailResizer`로 줄인 결과(2026-11-25,
   로컬 JDK 17 headless):
 
 | | 원본 | `sips` 가로 960px(비교 기준 22개) | 새 코드 |
@@ -269,8 +269,8 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
 - **EXIF 방향을 반영하지 않는다**: 휴대폰 사진처럼 EXIF 회전값이 있는 JPEG는 사본이 원본과 다르게 누워 보일 수 있다. og 이미지에서 본
   적은 없다.
 - **CMYK JPEG**: 테스트하지 않았다. ImageIO가 못 읽으면 `decode-failed`로 원본을 쓴다.
-- **로컬 도구 `tools/OgImageBackfillRunner`는 사본 주소를 비우지 않는다**: 이 도구로 `og_image`를 바꾸면 옛 사본이 남아 카드에 옛 그림이
-  보인다. 다시 쓸 일이 생기면 `clearOgImageThumbnail`을 함께 부르게 고친다.
+- **로컬 도구 `tools/OGImageBackfillRunner`는 사본 주소를 비우지 않는다**: 이 도구로 `og_image`를 바꾸면 옛 사본이 남아 카드에 옛 그림이
+  보인다. 다시 쓸 일이 생기면 `clearOGImageThumbnail`을 함께 부르게 고친다.
 
 ## 12. 용어 사전
 

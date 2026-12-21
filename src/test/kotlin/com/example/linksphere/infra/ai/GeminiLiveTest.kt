@@ -1,6 +1,6 @@
 package com.example.linksphere.infra.ai
 
-import com.example.linksphere.infra.ai.dto.AiAnalysisResult
+import com.example.linksphere.infra.ai.dto.AIAnalysisResult
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -56,7 +56,7 @@ class GeminiLiveTest {
         return call()
     }
 
-    private fun analyze(case: String, model: String, title: String, content: String): AiAnalysisResult = waitOutOverload(case, model) { service(model).analyzeContent(title, null, content) }.also { record(case, model, it) }
+    private fun analyze(case: String, model: String, title: String, content: String): AIAnalysisResult = waitOutOverload(case, model) { service(model).analyzeContent(title, null, content) }.also { record(case, model, it) }
 
     @ParameterizedTest
     @ValueSource(strings = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"])

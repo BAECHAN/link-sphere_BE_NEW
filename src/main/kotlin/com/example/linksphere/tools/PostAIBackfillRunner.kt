@@ -5,7 +5,7 @@ import com.example.linksphere.domain.feed.FeedSourceRepository
 import com.example.linksphere.domain.feed.FeedUrlNormalizer
 import com.example.linksphere.domain.linkpreview.UrlMetadataExtractor
 import com.example.linksphere.domain.member.MemberRepository
-import com.example.linksphere.domain.post.AiStatus
+import com.example.linksphere.domain.post.AIStatus
 import com.example.linksphere.domain.post.PostAIService
 import com.example.linksphere.domain.post.PostCreatedEvent
 import com.example.linksphere.domain.post.PostRepository
@@ -35,7 +35,7 @@ import java.time.Instant
  *
  * 도구 프로필은 뒷일을 넘기지 않으므로(application.yml의 app.job.publisher=skip)
  * eventPublisher.publishEvent로 위임하면 지금 이 복구 대상을 만든 바로 그 문제에 다시 빠진다.
- * 그래서 프로덕션에서 AiAnalysisJobHandler가 하는 것과 동일하게 PostAIService.analyzePost를
+ * 그래서 프로덕션에서 AIAnalysisJobHandler가 하는 것과 동일하게 PostAIService.analyzePost를
  * 직접 동기 호출한다 - 이 경로에서는 "PENDING으로 리셋 후 콜백을 기다리는" 중간 상태가 관찰될
  * 구간이 아예 없으므로(analyzePost가 COMPLETED/FAILED를 직접 쓴다) PostService.updatePost의
  * URL 재분석 흐름과 달리 PENDING 리셋은 생략한다.
@@ -50,7 +50,7 @@ import java.time.Instant
  */
 @Component
 @Profile("ai-backfill")
-class PostAiBackfillRunner(
+class PostAIBackfillRunner(
     private val memberRepository: MemberRepository,
     private val postRepository: PostRepository,
     private val urlMetadataExtractor: UrlMetadataExtractor,
@@ -86,7 +86,7 @@ class PostAiBackfillRunner(
             (
                 postRepository.findAllByUserIdAndAiSummaryIsNull(bot.id!!) +
                     postRepository.findAllByAiStatusInAndCreatedAtBefore(
-                        listOf(AiStatus.PENDING, AiStatus.FAILED),
+                        listOf(AIStatus.PENDING, AIStatus.FAILED),
                         Instant.now().minus(Duration.ofHours(1)),
                     ) +
                     urlLike?.let { postRepository.findAllByUrlContainingIgnoreCase(it) }.orEmpty()

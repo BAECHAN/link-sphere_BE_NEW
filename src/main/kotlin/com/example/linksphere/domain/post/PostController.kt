@@ -1,7 +1,7 @@
 package com.example.linksphere.domain.post
 
 import com.example.linksphere.global.common.ApiResponse
-import com.example.linksphere.global.common.ClientIpResolver
+import com.example.linksphere.global.common.ClientIPResolver
 import com.example.linksphere.global.common.IdempotentCreate
 import com.example.linksphere.global.common.getUserId
 import com.example.linksphere.global.ratelimit.RateLimitService
@@ -97,7 +97,7 @@ class PostController(
         val currentUserId = authentication.getUserId()
         val tryConsumeEmbedding = {
             rateLimitService.tryConsume(
-                ClientIpResolver.resolve(httpRequest)?.let { "search-embed:ip:$it" },
+                ClientIPResolver.resolve(httpRequest)?.let { "search-embed:ip:$it" },
                 SEARCH_EMBED_IP_LIMIT,
                 SEARCH_EMBED_IP_WINDOW,
             )
@@ -136,7 +136,7 @@ class PostController(
         authentication: Authentication?,
         httpRequest: HttpServletRequest,
     ): ApiResponse<PostViewRecordResponse> {
-        val record = postService.recordView(id, authentication.getUserId(), ClientIpResolver.resolve(httpRequest))
+        val record = postService.recordView(id, authentication.getUserId(), ClientIPResolver.resolve(httpRequest))
         return ApiResponse(HttpStatus.OK.value(), "Post view recorded", record)
     }
 

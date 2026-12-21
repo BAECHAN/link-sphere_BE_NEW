@@ -77,7 +77,7 @@ class SupabaseStorageService(
 
     /**
      * 버킷에 있는 모든 객체의 공개 URL과 생성 시각을 페이지네이션을 따라가며 전부 모은다.
-     * 고아 이미지 정리(OrphanImageGcService) 전용 — 일반 요청 경로에서는 쓰지 않는다.
+     * 고아 이미지 정리(OrphanImageGCService) 전용 — 일반 요청 경로에서는 쓰지 않는다.
      */
     fun listAllObjects(): List<StoredObject> {
         val listUrl = "$supabaseUrl/storage/v1/object/list/$bucketName"

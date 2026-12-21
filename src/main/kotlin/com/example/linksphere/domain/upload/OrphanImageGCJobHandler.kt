@@ -9,17 +9,17 @@ import tools.jackson.databind.JsonNode
 // 수동 확인용으로 {"linksphereJob":"orphan-image-gc","dryRun":true}를 보내면 지우지 않고
 // 로그에 요약과 후보 일부만 남긴다(docs/DEPLOY.md 11장).
 @Component
-class OrphanImageGcJobHandler(
-    private val orphanImageGcService: OrphanImageGcService,
+class OrphanImageGCJobHandler(
+    private val orphanImageGCService: OrphanImageGCService,
 ) : JobHandler {
 
-    private val logger = LoggerFactory.getLogger(OrphanImageGcJobHandler::class.java)
+    private val logger = LoggerFactory.getLogger(OrphanImageGCJobHandler::class.java)
 
     override val jobName = JOB_NAME
 
     override fun handle(job: JsonNode) {
         val dryRun = job.get("dryRun")?.asBoolean(false) ?: false
-        val summary = orphanImageGcService.purgeOrphans(dryRun)
+        val summary = orphanImageGCService.purgeOrphans(dryRun)
 
         if (dryRun) {
             summary.candidates.take(20).forEach { logger.info("[OrphanImageGc] 후보 $it") }

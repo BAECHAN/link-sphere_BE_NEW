@@ -4,7 +4,7 @@ import com.example.linksphere.domain.member.AccountDeletionService
 import com.example.linksphere.domain.member.AccountResponse
 import com.example.linksphere.domain.member.SignupRequest
 import com.example.linksphere.global.common.ApiResponse
-import com.example.linksphere.global.common.ClientIpResolver
+import com.example.linksphere.global.common.ClientIPResolver
 import com.example.linksphere.global.common.IdempotentCreate
 import com.example.linksphere.global.common.getUserId
 import com.example.linksphere.global.ratelimit.RateLimitService
@@ -66,7 +66,7 @@ class AuthController(
     @SecurityRequirements
     @PostMapping("/signup")
     @ResponseStatus(HttpStatus.CREATED)
-    fun signup(@Valid @RequestBody request: SignupRequest, httpRequest: HttpServletRequest): ApiResponse<AccountResponse> = ApiResponse(HttpStatus.CREATED.value(), "Signup successful", authService.signup(request, ClientIpResolver.resolve(httpRequest)))
+    fun signup(@Valid @RequestBody request: SignupRequest, httpRequest: HttpServletRequest): ApiResponse<AccountResponse> = ApiResponse(HttpStatus.CREATED.value(), "Signup successful", authService.signup(request, ClientIPResolver.resolve(httpRequest)))
 
     @Operation(
         summary = "로그인",
@@ -79,7 +79,7 @@ class AuthController(
     @SecurityRequirements
     @PostMapping("/login")
     fun login(@RequestBody request: LoginRequest, httpRequest: HttpServletRequest): ResponseEntity<ApiResponse<TokenResponse>> {
-        val authResult = authService.login(request, ClientIpResolver.resolve(httpRequest))
+        val authResult = authService.login(request, ClientIPResolver.resolve(httpRequest))
         return createCookieResponse(
             authResult,
             ApiResponse(HttpStatus.OK.value(), "Login successful", TokenResponse(authResult.accessToken, authResult.deletionCancelled)),
@@ -227,7 +227,7 @@ class AuthController(
         httpRequest: HttpServletRequest,
     ): ApiResponse<Unit> {
         IdempotentCreate.ignoringLoss(TableMemberActionToken.IDEMPOTENCY_INDEX) {
-            passwordResetService.requestReset(request.email, ClientIpResolver.resolve(httpRequest), idempotencyKey)
+            passwordResetService.requestReset(request.email, ClientIPResolver.resolve(httpRequest), idempotencyKey)
         }
         return ApiResponse(HttpStatus.OK.value(), "Password reset email sent if the account exists", Unit)
     }
@@ -260,7 +260,7 @@ class AuthController(
         httpRequest: HttpServletRequest,
     ): ApiResponse<Unit> {
         IdempotentCreate.ignoringLoss(TableMemberActionToken.IDEMPOTENCY_INDEX) {
-            authService.requestEmailVerification(request.email, ClientIpResolver.resolve(httpRequest), idempotencyKey)
+            authService.requestEmailVerification(request.email, ClientIPResolver.resolve(httpRequest), idempotencyKey)
         }
         return ApiResponse(HttpStatus.OK.value(), "Verification email sent if applicable", Unit)
     }
@@ -288,7 +288,7 @@ class AuthController(
         httpRequest: HttpServletRequest,
     ): ApiResponse<EmailAvailabilityResponse> {
         rateLimitService.consume(
-            ClientIpResolver.resolve(httpRequest)?.let { "email-availability:ip:$it" },
+            ClientIPResolver.resolve(httpRequest)?.let { "email-availability:ip:$it" },
             EMAIL_AVAILABILITY_IP_LIMIT,
             EMAIL_AVAILABILITY_IP_WINDOW,
         )

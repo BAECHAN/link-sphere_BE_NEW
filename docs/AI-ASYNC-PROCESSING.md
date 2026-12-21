@@ -60,7 +60,7 @@ Lambda 호출로 위임**하면 이 제약을 피할 수 있다.
   처리하던 컨테이너와 메모리·스레드·생명주기를 전혀 공유하지 않는다.
 - `LambdaHandler.handleRequest`는 페이로드의 `linksphereJob` 필드로 일반 HTTP
   이벤트와 이 내부 작업 이벤트를 구분해서, 후자면 서블릿 경로(serverless-java-container)를 거치지 않고
-  `JobRunner`가 잡 이름이 맞는 처리기(`AiAnalysisJobHandler`)를 찾아 `PostAIService.analyzePost`를 직접 호출한다.
+  `JobRunner`가 잡 이름이 맞는 처리기(`AIAnalysisJobHandler`)를 찾아 `PostAIService.analyzePost`를 직접 호출한다.
 
 ```
 POST /post
@@ -68,7 +68,7 @@ POST /post
   → 응답 반환 (크롤링만 끝나면 바로 나감)
 
 (완전히 별도의 Lambda 실행 환경)
-  → LambdaHandler → JobRunner → AiAnalysisJobHandler.handle()
+  → LambdaHandler → JobRunner → AIAnalysisJobHandler.handle()
     → PostAIService.analyzePost()
       → 글 읽기 (짧은 트랜잭션 — 맡긴 뒤 링크가 바뀌었으면 여기서 끝)
       → Gemini 요약(+제목·설명 폴백) + 카테고리 분류 (병렬, 트랜잭션 없음)
@@ -96,12 +96,12 @@ Gemini 호출 횟수는 늘지 않았다. 요청과 답의 모양은 §7). `Post
 잡이 발행되지 않으므로(`PostService.createPost`, 그리고 URL 변경·제목 비움으로
 재크롤링하는 `PostService.updatePost`) 이 폴백의 대상이 아니다.
 
-요약·태그·카테고리 저장(`PostAiResultProcessor.saveResult`)이 커밋된 뒤, `PostAIService.analyzePost`는
+요약·태그·카테고리 저장(`PostAIResultProcessor.saveResult`)이 커밋된 뒤, `PostAIService.analyzePost`는
 `GeminiService.embedDocument`로 임베딩(`gemini-embedding-2` 모델, 768차원)을 만들어
-`PostAiResultProcessor.saveEmbedding`으로 저장한다. 이 호출은 `runCatching`으로 감싸져 있어 임베딩 생성이
+`PostAIResultProcessor.saveEmbedding`으로 저장한다. 이 호출은 `runCatching`으로 감싸져 있어 임베딩 생성이
 실패해도(모델 호출 오류 등) 이미 커밋된 `aiStatus=COMPLETED`와 요약·태그를 `FAILED`로
 되돌리지 않는다 — 요약과 임베딩은 서로 독립된 실패 단위다. `PostEmbeddingBackfillRunner`
-(로컬 1회성 도구, `PostAiBackfillRunner`와 동일한 dry-run 우선 shape)가 임베딩이 비어
+(로컬 1회성 도구, `PostAIBackfillRunner`와 동일한 dry-run 우선 shape)가 임베딩이 비어
 있는 기존 게시글을 뒤늦게 채운다.
 
 ### 2.1 결과 확인 방식 — 실시간 알림 없음
@@ -134,16 +134,16 @@ FE는 이 필드 전체로 UI를 분기하지는 않지만, `NONE` 값 하나는
 사용자에게 능동적으로 노출하는 로직은 여전히 없다 — 이걸 추가하려면 FE에서 이 필드를
 소비하는 로직이 별도로 필요하다.
 
-관련 파일: `global/job/JobPublisher`·`JobRunner`, `infra/aws/LambdaJobPublisher`, `AiAnalysisJobHandler`,
+관련 파일: `global/job/JobPublisher`·`JobRunner`, `infra/aws/LambdaJobPublisher`, `AIAnalysisJobHandler`,
 `PostAIService.analyzePost`, `GeminiService.analyzeContentAsync`,
 `PostCategoryClassifier.classifyAsync`, `GeminiService.embedDocument`,
-`PostAiResultProcessor`
+`PostAIResultProcessor`
 
 ### 2.2 로컬 환경에서는 같은 프로세스에서 처리한다 (2026-11-16부터)
 
 self-invoke는 "이 Lambda 함수 자기 자신"을 호출하는 구조라 Lambda 밖에서는 쓸 수 없다. 그래서 뒷일을 넘기는 방식을
 콘센트(인터페이스 `JobPublisher`)와 플러그(구현)로 나눴다. 맡기는 쪽(`PostAIService.handlePostCreatedEvent`)과 처리하는
-쪽(`AiAnalysisJobHandler` → `analyzePost`)은 어느 환경에서나 같고, 가운데 전달만 `app.job.publisher` 설정이 고른다
+쪽(`AIAnalysisJobHandler` → `analyzePost`)은 어느 환경에서나 같고, 가운데 전달만 `app.job.publisher` 설정이 고른다
 (`src/main/resources/application.yml`).
 
 | 값 | 어디서 | 전달 방식 |
@@ -269,13 +269,13 @@ Transaction silently rolled back because it has been marked as rollback-only
     throw e   // 삼키지 않고 다시 던진다 → 트랜잭션 매니저가 정상 롤백 경로를 탐
 } catch (e: Exception) {
     logger.error("[AI] 분석 실패 - postId: $postId", e)
-    post.aiStatus = AiStatus.FAILED
+    post.aiStatus = AIStatus.FAILED
     postRepository.saveAndFlush(post)   // 이것도 같은 이유로 실패하면 자연스럽게 전파됨
 }
 ```
 
 ```kotlin
-// AiAnalysisJobHandler.kt — 트랜잭션이 이미 정리된 "바깥"(2026-11-16 전에는 LambdaHandler.handleAiJob)
+// AIAnalysisJobHandler.kt — 트랜잭션이 이미 정리된 "바깥"(2026-11-16 전에는 LambdaHandler.handleAiJob)
 override fun handle(job: JsonNode) {
     val event = objectMapper.treeToValue(job.get(JobMessage.EVENT_FIELD), PostCreatedEvent::class.java)
 
@@ -318,7 +318,7 @@ override fun handle(job: JsonNode) {
 
 `analyzePost`는 이제 결과를 저장하기 직전에 글을 잠그고 다시 읽는다(§6). 그 사이 글이 지워졌으면 예외 없이
 `[AI] 분석 중 post가 삭제됐거나 링크가 바뀌어 결과를 버림` 로그만 남기고 끝난다. 다시 읽은 뒤의 삭제는 저장이 커밋될 때까지
-기다리므로 위의 예외가 날 틈이 없다. §4.4의 `AiAnalysisJobHandler` 처리는 안전망으로 남겨 두었다.
+기다리므로 위의 예외가 날 틈이 없다. §4.4의 `AIAnalysisJobHandler` 처리는 안전망으로 남겨 두었다.
 
 ## 5. 시행착오 3 — 프로덕션 AI 요약 미생성 3종 원인 (2026-09-06)
 
@@ -375,7 +375,7 @@ TAGS: AI, 학습, 미래 교육, 자기계발
 ### 5.4 기존 게시글 백필
 
 세 원인 모두 코드 수정 이후에는 재발하지 않지만, 이미 쌓인 게시글은 자동으로
-복구되지 않는다. `tools/PostAiBackfillRunner`(로컬 1회성 도구, `OrphanImageCleanupRunner`
+복구되지 않는다. `tools/PostAIBackfillRunner`(로컬 1회성 도구, `OrphanImageCleanupRunner`
 와 동일한 dry-run 우선 shape)가 `aiSummary`가 비어 있는 **봇 글**
 (`findAllByUserIdAndAiSummaryIsNull(bot.id)`)과, `aiStatus`가 `PENDING`/`FAILED`에
 고착된 글(소유자 무관, 생성된 지 1시간 지난 것만 — 진행 중인 self-invoke 잡과 겹치지
@@ -395,8 +395,8 @@ TAGS: AI, 학습, 미래 교육, 자기계발
 백필을 프로덕션에 돌려보니, 원인 ① 수정 이전에 이미 `aiStatus=FAILED`로
 확정된 게시글(YouTube 등)은 대상 조건에 걸리지 않아 재분석되지 않았다 —
 "`aiSummary`가 빈 글"과 "`PENDING`에 고착된 글"만 보고 있었기 때문이다.
-`PostRepository.findAllByAiStatusAndCreatedAtBefore(AiStatus, ...)`를
-`findAllByAiStatusInAndCreatedAtBefore(List<AiStatus>, ...)`로 바꿔
+`PostRepository.findAllByAiStatusAndCreatedAtBefore(AIStatus, ...)`를
+`findAllByAiStatusInAndCreatedAtBefore(List<AIStatus>, ...)`로 바꿔
 `PENDING`과 `FAILED`를 함께 대상으로 삼도록 별도 커밋으로 확장했다.
 
 **실행 중 겪은 시행착오 — Gemini 무료 티어 일일 쿼터 소진**: 확장 전 첫
@@ -453,7 +453,7 @@ Gemini가 "실제 내용은 구글 관련 하단 링크입니다"라고 대놓�
 
 **더 심각한 결함**: `doc.body().text()`가 빈 문자열을 돌려줘도
 `.ifEmpty { null }`이 없어 `""`(non-null)로 흘러갔다. `PostService.createPost`의
-`metadata.pageContent ?: fallbackContent`와 `PostAiBackfillRunner`의 RSS 폴백
+`metadata.pageContent ?: fallbackContent`와 `PostAIBackfillRunner`의 RSS 폴백
 엘비스가 "본문이 있다"고 오판해 **영구히 발동하지 않는** 상태였다 — §5.3의 RSS
 폴백 배선 자체는 옳았지만, 이 결함 때문에 애초에 걸릴 일이 없었다.
 
@@ -485,7 +485,7 @@ Gemini가 "실제 내용은 구글 관련 하단 링크입니다"라고 대놓�
 
 **백필**: 크롤링이 200을 받아 `aiStatus=COMPLETED` + 가짜 `aiSummary`로 이미
 확정된 글은 상태로도 요약 유무로도 걸러지지 않아 §5.4의 백필 대상 조건 어디에도
-안 걸린다. `PostAiBackfillRunner`에 `--url-like=<문자열>` 인자를 추가해 도메인
+안 걸린다. `PostAIBackfillRunner`에 `--url-like=<문자열>` 인자를 추가해 도메인
 부분 일치로 강제 재분석 대상을 지정할 수 있게 했다. `--limit=<n>`도 함께
 추가했다 — §5.4에서 겪은 Gemini 무료 티어 쿼터 소진이 재발하지 않도록 나눠
 돌리기 위함이다.
@@ -628,7 +628,7 @@ videoId는 `YoutubeVideoClient.extractVideoId`가 `watch?v=`·`youtu.be/`·`shor
 | Lambda, 차단됨 | HTML(5s) + oEmbed(5s) 최대 10s | HTML(5s) + Data API(3s) 최대 8s(설명 확보 성공 시 oEmbed는 스킵) |
 | 로컬 / 차단 안 됨 | HTML(5s) | 변화 없음 — HTML 스크래핑이 그대로 성공해 Data API 자체를 안 부른다 |
 
-**백필 — 밀린 글의 함정**: `PostAiBackfillRunner`의 대상 산출(`PostAiBackfillRunner.kt:85-94`)은
+**백필 — 밀린 글의 함정**: `PostAIBackfillRunner`의 대상 산출(`PostAIBackfillRunner.kt:85-94`)은
 `(봇 글 중 aiSummary=null) + (PENDING/FAILED & 1시간 경과) + (url LIKE %urlLike%)`를 **OR로
 합쳐** `.take(limit)`으로 자른다. 이번에 밀린 글은 **사람이 등록한 `aiStatus=NONE`**이라
 앞의 두 쿼리엔 안 걸리고 `--url-like`로만 잡히므로, `--url-like=youtu`처럼 넓게 걸면
@@ -924,7 +924,7 @@ sequenceDiagram
     JOB->>DB: 바뀐 컬럼만 저장
 ```
 
-- **기다리는 동안 트랜잭션을 열지 않는다.** 읽기와 쓰기를 `PostAiResultProcessor`의 짧은 트랜잭션으로 나눴다. PostgreSQL 문서도
+- **기다리는 동안 트랜잭션을 열지 않는다.** 읽기와 쓰기를 `PostAIResultProcessor`의 짧은 트랜잭션으로 나눴다. PostgreSQL 문서도
   _"애플리케이션이 트랜잭션을 오래 열어 두는 것은(예: 사용자 입력을 기다리는 동안) 좋지 않다"_ (번역,
   [Explicit Locking](https://www.postgresql.org/docs/17/explicit-locking.html), PostgreSQL 17)고 한다.
 - **저장 직전에 잠그고 다시 읽는다.** `PostRepository.findByIdForUpdate`로 최신 값을 받아, 제목은 분석 전에 빈약했고 지금도 그 제목
@@ -942,8 +942,8 @@ Postgres 실험으로 확인했다. 비교한 다른 안은 계획 [`2026-12-16-
 - 검색어 임베딩과 알림 발송은 아직 트랜잭션을 연 채 외부를 기다린다([`BE-ARCHITECTURE.md`](BE-ARCHITECTURE.md) §9). 크롤링은
   2026-12-16에 같은 모양으로 고쳤다([계획](plans/2026-12-16-crawl-outside-transaction.md)). 수정 요청이 크롤링하는 사이 분석이 카테고리를
   넣으면 사용자가 고른 것과 합쳐지거나, 같은 카테고리면 중복 키 오류로 수정이 실패하던 것도 재현한 뒤 함께 고쳤다.
-- 로컬 복구 도구는 글을 미리 읽어 두고 돈다(코드로 추론, 재현하지 않음). `PostLocaleBackfillRunner`·`OgImageBackfillRunner`는 읽어 둔
-  글을 저장해 도는 동안 바뀐 값을 덮을 수 있다. `PostAiBackfillRunner`는 `url` 없이 분석을 불러, 도는 동안 링크가 바뀌면 옛 본문의
+- 로컬 복구 도구는 글을 미리 읽어 두고 돈다(코드로 추론, 재현하지 않음). `PostLocaleBackfillRunner`·`OGImageBackfillRunner`는 읽어 둔
+  글을 저장해 도는 동안 바뀐 값을 덮을 수 있다. `PostAIBackfillRunner`는 `url` 없이 분석을 불러, 도는 동안 링크가 바뀌면 옛 본문의
   요약이 새 링크에 붙을 수 있다.
 
 ### 6.5 이 수정이 만든 문제 — 분류만 실패해도 요약까지 버려졌다 (2026-12-16)

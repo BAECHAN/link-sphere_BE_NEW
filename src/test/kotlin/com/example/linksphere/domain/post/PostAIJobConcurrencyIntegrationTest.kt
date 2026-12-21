@@ -2,7 +2,7 @@ package com.example.linksphere.domain.post
 
 import com.example.linksphere.global.job.JobPublisher
 import com.example.linksphere.infra.ai.GeminiService
-import com.example.linksphere.infra.ai.dto.AiAnalysisResult
+import com.example.linksphere.infra.ai.dto.AIAnalysisResult
 import com.example.linksphere.support.PostgresIntegrationTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertDoesNotThrow
@@ -35,9 +35,9 @@ import java.util.concurrent.CompletableFuture
 // 대역이 불리는 순간 새 트랜잭션(REQUIRES_NEW)으로 커밋해 만든다(CommentPostProcessConcurrencyIntegrationTest와 같은 방식).
 // 두 커밋이 실제로 겹쳐야 하므로 테스트 트랜잭션 밖에서 돌고 끝나면 지운다.
 @PostgresIntegrationTest
-@Import(PostAIService::class, PostAiResultProcessor::class)
+@Import(PostAIService::class, PostAIResultProcessor::class)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
-class PostAiJobConcurrencyIntegrationTest {
+class PostAIJobConcurrencyIntegrationTest {
 
     @Autowired private lateinit var postAIService: PostAIService
 
@@ -303,7 +303,7 @@ class PostAiJobConcurrencyIntegrationTest {
     /** 분석을 부르면 [duringAnalysis]가 다른 트랜잭션으로 커밋된 뒤 [result]와 [categories]가 돌아오게 한다. */
     private fun analyze(
         promptTitle: String = TITLE,
-        result: AiAnalysisResult = RESULT,
+        result: AIAnalysisResult = RESULT,
         categories: List<Long> = emptyList(),
         duringAnalysis: () -> Unit = {},
     ) {
@@ -319,7 +319,7 @@ class PostAiJobConcurrencyIntegrationTest {
         `when`(postCategoryClassifier.classifyAsync(TITLE, null, TAGS)).thenReturn(CompletableFuture.completedFuture(emptyList()))
         `when`(geminiService.analyzeContentAsync(TITLE, null, CONTENT)).thenAnswer {
             commitInOtherTransaction(change)
-            CompletableFuture.failedFuture<AiAnalysisResult>(RuntimeException("Gemini 오류"))
+            CompletableFuture.failedFuture<AIAnalysisResult>(RuntimeException("Gemini 오류"))
         }
     }
 
@@ -373,6 +373,6 @@ class PostAiJobConcurrencyIntegrationTest {
         const val CONTENT = "본문"
         const val LOCK_NOT_AVAILABLE = "55P03" // PostgreSQL lock_not_available
         val TAGS = listOf("크롤링")
-        val RESULT = AiAnalysisResult(summary = "요약", tags = listOf("새태그"))
+        val RESULT = AIAnalysisResult(summary = "요약", tags = listOf("새태그"))
     }
 }

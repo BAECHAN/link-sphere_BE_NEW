@@ -16,11 +16,11 @@ import java.util.UUID
 
 // 소급 잡(og-thumbnail-backfill)이 건수 상한·90초 마감을 지키고, 다음 호출에 넘길 cursor와 남은 수를 요약 로그로 남기는지 본다
 @ExtendWith(OutputCaptureExtension::class)
-class OgThumbnailBackfillServiceTest {
+class OGThumbnailBackfillServiceTest {
 
     private val postRepository = mock(PostRepository::class.java)
-    private val ogThumbnailService = mock(OgThumbnailService::class.java)
-    private val service = OgThumbnailBackfillService(postRepository, ogThumbnailService)
+    private val ogThumbnailService = mock(OGThumbnailService::class.java)
+    private val service = OGThumbnailBackfillService(postRepository, ogThumbnailService)
 
     private val start = UUID(0L, 0L)
     private val first = candidate("00000000-0000-4000-8000-000000000001", "https://a.example/1.png")
@@ -29,16 +29,16 @@ class OgThumbnailBackfillServiceTest {
 
     @Test
     fun `건수 상한만큼 id 순으로 하나씩 만들고 실패를 이유·사이트별로 센 요약을 남긴다`(output: CapturedOutput) {
-        `when`(postRepository.findOgThumbnailCandidatesAfter(start, Limit.of(3))).thenReturn(listOf(first, second, third))
-        `when`(ogThumbnailService.createThumbnail(first.id, first.ogImage)).thenReturn(OgThumbnailResult.Stored("https://cdn.test/1.jpg"))
-        `when`(ogThumbnailService.createThumbnail(second.id, second.ogImage)).thenReturn(OgThumbnailResult.NotStored("unsupported-format"))
-        `when`(ogThumbnailService.createThumbnail(third.id, third.ogImage)).thenReturn(OgThumbnailResult.Stored("https://cdn.test/3.jpg"))
-        `when`(postRepository.countOgThumbnailCandidatesAfter(third.id)).thenReturn(7L)
+        `when`(postRepository.findOGThumbnailCandidatesAfter(start, Limit.of(3))).thenReturn(listOf(first, second, third))
+        `when`(ogThumbnailService.createThumbnail(first.id, first.ogImage)).thenReturn(OGThumbnailResult.Stored("https://cdn.test/1.jpg"))
+        `when`(ogThumbnailService.createThumbnail(second.id, second.ogImage)).thenReturn(OGThumbnailResult.NotStored("unsupported-format"))
+        `when`(ogThumbnailService.createThumbnail(third.id, third.ogImage)).thenReturn(OGThumbnailResult.Stored("https://cdn.test/3.jpg"))
+        `when`(postRepository.countOGThumbnailCandidatesAfter(third.id)).thenReturn(7L)
 
         val summary = service.run(limit = 3, cursor = null) { 0L }
 
         assertEquals(
-            OgThumbnailBackfillSummary(
+            OGThumbnailBackfillSummary(
                 processed = 3,
                 stored = 2,
                 failures = mapOf("unsupported-format@b.example" to 1),
@@ -59,8 +59,8 @@ class OgThumbnailBackfillServiceTest {
 
     @Test
     fun `cursor를 주면 그 뒤의 글부터 읽는다`() {
-        `when`(postRepository.findOgThumbnailCandidatesAfter(first.id, Limit.of(1))).thenReturn(listOf(second))
-        `when`(ogThumbnailService.createThumbnail(second.id, second.ogImage)).thenReturn(OgThumbnailResult.Stored("https://cdn.test/2.jpg"))
+        `when`(postRepository.findOGThumbnailCandidatesAfter(first.id, Limit.of(1))).thenReturn(listOf(second))
+        `when`(ogThumbnailService.createThumbnail(second.id, second.ogImage)).thenReturn(OGThumbnailResult.Stored("https://cdn.test/2.jpg"))
 
         val summary = service.run(limit = 1, cursor = first.id) { 0L }
 
@@ -71,9 +71,9 @@ class OgThumbnailBackfillServiceTest {
     // 마감은 글 하나를 시작하기 전에 본다. 넘었으면 그 글부터 다음 호출로 넘긴다 - cursor는 마지막으로 처리한 글이다
     @Test
     fun `90초 마감이 지나면 남은 글을 다음 호출로 넘긴다`() {
-        `when`(postRepository.findOgThumbnailCandidatesAfter(start, Limit.of(3))).thenReturn(listOf(first, second, third))
-        `when`(ogThumbnailService.createThumbnail(first.id, first.ogImage)).thenReturn(OgThumbnailResult.Stored("https://cdn.test/1.jpg"))
-        `when`(postRepository.countOgThumbnailCandidatesAfter(first.id)).thenReturn(2L)
+        `when`(postRepository.findOGThumbnailCandidatesAfter(start, Limit.of(3))).thenReturn(listOf(first, second, third))
+        `when`(ogThumbnailService.createThumbnail(first.id, first.ogImage)).thenReturn(OGThumbnailResult.Stored("https://cdn.test/1.jpg"))
+        `when`(postRepository.countOGThumbnailCandidatesAfter(first.id)).thenReturn(2L)
         val clock = ArrayDeque(listOf(0L, 0L, BatchJobLimits.DEADLINE_MILLIS + 1))
 
         val summary = service.run(limit = 3, cursor = null) { clock.removeFirstOrNull() ?: Long.MAX_VALUE }
@@ -88,9 +88,9 @@ class OgThumbnailBackfillServiceTest {
     // 한 글의 예외가 나머지를 막지 않는다(AccountPurgeService 선례). 실패는 표시하지 않아 cursor 없이 다시 부르면 또 시도한다
     @Test
     fun `한 글이 예외로 실패해도 나머지를 계속하고 실패로 센다`() {
-        `when`(postRepository.findOgThumbnailCandidatesAfter(start, Limit.of(2))).thenReturn(listOf(first, second))
+        `when`(postRepository.findOGThumbnailCandidatesAfter(start, Limit.of(2))).thenReturn(listOf(first, second))
         `when`(ogThumbnailService.createThumbnail(first.id, first.ogImage)).thenThrow(IllegalStateException("S3 down"))
-        `when`(ogThumbnailService.createThumbnail(second.id, second.ogImage)).thenReturn(OgThumbnailResult.Stored("https://cdn.test/2.jpg"))
+        `when`(ogThumbnailService.createThumbnail(second.id, second.ogImage)).thenReturn(OGThumbnailResult.Stored("https://cdn.test/2.jpg"))
 
         val summary = service.run(limit = 2, cursor = null) { 0L }
 
@@ -101,14 +101,14 @@ class OgThumbnailBackfillServiceTest {
 
     @Test
     fun `남은 글이 없으면 cursor를 그대로 두고 남은 수 0을 남긴다`() {
-        `when`(postRepository.findOgThumbnailCandidatesAfter(third.id, Limit.of(50))).thenReturn(emptyList())
+        `when`(postRepository.findOGThumbnailCandidatesAfter(third.id, Limit.of(50))).thenReturn(emptyList())
 
         val summary = service.run(limit = 50, cursor = third.id) { 0L }
 
-        assertEquals(OgThumbnailBackfillSummary(0, 0, emptyMap(), 0L, third.id, false), summary)
+        assertEquals(OGThumbnailBackfillSummary(0, 0, emptyMap(), 0L, third.id, false), summary)
     }
 
-    private fun candidate(id: String, ogImage: String): OgThumbnailCandidate = object : OgThumbnailCandidate {
+    private fun candidate(id: String, ogImage: String): OGThumbnailCandidate = object : OGThumbnailCandidate {
         override val id: UUID = UUID.fromString(id)
         override val ogImage: String = ogImage
     }

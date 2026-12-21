@@ -41,7 +41,7 @@ private val KNOWN_LOCALE_SEGMENTS = setOf("ko", "en", "vi", "ja")
 private const val MAX_CONTENT_LENGTH = 5000
 
 // 긁어온 본문 텍스트의 하한. 이 길이에 못 미치면 "본문을 못 건졌다"로 보고 null을 돌려
-// PostWriteProcessor.create / PostAiBackfillRunner의 폴백 엘비스가 발동하게 한다.
+// PostWriteProcessor.create / PostAIBackfillRunner의 폴백 엘비스가 발동하게 한다.
 // 실측 근거(2026-09, 프로덕션 URL 직접 크롤링): 페이지 껍데기만 긁힌 사례가
 // d2.naver.com 150자(네비게이션) / YouTube 358자(푸터) / tech.kakao.com 742자(네비+제목) /
 // smartstore.naver.com 817자(봇 차단 안내문)였다. 가장 긴 껍데기(817)보다 위, 실제 기사
@@ -200,7 +200,7 @@ class UrlMetadataExtractor(
     /**
      * 본문 소스를 우선순위대로 시도하고, 어느 것도 하한을 넘지 못하면 null을 돌려준다.
      * null이어야 PostWriteProcessor.kt의 `metadata.pageContent ?: fallbackContent` 엘비스와
-     * PostAiBackfillRunner의 RSS 폴백이 발동한다 - 빈 문자열("")을 돌려주면 non-null이라
+     * PostAIBackfillRunner의 RSS 폴백이 발동한다 - 빈 문자열("")을 돌려주면 non-null이라
      * 그 폴백이 영영 안 걸린다(2026-09 이전의 결함).
      */
     private fun resolvePageContent(doc: Document, videoDetails: JsonNode?, ogDescription: String?, url: String): String? {
@@ -220,10 +220,10 @@ class UrlMetadataExtractor(
         //     '설명' 필드로 따로 들어가므로(GeminiService.analyzeContent) 정보 이득은 없다 -
         //     그럼에도 넣는 이유는 PostWriteProcessor의 `aiStatus = if (pageContent != null) PENDING`
         //     게이트를 통과시켜 태그·카테고리·AI 제목만이라도 건지기 위해서다.
-        val jsonLd = jsonLdNodes(doc)
+        val jsonLD = jsonLDNodes(doc)
         val fallback = listOfNotNull(
-            jsonLd.firstNotNullOfOrNull { it.path("articleBody").stringValue(null) },
-            jsonLd.firstNotNullOfOrNull { it.path("description").stringValue(null) },
+            jsonLD.firstNotNullOfOrNull { it.path("articleBody").stringValue(null) },
+            jsonLD.firstNotNullOfOrNull { it.path("description").stringValue(null) },
             ogDescription,
         ).firstNotNullOfOrNull { candidate ->
             normalizeContent(candidate)?.takeIf { it.length >= MIN_META_DESCRIPTION_LENGTH }
@@ -278,7 +278,7 @@ class UrlMetadataExtractor(
      * 감싸므로 한 겹 펼쳐서 객체 목록으로 돌려준다. 유효하지 않은 JSON을 심는 사이트가 있어
      * 블록 단위로 실패를 흡수한다.
      */
-    private fun jsonLdNodes(doc: Document): List<JsonNode> = doc.select("script[type=application/ld+json]")
+    private fun jsonLDNodes(doc: Document): List<JsonNode> = doc.select("script[type=application/ld+json]")
         .mapNotNull { runCatching { jsonReader.readTree(it.data()) }.getOrNull() }
         .flatMap { node -> if (node.isArray) node.toList() else listOf(node) }
         .flatMap { node -> node.get("@graph")?.toList() ?: listOf(node) }
@@ -313,7 +313,7 @@ class UrlMetadataExtractor(
     }
 
     /**
-     * og 이미지 원본을 받는다(사본 잡, domain/post/OgThumbnailService). [safeConnect]와 같은 홉별 재검증을 거치고, 이미지에 맞게
+     * og 이미지 원본을 받는다(사본 잡, domain/post/OGThumbnailService). [safeConnect]와 같은 홉별 재검증을 거치고, 이미지에 맞게
      * 본문 상한·시간 한도만 따로 준다 - [safeConnect]의 4MB 상한은 넘으면 조용히 잘려 이미지가 깨진다. 본문도 여기서 다 받는다:
      * [timeoutMillis]는 Jsoup `timeout`이라 한 바이트씩 흘리는 서버도 끝없이 붙잡지 않는다. 다만 딱 그 시간에 끊기지는 않는다 -
      * 1초 한도에 200ms마다 조금씩 보내는 서버는 2.9초에 끝났다(SafeConnectTest).

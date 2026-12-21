@@ -108,10 +108,10 @@ class GeminiService(
         )
     }
 
-    fun analyzeContent(title: String, description: String?, content: String): AiAnalysisResult {
+    fun analyzeContent(title: String, description: String?, content: String): AIAnalysisResult {
         if (apiKey.isBlank() || apiKey == "your-api-key-here") {
             logger.warn("Gemini API Key is missing or invalid. Skipping analysis.")
-            return AiAnalysisResult(null, emptyList())
+            return AIAnalysisResult(null, emptyList())
         }
 
         val input = GeminiPrompts.analysisInput(mapper, title, description, content)
@@ -151,7 +151,7 @@ class GeminiService(
     // 돌리기 위한 래퍼. 반드시 다른 빈(PostAIService)에서 호출해야 @Async 프록시가 적용된다 —
     // 같은 빈 내부에서 this로 호출하면 프록시를 우회해 동기로 실행된다.
     @Async
-    fun analyzeContentAsync(title: String, description: String?, content: String): CompletableFuture<AiAnalysisResult> = CompletableFuture.completedFuture(analyzeContent(title, description, content))
+    fun analyzeContentAsync(title: String, description: String?, content: String): CompletableFuture<AIAnalysisResult> = CompletableFuture.completedFuture(analyzeContent(title, description, content))
 
     fun classifyCategories(
         title: String,
@@ -186,10 +186,10 @@ class GeminiService(
 
     // 스키마를 지켜도 값까지 맞다는 보장은 없고 글이 모델을 속였을 수도 있어, 저장하기 전에 길이와 개수를 다시 본다.
     // 길이 초과는 잘라내지 않고 버린다.
-    internal fun parseResponse(response: GeminiResponse?): AiAnalysisResult {
+    internal fun parseResponse(response: GeminiResponse?): AIAnalysisResult {
         val json = readJson(response)
 
-        return AiAnalysisResult(
+        return AIAnalysisResult(
             summary = json.text("summary", MAX_SUMMARY_LENGTH),
             tags =
             json

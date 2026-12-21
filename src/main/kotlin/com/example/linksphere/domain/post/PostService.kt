@@ -233,10 +233,10 @@ class PostService(
      * 메서드가 실패하면 그 조회자의 이번 창 조회는 빠진다.
      */
     @Transactional
-    fun recordView(id: UUID, currentUserId: UUID?, clientIp: String?): PostViewRecordResponse {
+    fun recordView(id: UUID, currentUserId: UUID?, clientIP: String?): PostViewRecordResponse {
         val post = postRepository.findById(id).orElseThrow { PostNotFoundException(id) }
         PostVisibility.requireVisible(post, currentUserId, id)
-        if (rateLimitService.tryConsume(viewBucketKey(id, currentUserId, clientIp), VIEW_COUNT_LIMIT, VIEW_COUNT_WINDOW)) {
+        if (rateLimitService.tryConsume(viewBucketKey(id, currentUserId, clientIP), VIEW_COUNT_LIMIT, VIEW_COUNT_WINDOW)) {
             postRepository.incrementViewCount(id)
         }
         currentUserId?.let { postViewRepository.upsertView(it, id) }
@@ -244,9 +244,9 @@ class PostService(
     }
 
     // 조회자를 로그인하면 회원, 아니면 IP로 가린다. IP도 모르면(CloudFront 헤더 없음) null을 돌려줘 tryConsume이 매번 통과시킨다
-    private fun viewBucketKey(postId: UUID, userId: UUID?, clientIp: String?): String? = when {
+    private fun viewBucketKey(postId: UUID, userId: UUID?, clientIP: String?): String? = when {
         userId != null -> "post-view:$postId:member:$userId"
-        clientIp != null -> "post-view:$postId:ip:$clientIp"
+        clientIP != null -> "post-view:$postId:ip:$clientIP"
         else -> null
     }
 
@@ -296,9 +296,9 @@ class PostService(
         eventPublisher.publishEvent(PostDeletingEvent(id))
         postRepository.delete(post)
 
-        // 사본은 커밋 뒤 지운다(OgThumbnailService) - 삭제가 롤백되면 사본도 남아야 한다
+        // 사본은 커밋 뒤 지운다(OGThumbnailService) - 삭제가 롤백되면 사본도 남아야 한다
         if (!post.ogImage.isNullOrBlank()) {
-            eventPublisher.publishEvent(PostOgImageChangedEvent(postId = id, previousOgImage = post.ogImage, ogImage = null))
+            eventPublisher.publishEvent(PostOGImageChangedEvent(postId = id, previousOGImage = post.ogImage, ogImage = null))
         }
     }
 

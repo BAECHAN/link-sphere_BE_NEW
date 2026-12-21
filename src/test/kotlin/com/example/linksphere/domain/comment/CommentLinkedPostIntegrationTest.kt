@@ -138,7 +138,7 @@ class CommentLinkedPostIntegrationTest {
     fun `다른 사이트 주소는 지금처럼 크롤링 저장값을 싣고 크롤링 전이면 제목 자리에 주소를 싣는다`() {
         val crawledUrl = "https://example.com/article"
         val pendingUrl = "https://example.com/pending"
-        val crawled = insertComment(linkUrl = crawledUrl, linkTitle = "Article", linkDescription = "desc", linkOgImage = "https://img.example.com/a.png")
+        val crawled = insertComment(linkUrl = crawledUrl, linkTitle = "Article", linkDescription = "desc", linkOGImage = "https://img.example.com/a.png")
         val pending = insertComment(linkUrl = pendingUrl)
 
         assertEquals(
@@ -198,7 +198,7 @@ class CommentLinkedPostIntegrationTest {
         linkUrl: String,
         linkTitle: String? = null,
         linkDescription: String? = null,
-        linkOgImage: String? = null,
+        linkOGImage: String? = null,
         isDeleted: Boolean = false,
         parent: UUID? = null,
     ): UUID {
@@ -217,7 +217,7 @@ class CommentLinkedPostIntegrationTest {
             linkUrl,
             linkTitle,
             linkDescription,
-            linkOgImage,
+            linkOGImage,
             now,
             now,
         )

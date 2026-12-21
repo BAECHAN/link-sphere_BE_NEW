@@ -21,7 +21,7 @@ class FcmTokenServiceTest {
 
     // Kotlin에서 ArgumentCaptor.forClass(...)의 반환 타입은 Java platform type이라
     // 캐스팅 없이 쓰면 captureValue의 반환값에 Kotlin이 checkNotNull을 끼워 넣어 NPE가
-    // 난다(OrphanImageCleanupRunnerTest·PostAiBackfillRunnerTest와 동일 이유 - 명시적
+    // 난다(OrphanImageCleanupRunnerTest·PostAIBackfillRunnerTest와 동일 이유 - 명시적
     // 캐스팅 필요). id/userId/token/platform은 non-null 파라미터라 이 헬퍼+캐스팅을
     // 거치고, sessionFamilyId는 nullable(UUID?)이라 captor.capture()를 그대로 써도 된다.
     private fun <T> captureValue(captor: ArgumentCaptor<T>): T {

@@ -374,7 +374,7 @@ Lambda 실행 역할(`link-sphere-api-role-qd2sz01l`, 경로 `/service-role/`) �
 | `SUPABASE_URL` | `https://<project>.supabase.co` |
 | `ORIGIN_VERIFY_SECRET` | CloudFront가 오리진 커스텀 헤더로 붙이는 값(§5-1 참고). 미설정 시 그 검사는 건너뛴다(fail-open) |
 | `APP_MAIL_FROM` | SES에서 검증된 발신 주소(§9-1 참고). 현재 `noreply@linksphere.click`로 설정돼 있다(2026-09-29, 도메인 검증 완료 후) - 비어있으면 메일 발송을 건너뛴다(fail-open) |
-| `APP_FRONTEND_URL` | 비밀번호 재설정·이메일 인증 링크에 쓸 프론트엔드 도메인. 댓글에 붙은 주소가 우리 글인지 가릴 때도 이 값의 호스트와 비교한다(`PostLinkParser`). 미리보기 봇용 OG HTML의 `og:url`(`<이 값>/post/<id>`)도 이 값으로 만든다(`PostOgService`). 커스텀 도메인(`linksphere.click`)이 `application.yml` 기본값에 이미 반영돼 있어(2026-09-29) 지금은 미설정이 정상이다 - 도메인이 다시 바뀌면 이 환경변수로 덮어쓴다 |
+| `APP_FRONTEND_URL` | 비밀번호 재설정·이메일 인증 링크에 쓸 프론트엔드 도메인. 댓글에 붙은 주소가 우리 글인지 가릴 때도 이 값의 호스트와 비교한다(`PostLinkParser`). 미리보기 봇용 OG HTML의 `og:url`(`<이 값>/post/<id>`)도 이 값으로 만든다(`PostOGService`). 커스텀 도메인(`linksphere.click`)이 `application.yml` 기본값에 이미 반영돼 있어(2026-09-29) 지금은 미설정이 정상이다 - 도메인이 다시 바뀌면 이 환경변수로 덮어쓴다 |
 | `APP_CORS_ALLOWED_ORIGINS` | CORS 허용 오리진 목록(쉼표 구분, 예: `https://a.com,https://b.com`). `application.yml`의 `app.cors.allowed-origins` 기본값에 이미 도메인이 반영돼 있어 지금은 미설정이 정상이다. **새 도메인을 붙일 때 이 목록에 추가하는 걸 빠뜨리면 브라우저가 로그인 요청 자체를 403 `Invalid CORS request`로 막는다** - 2026-09-29 `linksphere.click` 연결 때 실제로 겪은 장애, 원인 파악까지 시간이 걸렸다(에러가 CORS 문제라고 바로 드러나긴 했으나 어디에 도메인을 등록해야 하는지 소스를 찾아야 했음) |
 
 > Spring Boot는 `SPRING_DATASOURCE_URL` → `spring.datasource.url` 형식으로 환경변수를 자동 바인딩한다.
@@ -692,7 +692,7 @@ Function URL을 직접 두드리는 시도는 그보다 앞단인 Lambda IAM 인
 
 #### 5-2. 실제 요청자 IP 전달 (CloudFront-Viewer-Address) — 적용 완료, 별도 설정 불필요
 
-로그인 실패·가입 레이트리밋(`RateLimitService`, `ClientIpResolver.kt`)이 IP별 버킷을
+로그인 실패·가입 레이트리밋(`RateLimitService`, `ClientIPResolver.kt`)이 IP별 버킷을
 나누려면 오리진(Lambda)이 실제 요청자 IP를 알아야 한다.
 
 > **정정(2026-09-29)**: 이 절은 한때 `CloudFront-Viewer-Address`를 오리진 요청
@@ -704,8 +704,8 @@ Function URL을 직접 두드리는 시도는 그보다 앞단인 Lambda IAM 인
 > `CloudFront-Viewer-Address`도 거기 포함된다. 관리형 정책은 헤더 목록을 편집할
 > 수도 없다 — 즉 **이 정책을 쓰는 이상 아무 설정도 하지 않아도 자동으로 전달된다.**
 
-- 값 형식은 `ip:port`(IPv6는 `[::1]:port`) — `ClientIpResolver`가 포트를 잘라낸다.
-- 헤더가 없으면(합성 이벤트 등 CloudFront를 거치지 않은 호출) `ClientIpResolver`가
+- 값 형식은 `ip:port`(IPv6는 `[::1]:port`) — `ClientIPResolver`가 포트를 잘라낸다.
+- 헤더가 없으면(합성 이벤트 등 CloudFront를 거치지 않은 호출) `ClientIPResolver`가
   `null`을 반환하고 `RateLimitService`는 그 축의 레이트리밋만 건너뛴다(fail-open
   원칙) — 헤더 누락으로 로그인·가입 자체가 막히지 않는다.
 
@@ -1018,14 +1018,14 @@ aws events put-targets \
 - `put-targets` 후 `list-targets-by-rule`에 `account-purge`·`feed-crawl`·`orphan-image-gc` 세 타겟이
   조회됨. 다음 정기 실행에서 `[OrphanImageGc]` 로그가 찍히는지는 아직 확인하지 않았다.
 
-`OrphanImageGcService`가 아무도 쓰지 않는 업로드 이미지(버킷 객체 중 댓글 본문·회원 아바타
+`OrphanImageGCService`가 아무도 쓰지 않는 업로드 이미지(버킷 객체 중 댓글 본문·회원 아바타
 어디에도 없는 것)를 업로드 24시간 뒤부터 지운다. 버킷 객체는 2026-12-16 전에
 올린 이미지다. 커밋 후 스토리지 삭제가 실패하거나 아바타를 바꿔 남은 파일은 이 정리가 최종적으로 회수한다. 검사를 거친 새 이미지(15장)는 버킷 대신 `uploaded_images` 기록에서 찾아, 24시간이 지났는데 아무 데도 없으면 공개 사본과
 기록을 함께 지운다. 올리다 만 기록과 거절된 기록도 이때 지운다. 요약 로그의 `전체`는 버킷 객체와 24시간이 지난 기록을 더한 수다. Supabase Storage에는 현재 객체를 자동 만료하는 규칙이 없어 직접 정리한다(근거·대안
 비교는 `docs/plans/2026-10-05-image-upload-lifecycle.md`). 10장과 같은 이유로 새 룰 없이
 `link-sphere-feed-crawl` 룰(4일마다)에 타겟만 추가한다 - 권한도 그대로 재사용된다.
 
-안전장치(코드 상수, `OrphanImageGcService.kt` companion):
+안전장치(코드 상수, `OrphanImageGCService.kt` companion):
 
 | 파라미터 | 값 | 이유 |
 | --- | --- | --- |
@@ -1540,7 +1540,7 @@ flowchart TD
 - 번호는 `main`의 마지막 번호보다 큰 다음 번호다. 병합된 파일은 고치거나 지우지 않는다(CI `check`의 `scripts/check-migrations.sh`가 막는다).
   운영에 실행된 적이 없는 파일만 예외다(아래 "실패한 파일 고치기").
 - 표 이름은 `public.posts`처럼 스키마까지 적는다. 이름만 적어 새 표를 만들면 실행 기록용 `flyway` 스키마에 생긴다
-  (`DbCatalogRulesIntegrationTest`가 막는다).
+  (`DBCatalogRulesIntegrationTest`가 막는다).
 - 파일 하나가 트랜잭션 하나로 실행된다. 중간에 실패하면 그 파일은 전부 되돌려지고 기록도 남지 않는다.
 - **이미 쓰고 있는 표를 여러 개 바꿀 때는 표마다 파일을 나눈다.** 트랜잭션이 끝날 때까지 바꾼 표를 모두 잠그고 있어, 같은 표들을 다른 순서로
   읽는 요청과 서로 기다리다(교착) 요청이 실패할 수 있다. V3이 표 10개를 한 파일에서 바꾸는 동안 요청 1건이 이렇게 409로 끝났다

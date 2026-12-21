@@ -4,7 +4,7 @@ package com.example.linksphere.domain.member
  * members.role 값. 역할마다 가진 권한(permissions)과, 비밀번호를 공개한 공유 계정인지(sharedCredentials)를 정한다
  * (docs/BE-ARCHITECTURE.md "역할·권한"). enum에 없는 값이 DB에 있으면 그 회원을 불러올 때 변환에서 실패하므로, 역할을
  * 더할 때는 새 번호의 SQL(src/main/resources/db/migration)로 CHECK 제약(members_role_check)을 넓히고 여기에 한 줄을 더한다.
- * 둘의 값이 다르면 DbCatalogRulesIntegrationTest가 실패한다.
+ * 둘의 값이 다르면 DBCatalogRulesIntegrationTest가 실패한다.
  */
 enum class MemberRole(val permissions: Set<Permission>, val sharedCredentials: Boolean) {
     USER(

@@ -8,7 +8,7 @@ import java.net.URI
 import java.util.UUID
 
 /** 소급 한 번의 결과. [failures]는 `이유@사이트` → 건수다. [nextCursor]를 다음 호출의 cursor로 넘긴다. */
-data class OgThumbnailBackfillSummary(
+data class OGThumbnailBackfillSummary(
     val processed: Int,
     val stored: Int,
     val failures: Map<String, Int>,
@@ -29,21 +29,21 @@ data class OgThumbnailBackfillSummary(
  *   돌려주는 마지막 4KB에 들어간다.
  */
 @Service
-class OgThumbnailBackfillService(
+class OGThumbnailBackfillService(
     private val postRepository: PostRepository,
-    private val ogThumbnailService: OgThumbnailService,
+    private val ogThumbnailService: OGThumbnailService,
 ) {
 
-    private val logger = LoggerFactory.getLogger(OgThumbnailBackfillService::class.java)
+    private val logger = LoggerFactory.getLogger(OGThumbnailBackfillService::class.java)
 
     // UUID는 Postgres에서 바이트 순으로 정렬된다. 모두 0이면 가장 앞이다
     private val firstCursor = UUID(0L, 0L)
 
-    fun run(limit: Int, cursor: UUID?): OgThumbnailBackfillSummary = run(limit, cursor, System::currentTimeMillis)
+    fun run(limit: Int, cursor: UUID?): OGThumbnailBackfillSummary = run(limit, cursor, System::currentTimeMillis)
 
-    internal fun run(limit: Int, cursor: UUID?, currentTimeMillis: () -> Long): OgThumbnailBackfillSummary {
+    internal fun run(limit: Int, cursor: UUID?, currentTimeMillis: () -> Long): OGThumbnailBackfillSummary {
         val deadline = currentTimeMillis() + BatchJobLimits.DEADLINE_MILLIS
-        val candidates = postRepository.findOgThumbnailCandidatesAfter(cursor ?: firstCursor, Limit.of(limit))
+        val candidates = postRepository.findOGThumbnailCandidatesAfter(cursor ?: firstCursor, Limit.of(limit))
 
         var processed = 0
         var stored = 0
@@ -61,20 +61,20 @@ class OgThumbnailBackfillService(
                 runCatching { ogThumbnailService.createThumbnail(candidate.id, candidate.ogImage) }
                     .getOrElse { e ->
                         logger.error("[OgThumbnailBackfill] 사본 만들기 실패 - postId: ${candidate.id}", e)
-                        OgThumbnailResult.NotStored("exception-${e.javaClass.simpleName}")
+                        OGThumbnailResult.NotStored("exception-${e.javaClass.simpleName}")
                     }
 
             processed++
             lastProcessed = candidate.id
 
             when (result) {
-                is OgThumbnailResult.Stored -> stored++
-                is OgThumbnailResult.NotStored -> failures.merge("${result.reason}@${hostOf(candidate.ogImage)}", 1, Int::plus)
+                is OGThumbnailResult.Stored -> stored++
+                is OGThumbnailResult.NotStored -> failures.merge("${result.reason}@${hostOf(candidate.ogImage)}", 1, Int::plus)
             }
         }
 
-        val remaining = if (candidates.isEmpty()) 0L else postRepository.countOgThumbnailCandidatesAfter(lastProcessed ?: firstCursor)
-        val summary = OgThumbnailBackfillSummary(processed, stored, failures, remaining, lastProcessed, deadlineReached)
+        val remaining = if (candidates.isEmpty()) 0L else postRepository.countOGThumbnailCandidatesAfter(lastProcessed ?: firstCursor)
+        val summary = OGThumbnailBackfillSummary(processed, stored, failures, remaining, lastProcessed, deadlineReached)
 
         logger.info(
             "[OgThumbnailBackfill] 완료 - processed=$processed, stored=$stored, failed=${processed - stored}, failures=$failures, " +
