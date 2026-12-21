@@ -146,6 +146,14 @@ describe('배포 전 재검사 건너뛰기', () => {
     assert.equal(check.run, 'node scripts/verified-code.mjs --check');
   });
 
+  // 검사를 건너뛴 배포에서는 JAR만 만드는 deploy 작업이 캐시를 처음 저장하게 되고, ktlint가 빠진 채로 굳는다
+  it('deploy 작업은 Gradle 캐시를 받기만 하고 저장하지 않는다', () => {
+    const cache = stepsOf('deploy.yml', 'deploy').find((step) => step.name === 'Cache Gradle packages');
+
+    assert.ok(cache, 'deploy 작업에 캐시 스텝이 없다');
+    assert.match(cache.uses, /^actions\/cache\/restore@/);
+  });
+
   // 앞 스텝이 실패하면 job이 멈추므로, 기록이 맨 끝에 있어야 모든 검사를 통과한 코드만 기록된다
   it('PR 검사는 모든 스텝을 통과한 뒤 맨 끝에서 기록을 남긴다', () => {
     const [record, upload] = checkSteps.slice(-2);
