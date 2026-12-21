@@ -163,7 +163,7 @@ class PostService(
             }
 
         return PostPageResponse(
-            content = postResponseAssembler.toResponseList(result.slice.content, currentUserId, result.searchTokens),
+            content = postResponseAssembler.toResponses(result.slice.content, currentUserId, result.searchTokens),
             nextCursor = result.slice.nextKeys?.let { CursorCodec.encode(sort.name, it, result.semantic, corrected = true.takeIf { result.correctedSearch != null }) },
             correctedSearch = result.correctedSearch,
             // 최근 좋아요만 보고 걸렀으면 그 개수를 실어 화면이 안내하게 한다

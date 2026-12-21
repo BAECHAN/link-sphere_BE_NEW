@@ -13,6 +13,7 @@
 - 대조 뒤 보완함: 이름을 기계적으로 바꿔 어색해진 테스트 이름 두 개의 조사를 맞춤(`findProfileMap는` → `findProfileMap은`)
 - 참고: 판단 표의 "기존 테스트 7개"는 실제로 8개다. 새 테스트까지 9개다
 - 참고: 판단 표의 "여러 개짜리 함수의 이름 — 사용자"는 `List`만 사용자가 골랐고, `Map`·`All`과 "끝에 돌려주는 모양을 적는다"는 Claude 제안을 사용자가 승인한 것이다
+- 대체됨: `docs/plans/2026-12-21-plural-naming.md`(#308) — 사용자 결정으로 여러 개짜리 함수 끝의 `List`·`Map`을 복수형으로 되돌리고(`toResponses`, `countByPostIds`, `findSummaries`, `findProfiles`) `s` 짝을 막던 검사를 지움. `to…`·`from` 규칙과 `toResponse`, `…All` 이름은 그대로다
 
 <!-- plan-result:end -->
 

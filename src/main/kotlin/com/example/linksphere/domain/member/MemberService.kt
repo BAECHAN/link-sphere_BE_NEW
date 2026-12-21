@@ -82,7 +82,7 @@ class MemberService(private val memberRepository: MemberRepository) {
     // 아래 여덟은 post·comment·feed·upload가 회원을 읽는 길이다 - TableMember 대신 id와 전용 객체(MemberProfile)만 내준다.
 
     // 글·댓글 목록의 작성자를 한 번에 읽는다. 없는 id는 결과에 빠진다. 빈 목록이면 DB를 보지 않는다.
-    fun findProfileMap(ids: Collection<UUID>): Map<UUID, MemberProfile> {
+    fun findProfiles(ids: Collection<UUID>): Map<UUID, MemberProfile> {
         val distinctIds = ids.toSet()
 
         if (distinctIds.isEmpty()) {

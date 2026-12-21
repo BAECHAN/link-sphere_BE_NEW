@@ -178,14 +178,14 @@ class PostResponseAssemblerTest {
     }
 
     @Test
-    fun `toResponseList 는 빈 목록이면 조회 없이 빈 목록을 반환한다`() {
-        val result = assembler.toResponseList(emptyList(), UUID.randomUUID())
+    fun `toResponses 는 빈 목록이면 조회 없이 빈 목록을 반환한다`() {
+        val result = assembler.toResponses(emptyList(), UUID.randomUUID())
 
         assertEquals(emptyList<PostResponse>(), result)
     }
 
     @Test
-    fun `toResponseList 는 소속 폴더를 한 번의 쿼리로 채운다`() {
+    fun `toResponses 는 소속 폴더를 한 번의 쿼리로 채운다`() {
         val userId = UUID.randomUUID()
         val postId1 = UUID.randomUUID()
         val postId2 = UUID.randomUUID()
@@ -197,7 +197,7 @@ class PostResponseAssemblerTest {
             TablePost(id = postId2, userId = userId, url = "https://example.com/2", title = "글2", isPrivate = false)
         val member = TableMember(id = userId, email = "user@example.com", password = "enc", nickname = "user")
 
-        `when`(memberService.findProfileMap(listOf(userId))).thenReturn(mapOf(userId to MemberProfile.from(member)))
+        `when`(memberService.findProfiles(listOf(userId))).thenReturn(mapOf(userId to MemberProfile.from(member)))
         `when`(bookmarkRepository.countByPostIdIn(listOf(postId1, postId2))).thenReturn(emptyList())
         `when`(bookmarkRepository.findAllByUserIdAndPostIdIn(userId, listOf(postId1, postId2)))
             .thenReturn(emptyList())
@@ -212,9 +212,9 @@ class PostResponseAssemblerTest {
             .thenReturn(emptyList())
         `when`(postReactionRepository.findAllByUserIdAndPostIdIn(userId, listOf(postId1, postId2)))
             .thenReturn(emptyList())
-        `when`(postCommentPort.countMapByPostId(listOf(postId1, postId2))).thenReturn(emptyMap())
+        `when`(postCommentPort.countByPostIds(listOf(postId1, postId2))).thenReturn(emptyMap())
 
-        val result = assembler.toResponseList(listOf(post1, post2), userId)
+        val result = assembler.toResponses(listOf(post1, post2), userId)
 
         val byId = result.associateBy { it.id }
         assertEquals(listOf(folderId1, folderId2), byId.getValue(postId1).userInteractions.bookmarkFolderIds)
@@ -224,18 +224,18 @@ class PostResponseAssemblerTest {
     }
 
     @Test
-    fun `toResponseList 는 비로그인 사용자면 폴더·북마크 조회를 건너뛴다`() {
+    fun `toResponses 는 비로그인 사용자면 폴더·북마크 조회를 건너뛴다`() {
         val postId = UUID.randomUUID()
         val ownerId = UUID.randomUUID()
         val post = TablePost(id = postId, userId = ownerId, url = "https://example.com", title = "제목", isPrivate = false)
         val member = TableMember(id = ownerId, email = "owner@example.com", password = "enc", nickname = "owner")
 
-        `when`(memberService.findProfileMap(listOf(ownerId))).thenReturn(mapOf(ownerId to MemberProfile.from(member)))
+        `when`(memberService.findProfiles(listOf(ownerId))).thenReturn(mapOf(ownerId to MemberProfile.from(member)))
         `when`(bookmarkRepository.countByPostIdIn(listOf(postId))).thenReturn(emptyList())
         `when`(postReactionRepository.countByPostIdIn(listOf(postId))).thenReturn(emptyList())
-        `when`(postCommentPort.countMapByPostId(listOf(postId))).thenReturn(emptyMap())
+        `when`(postCommentPort.countByPostIds(listOf(postId))).thenReturn(emptyMap())
 
-        val result = assembler.toResponseList(listOf(post), null)
+        val result = assembler.toResponses(listOf(post), null)
 
         assertEquals(false, result.single().userInteractions.isBookmarked)
         verify(bookmarkFolderItemRepository, org.mockito.Mockito.never()).findAllByUserIdAndPostIdIn(any(), any())

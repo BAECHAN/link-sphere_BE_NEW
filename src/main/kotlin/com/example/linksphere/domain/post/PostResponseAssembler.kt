@@ -36,19 +36,19 @@ class PostResponseAssembler(
      * searchTokens가 있으면 각 글이 키워드로도 걸렸는지 다시 판정해 isSemanticMatch를 채운다
      * (검색이 없는 일반 목록 조회는 기본값(emptyList)이라 항상 false).
      */
-    fun toResponseList(posts: List<TablePost>, currentUserId: UUID?, searchTokens: List<String> = emptyList()): List<PostResponse> {
+    fun toResponses(posts: List<TablePost>, currentUserId: UUID?, searchTokens: List<String> = emptyList()): List<PostResponse> {
         if (posts.isEmpty()) return emptyList()
 
         val postIds = posts.mapNotNull { it.id }
 
         // 공개 닉네임·이미지 규칙(탈퇴한 회원은 null)은 member가 적용해 돌려준다
-        val authorMap = memberService.findProfileMap(posts.map { it.userId }.distinct()).mapValues { (_, profile) -> UserSummary(profile.id, profile.nickname, profile.image) }
+        val authorMap = memberService.findProfiles(posts.map { it.userId }.distinct()).mapValues { (_, profile) -> UserSummary(profile.id, profile.nickname, profile.image) }
 
         // 좋아요·북마크 수와 내 상태는 interaction이 구현한 포트에 묻는다(PostInteractionPort) - post는 그 저장소를 모른다
-        val interactions = postInteractionPort.findSummaryMap(postIds, currentUserId)
+        val interactions = postInteractionPort.findSummaries(postIds, currentUserId)
 
         // 댓글 수는 comment가 구현한 포트에 묻는다(PostCommentPort) - post는 댓글 저장소를 모른다
-        val commentCountMap = postCommentPort.countMapByPostId(postIds)
+        val commentCountMap = postCommentPort.countByPostIds(postIds)
 
         // 글은 카테고리를 id로만 든다 - 이 쪽의 글에 붙은 id를 모아 이름을 한 번에 묻는다
         val categoryMap = categoriesById(posts.flatMap { it.categoryIds })
