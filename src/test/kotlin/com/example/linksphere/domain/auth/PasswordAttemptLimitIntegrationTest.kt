@@ -10,7 +10,7 @@ import com.example.linksphere.global.exception.InvalidCredentialsException
 import com.example.linksphere.global.exception.PasswordLockedException
 import com.example.linksphere.global.exception.WeakPasswordException
 import com.example.linksphere.global.ratelimit.RateLimitService
-import com.example.linksphere.infra.mail.MailService
+import com.example.linksphere.infra.mail.MailClient
 import com.example.linksphere.support.PostgresIntegrationTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -73,7 +73,7 @@ class PasswordAttemptLimitIntegrationTest {
 
     @MockitoBean private lateinit var memberSessionService: MemberSessionService
 
-    @MockitoBean private lateinit var mailService: MailService
+    @MockitoBean private lateinit var mailClient: MailClient
 
     private val memberId = UUID.randomUUID()
     private val email = "$memberId@example.com"

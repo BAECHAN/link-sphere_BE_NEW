@@ -8,7 +8,7 @@ import com.example.linksphere.domain.linkpreview.UrlMetadataExtractor
 import com.example.linksphere.domain.member.MemberService
 import com.example.linksphere.global.common.AdvisoryLock
 import com.example.linksphere.global.ratelimit.RateLimitService
-import com.example.linksphere.infra.ai.GeminiService
+import com.example.linksphere.infra.ai.GeminiClient
 import com.example.linksphere.support.PostgresIntegrationTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -42,7 +42,7 @@ class PostViewRecordIntegrationTest {
 
     @MockitoBean private lateinit var safeUrlValidator: SafeUrlValidator
 
-    @MockitoBean private lateinit var geminiService: GeminiService
+    @MockitoBean private lateinit var geminiClient: GeminiClient
 
     @MockitoBean private lateinit var linkPreviewService: LinkPreviewService
 

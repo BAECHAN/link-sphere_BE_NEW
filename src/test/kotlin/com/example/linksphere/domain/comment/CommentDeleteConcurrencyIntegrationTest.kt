@@ -4,7 +4,7 @@ import com.example.linksphere.domain.member.MemberService
 import com.example.linksphere.domain.post.PostLinkParser
 import com.example.linksphere.domain.post.PostLookupService
 import com.example.linksphere.global.common.AdvisoryLock
-import com.example.linksphere.global.common.SupabaseStorageService
+import com.example.linksphere.global.common.SupabaseStorageClient
 import com.example.linksphere.global.exception.CommentNotFoundException
 import com.example.linksphere.global.ratelimit.RateLimitService
 import com.example.linksphere.global.storage.UploadedImageUrls
@@ -42,7 +42,7 @@ class CommentDeleteConcurrencyIntegrationTest {
 
     @Autowired private lateinit var jdbc: JdbcTemplate
 
-    @MockitoBean private lateinit var supabaseStorageService: SupabaseStorageService
+    @MockitoBean private lateinit var supabaseStorageClient: SupabaseStorageClient
 
     @MockitoBean private lateinit var rateLimitService: RateLimitService
 
@@ -126,7 +126,7 @@ class CommentDeleteConcurrencyIntegrationTest {
 
     private fun whileProcessing(overlapping: () -> Unit, request: () -> Unit): CompletableFuture<Void> {
         var overlap: CompletableFuture<Void>? = null
-        `when`(supabaseStorageService.isManagedUrl(anyString())).thenAnswer {
+        `when`(supabaseStorageClient.isManagedUrl(anyString())).thenAnswer {
             // 겹치는 요청도 이 대역을 부른다 - 한 번만 겹치게 한다
             if (overlap == null) {
                 overlap = CompletableFuture()

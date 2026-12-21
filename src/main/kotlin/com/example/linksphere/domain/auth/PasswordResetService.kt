@@ -8,7 +8,7 @@ import com.example.linksphere.global.common.SecureToken
 import com.example.linksphere.global.common.TransactionCallbacks
 import com.example.linksphere.global.exception.InvalidActionTokenException
 import com.example.linksphere.global.ratelimit.RateLimitService
-import com.example.linksphere.infra.mail.MailService
+import com.example.linksphere.infra.mail.MailClient
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
@@ -26,7 +26,7 @@ class PasswordResetService(
     private val memberActionTokenRepository: MemberActionTokenRepository,
     private val memberSessionService: MemberSessionService,
     private val passwordEncoder: PasswordEncoder,
-    private val mailService: MailService,
+    private val mailClient: MailClient,
     private val rateLimitService: RateLimitService,
     private val passwordAttemptLimiter: PasswordAttemptLimiter,
     @Value("\${app.frontend.url:}") private val frontendUrl: String,
@@ -83,10 +83,10 @@ class PasswordResetService(
         // 경로는 FE 라우트(FE src/shared/config/route-paths.ts의 AUTH.RESET_PASSWORD)와 같아야 한다
         val link = "$frontendUrl/auth/reset-password?token=$raw"
         // 메일은 토큰이 커밋된 뒤에 보낸다 - 같은 트랜잭션 안에서 먼저 보내면 커밋이 실패했을 때 DB에 없는 토큰의 링크가
-        // 이미 나가 있다. MailService는 실패해도 로그만 남겨 커밋 뒤 예외가 새지 않는다(AuthService.sendVerificationEmail,
+        // 이미 나가 있다. MailClient는 실패해도 로그만 남겨 커밋 뒤 예외가 새지 않는다(AuthService.sendVerificationEmail,
         // CommentService의 이미지 삭제와 같은 방식, docs/plans/2026-10-25-be-architecture-audit.md PR5).
         TransactionCallbacks.afterCommit {
-            mailService.send(
+            mailClient.send(
                 member.email,
                 "비밀번호 재설정 안내",
                 "<p>아래 링크에서 새 비밀번호를 설정해주세요. 1시간 동안 유효합니다.</p><p><a href=\"$link\">$link</a></p>",

@@ -10,7 +10,7 @@ import com.example.linksphere.global.common.CursorCodec
 import com.example.linksphere.global.common.CursorKeyType
 import com.example.linksphere.global.common.LikePattern
 import com.example.linksphere.global.common.Paging
-import com.example.linksphere.global.common.SupabaseStorageService
+import com.example.linksphere.global.common.SupabaseStorageClient
 import com.example.linksphere.global.common.TransactionCallbacks
 import com.example.linksphere.global.exception.CommentDeletedException
 import com.example.linksphere.global.exception.CommentNotFoundException
@@ -67,7 +67,7 @@ class CommentService(
     private val postLinkParser: PostLinkParser,
     private val memberService: MemberService,
     private val commentReactionRepository: CommentReactionRepository,
-    private val supabaseStorageService: SupabaseStorageService,
+    private val supabaseStorageClient: SupabaseStorageClient,
     private val uploadedImageUrls: UploadedImageUrls,
     private val eventPublisher: ApplicationEventPublisher,
     private val advisoryLock: AdvisoryLock,
@@ -375,13 +375,13 @@ class CommentService(
         .toList()
 
     // 검사를 거친 새 이미지(FE 버킷 uploads/)와 그 전에 올린 이미지(Supabase)가 함께 있다.
-    private fun isManagedImage(url: String): Boolean = supabaseStorageService.isManagedUrl(url) || uploadedImageUrls.idOf(url) != null
+    private fun isManagedImage(url: String): Boolean = supabaseStorageClient.isManagedUrl(url) || uploadedImageUrls.idOf(url) != null
 
     private fun deleteImagesAfterCommit(urls: List<String>) {
         val (uploaded, supabase) = urls.partition { uploadedImageUrls.idOf(it) != null }
 
         if (supabase.isNotEmpty()) {
-            TransactionCallbacks.afterCommit { supabaseStorageService.deleteObjectsByPublicUrls(supabase) }
+            TransactionCallbacks.afterCommit { supabaseStorageClient.deleteObjectsByPublicUrls(supabase) }
         }
 
         if (uploaded.isNotEmpty()) {

@@ -12,7 +12,7 @@ import com.example.linksphere.global.exception.BookmarkLimitExceededException
 import com.example.linksphere.global.exception.DuplicatePostException
 import com.example.linksphere.global.job.JobPublisher
 import com.example.linksphere.global.ratelimit.RateLimitService
-import com.example.linksphere.infra.ai.GeminiService
+import com.example.linksphere.infra.ai.GeminiClient
 import com.example.linksphere.support.PostgresIntegrationTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -77,7 +77,7 @@ class PostIdempotencyIntegrationTest {
 
     @MockitoBean private lateinit var postCommentPort: PostCommentPort
 
-    @MockitoBean private lateinit var geminiService: GeminiService
+    @MockitoBean private lateinit var geminiClient: GeminiClient
 
     @MockitoBean private lateinit var postCategoryClassifier: PostCategoryClassifier
 

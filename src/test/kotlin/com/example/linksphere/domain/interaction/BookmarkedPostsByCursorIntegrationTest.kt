@@ -7,7 +7,7 @@ import com.example.linksphere.domain.post.PostCandidateService
 import com.example.linksphere.domain.post.PostLookupService
 import com.example.linksphere.domain.post.PostResponseAssembler
 import com.example.linksphere.domain.post.PostSearchFlow
-import com.example.linksphere.infra.ai.GeminiService
+import com.example.linksphere.infra.ai.GeminiClient
 import com.example.linksphere.support.PostgresIntegrationTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -45,7 +45,7 @@ class BookmarkedPostsByCursorIntegrationTest {
     @Autowired private lateinit var jdbc: JdbcTemplate
 
     // 임베딩은 null을 돌려준다(mock 기본값) - 키워드 검색으로 읽는다
-    @MockitoBean private lateinit var geminiService: GeminiService
+    @MockitoBean private lateinit var geminiClient: GeminiClient
 
     private val me = UUID.randomUUID()
     private val other = UUID.randomUUID()

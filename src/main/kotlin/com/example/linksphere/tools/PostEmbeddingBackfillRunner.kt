@@ -3,7 +3,7 @@ package com.example.linksphere.tools
 import com.example.linksphere.domain.post.PostAIService
 import com.example.linksphere.domain.post.PostEmbeddingText
 import com.example.linksphere.domain.post.PostRepository
-import com.example.linksphere.infra.ai.GeminiService
+import com.example.linksphere.infra.ai.GeminiClient
 import org.springframework.boot.CommandLineRunner
 import org.springframework.context.annotation.Profile
 import org.springframework.stereotype.Component
@@ -32,7 +32,7 @@ import java.time.Instant
 @Profile("embedding-backfill")
 class PostEmbeddingBackfillRunner(
     private val postRepository: PostRepository,
-    private val geminiService: GeminiService,
+    private val geminiClient: GeminiClient,
     private val postAIService: PostAIService,
 ) : CommandLineRunner {
 
@@ -63,7 +63,7 @@ class PostEmbeddingBackfillRunner(
         var succeeded = 0
         var failed = 0
         targets.forEach { post ->
-            val embedding = runCatching { geminiService.embedDocument(PostEmbeddingText.document(post)) }.getOrNull()
+            val embedding = runCatching { geminiClient.embedDocument(PostEmbeddingText.document(post)) }.getOrNull()
             if (embedding == null) {
                 failed++
                 println("  [실패] ${post.title} | ${post.url}")

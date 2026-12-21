@@ -1,7 +1,7 @@
 package com.example.linksphere.domain.post
 
 import com.example.linksphere.domain.category.CategoryService
-import com.example.linksphere.infra.ai.GeminiService
+import com.example.linksphere.infra.ai.GeminiClient
 import org.slf4j.LoggerFactory
 import org.springframework.scheduling.annotation.Async
 import org.springframework.stereotype.Component
@@ -13,7 +13,7 @@ import java.util.concurrent.CompletableFuture
 @Component
 class PostCategoryClassifier(
     private val categoryService: CategoryService,
-    private val geminiService: GeminiService,
+    private val geminiClient: GeminiClient,
 ) {
 
     private val logger = LoggerFactory.getLogger(PostCategoryClassifier::class.java)
@@ -32,7 +32,7 @@ class PostCategoryClassifier(
         }
 
         val suggestedNames =
-            geminiService.classifyCategories(title, description, tags, allCategories.map { it.name })
+            geminiClient.classifyCategories(title, description, tags, allCategories.map { it.name })
         if (suggestedNames.isEmpty()) return emptyList()
 
         val suggestedSet = suggestedNames.map { it.trim().lowercase() }.toSet()
@@ -41,7 +41,7 @@ class PostCategoryClassifier(
         return aiMatched.map { it.id }
     }
 
-    // classify를 GeminiService.analyzeContentAsync와 병렬로 돌리기 위한 래퍼.
+    // classify를 GeminiClient.analyzeContentAsync와 병렬로 돌리기 위한 래퍼.
     // PostAIService(다른 빈)에서만 호출해야 @Async 프록시가 적용된다.
     @Async
     fun classifyAsync(title: String, description: String?, tags: List<String>): CompletableFuture<List<Long>> = CompletableFuture.completedFuture(classify(title, description, tags))

@@ -13,7 +13,7 @@ import com.example.linksphere.global.exception.PasswordLockedException
 import com.example.linksphere.global.exception.RateLimitExceededException
 import com.example.linksphere.global.exception.WeakPasswordException
 import com.example.linksphere.global.ratelimit.RateLimitService
-import com.example.linksphere.infra.mail.MailService
+import com.example.linksphere.infra.mail.MailClient
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -49,7 +49,7 @@ class AuthServiceTest {
     private lateinit var rateLimitService: RateLimitService
     private lateinit var passwordAttemptLimiter: PasswordAttemptLimiter
     private lateinit var memberActionTokenRepository: MemberActionTokenRepository
-    private lateinit var mailService: MailService
+    private lateinit var mailClient: MailClient
     private lateinit var authService: AuthService
 
     private val ipBucket = "login-fail:ip:203.0.113.1"
@@ -63,7 +63,7 @@ class AuthServiceTest {
         rateLimitService = mock(RateLimitService::class.java)
         passwordAttemptLimiter = mock(PasswordAttemptLimiter::class.java)
         memberActionTokenRepository = mock(MemberActionTokenRepository::class.java)
-        mailService = mock(MailService::class.java)
+        mailClient = mock(MailClient::class.java)
         // AuthService가 만들어질 때 없는 회원용 해시를 한 번 만든다
         `when`(passwordEncoder.encode(anyString())).thenReturn("absentMemberHash")
         authService =
@@ -74,7 +74,7 @@ class AuthServiceTest {
                 rateLimitService,
                 passwordAttemptLimiter,
                 memberActionTokenRepository,
-                mailService,
+                mailClient,
                 "https://test.example",
             )
     }
@@ -423,7 +423,7 @@ class AuthServiceTest {
 
         verify(memberActionTokenRepository).save(any())
         // 링크는 FE 라우트(route-paths.ts의 AUTH.VERIFY_EMAIL)와 같아야 한다 - 2026-11-02까지 /auth가 빠져 404였다
-        verify(mailService).send(anyString(), anyString(), contains("https://test.example/auth/verify-email?token="))
+        verify(mailClient).send(anyString(), anyString(), contains("https://test.example/auth/verify-email?token="))
     }
 
     @Test
@@ -445,7 +445,7 @@ class AuthServiceTest {
 
         authService.requestEmailVerification("unknown@example.com", "203.0.113.1", idempotencyKey)
 
-        verifyNoInteractions(memberActionTokenRepository, mailService)
+        verifyNoInteractions(memberActionTokenRepository, mailClient)
     }
 
     @Test
@@ -455,7 +455,7 @@ class AuthServiceTest {
 
         authService.requestEmailVerification("test@example.com", "203.0.113.1", idempotencyKey)
 
-        verifyNoInteractions(memberActionTokenRepository, mailService)
+        verifyNoInteractions(memberActionTokenRepository, mailClient)
     }
 
     @Test
@@ -466,7 +466,7 @@ class AuthServiceTest {
         afterCommitOf { authService.requestEmailVerification("test@example.com", "203.0.113.1", idempotencyKey) }
 
         verify(memberActionTokenRepository).save(any())
-        verify(mailService).send(anyString(), anyString(), anyString())
+        verify(mailClient).send(anyString(), anyString(), anyString())
     }
 
     @Test
@@ -491,7 +491,7 @@ class AuthServiceTest {
         authService.requestEmailVerification("test@example.com", "203.0.113.1", idempotencyKey)
 
         verify(memberActionTokenRepository, never()).save(any())
-        verifyNoInteractions(mailService)
+        verifyNoInteractions(mailClient)
     }
 
     @Test
@@ -506,7 +506,7 @@ class AuthServiceTest {
         verify(memberActionTokenRepository).save(captor.capture())
 
         assertNull(captor.value.idempotencyKey)
-        verify(mailService).send(anyString(), anyString(), anyString())
+        verify(mailClient).send(anyString(), anyString(), anyString())
     }
 
     private fun verifyTokenOf(memberId: UUID, expiresAt: Instant) = TableMemberActionToken(
@@ -523,7 +523,7 @@ class AuthServiceTest {
         TransactionSynchronizationManager.initSynchronization()
         try {
             block()
-            verify(mailService, never()).send(anyString(), anyString(), anyString())
+            verify(mailClient, never()).send(anyString(), anyString(), anyString())
             TransactionSynchronizationManager.getSynchronizations().forEach { it.afterCommit() }
         } finally {
             TransactionSynchronizationManager.clearSynchronization()

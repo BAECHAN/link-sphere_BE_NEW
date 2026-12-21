@@ -6,7 +6,7 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.http.client.SimpleClientHttpRequestFactory
-import org.springframework.stereotype.Service
+import org.springframework.stereotype.Component
 import org.springframework.web.client.RestClient
 import java.time.Duration
 import java.time.Instant
@@ -16,13 +16,13 @@ import java.time.OffsetDateTime
  * 2026-12-16 전에 올린 이미지가 남아 있는 Supabase Storage. 새 이미지는 여기에 올리지 않는다(`ImageUploadService`) -
  * 남은 이미지를 우리 것으로 알아보고 지우는 일만 한다.
  */
-@Service
-class SupabaseStorageService(
+@Component
+class SupabaseStorageClient(
     @Value("\${supabase.url}") private val supabaseUrl: String,
     @Value("\${supabase.key}") private val supabaseKey: String,
     @Value("\${supabase.bucket}") private val bucketName: String,
 ) {
-    private val logger = LoggerFactory.getLogger(SupabaseStorageService::class.java)
+    private val logger = LoggerFactory.getLogger(SupabaseStorageClient::class.java)
 
     // 타임아웃을 주지 않은 SimpleClientHttpRequestFactory는 연결·읽기 타임아웃이 없다(spring-web 6.2.14는 값이 -1이면
     // 설정하지 않는다) - Supabase가 응답을 멈추면 부른 쪽이 Lambda 제한시간(120초)까지 붙잡힌다. 요청 경로 최악 13초 <

@@ -4,7 +4,7 @@ import com.example.linksphere.domain.member.MemberService
 import com.example.linksphere.domain.member.PasswordAttemptLimiter
 import com.example.linksphere.global.common.IdempotentCreate
 import com.example.linksphere.global.ratelimit.RateLimitService
-import com.example.linksphere.infra.mail.MailService
+import com.example.linksphere.infra.mail.MailClient
 import com.example.linksphere.support.PostgresIntegrationTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -62,7 +62,7 @@ class MailRequestIdempotencyIntegrationTest {
 
     @MockitoBean private lateinit var memberSessionService: MemberSessionService
 
-    @MockitoBean private lateinit var mailService: MailService
+    @MockitoBean private lateinit var mailClient: MailClient
 
     @MockitoBean private lateinit var rateLimitService: RateLimitService
 
@@ -98,7 +98,7 @@ class MailRequestIdempotencyIntegrationTest {
         }
 
         assertEquals(1, countTokens())
-        verify(mailService, never()).send(anyString(), anyString(), anyString())
+        verify(mailClient, never()).send(anyString(), anyString(), anyString())
     }
 
     @Test
@@ -112,7 +112,7 @@ class MailRequestIdempotencyIntegrationTest {
         }
 
         assertEquals(1, countTokens())
-        verify(mailService, never()).send(anyString(), anyString(), anyString())
+        verify(mailClient, never()).send(anyString(), anyString(), anyString())
     }
 
     @Test
@@ -123,14 +123,14 @@ class MailRequestIdempotencyIntegrationTest {
         passwordResetService.requestReset(email, null, key)
 
         assertEquals(1, countTokens())
-        verify(mailService, times(1)).send(anyString(), anyString(), anyString())
+        verify(mailClient, times(1)).send(anyString(), anyString(), anyString())
 
         jdbc.update("UPDATE member_action_tokens SET expires_at = now() - interval '1 minute' WHERE member_id = ?", memberId)
         passwordResetService.requestReset(email, null, key)
 
         assertEquals(2, countTokens())
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM member_action_tokens WHERE member_id = ? AND idempotency_key IS NOT NULL", Int::class.java, memberId))
-        verify(mailService, times(2)).send(anyString(), anyString(), anyString())
+        verify(mailClient, times(2)).send(anyString(), anyString(), anyString())
     }
 
     @Test
@@ -142,7 +142,7 @@ class MailRequestIdempotencyIntegrationTest {
         authService.requestEmailVerification(email, null, key)
 
         assertEquals(2, countTokens())
-        verify(mailService, times(2)).send(anyString(), anyString(), anyString())
+        verify(mailClient, times(2)).send(anyString(), anyString(), anyString())
     }
 
     /** 다른 트랜잭션이 같은 키의 토큰을 먼저 INSERT하고 커밋을 늦추는 동안 [loser]를 돌린다. */

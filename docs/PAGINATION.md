@@ -6,7 +6,7 @@
 >
 > **읽고 나면**: 어떤 목록에서 cursor가 이득인지 수치로 말할 수 있고, 새 정렬을 추가하거나 cursor 형식을 바꿀 수 있으며, 실험을 다시 돌리거나 조건을 바꿔 잴 수 있다.
 >
-> **마지막 검토**: 2026-12-20 (Spring Boot 4 이동: Hibernate 버전과 `GeminiService.kt` 줄 번호만 고침). 2026-12-19 (글 목록 코드의 줄 번호만 고침 — 피드 조회의 인자를 묶음). 같은 날 앞서 (§5.1과 §8의 북마크 줄 번호만 고침). 같은 날 앞서 (§5.1 내 댓글 행과 설명만 고침 — 내 댓글을 읽는 반복문을 `MyCommentFinder`로 옮김). 2026-12-17 (`PostService.kt`·`CommentService.kt`·`PostSearchQuery.kt` 줄 번호만 고침). 2026-12-16 (`PostService.kt`·`PostController.kt`·`CommentRepository.kt` 줄 번호만 고침). 2026-12-16 (`GeminiService.kt` 줄 번호만 고침). 2026-11-15 (`PostService.kt` 줄 번호만 고침). 2026-11-12 (Phase 4 옛 경로 제거와 운영 확인, `page` 400 코드 제거 반영). 2026-11-05 (Phase 3 FE 전환 반영)
+> **마지막 검토**: 2026-12-20 (Spring Boot 4 이동: Hibernate 버전과 `GeminiClient.kt` 줄 번호만 고침). 2026-12-19 (글 목록 코드의 줄 번호만 고침 — 피드 조회의 인자를 묶음). 같은 날 앞서 (§5.1과 §8의 북마크 줄 번호만 고침). 같은 날 앞서 (§5.1 내 댓글 행과 설명만 고침 — 내 댓글을 읽는 반복문을 `MyCommentFinder`로 옮김). 2026-12-17 (`PostService.kt`·`CommentService.kt`·`PostSearchQuery.kt` 줄 번호만 고침). 2026-12-16 (`PostService.kt`·`PostController.kt`·`CommentRepository.kt` 줄 번호만 고침). 2026-12-16 (`GeminiClient.kt` 줄 번호만 고침). 2026-11-15 (`PostService.kt` 줄 번호만 고침). 2026-11-12 (Phase 4 옛 경로 제거와 운영 확인, `page` 400 코드 제거 반영). 2026-11-05 (Phase 3 FE 전환 반영)
 
 ## 1. 쉬운 설명
 
@@ -199,7 +199,7 @@ flowchart TD
 | 제목 키 길이 | 앞 200자 | [`PostRepositoryImpl.kt:114`](../src/main/kotlin/com/example/linksphere/domain/post/PostRepositoryImpl.kt#L114) |
 | 열람 기록 없는 글의 키 | 서울 1970-01-01 0시(`1969-12-31T15:00:00Z`). 이미 낸 cursor에 담겨 있어 바꾸지 않는다 | [`PostRepositoryImpl.kt:117`](../src/main/kotlin/com/example/linksphere/domain/post/PostRepositoryImpl.kt#L117) |
 | cursor 형식 버전 | 1 | [`CursorCodec.kt:44`](../src/main/kotlin/com/example/linksphere/global/common/CursorCodec.kt#L44) |
-| 질의 임베딩 읽기 제한 시간 | 1,500ms | [`GeminiService.kt:47`](../src/main/kotlin/com/example/linksphere/infra/ai/GeminiService.kt#L47) |
+| 질의 임베딩 읽기 제한 시간 | 1,500ms | [`GeminiClient.kt:47`](../src/main/kotlin/com/example/linksphere/infra/ai/GeminiClient.kt#L47) |
 | 쿼리 문자열 크기 한도 | 2,048바이트 | AWS WAF `SizeRestrictions_QUERYSTRING`, 콘솔 관리. AWS 문서는 _"2,048바이트를 넘는 URI 쿼리 문자열을 검사한다"_ (번역, [AWS](https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups-baseline.html))고 쓴다. cursor가 이 안에 들어야 한다 |
 
 ## 8. 코드 지도와 자주 하는 수정

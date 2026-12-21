@@ -14,7 +14,7 @@ import com.example.linksphere.global.exception.BookmarkLimitExceededException
 import com.example.linksphere.global.exception.ForbiddenException
 import com.example.linksphere.global.exception.LoginRequiredException
 import com.example.linksphere.global.ratelimit.RateLimitService
-import com.example.linksphere.infra.ai.GeminiService
+import com.example.linksphere.infra.ai.GeminiClient
 import com.example.linksphere.support.PostgresIntegrationTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -46,7 +46,7 @@ class PostInteractionPortIntegrationTest {
 
     @MockitoBean private lateinit var safeUrlValidator: SafeUrlValidator
 
-    @MockitoBean private lateinit var geminiService: GeminiService
+    @MockitoBean private lateinit var geminiClient: GeminiClient
 
     @MockitoBean private lateinit var linkPreviewService: LinkPreviewService
 

@@ -2,7 +2,7 @@ package com.example.linksphere.domain.post
 
 import com.example.linksphere.domain.category.CategoryInfo
 import com.example.linksphere.domain.category.CategoryService
-import com.example.linksphere.infra.ai.GeminiService
+import com.example.linksphere.infra.ai.GeminiClient
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -25,7 +25,7 @@ class PostCategoryClassifierTest {
 
     @Mock private lateinit var categoryService: CategoryService
 
-    @Mock private lateinit var geminiService: GeminiService
+    @Mock private lateinit var geminiClient: GeminiClient
 
     @InjectMocks private lateinit var classifier: PostCategoryClassifier
 
@@ -39,7 +39,7 @@ class PostCategoryClassifierTest {
         val result = classifier.classify("제목", "설명", listOf("youtu.be", "AI", "웹개발"))
 
         assertEquals(listOf(ai.id), result)
-        verify(geminiService, never()).classifyCategories(anyString(), any(), anyList(), anyList())
+        verify(geminiClient, never()).classifyCategories(anyString(), any(), anyList(), anyList())
     }
 
     @Test
@@ -55,7 +55,7 @@ class PostCategoryClassifierTest {
     fun `태그 매칭 실패 시 Gemini 분류로 폴백한다`() {
         `when`(categoryService.findAllCategoryInfos()).thenReturn(listOf(frontend, ai))
         `when`(
-            geminiService.classifyCategories("리액트 튜토리얼", "설명", listOf("React", "hooks"), listOf("프론트엔드", "AI")),
+            geminiClient.classifyCategories("리액트 튜토리얼", "설명", listOf("React", "hooks"), listOf("프론트엔드", "AI")),
         ).thenReturn(listOf("프론트엔드"))
 
         val result = classifier.classify("리액트 튜토리얼", "설명", listOf("React", "hooks"))
@@ -67,7 +67,7 @@ class PostCategoryClassifierTest {
     fun `Gemini가 마스터에 없는 이름을 반환하면 폐기한다`() {
         `when`(categoryService.findAllCategoryInfos()).thenReturn(listOf(frontend, ai))
         `when`(
-            geminiService.classifyCategories("제목", "설명", listOf("Kotlin"), listOf("프론트엔드", "AI")),
+            geminiClient.classifyCategories("제목", "설명", listOf("Kotlin"), listOf("프론트엔드", "AI")),
         ).thenReturn(listOf("백엔드", "데브옵스"))
 
         val result = classifier.classify("제목", "설명", listOf("Kotlin"))
@@ -79,7 +79,7 @@ class PostCategoryClassifierTest {
     fun `모델이 낸 이름은 로그에 남기지 않고 우리 카테고리 이름만 남긴다`(output: CapturedOutput) {
         `when`(categoryService.findAllCategoryInfos()).thenReturn(listOf(frontend, ai))
         `when`(
-            geminiService.classifyCategories("비밀-제목", null, emptyList(), listOf("프론트엔드", "AI")),
+            geminiClient.classifyCategories("비밀-제목", null, emptyList(), listOf("프론트엔드", "AI")),
         ).thenReturn(listOf("비밀-새카테고리", "AI"))
 
         classifier.classify("비밀-제목", null, emptyList())

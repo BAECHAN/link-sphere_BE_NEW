@@ -185,7 +185,7 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── KeysetQuery.kt               # cursor 목록 조회(WHERE·파생 테이블 형태)
 │   │   ├── BatchJobLimits.kt            # 배치 잡 공용 마감(90초) — 예약 배치 3종과 og 이미지 사본 소급
 │   │   ├── TransactionCallbacks.kt      # 커밋 뒤 실행 등록(afterCommit)
-│   │   └── SupabaseStorageService.kt    # 2026-12-16 전에 올린 Supabase 이미지의 목록 조회·삭제
+│   │   └── SupabaseStorageClient.kt     # 2026-12-16 전에 올린 Supabase 이미지의 목록 조회·삭제
 │   ├── ratelimit/
 │   │   ├── RateLimitService.kt          # bucketKey·limit·window 기반 범용 고정윈도 카운터
 │   │   ├── RateLimitRepository.kt
@@ -218,7 +218,7 @@ src/main/kotlin/com/example/linksphere/
 ├── tools/                               # 로컬 1회성 CLI 7개(@Profile CommandLineRunner) — AI·임베딩·OG 이미지·언어 백필, 일본어 글 점검, 고아 이미지 정리, 피드 수동 수집
 └── infra/
     ├── ai/
-    │   ├── GeminiService.kt             # Gemini AI 콘텐츠 분석·임베딩 생성 (폴백 모델 포함)
+    │   ├── GeminiClient.kt              # Gemini AI 콘텐츠 분석·임베딩 생성 (폴백 모델 포함)
     │   ├── GeminiPrompts.kt             # 고정 지시문·출력 스키마, 외부 글을 JSON 자료로 만들기
     │   └── dto/GeminiDtos.kt
     ├── aws/                             # 운영용 뒷일 전달(Lambda self-invoke)과 og 이미지 사본·업로드 이미지 저장(S3)
@@ -227,7 +227,7 @@ src/main/kotlin/com/example/linksphere/
     │   ├── S3ImageStorage.kt            # ImageStorage 구현(app.image-upload.storage=s3) — 격리 버킷과 FE 버킷 uploads/
     │   └── S3ThumbnailStorage.kt        # ThumbnailStorage 구현(app.og-thumbnail.storage=s3) — FE 버킷 og-thumbnails/
     ├── mail/
-    │   └── MailService.kt               # AWS SES 메일 발송(실패해도 로그만, fail-open)
+    │   └── MailClient.kt                # AWS SES 메일 발송(실패해도 로그만, fail-open)
     ├── youtube/                         # YouTube Data API v3로 영상 설명 보강
     │   ├── YoutubeVideoClient.kt
     │   └── dto/

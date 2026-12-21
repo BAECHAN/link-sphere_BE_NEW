@@ -164,7 +164,7 @@ class OGThumbnailService(
         return Fetched.Bytes(bytes)
     }
 
-    // 지우기 실패는 본 요청(글 삭제·수정)이나 잡을 막지 않는다 - SupabaseStorageService.deleteObjectsByPublicUrls와 같은 원칙이다.
+    // 지우기 실패는 본 요청(글 삭제·수정)이나 잡을 막지 않는다 - SupabaseStorageClient.deleteObjectsByPublicUrls와 같은 원칙이다.
     // 남은 사본은 아무 글도 가리키지 않는 파일일 뿐이다
     private fun deleteQuietly(name: String) {
         try {

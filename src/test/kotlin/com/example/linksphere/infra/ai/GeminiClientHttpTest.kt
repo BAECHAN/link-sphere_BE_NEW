@@ -19,11 +19,11 @@ import java.net.InetSocketAddress
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * Gemini에 실제로 나가는 요청과 로그를 로컬 HttpServer로 본다(SupabaseStorageServiceTest와 같은 방식).
+ * Gemini에 실제로 나가는 요청과 로그를 로컬 HttpServer로 본다(SupabaseStorageClientTest와 같은 방식).
  * 외부 글이 지시문에 섞이지 않는지, 로그에 글 내용이 남지 않는지가 핵심이다(docs/AI-ASYNC-PROCESSING.md §7).
  */
 @ExtendWith(OutputCaptureExtension::class)
-class GeminiServiceHttpTest {
+class GeminiClientHttpTest {
 
     private class Received(val path: String, val body: JsonNode)
 
@@ -31,7 +31,7 @@ class GeminiServiceHttpTest {
     private val received = CopyOnWriteArrayList<Received>()
     private val replies = ArrayDeque<Pair<Int, String>>()
     private lateinit var server: HttpServer
-    private lateinit var service: GeminiService
+    private lateinit var service: GeminiClient
 
     @BeforeEach
     fun setUp() {
@@ -46,7 +46,7 @@ class GeminiServiceHttpTest {
         }
         server.start()
         service =
-            GeminiService(
+            GeminiClient(
                 apiKey = "test-key",
                 models = listOf("first-model", "second-model"),
                 baseUrl = "http://127.0.0.1:${server.address.port}/models",

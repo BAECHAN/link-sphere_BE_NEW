@@ -37,9 +37,9 @@ class EmailMaskingLogCustomizerTest {
 
     @Test
     fun `message의 이메일을 가리고 나머지 문장은 그대로 둔다`() {
-        val log = encode("[MailService] 발송 실패(to=user.name+tag@example.co.kr)")
+        val log = encode("[MailClient] 발송 실패(to=user.name+tag@example.co.kr)")
 
-        assertEquals("[MailService] 발송 실패(to=<email>)", log["message"].asString())
+        assertEquals("[MailClient] 발송 실패(to=<email>)", log["message"].asString())
     }
 
     @Test

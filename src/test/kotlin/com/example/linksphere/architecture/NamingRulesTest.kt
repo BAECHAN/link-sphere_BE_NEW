@@ -41,10 +41,11 @@ class NamingRulesTest {
     // 목록을 다른 값과 함께 담은 타입. 안의 목록이 빌 수 있어 find가 돌려줘도 된다
     private val listWrappers: Set<KClass<*>> = setOf(KeysetSlice::class, LikedPostIds::class)
 
-    // 스캔이 아무것도 못 찾아 조용히 통과하는 것을 막는 하한선 - 정확한 개수가 아니다(2026-12 기준 함수 1,200개 이상, 빈 71개.
+    // 스캔이 아무것도 못 찾아 조용히 통과하는 것을 막는 하한선 - 정확한 개수가 아니다(2026-12 기준 함수 1,200개 이상, 빈 71개, *Service 26개.
     // 함수에는 data class의 copy처럼 컴파일러가 만든 것도 든다)
     private val minimumFunctionCount = 800
     private val minimumBeanCount = 40
+    private val minimumServiceCount = 20
 
     // 컴파일러가 만든 익명 클래스(`…$$inlined$compareBy$1`)는 뺀다 - 이름을 우리가 짓지 않고, 바깥 클래스 정보가 맞지 않아
     // 리플렉션이 IncompatibleClassChangeError를 낸다
@@ -175,6 +176,24 @@ class NamingRulesTest {
         )
     }
 
+    // 밖으로 나가는 느린 호출인지 부르는 쪽에서 이름으로 알게 한다(2026-12-21 사용자 결정). Firebase는 넣지 않는다 - FcmService는
+    // 알림을 보내면서 DB의 토큰도 지우는 업무 처리라 *Service가 맞다
+    @Test
+    fun `이름이 Service로 끝나는 클래스는 외부 호출 도구를 직접 쓰지 않는다`() {
+        val services = classes.filter { it.simpleName.endsWith("Service") }
+        val violations =
+            services
+                .filter { service -> service.directDependenciesFromSelf.any { usesExternalCallTool(it.targetClass) } }
+                .map { it.simpleName }
+                .sorted()
+
+        assertTrue(services.size >= minimumServiceCount, "*Service를 최소 $minimumServiceCount 개 찾아야 하는데 ${services.size}개만 찾았다.")
+        assertTrue(
+            violations.isEmpty(),
+            "외부 서비스를 부르는 클래스는 *Client로 이름 짓는다(${docFile.path} §3 \"역할 접미사\"):\n" + violations.joinToString("\n") { "  - $it" },
+        )
+    }
+
     // 예외 목록에 이미 없어진 항목이 남으면 같은 이름이 다시 생겨도 조용히 통과한다(ModuleBoundaryRulesTest와 같은 방식)
     @Test
     fun `예외 목록의 항목은 모두 실제로 쓰인다`() {
@@ -201,6 +220,10 @@ class NamingRulesTest {
             !outermost.simpleName.endsWith("RepositoryCustom") &&
             !outermost.simpleName.endsWith("RepositoryImpl")
     }
+
+    private fun usesExternalCallTool(target: JavaClass): Boolean = target.name == "org.springframework.web.client.RestClient" ||
+        target.packageName.startsWith("software.amazon.awssdk") ||
+        target.packageName.startsWith("java.net.http")
 
     // `findById`·`check`는 걸리고 `issue`·`finder`처럼 글자만 겹치는 이름은 걸리지 않는다
     private fun List<NamedFunction>.named(verb: String): List<NamedFunction> = filter { Regex("$verb([A-Z].*)?").matches(it.name) }

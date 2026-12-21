@@ -2,7 +2,7 @@ package com.example.linksphere.infra.mail
 
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
-import org.springframework.stereotype.Service
+import org.springframework.stereotype.Component
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient
 import software.amazon.awssdk.regions.Region
 import software.amazon.awssdk.services.ses.SesClient
@@ -19,11 +19,11 @@ import software.amazon.awssdk.services.ses.model.SendEmailRequest
  * 비어있으면(SES 발신 식별자 미검증 - 도메인 미확정 상태) 발송 자체를 건너뛴다 -
  * Phase 0의 ORIGIN_VERIFY_SECRET 미설정 시 fail-open과 같은 원칙.
  */
-@Service
-class MailService(
+@Component
+class MailClient(
     @Value("\${app.mail.from:}") private val fromAddress: String,
 ) {
-    private val logger = LoggerFactory.getLogger(MailService::class.java)
+    private val logger = LoggerFactory.getLogger(MailClient::class.java)
 
     // LambdaSelfInvoker와 같이 실제 클라이언트는 복원 뒤 첫 발송에서 만들고(lazy), HTTP 클라이언트는
     // UrlConnectionHttpClient로 명시한다. SDK 초기화는 LambdaHandler.warmUpAwsSdk가 스냅샷 전에 해 둔다.
@@ -38,7 +38,7 @@ class MailService(
 
     fun send(to: String, subject: String, htmlBody: String) {
         if (fromAddress.isBlank()) {
-            logger.warn("[MailService] app.mail.from 미설정 - 발송 생략(to=$to)")
+            logger.warn("[MailClient] app.mail.from 미설정 - 발송 생략(to=$to)")
             return
         }
 
@@ -60,7 +60,7 @@ class MailService(
                     .build()
             sesClient.sendEmail(request)
         } catch (e: Exception) {
-            logger.error("[MailService] 발송 실패(to=$to): ${e.message}")
+            logger.error("[MailClient] 발송 실패(to=$to): ${e.message}")
         }
     }
 }

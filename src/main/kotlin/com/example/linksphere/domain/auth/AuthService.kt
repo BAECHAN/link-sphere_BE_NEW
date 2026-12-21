@@ -12,7 +12,7 @@ import com.example.linksphere.global.common.TransactionCallbacks
 import com.example.linksphere.global.exception.InvalidActionTokenException
 import com.example.linksphere.global.exception.InvalidCredentialsException
 import com.example.linksphere.global.ratelimit.RateLimitService
-import com.example.linksphere.infra.mail.MailService
+import com.example.linksphere.infra.mail.MailClient
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
@@ -30,7 +30,7 @@ class AuthService(
     private val rateLimitService: RateLimitService,
     private val passwordAttemptLimiter: PasswordAttemptLimiter,
     private val memberActionTokenRepository: MemberActionTokenRepository,
-    private val mailService: MailService,
+    private val mailClient: MailClient,
     @Value("\${app.frontend.url:}") private val frontendUrl: String,
 ) {
 
@@ -74,7 +74,7 @@ class AuthService(
         // 가입한 줄 알고 여러 번 틀린 뒤 가입한 이메일은 이미 잠겨 있을 수 있다. 없던 회원이라 지킬 비밀번호가 없었다
         passwordAttemptLimiter.clearLogin(account.email)
 
-        // 발송(토큰 생성 포함)이 실패해도 가입 자체는 성공해야 한다 - MailService 자신도
+        // 발송(토큰 생성 포함)이 실패해도 가입 자체는 성공해야 한다 - MailClient 자신도
         // 내부에서 예외를 삼키지만, 토큰 저장 등 그 앞단이 실패하는 경우까지 방어한다.
         try {
             sendVerificationEmail(UUID.fromString(account.id), account.email)
@@ -139,10 +139,10 @@ class AuthService(
         // 경로는 FE 라우트(FE src/shared/config/route-paths.ts의 AUTH.VERIFY_EMAIL)와 같아야 한다
         val link = "$frontendUrl/auth/verify-email?token=$raw"
         // 메일은 토큰이 커밋된 뒤에 보낸다 - 같은 트랜잭션 안에서 먼저 보내면 커밋이 실패했을 때(예: 동시 가입으로 회원
-        // INSERT가 막힘) DB에 없는 토큰의 링크가 이미 나가 있다. MailService는 실패해도 로그만 남겨 커밋 뒤 예외가 새지
+        // INSERT가 막힘) DB에 없는 토큰의 링크가 이미 나가 있다. MailClient는 실패해도 로그만 남겨 커밋 뒤 예외가 새지
         // 않는다(CommentService의 이미지 삭제와 같은 방식, docs/plans/2026-10-25-be-architecture-audit.md PR5).
         TransactionCallbacks.afterCommit {
-            mailService.send(
+            mailClient.send(
                 email,
                 "이메일 인증 안내",
                 "<p>아래 링크를 눌러 이메일 인증을 완료해주세요. 24시간 동안 유효합니다.</p><p><a href=\"$link\">$link</a></p>",

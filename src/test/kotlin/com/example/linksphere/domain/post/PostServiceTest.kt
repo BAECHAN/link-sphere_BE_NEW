@@ -26,7 +26,7 @@ import com.example.linksphere.global.exception.LoginRequiredException
 import com.example.linksphere.global.exception.PostNotFoundException
 import com.example.linksphere.global.exception.RateLimitExceededException
 import com.example.linksphere.global.ratelimit.RateLimitService
-import com.example.linksphere.infra.ai.GeminiService
+import com.example.linksphere.infra.ai.GeminiClient
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -82,7 +82,7 @@ class PostServiceTest {
 
     @Mock private lateinit var safeUrlValidator: SafeUrlValidator
 
-    @Mock private lateinit var geminiService: GeminiService
+    @Mock private lateinit var geminiClient: GeminiClient
 
     @Mock private lateinit var memberService: MemberService
 
@@ -111,8 +111,8 @@ class PostServiceTest {
                 eventPublisher = eventPublisher,
                 urlMetadataExtractor = urlMetadataExtractor,
                 safeUrlValidator = safeUrlValidator,
-                // 검색 흐름은 실제 PostSearchFlow에 mock GeminiService를 물려 임베딩·자판 보정을 예전과 같은 단언으로 본다
-                postSearchFlow = PostSearchFlow(geminiService),
+                // 검색 흐름은 실제 PostSearchFlow에 mock GeminiClient를 물려 임베딩·자판 보정을 예전과 같은 단언으로 본다
+                postSearchFlow = PostSearchFlow(geminiClient),
                 memberService = memberService,
                 linkPreviewService = linkPreviewService,
                 // 등록·수정의 저장 규칙도 실제 구현에 mock 저장소를 물려 예전과 같은 단언으로 본다
@@ -973,7 +973,7 @@ class PostServiceTest {
     @Test
     fun `getPostsByCursor는 검색 첫 쪽에서 의미 검색 여부를 cursor에 담고 건수를 센다`() {
         val embedding = floatArrayOf(1f)
-        `when`(geminiService.embedQuery(PostEmbeddingText.query("spring"))).thenReturn(embedding)
+        `when`(geminiClient.embedQuery(PostEmbeddingText.query("spring"))).thenReturn(embedding)
         `when`(postRepository.findPostsAfter(PostListQuery(currentUserId = null, search = "spring", queryEmbedding = embedding), PostListSort.RELEVANCE, null, 10, withTotal = true))
             .thenReturn(KeysetSlice(listOf(searchPost()), relevanceKeys, 5L))
 
@@ -987,7 +987,7 @@ class PostServiceTest {
     fun `getPostsByCursor는 의미 검색으로 시작한 다음 쪽에서 임베딩을 다시 받고 건수는 세지 않는다`() {
         val embedding = floatArrayOf(1f)
         var consumed = 0
-        `when`(geminiService.embedQuery(PostEmbeddingText.query("spring"))).thenReturn(embedding)
+        `when`(geminiClient.embedQuery(PostEmbeddingText.query("spring"))).thenReturn(embedding)
         `when`(postRepository.findPostsAfter(PostListQuery(currentUserId = null, search = "spring", queryEmbedding = embedding), PostListSort.RELEVANCE, relevanceKeys, 10))
             .thenReturn(KeysetSlice(listOf(searchPost()), relevanceKeys))
 
@@ -1012,7 +1012,7 @@ class PostServiceTest {
                 throw AssertionError("호출 한도를 쓰면 안 된다")
             }
 
-        verifyNoInteractions(geminiService)
+        verifyNoInteractions(geminiClient)
         assertEquals(false, relevanceState(result.nextCursor).semantic)
     }
 
@@ -1023,13 +1023,13 @@ class PostServiceTest {
 
         val result = postService.getPostsByCursor(null, "spring", null, null, relevanceCursor(semantic = true), 10, null) { false }
 
-        verifyNoInteractions(geminiService)
+        verifyNoInteractions(geminiClient)
         assertEquals(false, relevanceState(result.nextCursor).semantic)
     }
 
     @Test
     fun `getPostsByCursor는 뒤쪽에서 임베딩이 실패하면 키워드로 내려가 뒤쪽도 그대로 유지한다`() {
-        `when`(geminiService.embedQuery(PostEmbeddingText.query("spring"))).thenReturn(null)
+        `when`(geminiClient.embedQuery(PostEmbeddingText.query("spring"))).thenReturn(null)
         `when`(postRepository.findPostsAfter(PostListQuery(currentUserId = null, search = "spring"), PostListSort.RELEVANCE, relevanceKeys, 10))
             .thenReturn(KeysetSlice(listOf(searchPost()), relevanceKeys))
 
@@ -1040,7 +1040,7 @@ class PostServiceTest {
 
     @Test
     fun `getPostsByCursor는 첫 쪽이 비면 자판 보정으로 재검색하고 cursor에 표시한다`() {
-        `when`(geminiService.embedQuery(PostEmbeddingText.query("spdlqj"))).thenReturn(null)
+        `when`(geminiClient.embedQuery(PostEmbeddingText.query("spdlqj"))).thenReturn(null)
         `when`(postRepository.findPostsAfter(PostListQuery(currentUserId = null, search = "spdlqj"), PostListSort.RELEVANCE, null, 10, withTotal = true))
             .thenReturn(KeysetSlice(emptyList(), null, 0L))
         `when`(postRepository.findPostsAfter(PostListQuery(currentUserId = null, search = "네이버"), PostListSort.RELEVANCE, null, 10, withTotal = true))
@@ -1060,7 +1060,7 @@ class PostServiceTest {
 
         val result = postService.getPostsByCursor(null, "spdlqj", null, null, relevanceCursor(semantic = false, corrected = true), 10, null)
 
-        verifyNoInteractions(geminiService)
+        verifyNoInteractions(geminiClient)
         assertEquals("네이버", result.correctedSearch)
         assertEquals(true, relevanceState(result.nextCursor).corrected)
     }
@@ -1087,7 +1087,7 @@ class PostServiceTest {
                 throw AssertionError("호출 한도를 쓰면 안 된다")
             }
 
-        verifyNoInteractions(geminiService)
+        verifyNoInteractions(geminiClient)
         assertNull(result.nextCursor)
     }
 
@@ -1195,15 +1195,15 @@ class PostServiceTest {
     fun `getPostsByCursor는 검색어 임베딩을 필터의 id 조회보다 먼저 부른다`() {
         val botId = UUID.randomUUID()
         val embedding = floatArrayOf(1f)
-        `when`(geminiService.embedQuery(PostEmbeddingText.query("spring"))).thenReturn(embedding)
+        `when`(geminiClient.embedQuery(PostEmbeddingText.query("spring"))).thenReturn(embedding)
         `when`(memberService.findBotIds()).thenReturn(setOf(botId))
         `when`(postRepository.findPostsAfter(PostListQuery(currentUserId = null, excludedAuthorIds = setOf(botId), search = "spring", queryEmbedding = embedding), PostListSort.RELEVANCE, null, 10, withTotal = true))
             .thenReturn(KeysetSlice(listOf(searchPost()), relevanceKeys, 1L))
 
         postService.getPostsByCursor(null, "spring", "excludeBots", null, null, 10, null)
 
-        val order = inOrder(geminiService, memberService)
-        order.verify(geminiService).embedQuery(PostEmbeddingText.query("spring"))
+        val order = inOrder(geminiClient, memberService)
+        order.verify(geminiClient).embedQuery(PostEmbeddingText.query("spring"))
         order.verify(memberService).findBotIds()
     }
 
@@ -1292,7 +1292,7 @@ class PostServiceTest {
             postService.getPostsByCursor(null, null, filter, null, null, 10, null)
         }
 
-        verifyNoInteractions(postRepository, memberService, geminiService)
+        verifyNoInteractions(postRepository, memberService, geminiClient)
     }
 
     // 봇 제외는 로그인과 상관없는 값이라 비로그인에게도 그대로 된다

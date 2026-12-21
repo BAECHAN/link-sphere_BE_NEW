@@ -79,7 +79,7 @@ POST /post
         (요약 저장과 독립된 실패 단위 — 실패해도 이미 COMPLETED로 커밋된 요약·태그는 유지)
 ```
 
-요약과 카테고리 분류도 순차 대신 병렬로 실행한다(`GeminiService.analyzeContentAsync`,
+요약과 카테고리 분류도 순차 대신 병렬로 실행한다(`GeminiClient.analyzeContentAsync`,
 `PostCategoryClassifier.classifyAsync`, 기존 `AsyncConfig`의 `ai-async-` 스레드풀
 재사용). 카테고리 분류 입력은 요약이 만들어낼 AI 태그 대신 크롤링 시점의 기존 태그만
 사용하도록 바꿨다 — 순차 의존을 끊어야 병렬화가 가능하기 때문이며, 태그 매칭 1차
@@ -97,7 +97,7 @@ Gemini 호출 횟수는 늘지 않았다. 요청과 답의 모양은 §7). `Post
 재크롤링하는 `PostService.updatePost`) 이 폴백의 대상이 아니다.
 
 요약·태그·카테고리 저장(`PostAIResultProcessor.saveResult`)이 커밋된 뒤, `PostAIService.analyzePost`는
-`GeminiService.embedDocument`로 임베딩(`gemini-embedding-2` 모델, 768차원)을 만들어
+`GeminiClient.embedDocument`로 임베딩(`gemini-embedding-2` 모델, 768차원)을 만들어
 `PostAIResultProcessor.saveEmbedding`으로 저장한다. 이 호출은 `runCatching`으로 감싸져 있어 임베딩 생성이
 실패해도(모델 호출 오류 등) 이미 커밋된 `aiStatus=COMPLETED`와 요약·태그를 `FAILED`로
 되돌리지 않는다 — 요약과 임베딩은 서로 독립된 실패 단위다. `PostEmbeddingBackfillRunner`
@@ -135,8 +135,8 @@ FE는 이 필드 전체로 UI를 분기하지는 않지만, `NONE` 값 하나는
 소비하는 로직이 별도로 필요하다.
 
 관련 파일: `global/job/JobPublisher`·`JobRunner`, `infra/aws/LambdaJobPublisher`, `AIAnalysisJobHandler`,
-`PostAIService.analyzePost`, `GeminiService.analyzeContentAsync`,
-`PostCategoryClassifier.classifyAsync`, `GeminiService.embedDocument`,
+`PostAIService.analyzePost`, `GeminiClient.analyzeContentAsync`,
+`PostCategoryClassifier.classifyAsync`, `GeminiClient.embedDocument`,
 `PostAIResultProcessor`
 
 ### 2.2 로컬 환경에서는 같은 프로세스에서 처리한다 (2026-11-16부터)
@@ -402,7 +402,7 @@ TAGS: AI, 학습, 미래 교육, 자기계발
 **실행 중 겪은 시행착오 — Gemini 무료 티어 일일 쿼터 소진**: 확장 전 첫
 `--commit` 실행에서 27건을 순차 처리하던 중 후반부에서
 `429 Too Many Requests`(`generativelanguage.googleapis.com/generate_content_free_tier_...`)
-가 연달아 발생했다. `GeminiService.generateContent`의 모델 폴백(429 시
+가 연달아 발생했다. `GeminiClient.generateContent`의 모델 폴백(429 시
 `gemini-3.1-flash-lite`로 전환)도 같은 계정의 무료 티어를 공유해 함께
 소진됐다. 이는 코드 버그가 아니라 실제 쿼터 문제였다 — 판정 로직이 의도대로
 "응답 자체가 실패한 경우"를 `FAILED`로 남긴 것이 확인됐다. 쿼터 리셋
@@ -1004,7 +1004,7 @@ _"강제되는 경계로 여기지 말라"_ (번역, [OWASP](https://cheatsheets
 
 ### 7.3 프롬프트·스키마·모델을 바꿀 때
 
-가짜 서버로 도는 `GeminiServiceHttpTest`는 필드 이름이 틀려 Google이 400을 주는 것을 못 잡는다. 400이면 예비 모델로도 넘어가지 않아
+가짜 서버로 도는 `GeminiClientHttpTest`는 필드 이름이 틀려 Google이 400을 주는 것을 못 잡는다. 400이면 예비 모델로도 넘어가지 않아
 새 글이 모두 `FAILED`가 되므로, 병합 전에 진짜 Gemini를 한 번 부른다. DB에는 연결하지 않고 12번 부른다
 (요약이 한국어가 아니거나 Google이 과부하(5xx)라 다시 부르면 그만큼 늘어난다).
 
