@@ -130,8 +130,18 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── CommentMemberEventListener.kt # 회원 영구 삭제 때 그 회원의 댓글 좋아요 삭제
 │   │   ├── CommentPostEventListener.kt  # 글 삭제 직전에 그 글 댓글의 스토리지 이미지 정리
 │   │   ├── CommentCountAdapter.kt       # post의 PostCommentPort 구현(글별 댓글 수)
+│   │   ├── NotificationCommentAdapter.kt # notification의 NotificationCommentPort 구현(댓글의 작성자·내용)
 │   │   ├── CommentReactionRepository.kt
 │   │   └── TableCommentReaction.kt
+│   ├── notification/                    # 서버에 저장하는 알림함(푸시는 infra/fcm)
+│   │   ├── NotificationController.kt    # 목록·요약(숫자)·확인·읽음
+│   │   ├── NotificationDTO.kt
+│   │   ├── NotificationService.kt       # 저장(댓글 등록과 같은 트랜잭션)·조회·확인·읽음·90일 삭제
+│   │   ├── NotificationFinder.kt        # 알림을 cursor로 읽음(볼 수 있는 글의 제목은 post에 물음)
+│   │   ├── NotificationCommentPort.kt   # 알림에 보일 댓글의 내용을 묻는 약속(comment가 구현)
+│   │   ├── NotificationMemberEventListener.kt # 회원 영구 삭제 때 그 회원이 받은 알림 삭제
+│   │   ├── NotificationRepository.kt
+│   │   └── TableNotification.kt
 │   ├── interaction/                     # 좋아요·북마크(폴더 다중 소속 포함) 도메인
 │   │   ├── InteractionController.kt     # 좋아요·북마크 저장/해제 + 폴더 소속 추가/제거
 │   │   ├── InteractionService.kt
@@ -362,6 +372,15 @@ Bookmark Folder 섹션 참고.
 | -------- | --------------------- | ------------------- | ---- |
 | `POST`   | `/fcm/token`          | FCM 토큰 등록       | ✅   |
 | `POST`   | `/fcm/token/deletion` | FCM 토큰 해제       | ✅   |
+
+### 📥 Notification (`/notifications`)
+
+| Method   | Endpoint                 | 설명                                                          | 인증 |
+| -------- | ------------------------ | ------------------------------------------------------------- | ---- |
+| `GET`    | `/notifications`         | 받은 알림 목록 (cursor)                                       | ✅   |
+| `GET`    | `/notifications/summary` | 확인하지 않은 알림 수와 읽지 않은 알림                        | ✅   |
+| `POST`   | `/notifications/seen`    | 넘긴 알림과 그보다 먼저 온 알림을 확인함으로 바꾼다           | ✅   |
+| `POST`   | `/notifications/read`    | 넘긴 알림을 읽음으로 바꾼다                                   | ✅   |
 
 ### 📤 Upload (`/upload`)
 

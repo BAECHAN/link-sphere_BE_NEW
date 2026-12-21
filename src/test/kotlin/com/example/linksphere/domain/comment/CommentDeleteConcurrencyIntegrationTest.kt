@@ -1,6 +1,8 @@
 package com.example.linksphere.domain.comment
 
 import com.example.linksphere.domain.member.MemberService
+import com.example.linksphere.domain.notification.NotificationFinder
+import com.example.linksphere.domain.notification.NotificationService
 import com.example.linksphere.domain.post.PostLinkParser
 import com.example.linksphere.domain.post.PostLookupService
 import com.example.linksphere.global.common.AdvisoryLock
@@ -33,7 +35,7 @@ import java.util.concurrent.TimeUnit
 // 잡는다 - 댓글을 읽은 뒤이고 저장하기 전이다. 그때 다른 스레드에서 겹치는 요청을 보내고, 끝나거나 잠금을 기다리기 시작하면
 // 원래 요청을 이어 간다. 두 커밋이 실제로 겹쳐야 하므로 테스트 트랜잭션 밖에서 돌고 끝나면 지운다.
 @PostgresIntegrationTest
-@Import(CommentService::class, CommentImageService::class, MyCommentFinder::class, AdvisoryLock::class, MemberService::class, PostLookupService::class, PostLinkParser::class, UploadedImageUrls::class)
+@Import(CommentService::class, NotificationService::class, NotificationFinder::class, NotificationCommentAdapter::class, CommentImageService::class, MyCommentFinder::class, AdvisoryLock::class, MemberService::class, PostLookupService::class, PostLinkParser::class, UploadedImageUrls::class)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Timeout(30)
 class CommentDeleteConcurrencyIntegrationTest {

@@ -6,11 +6,14 @@ import com.example.linksphere.domain.comment.CommentImageService
 import com.example.linksphere.domain.comment.CommentPostEventListener
 import com.example.linksphere.domain.comment.CommentService
 import com.example.linksphere.domain.comment.MyCommentFinder
+import com.example.linksphere.domain.comment.NotificationCommentAdapter
 import com.example.linksphere.domain.interaction.PostInteractionAdapter
 import com.example.linksphere.domain.linkpreview.LinkPreviewService
 import com.example.linksphere.domain.linkpreview.SafeUrlValidator
 import com.example.linksphere.domain.linkpreview.UrlMetadataExtractor
 import com.example.linksphere.domain.member.MemberService
+import com.example.linksphere.domain.notification.NotificationFinder
+import com.example.linksphere.domain.notification.NotificationService
 import com.example.linksphere.global.common.AdvisoryLock
 import com.example.linksphere.global.common.SupabaseStorageClient
 import com.example.linksphere.global.ratelimit.RateLimitService
@@ -41,7 +44,7 @@ import java.util.UUID
  * 순서는 PostServiceTest가 본다.
  */
 @PostgresIntegrationTest
-@Import(PostService::class, PostWriteProcessor::class, PostSearchFlow::class, PostResponseAssembler::class, PostInteractionAdapter::class, CommentService::class, CommentImageService::class, MyCommentFinder::class, CommentCountAdapter::class, CommentPostEventListener::class, PostLookupService::class, PostLinkParser::class, UploadedImageUrls::class, CategoryService::class, MemberService::class)
+@Import(PostService::class, PostWriteProcessor::class, PostSearchFlow::class, PostResponseAssembler::class, PostInteractionAdapter::class, CommentService::class, NotificationService::class, NotificationFinder::class, NotificationCommentAdapter::class, CommentImageService::class, MyCommentFinder::class, CommentCountAdapter::class, CommentPostEventListener::class, PostLookupService::class, PostLinkParser::class, UploadedImageUrls::class, CategoryService::class, MemberService::class)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class PostDeleteCommentImageIntegrationTest {
 

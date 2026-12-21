@@ -6,11 +6,14 @@ import com.example.linksphere.domain.comment.CommentImageService
 import com.example.linksphere.domain.comment.CommentPostEventListener
 import com.example.linksphere.domain.comment.CommentService
 import com.example.linksphere.domain.comment.MyCommentFinder
+import com.example.linksphere.domain.comment.NotificationCommentAdapter
 import com.example.linksphere.domain.interaction.PostInteractionAdapter
 import com.example.linksphere.domain.linkpreview.LinkPreviewService
 import com.example.linksphere.domain.linkpreview.SafeUrlValidator
 import com.example.linksphere.domain.linkpreview.UrlMetadataExtractor
 import com.example.linksphere.domain.member.MemberService
+import com.example.linksphere.domain.notification.NotificationFinder
+import com.example.linksphere.domain.notification.NotificationService
 import com.example.linksphere.global.common.AdvisoryLock
 import com.example.linksphere.global.common.SupabaseStorageClient
 import com.example.linksphere.global.ratelimit.RateLimitService
@@ -36,7 +39,7 @@ import java.util.UUID
  * id 집합만 넘긴다 - 두 문장으로 나뉘어도 결과(대소문자 무시 부분 일치, 탈퇴 신청 중인 회원 제외, 쪽 경계)가 같은지 확인한다.
  */
 @PostgresIntegrationTest
-@Import(PostService::class, PostWriteProcessor::class, PostSearchFlow::class, PostResponseAssembler::class, PostInteractionAdapter::class, CommentService::class, CommentImageService::class, MyCommentFinder::class, CommentCountAdapter::class, CommentPostEventListener::class, PostLookupService::class, PostLinkParser::class, UploadedImageUrls::class, CategoryService::class, MemberService::class)
+@Import(PostService::class, PostWriteProcessor::class, PostSearchFlow::class, PostResponseAssembler::class, PostInteractionAdapter::class, CommentService::class, NotificationService::class, NotificationFinder::class, NotificationCommentAdapter::class, CommentImageService::class, MyCommentFinder::class, CommentCountAdapter::class, CommentPostEventListener::class, PostLookupService::class, PostLinkParser::class, UploadedImageUrls::class, CategoryService::class, MemberService::class)
 class PostAuthorFilterIntegrationTest {
 
     @Autowired private lateinit var postService: PostService

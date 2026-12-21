@@ -3,6 +3,8 @@ package com.example.linksphere.domain.comment
 import com.example.linksphere.domain.linkpreview.UrlMetadata
 import com.example.linksphere.domain.linkpreview.UrlMetadataExtractor
 import com.example.linksphere.domain.member.MemberService
+import com.example.linksphere.domain.notification.NotificationFinder
+import com.example.linksphere.domain.notification.NotificationService
 import com.example.linksphere.domain.post.PostLinkParser
 import com.example.linksphere.domain.post.PostLookupService
 import com.example.linksphere.global.common.AdvisoryLock
@@ -38,7 +40,7 @@ import javax.sql.DataSource
 // Phase 1). "크롤링 도중"은 크롤러 대역이 불리는 순간 새 트랜잭션(REQUIRES_NEW)으로 수정·삭제를 커밋해 만든다
 // (BookmarkFolderRepositoryIntegrationTest와 같은 방식). 두 커밋이 실제로 겹쳐야 하므로 테스트 트랜잭션 밖에서 돌고 끝나면 지운다.
 @PostgresIntegrationTest
-@Import(CommentService::class, CommentImageService::class, MyCommentFinder::class, CommentPostProcessService::class, AdvisoryLock::class, MemberService::class, PostLookupService::class, PostLinkParser::class, UploadedImageUrls::class)
+@Import(CommentService::class, NotificationService::class, NotificationFinder::class, NotificationCommentAdapter::class, CommentImageService::class, MyCommentFinder::class, CommentPostProcessService::class, AdvisoryLock::class, MemberService::class, PostLookupService::class, PostLinkParser::class, UploadedImageUrls::class)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class CommentPostProcessConcurrencyIntegrationTest {
 

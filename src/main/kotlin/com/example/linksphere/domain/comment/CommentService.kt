@@ -2,6 +2,8 @@ package com.example.linksphere.domain.comment
 
 import com.example.linksphere.domain.member.MemberProfile
 import com.example.linksphere.domain.member.MemberService
+import com.example.linksphere.domain.notification.NotificationService
+import com.example.linksphere.domain.notification.NotificationType
 import com.example.linksphere.domain.post.PostLinkParser
 import com.example.linksphere.domain.post.PostLinkPreview
 import com.example.linksphere.domain.post.PostLookupService
@@ -62,6 +64,7 @@ class CommentService(
     private val memberService: MemberService,
     private val commentReactionRepository: CommentReactionRepository,
     private val commentImageService: CommentImageService,
+    private val notificationService: NotificationService,
     private val eventPublisher: ApplicationEventPublisher,
     private val advisoryLock: AdvisoryLock,
     private val rateLimitService: RateLimitService,
@@ -194,12 +197,17 @@ class CommentService(
             )
         val saved = commentRepository.save(comment)
 
-        // 알림·링크 프리뷰는 요청 경로 밖(커밋 후 별도 Lambda)에서 처리한다 - CommentPostProcessService 참고.
-        // 알림 조건(루트 댓글만, 자기 자신 제외)은 지금 판정해 이벤트에 실어 보낸다 - 이 함수는 루트 댓글만 만든다
+        // 알림 조건(루트 댓글만, 자기 자신 제외)은 지금 판정한다 - 이 함수는 루트 댓글만 만든다
         // (답글은 createReply). 예전의 parentId 인자는 HTTP로 넘어오는 길이 없어 2026-10-26에 지웠다.
-        eventPublisher.publishEvent(
-            CommentPostProcessEvent(commentId = saved.id, notify = postAuthorId != userId),
-        )
+        val notify = postAuthorId != userId
+
+        // 알림함에는 지금 넣는다 - 커밋 뒤의 푸시가 실패해도 다시 볼 수 있어야 한다
+        if (notify) {
+            notificationService.record(postAuthorId, NotificationType.COMMENT, saved.postId, saved.id, saved.createdAt)
+        }
+
+        // 푸시·링크 프리뷰는 요청 경로 밖(커밋 후 별도 Lambda)에서 처리한다 - CommentPostProcessService 참고.
+        eventPublisher.publishEvent(CommentPostProcessEvent(commentId = saved.id, notify = notify))
 
         return toCommentResponse(saved, member)
     }
@@ -269,11 +277,14 @@ class CommentService(
             )
         val saved = commentRepository.save(comment)
 
-        // 알림·링크 프리뷰는 요청 경로 밖(커밋 후 별도 Lambda)에서 처리한다 - CommentPostProcessService 참고.
-        // 알림 조건(자기 자신 제외)은 지금 판정해 이벤트에 실어 보낸다.
-        eventPublisher.publishEvent(
-            CommentPostProcessEvent(commentId = saved.id, notify = parent.userId != userId),
-        )
+        // createComment와 같고 받는 사람만 부모 댓글을 쓴 사람이다
+        val notify = parent.userId != userId
+
+        if (notify) {
+            notificationService.record(parent.userId, NotificationType.REPLY, saved.postId, saved.id, saved.createdAt)
+        }
+
+        eventPublisher.publishEvent(CommentPostProcessEvent(commentId = saved.id, notify = notify))
 
         return toCommentResponse(saved, member)
     }
@@ -319,8 +330,9 @@ class CommentService(
         commentImageService.deleteUnusedImages(commentId, previousContent = comment.content, newContent = "")
 
         // 톰스톤은 comments row가 살아남아 FK 캐스케이드가 발동하지 않으므로 명시 삭제가 유일한 수단이다.
-        // 하드 삭제 경로에서는 comment_reactions FK ON DELETE CASCADE 가 백스톱으로 남는다.
+        // 하드 삭제 경로에서는 comment_reactions·notifications FK ON DELETE CASCADE 가 백스톱으로 남는다.
         commentReactionRepository.deleteByCommentId(commentId)
+        notificationService.deleteByComment(commentId)
 
         val hasReplies = commentRepository.existsByParentId(commentId)
         if (hasReplies) {

@@ -4,6 +4,7 @@ import com.example.linksphere.domain.auth.MemberSessionService
 import com.example.linksphere.domain.auth.SessionMemberEventListener
 import com.example.linksphere.domain.comment.CommentMemberEventListener
 import com.example.linksphere.domain.interaction.InteractionMemberEventListener
+import com.example.linksphere.domain.notification.NotificationMemberEventListener
 import com.example.linksphere.domain.post.PostMemberEventListener
 import com.example.linksphere.global.common.SecureToken
 import com.example.linksphere.infra.fcm.FcmTokenMemberEventListener
@@ -42,6 +43,7 @@ import java.util.UUID
     InteractionMemberEventListener::class,
     CommentMemberEventListener::class,
     PostMemberEventListener::class,
+    NotificationMemberEventListener::class,
     AccountPurgeResidueIntegrationTest.PasswordEncoderConfig::class,
 )
 class AccountPurgeResidueIntegrationTest {
@@ -85,6 +87,7 @@ class AccountPurgeResidueIntegrationTest {
             jdbc.update("INSERT INTO comment_reactions (user_id, comment_id) VALUES (?, ?)", member, comment)
             jdbc.update("INSERT INTO post_views (user_id, post_id) VALUES (?, ?)", member, post)
             jdbc.update("INSERT INTO fcm_tokens (user_id, token) VALUES (?, ?)", member, "token-$member")
+            jdbc.update("INSERT INTO notifications (id, recipient_id, type, post_id, comment_id, created_at) VALUES (gen_random_uuid(), ?, 'COMMENT', ?, ?, now())", member, post, comment)
             jdbc.update(
                 "INSERT INTO member_sessions (id, member_id, access_token_hash, refresh_token_hash, access_expires_at, refresh_expires_at, family_id) " +
                     "VALUES (?, ?, ?, ?, now() + interval '1 hour', now() + interval '1 day', ?)",
@@ -159,7 +162,7 @@ class AccountPurgeResidueIntegrationTest {
         )
     }
 
-    private fun rows(table: String, member: UUID): Int = jdbc.queryForObject("SELECT count(*) FROM $table WHERE user_id = ?", Int::class.java, member)!!
+    private fun rows(table: String, member: UUID): Int = jdbc.queryForObject("SELECT count(*) FROM $table WHERE ${MEMBER_COLUMNS[table] ?: "user_id"} = ?", Int::class.java, member)!!
 
     private fun liveSessions(member: UUID): Int = jdbc.queryForObject("SELECT count(*) FROM member_sessions WHERE member_id = ? AND revoked_at IS NULL", Int::class.java, member)!!
 
@@ -170,7 +173,10 @@ class AccountPurgeResidueIntegrationTest {
 
         // 영구 삭제가 비워야 하는 테이블. 회원 데이터를 담는 테이블이 새로 생기면 여기에 더한다
         private val PURGED_TABLES =
-            listOf("bookmark_folder_items", "bookmark_folders", "bookmarks", "post_reactions", "comment_reactions", "post_views", "fcm_tokens")
+            listOf("bookmark_folder_items", "bookmark_folders", "bookmarks", "post_reactions", "comment_reactions", "post_views", "fcm_tokens", "notifications")
+
+        // 회원 번호 열의 이름이 user_id가 아닌 테이블
+        private val MEMBER_COLUMNS = mapOf("notifications" to "recipient_id")
 
         // 회원 번호가 들었지만 영구 삭제 뒤에도 남기는 테이블
         private val KEPT_TABLES =

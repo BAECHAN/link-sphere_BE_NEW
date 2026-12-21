@@ -2,6 +2,8 @@ package com.example.linksphere.domain.comment
 
 import com.example.linksphere.domain.linkpreview.UrlMetadataExtractor
 import com.example.linksphere.domain.member.MemberService
+import com.example.linksphere.domain.notification.NotificationFinder
+import com.example.linksphere.domain.notification.NotificationService
 import com.example.linksphere.domain.post.PostLinkParser
 import com.example.linksphere.domain.post.PostLookupService
 import com.example.linksphere.global.common.AdvisoryLock
@@ -35,6 +37,9 @@ import java.util.UUID
 @PostgresIntegrationTest
 @Import(
     CommentService::class,
+    NotificationService::class,
+    NotificationFinder::class,
+    NotificationCommentAdapter::class,
     CommentImageService::class,
     MyCommentFinder::class,
     CommentPostProcessService::class,
