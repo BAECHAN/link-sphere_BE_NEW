@@ -125,9 +125,9 @@ class PostWriteProcessor(
         }
 
         if (pageContent != null) {
-            logger.info("[AI Async] PostCreatedEvent 발행 - postId: ${savedPost.id}")
+            logger.info("[AI Async] PostContentCrawledEvent 발행 - postId: ${savedPost.id}")
             eventPublisher.publishEvent(
-                PostCreatedEvent(
+                PostContentCrawledEvent(
                     postId = savedPost.id!!,
                     userId = userId,
                     title = title,
@@ -187,7 +187,7 @@ class PostWriteProcessor(
             post.aiSummary = null
             // 임베딩도 aiSummary와 같은 이유로 리셋한다 - embedding은 insertable/updatable=false라
             // save(post)로는 안 지워지므로 네이티브 UPDATE로 직접 null을 쓴다. 재수집으로 새
-            // PostCreatedEvent가 발행되면(아래) AI 잡이 새 임베딩으로 다시 채운다.
+            // PostContentCrawledEvent가 발행되면(아래) AI 잡이 새 임베딩으로 다시 채운다.
             postRepository.updateEmbedding(id, null)
         } else if (metadata != null) {
             // 제목만 비운 재수집은 "제목을 다시 가져와 달라"지 "이 글을 초기화해 달라"가 아니다.
@@ -220,9 +220,9 @@ class PostWriteProcessor(
         val savedPost = postRepository.save(post)
 
         if (pageContent != null) {
-            logger.info("[AI Async] 재수집으로 PostCreatedEvent 발행 - postId: ${savedPost.id}")
+            logger.info("[AI Async] 재수집으로 PostContentCrawledEvent 발행 - postId: ${savedPost.id}")
             eventPublisher.publishEvent(
-                PostCreatedEvent(
+                PostContentCrawledEvent(
                     postId = savedPost.id!!,
                     userId = userId,
                     title = post.title, // metadata.title이 아니라 실제 저장된 제목

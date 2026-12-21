@@ -6,7 +6,7 @@ import org.springframework.stereotype.Component
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.ObjectMapper
 
-// OGThumbnailService.handleOGImageChanged가 커밋 뒤 맡긴 사본 하나를 만든다. 글 등록 응답과 떨어져 돈다(원본 받기에 최대 10초).
+// OGThumbnailService.onPostOGImageChanged가 커밋 뒤 맡긴 사본 하나를 만든다. 글 등록 응답과 떨어져 돈다(원본 받기에 최대 10초).
 @Component
 class OGThumbnailJobHandler(
     private val objectMapper: ObjectMapper,

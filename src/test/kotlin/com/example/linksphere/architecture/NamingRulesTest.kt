@@ -7,6 +7,7 @@ import com.tngtech.archunit.core.importer.ClassFileImporter
 import com.tngtech.archunit.core.importer.ImportOption
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.springframework.context.event.EventListener
 import org.springframework.data.repository.Repository
 import org.springframework.stereotype.Component
 import org.springframework.stereotype.Service
@@ -19,7 +20,7 @@ import kotlin.reflect.full.isSubclassOf
 import kotlin.reflect.jvm.kotlinFunction
 
 /**
- * 함수 이름, 약어 표기, 클래스 접미사 규칙(docs/BE-ARCHITECTURE.md §3 "함수 이름"·"약어 표기"·"역할 접미사"). 이름이 하는 약속(없을 수 있는지, Boolean인지,
+ * 함수 이름, 약어 표기, 클래스 접미사, 이벤트 규칙(docs/BE-ARCHITECTURE.md §3 "함수 이름"·"약어 표기"·"이벤트"·"역할 접미사"). 이름이 하는 약속(없을 수 있는지, Boolean인지,
  * 예외를 던지는지)이 반환형과 어긋나지 않는지 본다. Kotlin nullability를 봐야 해서 ControllerSignatureRulesTest처럼 리플렉션으로
  * 검사한다. private 함수와 파일 최상위 함수도 본다. 이름에 `Job`이 든 함수도 막는다.
  * 약어 표기는 클래스와 필드를 모든 패키지에서, 함수와 매개변수를 아래 "보지 않는 곳"을 뺀 곳에서 본다.
@@ -28,7 +29,7 @@ import kotlin.reflect.jvm.kotlinFunction
  * `global/config`와 루트(프레임워크가 이름을 정한다).
  *
  * 못 막는 것: `require…`·`validate…`가 정말 예외를 던지는지, `get…`이 없을 때 예외를 던지는지는 반환형에 드러나지 않는다 - 리뷰로 본다.
- * 지역 변수의 약어 표기는 리플렉션으로 보이지 않는다.
+ * 지역 변수의 약어 표기는 리플렉션으로 보이지 않는다. 이벤트 이름이 정말 일어난 일을 뜻하는지도 리뷰로 본다.
  */
 class NamingRulesTest {
 
@@ -41,11 +42,13 @@ class NamingRulesTest {
     // 목록을 다른 값과 함께 담은 타입. 안의 목록이 빌 수 있어 find가 돌려줘도 된다
     private val listWrappers: Set<KClass<*>> = setOf(KeysetSlice::class, LikedPostIds::class)
 
-    // 스캔이 아무것도 못 찾아 조용히 통과하는 것을 막는 하한선 - 정확한 개수가 아니다(2026-12 기준 함수 1,200개 이상, 빈 71개, *Service 26개.
-    // 함수에는 data class의 copy처럼 컴파일러가 만든 것도 든다)
+    // 스캔이 아무것도 못 찾아 조용히 통과하는 것을 막는 하한선 - 정확한 개수가 아니다(2026-12 기준 함수 1,200개 이상, 빈 71개, *Service 26개,
+    // 이벤트를 받는 함수 12개, 이벤트 7개. 함수에는 data class의 copy처럼 컴파일러가 만든 것도 든다)
     private val minimumFunctionCount = 800
     private val minimumBeanCount = 40
     private val minimumServiceCount = 20
+    private val minimumListenerCount = 8
+    private val minimumEventCount = 5
 
     // 컴파일러가 만든 익명 클래스(`…$$inlined$compareBy$1`)는 뺀다 - 이름을 우리가 짓지 않고, 바깥 클래스 정보가 맞지 않아
     // 리플렉션이 IncompatibleClassChangeError를 낸다
@@ -194,6 +197,43 @@ class NamingRulesTest {
         )
     }
 
+    // handle…은 예외 처리(GlobalExceptionHandler), on…은 이벤트로 가른다. @TransactionalEventListener는 @EventListener를 품고 있어 함께
+    // 걸린다(2026-12-21 사용자 결정)
+    @Test
+    fun `이벤트를 받는 함수의 이름은 on과 이벤트 이름이다`() {
+        val listeners = classes.flatMap { it.methods }.filter { it.isMetaAnnotatedWith(EventListener::class.java) }
+        val violations =
+            listeners
+                .map { listener -> listener to listener.rawParameterTypes.firstOrNull()?.simpleName?.removeSuffix("Event")?.let { "on$it" } }
+                .filter { (listener, expected) -> listener.name != expected }
+                .map { (listener, expected) -> "${listener.owner.simpleName}.${listener.name} -> $expected" }
+                .sorted()
+
+        assertTrue(listeners.size >= minimumListenerCount, "이벤트를 받는 함수를 최소 $minimumListenerCount 개 찾아야 하는데 ${listeners.size}개만 찾았다.")
+        assertTrue(
+            violations.isEmpty(),
+            "이벤트를 받는 함수는 on + 이벤트 이름(끝의 Event는 뺌)으로 짓는다(${docFile.path} §3 \"이벤트\"):\n" + violations.joinToString("\n") { "  - $it" },
+        )
+    }
+
+    // 한 기능이 바깥에 무엇을 알리는지 파일 하나로 보이게 한다(2026-12-21 사용자 결정). 잡에만 넘기는 *JobEvent는 알리는 것이 아니라 뺀다
+    @Test
+    fun `이벤트는 그 기능의 Events 파일에 둔다`() {
+        val events = classes.filter { it.simpleName.endsWith("Event") && !it.simpleName.endsWith("JobEvent") }
+        val violations =
+            events
+                .map { event -> Triple(event.simpleName, event.source.flatMap { it.fileName }.orElse(null), eventsFileName(event)) }
+                .filter { (_, actual, expected) -> actual != expected }
+                .map { (name, actual, expected) -> "$name: $actual -> $expected" }
+                .sorted()
+
+        assertTrue(events.size >= minimumEventCount, "이벤트를 최소 $minimumEventCount 개 찾아야 하는데 ${events.size}개만 찾았다.")
+        assertTrue(
+            violations.isEmpty(),
+            "알리는 이벤트는 그 기능의 <기능>Events.kt에 모은다(${docFile.path} §3 \"이벤트\"):\n" + violations.joinToString("\n") { "  - $it" },
+        )
+    }
+
     // 예외 목록에 이미 없어진 항목이 남으면 같은 이름이 다시 생겨도 조용히 통과한다(ModuleBoundaryRulesTest와 같은 방식)
     @Test
     fun `예외 목록의 항목은 모두 실제로 쓰인다`() {
@@ -224,6 +264,9 @@ class NamingRulesTest {
     private fun usesExternalCallTool(target: JavaClass): Boolean = target.name == "org.springframework.web.client.RestClient" ||
         target.packageName.startsWith("software.amazon.awssdk") ||
         target.packageName.startsWith("java.net.http")
+
+    // domain.post -> PostEvents.kt
+    private fun eventsFileName(event: JavaClass): String = event.packageName.substringAfterLast(".").replaceFirstChar(Char::uppercase) + "Events.kt"
 
     // `findById`·`check`는 걸리고 `issue`·`finder`처럼 글자만 겹치는 이름은 걸리지 않는다
     private fun List<NamedFunction>.named(verb: String): List<NamedFunction> = filter { Regex("$verb([A-Z].*)?").matches(it.name) }

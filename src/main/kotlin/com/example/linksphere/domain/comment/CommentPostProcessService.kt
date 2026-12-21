@@ -32,7 +32,7 @@ class CommentPostProcessService(
     // 계속 처리하면 handleRequest() 반환 후 컨테이너가 얼어붙는 문제를 다시 겪는다.
     // 뒷일로 맡기기만 하고(JobPublisher — 운영은 별도 Lambda 호출) 즉시 리턴한다.
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    fun handleCommentPostProcess(event: CommentPostProcessEvent) {
+    fun onCommentPostProcess(event: CommentPostProcessEvent) {
         logger.info("[Comment PostProcess] 이벤트 수신 (커밋 후), 별도 Lambda 호출로 위임 - commentId: ${event.commentId}")
         jobPublisher.publish(CommentPostProcessJobHandler.JOB_NAME, event, "commentId: ${event.commentId}")
     }

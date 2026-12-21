@@ -184,7 +184,7 @@ class OGThumbnailServiceTest {
         val old = "https://old.example/og.png"
         val new = "https://new.example/og.png"
 
-        service().handleOGImageChanged(PostOGImageChangedEvent(postId, previousOGImage = old, ogImage = new))
+        service().onPostOGImageChanged(PostOGImageChangedEvent(postId, previousOGImage = old, ogImage = new))
 
         val hash = sha256Hex(old).take(12)
         assertEquals(listOf("$postId-$hash.jpg", "$postId-$hash.png"), storage.deletes)
@@ -195,7 +195,7 @@ class OGThumbnailServiceTest {
     fun `글을 지우면 옛 사본만 지우고 잡을 맡기지 않는다`() {
         val old = "https://old.example/og.png"
 
-        service().handleOGImageChanged(PostOGImageChangedEvent(postId, previousOGImage = old, ogImage = null))
+        service().onPostOGImageChanged(PostOGImageChangedEvent(postId, previousOGImage = old, ogImage = null))
 
         assertEquals(2, storage.deletes.size)
         verifyNoInteractions(jobPublisher)
@@ -205,7 +205,7 @@ class OGThumbnailServiceTest {
     fun `새 글은 지울 사본 없이 잡만 맡긴다`() {
         val new = "https://new.example/og.png"
 
-        service().handleOGImageChanged(PostOGImageChangedEvent(postId, previousOGImage = null, ogImage = new))
+        service().onPostOGImageChanged(PostOGImageChangedEvent(postId, previousOGImage = null, ogImage = new))
 
         assertEquals(emptyList<String>(), storage.deletes)
         verify(jobPublisher).publish(OGThumbnailJobHandler.JOB_NAME, OGThumbnailJobEvent(postId, new), "postId: $postId")
@@ -218,7 +218,7 @@ class OGThumbnailServiceTest {
         val new = "https://new.example/og.png"
 
         assertDoesNotThrow {
-            service(failing).handleOGImageChanged(PostOGImageChangedEvent(postId, previousOGImage = "https://old.example/og.png", ogImage = new))
+            service(failing).onPostOGImageChanged(PostOGImageChangedEvent(postId, previousOGImage = "https://old.example/og.png", ogImage = new))
         }
 
         verify(jobPublisher).publish(OGThumbnailJobHandler.JOB_NAME, OGThumbnailJobEvent(postId, new), "postId: $postId")

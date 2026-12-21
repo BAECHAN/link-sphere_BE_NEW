@@ -15,7 +15,7 @@ class PostMemberEventListenerTest {
         val memberId = UUID.randomUUID()
         val postViewRepository = mock(PostViewRepository::class.java)
 
-        PostMemberEventListener(postViewRepository).onPurged(MemberPurgedEvent(memberId))
+        PostMemberEventListener(postViewRepository).onMemberPurged(MemberPurgedEvent(memberId))
 
         verify(postViewRepository).deleteByUserId(memberId)
     }

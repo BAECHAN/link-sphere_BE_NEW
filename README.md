@@ -74,7 +74,7 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── EmailVerificationGate.kt     # 이메일 인증 전 회원의 글·댓글·답글 작성과 링크 미리보기 차단
 │   │   ├── AccountDeletionService.kt    # 회원탈퇴 신청(14일 유예)·유예 만료 시 익명화, 단계마다 이벤트 발행
 │   │   ├── AccountPurgeService.kt       # 유예 만료 계정을 4일마다 익명화하는 예약 작업(feed-crawl EventBridge 룰과 공유)
-│   │   └── MemberLifecycleEvents.kt     # 탈퇴 신청·영구 삭제 이벤트(다른 패키지가 듣고 자기 데이터를 정리)
+│   │   └── MemberEvents.kt              # 탈퇴 신청·영구 삭제 이벤트(다른 패키지가 듣고 자기 데이터를 정리)
 │   ├── post/                            # 게시글 도메인
 │   │   ├── PostController.kt            # 게시글 CRUD + 비공개 토글
 │   │   ├── PostDTO.kt
@@ -92,7 +92,7 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── PostSearchFlow.kt            # 피드·북마크함 공통 검색 흐름(임베딩·자판 보정·검색 로그)
 │   │   ├── PostCommentPort.kt           # 글 응답의 댓글 수를 묻는 약속(comment가 구현)
 │   │   ├── PostInteractionPort.kt       # 글 응답의 좋아요·북마크와 글 등록 때의 북마크 저장을 묻는 약속(interaction이 구현)
-│   │   ├── PostLifecycleEvents.kt       # 글 삭제 직전 이벤트(다른 패키지가 듣고 자기 데이터를 정리)
+│   │   ├── PostEvents.kt                # 글이 알리는 이벤트(본문을 새로 읽음·og 이미지 바뀜·삭제 직전)
 │   │   ├── PostAIService.kt             # AI 분석 비동기 처리
 │   │   ├── PostAIResultProcessor.kt     # 그 분석이 글을 읽고 쓰는 짧은 트랜잭션(저장 직전에 잠그고 다시 읽음)
 │   │   ├── PostWriteProcessor.kt        # 글 등록·수정이 읽고 쓰는 짧은 트랜잭션(크롤링은 그 밖에서, 저장 직전에 다시 확인)
@@ -117,6 +117,7 @@ src/main/kotlin/com/example/linksphere/
 │   ├── comment/                         # 댓글 도메인
 │   │   ├── CommentController.kt         # 댓글·답글 CRUD (이미지 포함)
 │   │   ├── CommentDTO.kt
+│   │   ├── CommentEvents.kt             # 댓글이 알리는 이벤트(후처리 요청·업로드 이미지를 더 쓰지 않음)
 │   │   ├── CommentRepository.kt
 │   │   ├── CommentService.kt            # 댓글·답글 CRUD (알림·외부 링크 프리뷰는 CommentPostProcessService가 커밋 후 별도 처리하고 크롤링 전에는 링크 카드에 isPending을 실음, 링크가 그대로이고 크롤링으로 얻은 저장값이 있는 수정은 그 값을 유지, 우리 글 링크 카드는 응답 때 post에 물음)
 │   │   ├── MyCommentFinder.kt           # 내 댓글을 cursor로 읽음(볼 수 있는 원글의 제목은 post에 물음)

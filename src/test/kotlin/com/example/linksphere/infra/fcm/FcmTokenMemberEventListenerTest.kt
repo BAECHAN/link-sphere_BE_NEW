@@ -18,8 +18,8 @@ class FcmTokenMemberEventListenerTest {
         val fcmTokenRepository = mock(FcmTokenRepository::class.java)
         val listener = FcmTokenMemberEventListener(fcmTokenRepository)
 
-        listener.onDeletionRequested(MemberDeletionRequestedEvent(memberId))
-        listener.onPurged(MemberPurgedEvent(memberId))
+        listener.onMemberDeletionRequested(MemberDeletionRequestedEvent(memberId))
+        listener.onMemberPurged(MemberPurgedEvent(memberId))
 
         verify(fcmTokenRepository, times(2)).deleteByUserId(memberId)
     }

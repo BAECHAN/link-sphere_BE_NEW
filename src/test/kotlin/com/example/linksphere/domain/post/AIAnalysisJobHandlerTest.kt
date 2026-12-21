@@ -17,11 +17,11 @@ class AIAnalysisJobHandlerTest {
     private val postAIService = mock(PostAIService::class.java)
     private val handler = AIAnalysisJobHandler(mapper, postAIService)
 
-    private val event = PostCreatedEvent(UUID.randomUUID(), UUID.randomUUID(), "제목", null, "본문", listOf("a"))
+    private val event = PostContentCrawledEvent(UUID.randomUUID(), UUID.randomUUID(), "제목", null, "본문", listOf("a"))
     private val job = mapper.readTree(mapper.writeValueAsString(mapOf("linksphereJob" to "ai-analysis", "event" to event)))
 
     @Test
-    fun `event 필드를 PostCreatedEvent로 되돌려 처리한다`() {
+    fun `event 필드를 PostContentCrawledEvent로 되돌려 처리한다`() {
         handler.handle(job)
 
         verify(postAIService).analyzePost(event)

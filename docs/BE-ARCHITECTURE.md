@@ -7,7 +7,7 @@
 > **읽고 나면**: 요청이 어느 코드를 거치는지, 레이어끼리 무엇을 참조하고 어떤 타입을 주고받는지(§3) 따라갈 수 있고, 자동 검사(§2)와 선례 패턴(§7)에 맞춰 새 코드를 쓸 수 있다.
 > 지금 코드가 규칙과 어긋나는 곳은 §9에 모아 두었다 — 그쪽을 본떠 쓰지 않는다.
 >
-> **마지막 검토**: 2026-12-21 (§2 검사 표, §3 "역할 접미사", §10만 고침 — 외부 서비스를 부르는 클래스를 `*Client`로 쓰는 기준을 더하고 바뀐 이름을 맞춤). 같은 날 앞서 (§2 검사 표, §3 "역할 접미사", §10만 고침 — `@Service`와 `@Component`를 이름으로 가르는 규칙을 더함). 같은 날 앞서 (§2 검사 표, §3 "약어 표기", §10만 고침 — 두 글자 약어를 모두 대문자로 쓰는 규칙을 더하고 바뀐 이름을 맞춤). 같은 날 앞서 ("남은 것"의 "없어질 예정인 기능"만 고침 — Firebase 발송을 FID로 바꿔 남은 것이 없음). 같은 날 앞서 (§3에 "다른 도메인에 일을 시키는 방법"만 더함 — 직접 부르기·`*Port`·이벤트를 고르는 기준). 같은 날 앞서 (§3의 참조 표와 "다른 도메인의 것은 어디까지 쓰나"만 고침 — 다른 도메인의 저장소도 된다고 틀리게 적힌 칸을 바로잡고 기준을 적음). 같은 날 앞서 (§3 "함수 이름"만 고침 — 지우는 낱말 네 개와 `resolve…`의 뜻을 더함). 같은 날 앞서 (§2 검사 표, §3 "함수 이름", §7-8, §10만 고침 — 여러 개짜리 함수의 `List`·`Map` 접미사를 복수형으로 되돌리고 `s` 짝 검사를 뺌). 같은 날 앞서 (§1 잡 표의 `orphan-image-gc` 행만 고침 — `OrphanImageGCService.collect`가 `purgeOrphans`로 바뀜). 같은 날 앞서 (§1 잡 표, §2 검사 표, §3 "함수 이름", §6·§7-5의 함수 이름, §10만 고침 — 함수 이름에 `Job`을 넣지 않는 규칙을 더하고 바뀐 함수 이름을 맞춤). 같은 날 앞서 (Spring Boot 4 이동: §11 지원 버전 행과 "남은 것"의 같은 항목만 고침). 같은 날 앞서 ("남은 것"의 2026-10-31 `integrationTest` 항목에 재검사 건너뛰기만 덧붙임). 2026-12-20 (§2 검사 표, §3 "함수 이름", §7-8, §10만 고침 — 하나짜리와 여러 개짜리 함수의 이름 규칙을 더하고 바뀐 함수 이름을 맞춤). 같은 날 앞서 (§1 패키지 역할 표의 `infra` 행만 고침 — `infra/fcm`이 `domain`을 참조하는 예외를 적음). 같은 날 앞서 (§1 패키지 그래프의 comment → ratelimit과 §3 컨트롤러 레이트리밋 항목만 고침 — 댓글 횟수 한도를 더함). 같은 날 앞서 ("남은 것"의 Spring Boot 4 항목과 §11 표의 지원 버전 행만 고침 — 3.5.16에 걸리는 취약점 권고가 나옴). 이전 2026-12-19 (§3 "조회 함수의 인자를 묶을 때"에 피드의 예와 화면이 보낸 글자의 기준만 더함). 같은 날 앞서 (§3에 "조회 함수의 인자를 묶을 때"만 더함 — 북마크 목록 조회의 인자를 묶음). 같은 날 앞서 (§3의 다른 도메인 금지 항목과 `*Finder` 기준, §7-8의 내 댓글 항목, §11의 Spring Modulith 행, "남은 것"의 linkpreview 항목만 고침 — 목록 조회를 `*Finder`로 떼는 기준을 정하고 Modulith 도입을 보류로 바꿈). 같은 날 앞서 (§2 검사 표, §3의 함수 이름·역할 접미사 표, §10의 새 클래스·함수 항목, §7의 바뀐 함수 이름만 고침 — 이름 규칙을 정하고 테스트로 막음). 이전 2026-12-17 (§1의 `global/common` 목록과 §6의 외부 호출 항목만 고침 — 봇이 먼저 읽은 결과를 인자로 넘김, LIKE 패턴 함수). 같은 날 앞서 (§5 세션 토큰 항목과 §7-2의 세션을 바꾸는 코드 항목만 고침 — 세션을 바꾸기 전에 회원을 잠금). 같은 날 앞서 (§1 잡 표의 `account-purge`와 패키지 그래프의 member → ratelimit, §3 컨트롤러 레이트리밋, §4의 오류 응답과 code 표, §7-12의 예시만 고침 — 비밀번호를 이어서 5번 틀리면 잠금, 쉬운 비밀번호 막기). 이전 2026-12-16 (§7-5의 잠그고 다시 읽기 항목에 댓글과 잠그는 순서만 더함). 이전 2026-12-16 (§1 패키지 그래프의 member → ratelimit, §3 컨트롤러 레이트리밋 항목만 고침 — 비밀번호 시도와 링크를 다시 읽는 글 수정의 한도를 더함). 이전 2026-12-16 (§5 "역할을 추가하려면", §8 표의 DB 구조 규칙 행, §10 "새 도메인" 항목만 고침 — DB 구조를 검사하는 테스트를 더함). 이전 2026-12-16 (§1 잡 표의 `feed-item`, §3 접미사 표의 `*Processor` 행, §6의 선언 위치와 외부 호출 항목, §7-5·§7-14의 저장 클래스와 크롤링 횟수, §9 표의 외부 호출 행만 고침 — 크롤링하는 동안 DB 연결을 놓음). 이전 2026-12-16 (§7-6에 등록하지 않은 이미지를 지우는 API만 더함). 이전 2026-12-16 (§3 접미사 표의 `*Processor` 행, §6의 외부 호출 항목, §7-5의 원본이 바뀌는 잡 항목, §9 표의 외부 호출 행만 고침 — AI 분석이 그 사이의 글 수정을 덮지 않게 함). 이전 2026-12-15 (§1 패키지 역할·그래프의 `global/storage`, §4 code 표의 이미지 업로드 세 행만 고침 — 내용으로 검사하는 이미지 업로드 API를 더함). 이전 2026-11-30 (§1 잡 표의 `comment-postprocess` 맡기는 조건만 고침 — 댓글 수정은 다시 크롤링할 외부 링크가 있을 때만 뒷일을 맡김). 이전 2026-11-25 (§1 그림·잡 표·패키지 역할·그래프, §7-5·§7-7·§7-11만 고침 — og 이미지 사본 잡 두 개와 사본 저장 인터페이스 `global/storage`를 더함). 이전 2026-11-23 (§4 code 표의 `LoginRequiredException` 행, §5 공개 GET 항목, §7-8 id 집합 필터 문장만 고침 — 토큰 없이 보낸 로그인 전용 `filter`를 401로 거절함). 이전 2026-11-19 (§2 반환 규칙 행과 §4 성공 응답의 HTML 예외만 고침 — 메신저 미리보기 봇용 OG HTML 엔드포인트를 더함). 같은 날 앞서 (§7-8·§7-10의 `PostLookupService` 항목만 고침 — 댓글의 우리 글 링크 카드를 글에서 직접 읽게 함). 이전 2026-11-18 (§7-8의 id 집합 필터 항목만 고침 — `filter=isLiked`가 최근 좋아요 10,000개만 넘기게 함). 같은 날 앞서 (§4 실패 표의 `BOOKMARK_LIMIT_EXCEEDED` 행과 §7 상수 항목의 `BookmarkLimits`만 고침 — 회원당 북마크 저장 한도를 더함). 이전 2026-11-17 (§2 검사 표와 §3의 다른 도메인 금지 항목만 고침 — `@Query` 문자열에 적은 다른 패키지의 엔티티·테이블 이름 검사를 더함). 이전 2026-11-16 (§2·§3의 위반 수, §5 역할·권한 흐름, §6 메서드 이름만 고침 — auth가 회원 테이블을 조인하지 않고 역할을 member에 묻게 함). 같은 날 앞서 (§1 그래프, §2·§3의 위반 수, §3 접미사 표, §7-5만 고침 — 탈퇴 로직을 member로 옮기고 다른 패키지의 데이터는 동기 이벤트를 듣는 쪽이 지우게 함). 같은 날 앞서 (§1 패키지 역할·그래프, §2 검사 표, §3 global → domain 예외, §9 순환 간선만 고침 — `ErrorResponse`를 `global/exception`으로 옮기고 `SecurityConfig`가 auth 필터의 구체 타입을 모르게 함). 같은 날 앞서 (§1 잡 표·패키지 역할·그래프, §3 접미사 표, §7-5, §9 순환 간선만 고침 — 뒷일 전달을 `global/job`으로 옮김). 이전 2026-11-15 (§1 패키지 그래프, §8 순수 함수 테스트 예시 경로, "남은 것"의 linkpreview 항목만 고침. 같은 날 §11 도구 선택 표의 Detekt 행도 고침). 이전 2026-11-12 (§4 실패 표의 `page=-1` 예, §7-8 N+1의 `countQuery` 예, §7-9 페이징의 `page` 서술만 고침, 같은 날 `page` 400 코드 제거를 반영). 이전 2026-11-11 (§3 컨트롤러·Service에 두는 한도와 §7-3 조회 기록만 고침). 이전 2026-11-10 (§1 요청 파이프라인의 서빙 경로만 고침), 2026-11-07
+> **마지막 검토**: 2026-12-21 (§1 잡 표, §2 검사 표, §3 "이벤트"·"파일별 역할", §7-5만 고침 — 이벤트의 이름과 위치, 받는 함수의 이름을 정하고 바뀐 이름을 맞춤). 같은 날 앞서 (§2 검사 표, §3 "역할 접미사", §10만 고침 — 외부 서비스를 부르는 클래스를 `*Client`로 쓰는 기준을 더하고 바뀐 이름을 맞춤). 같은 날 앞서 (§2 검사 표, §3 "역할 접미사", §10만 고침 — `@Service`와 `@Component`를 이름으로 가르는 규칙을 더함). 같은 날 앞서 (§2 검사 표, §3 "약어 표기", §10만 고침 — 두 글자 약어를 모두 대문자로 쓰는 규칙을 더하고 바뀐 이름을 맞춤). 같은 날 앞서 ("남은 것"의 "없어질 예정인 기능"만 고침 — Firebase 발송을 FID로 바꿔 남은 것이 없음). 같은 날 앞서 (§3에 "다른 도메인에 일을 시키는 방법"만 더함 — 직접 부르기·`*Port`·이벤트를 고르는 기준). 같은 날 앞서 (§3의 참조 표와 "다른 도메인의 것은 어디까지 쓰나"만 고침 — 다른 도메인의 저장소도 된다고 틀리게 적힌 칸을 바로잡고 기준을 적음). 같은 날 앞서 (§3 "함수 이름"만 고침 — 지우는 낱말 네 개와 `resolve…`의 뜻을 더함). 같은 날 앞서 (§2 검사 표, §3 "함수 이름", §7-8, §10만 고침 — 여러 개짜리 함수의 `List`·`Map` 접미사를 복수형으로 되돌리고 `s` 짝 검사를 뺌). 같은 날 앞서 (§1 잡 표의 `orphan-image-gc` 행만 고침 — `OrphanImageGCService.collect`가 `purgeOrphans`로 바뀜). 같은 날 앞서 (§1 잡 표, §2 검사 표, §3 "함수 이름", §6·§7-5의 함수 이름, §10만 고침 — 함수 이름에 `Job`을 넣지 않는 규칙을 더하고 바뀐 함수 이름을 맞춤). 같은 날 앞서 (Spring Boot 4 이동: §11 지원 버전 행과 "남은 것"의 같은 항목만 고침). 같은 날 앞서 ("남은 것"의 2026-10-31 `integrationTest` 항목에 재검사 건너뛰기만 덧붙임). 2026-12-20 (§2 검사 표, §3 "함수 이름", §7-8, §10만 고침 — 하나짜리와 여러 개짜리 함수의 이름 규칙을 더하고 바뀐 함수 이름을 맞춤). 같은 날 앞서 (§1 패키지 역할 표의 `infra` 행만 고침 — `infra/fcm`이 `domain`을 참조하는 예외를 적음). 같은 날 앞서 (§1 패키지 그래프의 comment → ratelimit과 §3 컨트롤러 레이트리밋 항목만 고침 — 댓글 횟수 한도를 더함). 같은 날 앞서 ("남은 것"의 Spring Boot 4 항목과 §11 표의 지원 버전 행만 고침 — 3.5.16에 걸리는 취약점 권고가 나옴). 이전 2026-12-19 (§3 "조회 함수의 인자를 묶을 때"에 피드의 예와 화면이 보낸 글자의 기준만 더함). 같은 날 앞서 (§3에 "조회 함수의 인자를 묶을 때"만 더함 — 북마크 목록 조회의 인자를 묶음). 같은 날 앞서 (§3의 다른 도메인 금지 항목과 `*Finder` 기준, §7-8의 내 댓글 항목, §11의 Spring Modulith 행, "남은 것"의 linkpreview 항목만 고침 — 목록 조회를 `*Finder`로 떼는 기준을 정하고 Modulith 도입을 보류로 바꿈). 같은 날 앞서 (§2 검사 표, §3의 함수 이름·역할 접미사 표, §10의 새 클래스·함수 항목, §7의 바뀐 함수 이름만 고침 — 이름 규칙을 정하고 테스트로 막음). 이전 2026-12-17 (§1의 `global/common` 목록과 §6의 외부 호출 항목만 고침 — 봇이 먼저 읽은 결과를 인자로 넘김, LIKE 패턴 함수). 같은 날 앞서 (§5 세션 토큰 항목과 §7-2의 세션을 바꾸는 코드 항목만 고침 — 세션을 바꾸기 전에 회원을 잠금). 같은 날 앞서 (§1 잡 표의 `account-purge`와 패키지 그래프의 member → ratelimit, §3 컨트롤러 레이트리밋, §4의 오류 응답과 code 표, §7-12의 예시만 고침 — 비밀번호를 이어서 5번 틀리면 잠금, 쉬운 비밀번호 막기). 이전 2026-12-16 (§7-5의 잠그고 다시 읽기 항목에 댓글과 잠그는 순서만 더함). 이전 2026-12-16 (§1 패키지 그래프의 member → ratelimit, §3 컨트롤러 레이트리밋 항목만 고침 — 비밀번호 시도와 링크를 다시 읽는 글 수정의 한도를 더함). 이전 2026-12-16 (§5 "역할을 추가하려면", §8 표의 DB 구조 규칙 행, §10 "새 도메인" 항목만 고침 — DB 구조를 검사하는 테스트를 더함). 이전 2026-12-16 (§1 잡 표의 `feed-item`, §3 접미사 표의 `*Processor` 행, §6의 선언 위치와 외부 호출 항목, §7-5·§7-14의 저장 클래스와 크롤링 횟수, §9 표의 외부 호출 행만 고침 — 크롤링하는 동안 DB 연결을 놓음). 이전 2026-12-16 (§7-6에 등록하지 않은 이미지를 지우는 API만 더함). 이전 2026-12-16 (§3 접미사 표의 `*Processor` 행, §6의 외부 호출 항목, §7-5의 원본이 바뀌는 잡 항목, §9 표의 외부 호출 행만 고침 — AI 분석이 그 사이의 글 수정을 덮지 않게 함). 이전 2026-12-15 (§1 패키지 역할·그래프의 `global/storage`, §4 code 표의 이미지 업로드 세 행만 고침 — 내용으로 검사하는 이미지 업로드 API를 더함). 이전 2026-11-30 (§1 잡 표의 `comment-postprocess` 맡기는 조건만 고침 — 댓글 수정은 다시 크롤링할 외부 링크가 있을 때만 뒷일을 맡김). 이전 2026-11-25 (§1 그림·잡 표·패키지 역할·그래프, §7-5·§7-7·§7-11만 고침 — og 이미지 사본 잡 두 개와 사본 저장 인터페이스 `global/storage`를 더함). 이전 2026-11-23 (§4 code 표의 `LoginRequiredException` 행, §5 공개 GET 항목, §7-8 id 집합 필터 문장만 고침 — 토큰 없이 보낸 로그인 전용 `filter`를 401로 거절함). 이전 2026-11-19 (§2 반환 규칙 행과 §4 성공 응답의 HTML 예외만 고침 — 메신저 미리보기 봇용 OG HTML 엔드포인트를 더함). 같은 날 앞서 (§7-8·§7-10의 `PostLookupService` 항목만 고침 — 댓글의 우리 글 링크 카드를 글에서 직접 읽게 함). 이전 2026-11-18 (§7-8의 id 집합 필터 항목만 고침 — `filter=isLiked`가 최근 좋아요 10,000개만 넘기게 함). 같은 날 앞서 (§4 실패 표의 `BOOKMARK_LIMIT_EXCEEDED` 행과 §7 상수 항목의 `BookmarkLimits`만 고침 — 회원당 북마크 저장 한도를 더함). 이전 2026-11-17 (§2 검사 표와 §3의 다른 도메인 금지 항목만 고침 — `@Query` 문자열에 적은 다른 패키지의 엔티티·테이블 이름 검사를 더함). 이전 2026-11-16 (§2·§3의 위반 수, §5 역할·권한 흐름, §6 메서드 이름만 고침 — auth가 회원 테이블을 조인하지 않고 역할을 member에 묻게 함). 같은 날 앞서 (§1 그래프, §2·§3의 위반 수, §3 접미사 표, §7-5만 고침 — 탈퇴 로직을 member로 옮기고 다른 패키지의 데이터는 동기 이벤트를 듣는 쪽이 지우게 함). 같은 날 앞서 (§1 패키지 역할·그래프, §2 검사 표, §3 global → domain 예외, §9 순환 간선만 고침 — `ErrorResponse`를 `global/exception`으로 옮기고 `SecurityConfig`가 auth 필터의 구체 타입을 모르게 함). 같은 날 앞서 (§1 잡 표·패키지 역할·그래프, §3 접미사 표, §7-5, §9 순환 간선만 고침 — 뒷일 전달을 `global/job`으로 옮김). 이전 2026-11-15 (§1 패키지 그래프, §8 순수 함수 테스트 예시 경로, "남은 것"의 linkpreview 항목만 고침. 같은 날 §11 도구 선택 표의 Detekt 행도 고침). 이전 2026-11-12 (§4 실패 표의 `page=-1` 예, §7-8 N+1의 `countQuery` 예, §7-9 페이징의 `page` 서술만 고침, 같은 날 `page` 400 코드 제거를 반영). 이전 2026-11-11 (§3 컨트롤러·Service에 두는 한도와 §7-3 조회 기록만 고침). 이전 2026-11-10 (§1 요청 파이프라인의 서빙 경로만 고침), 2026-11-07
 
 시스템 전체(CloudFront·S3·Lambda·배포 파이프라인)는 FE 레포
 [`docs/SYSTEM-ARCHITECTURE.md`](https://github.com/BAECHAN/link-sphere_FE_NEW/blob/main/docs/SYSTEM-ARCHITECTURE.md)가,
@@ -43,13 +43,13 @@ flowchart TD
 
 | 잡(`linksphereJob`) | 누가 보내나 | 처리기(`JobHandler`) → 받는 Service |
 |---|---|---|
-| `ai-analysis` | 글 등록·수정 커밋 뒤 `PostAIService.handlePostCreatedEvent` → `JobPublisher` | `AIAnalysisJobHandler` → `PostAIService.analyzePost` |
-| `comment-postprocess` | 댓글 등록·답글 커밋 뒤, 수정은 다시 크롤링할 외부 링크가 있을 때만(링크가 바뀌었거나 크롤링으로 얻은 저장값이 없을 때) 그 커밋 뒤 `CommentPostProcessService.handleCommentPostProcess` → `JobPublisher` | `CommentPostProcessJobHandler` → `CommentPostProcessService.notifyAndUpdateLinkMetadata`(FCM 알림·링크 프리뷰) |
+| `ai-analysis` | 글 등록·수정 커밋 뒤 `PostAIService.onPostContentCrawled` → `JobPublisher` | `AIAnalysisJobHandler` → `PostAIService.analyzePost` |
+| `comment-postprocess` | 댓글 등록·답글 커밋 뒤, 수정은 다시 크롤링할 외부 링크가 있을 때만(링크가 바뀌었거나 크롤링으로 얻은 저장값이 없을 때) 그 커밋 뒤 `CommentPostProcessService.onCommentPostProcess` → `JobPublisher` | `CommentPostProcessJobHandler` → `CommentPostProcessService.notifyAndUpdateLinkMetadata`(FCM 알림·링크 프리뷰) |
 | `feed-crawl` | EventBridge `link-sphere-feed-crawl` 룰 | `FeedCrawlJobHandler` → `FeedCrawlService.collectAndDispatch` → `JobPublisher` |
 | `feed-item` | `FeedCrawlService`(5건씩) | `FeedItemJobHandler` → `FeedCrawlService.processFeedItemAll` → 항목마다 `FeedItemProcessor.prefetch`(원문 미리 읽기)·`processFeedItem` → `PostService.createPost` → 다시 `ai-analysis` |
 | `account-purge` | 같은 EventBridge 룰 | `AccountPurgeJobHandler` → `AccountPurgeService.purgeExpired`, `RateLimitService.purgeExpired`, `PasswordAttemptLimiter.purgeExpired` |
 | `orphan-image-gc` | 같은 EventBridge 룰(`dryRun` 지원) | `OrphanImageGCJobHandler` → `OrphanImageGCService.purgeOrphans` |
-| `og-thumbnail` | 글 등록·og 이미지 주소 변경 커밋 뒤 `OGThumbnailService.handleOGImageChanged` → `JobPublisher` | `OGThumbnailJobHandler` → `OGThumbnailService.createThumbnail` |
+| `og-thumbnail` | 글 등록·og 이미지 주소 변경 커밋 뒤 `OGThumbnailService.onPostOGImageChanged` → `JobPublisher` | `OGThumbnailJobHandler` → `OGThumbnailService.createThumbnail` |
 | `og-thumbnail-backfill` | 사람이 CloudShell에서 직접(`limit`·`cursor`, [DEPLOY.md](./DEPLOY.md) 14장) | `OGThumbnailBackfillJobHandler` → `OGThumbnailBackfillService.run` → 글마다 `createThumbnail` |
 
 - 잡 이름 여덟 개는 떠 있는 호출, EventBridge 룰의 입력, DEPLOY.md의 수동 호출 명령이 쓰는 값이라 바꾸지 않는다(`JobWiringTest`가 고정한다).
@@ -198,7 +198,7 @@ flowchart LR
 | `nothingDependsOnControllers` | 컨트롤러 밖의 코드가 `@RestController`를 참조 | 위와 같음 |
 | `domainCodeMustNotDependOnWebTypes` | 컨트롤러·서블릿 필터 밖의 domain·infra 코드가 서블릿·`ResponseEntity`·`ApiResponse`·`ErrorResponse`·`web.bind.annotation`을 참조 | 위와 같음 |
 | `persistenceMustNotDependOnUpperLayers` | Repository·엔티티가 Service·`@Component`·Controller·DTO를 참조 | 위와 같음 |
-| `dtosMustNotDependOnBeans` | `*DTO.kt`의 클래스가 Service·`@Component`·Repository·Controller를 참조 | 위와 같음 |
+| `dtosMustNotDependOnBeans` | `*DTO.kt`·`*Events.kt`의 클래스가 Service·`@Component`·Repository·Controller를 참조 | 위와 같음 |
 | `apiDtosLiveInDtoFiles` | domain의 `*Request`·`*Response`를 `*DTO.kt` 밖에 정의 | 위와 같음 |
 | `packagesMustBeFreeOfCyclesExceptDocumented` | 패키지 사이 새 순환 — 허용 간선은 `PackageGraphDocTest.kt`의 `DOCUMENTED_CYCLE_EDGES`(지금은 비어 있다), 경위는 §9 | 위와 같음 |
 | `문서의 패키지 의존 그래프가 코드와 같다` | §1 "실제 패키지 의존 그래프"가 코드와 어긋남 | `architecture/PackageGraphDocTest.kt` |
@@ -217,6 +217,8 @@ flowchart LR
 | `빈의 이름은 문서의 역할 접미사 표에 있는 접미사로 끝난다` | §3 "역할 접미사" 표에 없는 접미사를 쓴 `@Component`·`@Service` — 표를 직접 읽어 비교한다 | 위와 같음 |
 | `이름이 Service로 끝나는 빈에만 @Service를 붙인다` | `*Service`에 붙인 `@Component`, 다른 접미사에 붙인 `@Service`(§3 "역할 접미사") | 위와 같음 |
 | `이름이 Service로 끝나는 클래스는 외부 호출 도구를 직접 쓰지 않는다` | `RestClient`·AWS SDK·`java.net.http`를 직접 쓰는 `*Service` — 외부 호출은 `*Client`다(§3 "역할 접미사") | 위와 같음 |
+| `이벤트를 받는 함수의 이름은 on과 이벤트 이름이다` | `@EventListener`·`@TransactionalEventListener` 함수의 이름이 `on` + 이벤트 이름과 다름(§3 "이벤트") | 위와 같음 |
+| `이벤트는 그 기능의 Events 파일에 둔다` | 알리는 이벤트를 `<기능>Events.kt` 밖에 정의(§3 "이벤트") | 위와 같음 |
 | `예외 목록의 항목은 모두 실제로 쓰인다` | 없어진 예외가 `NamingRulesTest`의 목록에 남아 다시 생겨도 조용히 통과 | 위와 같음 |
 
 ArchUnit 규칙은 대상 클래스가 0개면 실패한다(`archRule.failOnEmptyShould` 기본값, 2026-10-25 빈 대상 규칙을 일부러
@@ -322,7 +324,8 @@ flowchart TD
 | `*Repository.kt` | 쿼리 메서드(파생·JPQL·네이티브) | 예외 throw, 비즈니스 판단 |
 | `*RepositoryCustom` + `*RepositoryImpl` | Criteria API가 필요한 동적 조회(`PostRepositoryImpl`, `BookmarkRepositoryImpl`) | 위와 같음 |
 | `Table*.kt` | JPA 엔티티 | 비즈니스 규칙(§9에 예외 있음) |
-| `*DTO.kt` | 도메인별 Request/Response `data class` 모음 — 요청은 `*Request`, 응답은 `*Response` 접미사, nullable은 명시, 목록 기본값은 `= emptyList()` | 컨트롤러·서비스 파일 안에 DTO 정의 |
+| `*DTO.kt` | 도메인별 Request/Response `data class` 모음 — 요청은 `*Request`, 응답은 `*Response` 접미사, nullable은 명시, 목록 기본값은 `= emptyList()`. 잡에만 넘기는 `*JobEvent`도 여기 둔다 | 컨트롤러·서비스 파일 안에 DTO 정의 |
+| `*Events.kt` | 그 기능이 알리는 이벤트 모음(아래 "이벤트") | 요청·응답이나 잡에만 넘기는 값 정의 |
 
 **의도적으로 허용하는 것** (2026-10-25·26 점검에서 규칙을 코드에 맞춰 정정):
 
@@ -425,6 +428,27 @@ _"두 글자보다 길면 첫 글자만 대문자. 예: `XmlFormatter`, `HttpInp
 이름에서 검사한다. 새 두 글자 약어를 쓰기 시작하면 테스트의 목록에도 더한다. 지역 변수, 테스트
 코드, 값을 저장하지 않는 프로퍼티(인터페이스의 `val` 등)는 보지 않는다. 함수와 매개변수는 저장소·컨트롤러·`tools/`·`global/config`·루트
 패키지에서도 보지 않는다. 이런 곳은 리뷰로 본다.
+
+### 이벤트
+
+한 기능이 "이런 일이 있었다"고 알리면(`publishEvent`) 다른 코드가 듣고 자기 할 일을 한다. 언제 이벤트를 쓰는지는 위 "다른 도메인에 일을
+시키는 방법"과 §7-5·§7-6에 있고, 여기서는 이름과 위치만 정한다(2026-12-21 사용자 결정, `docs/plans/2026-12-21-event-naming-and-location.md`).
+
+| 대상 | 규칙 | 예 |
+|---|---|---|
+| 알리는 이벤트의 이름 | 일어난 일로 짓고 `Event`로 끝낸다. 내는 조건과 뜻이 같아야 한다 | `MemberPurgedEvent`, `PostContentCrawledEvent` |
+| 알리는 이벤트의 위치 | 그 기능의 `<기능>Events.kt` 하나에 모은다 | `post/PostEvents.kt` |
+| 받는 함수의 이름 | `on` + 이벤트 이름(끝의 `Event`는 뺌) | `onMemberPurged(event: MemberPurgedEvent)` |
+| 잡에만 넘기는 값 | 알리는 것이 아니라 `*JobEvent`로 짓고 `*DTO.kt`에 둔다 | `OGThumbnailJobEvent` |
+
+- **내는 조건과 뜻이 같아야 하는 이유** — `PostContentCrawledEvent`의 옛 이름은 `PostCreatedEvent`였다. 글을 수정하며 페이지를 다시 읽었을
+  때도 내고 본문이 없는 등록에서는 내지 않아(봇 글은 RSS 본문이 있으면 낸다), 이름만 믿고 "새 글 알림"을 붙이면 틀린 동작이 된다.
+- **`handle…`을 쓰지 않는 이유** — `GlobalExceptionHandler`에서 예외를 처리하는 함수와 잡 처리기(`JobHandler.handle`)의 이름이다.
+- **일어난 일이 아닌 이름 둘** — `PostDeletingEvent`는 지우기 직전에 내야 해서 "지우는 중"으로 짓는다(§7-5). `CommentPostProcessEvent`는
+  시킬 일의 이름이지만 그대로 둔다. `CommentPostProcessService`·`CommentPostProcessJobHandler`와 앞 이름이 같아 함께 찾을 수 있고, 잘못
+  읽힐 상황을 찾지 못했다.
+- **검사** — `NamingRulesTest`가 받는 함수의 이름과, 이름이 `Event`로 끝나는 클래스의 위치를 막는다. `Event`로 끝나지 않는 이벤트, `*JobEvent`의
+  위치, `tools/`·`global/config`·루트 패키지·컨트롤러·저장소, 이름이 내는 조건과 맞는지는 리뷰로 본다.
 
 ### 역할 접미사
 
@@ -802,12 +826,12 @@ if (memberActionTokenRepository.consumeIfActive(token.id, Instant.now()) == 0) {
 ### 7-5. 커밋 뒤 비동기 잡 (뒷일 전달)
 
 - **언제**: 오래 걸리는 후처리(AI 분석, 알림·링크 프리뷰, og 이미지 사본)를 요청 응답과 분리할 때.
-- **정석**: `PostWriteProcessor.create`(이벤트 발행) → `PostAIService.handlePostCreatedEvent`(AFTER_COMMIT, 맡기기만) →
+- **정석**: `PostWriteProcessor.create`(이벤트 발행) → `PostAIService.onPostContentCrawled`(AFTER_COMMIT, 맡기기만) →
   `JobPublisher.publish("ai-analysis", event, …)` → (전달) → `JobRunner` → `AIAnalysisJobHandler` → `PostAIService.analyzePost`
 - **콘센트와 플러그**: 맡기는 쪽과 처리하는 쪽은 `global/job`의 인터페이스(`JobPublisher`·`JobHandler`)만 안다. 전달 방식은
   구현이 정한다 — 운영은 `infra/aws/LambdaJobPublisher`(self-invoke, 받는 쪽은 `LambdaHandler`), 개발 환경은
-  `InProcessJobPublisher`(전용 스레드), 도구는 `SkippingJobPublisher`(§1). 그래서 `infra.aws`가 도메인의 이벤트 DTO를 모른다.
-- **모양**: 이벤트 DTO는 그 도메인 `*DTO.kt`에(`PostCreatedEvent`), payload는 `{linksphereJob, event}`(`JobMessage`).
+  `InProcessJobPublisher`(전용 스레드), 도구는 `SkippingJobPublisher`(§1). 그래서 `infra.aws`가 도메인의 이벤트를 모른다.
+- **모양**: 이벤트는 그 도메인 `*Events.kt`에(`PostContentCrawledEvent`), 잡에만 넘기는 값은 `*DTO.kt`에 둔다(`OGThumbnailJobEvent`, §3 "이벤트"). payload는 `{linksphereJob, event}`(`JobMessage`).
   리스너는 맡기기만 하고 즉시 리턴한다. 처리부는 대상이 이미 지워졌을 수 있다고 보고 `?: return`. 처리기는 `event` 필드를
   DTO로 되돌려 Service를 부르고, "정상적인 경합"으로 볼 예외만 삼킨다(`AIAnalysisJobHandler`).
 - 잡이 도는 사이 원본이 바뀔 수 있으면 결과를 저장할 때 잡을 맡긴 때의 값과 같은지 조건부 UPDATE로 확인한다 — 0행이면 늦게 온
@@ -823,12 +847,12 @@ if (memberActionTokenRepository.consumeIfActive(token.id, Instant.now()) == 0) {
 - **안티패턴**: 리스너에서 직접 무거운 처리, `@Async`로 요청 스레드 밖에 던지기(Lambda가 응답 뒤 얼어붙는다). `@Async`는
   잡 내부의 병렬화(`GeminiClient.analyzeContentAsync`)에만 쓴다.
 - **같은 트랜잭션의 동기 이벤트는 다른 장치다** — '일어났으니 각자 자기 데이터를 정리해라'에 쓴다. 정석은 회원 탈퇴:
-  `AccountDeletionService`가 `MemberDeletionRequestedEvent`·`MemberPurgedEvent`(`member/MemberLifecycleEvents.kt`)를 내고,
+  `AccountDeletionService`가 `MemberDeletionRequestedEvent`·`MemberPurgedEvent`(`member/MemberEvents.kt`)를 내고,
   세션·알림 토큰·북마크·좋아요·조회 기록을 가진 패키지의 `*MemberEventListener`가 듣고 지운다. 듣는 쪽은 `@EventListener` +
   `@Transactional(propagation = MANDATORY)`라 발행한 트랜잭션 안에서 바로 실행되고, 발행하는 쪽은 예외를 잡지 않는다 — 하나가
   실패하면 전체가 되돌려진다. 지우는 순서가 중요한 것은 리스너 하나 안에 둔다(폴더 아이템 → 폴더 → 북마크). 듣는 쪽을
   빠뜨려도 예외가 없으므로 `AccountPurgeResidueIntegrationTest`가 남은 행으로 잡는다 — 새 리스너는 그 테스트의 `@Import`에 더한다.
-  글 삭제도 같은 장치를 쓴다: `PostService.deletePost`가 글 행을 지우기 **전에** `PostDeletingEvent`(`post/PostLifecycleEvents.kt`)를
+  글 삭제도 같은 장치를 쓴다: `PostService.deletePost`가 글 행을 지우기 **전에** `PostDeletingEvent`(`post/PostEvents.kt`)를
   내고 `CommentPostEventListener`가 댓글 본문의 스토리지 이미지를 정리한다. 댓글 행·좋아요·북마크는 DB의 ON DELETE CASCADE가
   지우므로 듣는 쪽을 만들지 않는다 — DB가 지워 주지 않는 것만 이벤트로 알린다.
 

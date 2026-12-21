@@ -96,14 +96,14 @@ class LayerSkeletonRulesTest {
     @ArchTest
     val dtosMustNotDependOnBeans: ArchRule =
         noClasses()
-            .that(declaredInDtoFile)
+            .that(declaredInDtoFile.or(declaredInEventsFile))
             .should().dependOnClassesThat(
                 annotated(Service::class.java)
                     .or(annotated(Component::class.java))
                     .or(annotated(RestController::class.java))
                     .or(repositoryLike),
             )
-            .`as`("DTO는 데이터만 담는다 - Service·Component·Repository·Controller를 참조하지 않는다")
+            .`as`("DTO와 이벤트는 데이터만 담는다 - Service·Component·Repository·Controller를 참조하지 않는다")
 
     @ArchTest
     val apiDtosLiveInDtoFiles: ArchRule =
@@ -164,6 +164,9 @@ class LayerSkeletonRulesTest {
             describe("declared in *DTO.kt / *Dtos.kt") { javaClass ->
                 javaClass.source.flatMap { it.fileName }.map { it.endsWith("DTO.kt") || it.endsWith("Dtos.kt") }.orElse(false)
             }
+
+        val declaredInEventsFile: DescribedPredicate<JavaClass> =
+            describe("declared in *Events.kt") { javaClass -> javaClass.source.flatMap { it.fileName }.map { it.endsWith("Events.kt") }.orElse(false) }
 
         val controllerOrFilter: DescribedPredicate<JavaClass> =
             describe("@RestController·servlet Filter와 그 내부 클래스") { javaClass ->

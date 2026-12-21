@@ -31,7 +31,7 @@ import java.util.UUID
 
 // 댓글 링크 카드의 "크롤링 중" 표시(isPending)와, 수정이 저장된 링크 카드를 언제 지우고 뒷일을 맡기는지를 Service부터 실제
 // Postgres까지 본다(docs/plans/2026-11-29-comment-link-preview-pending.md Phase 2). 뒷일은 커밋 뒤에 맡겨지므로
-// (CommentPostProcessService.handleCommentPostProcess) 테스트 트랜잭션 밖에서 돌고 끝나면 지운다
+// (CommentPostProcessService.onCommentPostProcess) 테스트 트랜잭션 밖에서 돌고 끝나면 지운다
 // (CommentIdempotencyIntegrationTest와 같은 방식).
 @PostgresIntegrationTest
 @Import(CommentService::class, MyCommentFinder::class, CommentPostProcessService::class, AdvisoryLock::class, MemberService::class, PostLookupService::class, PostLinkParser::class, UploadedImageUrls::class)
