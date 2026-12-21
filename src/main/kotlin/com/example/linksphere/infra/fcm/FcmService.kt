@@ -36,7 +36,7 @@ class FcmService(
         }
 
         try {
-            val tokens = removeStaleTokens(userId)
+            val tokens = deleteStaleTokens(userId)
             if (tokens.isEmpty()) {
                 logger.debug("[FCM] No tokens for userId: $userId — skipping")
                 return
@@ -99,7 +99,7 @@ class FcmService(
      * 어느 계열이 살아 있는지는 auth에 묻는다. 토큰을 먼저 읽고 계열을 나중에 읽는다 - 그 사이 새로 로그인한 기기의 토큰은
      * 읽은 목록에 없어 지우지 않고, 이번 발송에서만 빠진다. 계열을 모르는 토큰(컬럼 도입 전 행)은 예전처럼 죽은 것으로 본다.
      */
-    private fun removeStaleTokens(userId: UUID): List<String> {
+    private fun deleteStaleTokens(userId: UUID): List<String> {
         val registered = fcmTokenRepository.findAllByUserId(userId)
 
         if (registered.isEmpty()) {

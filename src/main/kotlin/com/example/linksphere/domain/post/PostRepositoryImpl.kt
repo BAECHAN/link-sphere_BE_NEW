@@ -28,7 +28,7 @@ class PostRepositoryImpl : PostRepositoryCustom {
 
         val cb = entityManager.criteriaBuilder
         // 건수와 본 쿼리가 같은 후보 집합을 보도록 한 번만 계산한다
-        val semanticMatches = PostSearchQuery.resolveSemanticMatches(entityManager, query.queryEmbedding)
+        val semanticMatches = PostSearchQuery.findSemanticMatches(entityManager, query.queryEmbedding)
         val predicatesOf = { root: Root<TablePost>, criteria: AbstractQuery<*> -> buildPredicates(cb, root, criteria, query, semanticMatches) }
 
         val total =
@@ -66,7 +66,7 @@ class PostRepositoryImpl : PostRepositoryCustom {
         }
 
         val cb = entityManager.criteriaBuilder
-        val semanticMatches = PostSearchQuery.resolveSemanticMatches(entityManager, queryEmbedding)
+        val semanticMatches = PostSearchQuery.findSemanticMatches(entityManager, queryEmbedding)
         val searchTokens = PostSearchQuery.tokenize(search)
         // 검색 점수는 비싸고, 제목 앞부분은 계산식이라 파생 테이블에서 한 번만 계산한다. 최근 열람순은 조건을 WHERE에 바로 쓴다
         // (직접 측정, docs/PAGINATION.md §5.2 - 북마크 목록이 한 문장이던 때와 같은 선택이다).

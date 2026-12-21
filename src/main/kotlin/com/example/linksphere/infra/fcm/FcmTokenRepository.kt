@@ -25,7 +25,7 @@ interface FcmTokenRepository : JpaRepository<TableFcmToken, UUID> {
     fun deleteByUserId(@Param("userId") userId: UUID): Int
 
     // 같은 토큰이 이미 있으면(다른 유저가 쓰던 기기 재사용 포함) 소유자·회전계열을 덮어쓴다.
-    // findByToken 후 분기 저장하던 기존 방식은, 발송 쪽의 죽은 토큰 정리(FcmService.removeStaleTokens)와
+    // findByToken 후 분기 저장하던 기존 방식은, 발송 쪽의 죽은 토큰 정리(FcmService.deleteStaleTokens)와
     // 타이밍이 겹치면 Hibernate가 StaleObjectStateException을 낼 수 있어 단일 SQL 문으로
     // 대체한다. id는 신규 삽입 시에만 쓰인다(기존 행이면 ON CONFLICT가 UPDATE로 대체).
     @Modifying

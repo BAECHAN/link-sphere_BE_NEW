@@ -5,7 +5,7 @@
 --   extensions 스키마의 vector  - posts.embedding이 extensions.vector(768)다
 --   auth.uid()                  - bookmarks.user_id의 DEFAULT다(앱은 항상 user_id를 넣으므로 NULL을 돌려줘도 된다)
 --   역할의 search_path          - 앱 역할 postgres(풀러 사용자 postgres.<ref>)가 "$user", public, extensions라 운영 쿼리는
---                                 vector·<=>를 스키마 없이 쓴다(PostSearchQuery.resolveSemanticMatches). 2026-10-31 운영
+--                                 vector·<=>를 스키마 없이 쓴다(PostSearchQuery.findSemanticMatches). 2026-10-31 운영
 --                                 pg_db_role_setting으로 확인했다(SQL Editor 조회, 사용자 실행)
 --   adhoc_readonly 역할         - members·fcm_tokens에 열을 더하는 SQL은 이 역할에 조회 권한을 함께 준다(docs/DEPLOY.md 12장)
 CREATE SCHEMA IF NOT EXISTS extensions;

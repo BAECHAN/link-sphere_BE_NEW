@@ -354,7 +354,7 @@ begin
   perform measure('검색 K=30', 'count(distinct id)', 0, 'select count(distinct id) from posts where ' || search_predicate(30), 120000);
   perform measure_search('검색 K=30', 30, 120000, array[50, 1000, candidates / 2]);
 
-  -- 임계값 안 후보를 고르는 사전 쿼리. 페이지 방식과 상관없이 쪽마다 돈다(PostSearchQuery.resolveSemanticMatches).
+  -- 임계값 안 후보를 고르는 사전 쿼리. 페이지 방식과 상관없이 쪽마다 돈다(PostSearchQuery.findSemanticMatches).
   perform measure('의미 후보 사전 쿼리', '전 행 거리 계산', 0,
     format('select id, embedding <=> %L::vector as distance from posts where embedding is not null and embedding <=> %L::vector < 0.30',
       (select embedding from text_pool where i = 7), (select embedding from text_pool where i = 7)), 120000);
