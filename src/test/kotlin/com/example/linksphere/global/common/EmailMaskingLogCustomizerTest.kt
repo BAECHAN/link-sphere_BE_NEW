@@ -39,7 +39,7 @@ class EmailMaskingLogCustomizerTest {
     fun `message의 이메일을 가리고 나머지 문장은 그대로 둔다`() {
         val log = encode("[MailService] 발송 실패(to=user.name+tag@example.co.kr)")
 
-        assertEquals("[MailService] 발송 실패(to=<email>)", log["message"].asText())
+        assertEquals("[MailService] 발송 실패(to=<email>)", log["message"].asString())
     }
 
     @Test
@@ -49,7 +49,7 @@ class EmailMaskingLogCustomizerTest {
             IllegalStateException("Detail: Key (lower(email))=(race@example.com) already exists."),
         )
 
-        val stackTrace = log["stack_trace"].asText()
+        val stackTrace = log["stack_trace"].asString()
         assertFalse(stackTrace.contains("race@example.com"))
         assertTrue(stackTrace.contains("Key (lower(email))=(<email>)"))
     }
@@ -58,6 +58,6 @@ class EmailMaskingLogCustomizerTest {
     fun `이메일이 아닌 값은 바꾸지 않는다`() {
         val log = encode("user@localhost 요청 처리, 1.2.3.4:443")
 
-        assertEquals("user@localhost 요청 처리, 1.2.3.4:443", log["message"].asText())
+        assertEquals("user@localhost 요청 처리, 1.2.3.4:443", log["message"].asString())
     }
 }

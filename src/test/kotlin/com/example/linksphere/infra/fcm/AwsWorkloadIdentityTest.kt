@@ -105,6 +105,8 @@ class AwsWorkloadIdentityTest {
         val app = FirebaseApp.initializeApp(options, "workload-identity-rejected")
 
         try {
+            // 운영 FcmService와 같은 등록 토큰 방식으로 보낸다(addAllTokens가 deprecated인 이유는 FcmService의 주석)
+            @Suppress("DEPRECATION")
             val response = FirebaseMessaging.getInstance(app).sendEachForMulticast(MulticastMessage.builder().addAllTokens(listOf("first", "second")).build())
 
             assertEquals(0, response.successCount)

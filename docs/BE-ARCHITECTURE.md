@@ -849,7 +849,8 @@ for (id in ids) {
   SnapStart 때문에 `by lazy`(`MailService`)이고, SDK 초기화는 `LambdaHandler.warmUpAwsSdk`가 스냅샷 전에 한다(새 클라이언트는 그 인자에 더한다). 요청 안에서 부르는 AWS SDK 호출은 `apiCallTimeout`으로 한 번의 호출(재시도 포함)을 끊는다(`S3ThumbnailStorage`). 응답 파싱은 `internal` 순수 함수로 떼어 테스트한다.
 - **안티패턴**: 기본 생성자 `RestTemplate()` — 타임아웃이 없다(spring-web 6.2.14 `SimpleClientHttpRequestFactory`는
   timeout이 -1이면 설정하지 않음, 2026-10-25 업스트림 소스로 확인). `SupabaseStorageService`가 이것을 써서 옛 업로드 서명
-  요청이 끝없이 멈췄다 — 지금은 팩토리에 타임아웃을 건 `RestTemplate`이다(§9).
+  요청이 끝없이 멈췄다 — 지금은 타임아웃을 건 같은 팩토리를 `RestClient`에 넘긴다(`RestTemplate`은 Spring Framework 7.1에서
+  deprecated, 8.0에서 삭제 예정이라 2026-12-21에 옮겼다).
 
 ### 7-12. 상수와 설정
 
@@ -961,7 +962,6 @@ FE와 BE가 같은 테스트 원칙을 쓰면서 층 구성과 도구를 다르�
 
 | 항목 | 어디 | 정리 계획 |
 |---|---|---|
-| 외부 클라이언트가 RestClient가 아니라 `RestTemplate` | `SupabaseStorageService` — 타임아웃(연결 3초·읽기 10초)은 설정돼 있다 | 바꾸지 않음 — 전환하면 호출부 3곳과 DELETE+본문 동작까지 바뀌어 회귀 범위가 크다 |
 | 엔티티 안의 표시 규칙 | `TableMember.isWithdrawn`·`publicNickname`·`publicImage`, `TableLinkPreview.toMetadata` | 바꾸지 않음(기록만) |
 | 상속받은 `delete(entity)` 3곳 | `PostService.deletePost`, `CommentService.deleteComment`, `BookmarkFolderService.deleteFolder` | 바꾸지 않음 — 409 `CONCURRENT_UPDATE` 안전망에 기댄다 |
 | 외부 호출을 기다리는 동안 트랜잭션을 열어 둠(§6) | 검색어 임베딩: `PostSearchFlow.run`을 부르는 `PostService.getPostsByCursor`와 `BookmarkFolderService`의 북마크함 검색(읽기 전용) / 알림 발송: `FcmService.sendToUser` | 정하지 않음(2026-12-16 기록). 크롤링은 같은 날 고쳤다 |
@@ -1109,8 +1109,10 @@ FE와 BE가 같은 테스트 원칙을 쓰면서 층 구성과 도구를 다르�
   옮겼다(springdoc 3·Hibernate 7·Jackson 3 동반, `docs/plans/2026-12-20-spring-boot-4.md`). 남은 두 가지:
   - **`ForwardedHeaderConfig.kt` 지우기**: Lambda 연결 라이브러리의 문제를 피하는 임시 우회다. 라이브러리가 고쳐지면 지운다
     (`docs/DEPLOY.md` "요청 경로를 serverless-java-container로 처리하는 이유").
-  - **없어질 예정인 기능**: `RestTemplate`(`SupabaseStorageService`), Hibernate `multiselect`(`KeysetQuery.kt`), Firebase
-    `addAllTokens`(`FcmService.kt`). 지금은 경고만 나온다. Spring Framework 8로 옮기기 전에 바꾼다.
+  - **없어질 예정인 기능**: Firebase `addAllTokens`(`FcmService.kt`)만 남았다. 대신 쓰라는 FID는 지금 저장된 등록 토큰을
+    받지 않아 FE와 함께 옮겨야 해서, 이유를 적은 `@Suppress("DEPRECATION")`로 덮어 두었다. `RestTemplate`(`SupabaseStorageService`)과
+    Hibernate `multiselect`(`KeysetQuery.kt`)는 2026-12-21에 바꿨고, 그날부터 Kotlin 컴파일 경고는 빌드 오류다(`build.gradle.kts`의
+    `allWarningsAsErrors`, `docs/plans/2026-12-21-kotlin-deprecation-warnings.md`).
 - **순환 해소 후보**(§9의 간선 중 도메인 사이 2개, 2026-10-26 사용자 결정으로 미룸):
   - `interaction → comment`는 2026-11-16에 댓글 좋아요(`TableCommentReaction`·`CommentReactionRepository`·엔드포인트 2개)를
     comment로 옮겨 끊었다. `comment → interaction`도 함께 사라졌고, 같은 태그 이름·메서드 이름이라 스펙은 그대로다.

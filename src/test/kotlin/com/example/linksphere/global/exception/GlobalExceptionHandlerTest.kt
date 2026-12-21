@@ -99,7 +99,7 @@ class GlobalExceptionHandlerTest {
         `when`(categoryService.getCategoryBySlug("too-many")).thenThrow(InvalidParameterException("Too many parameters", 413))
 
         mockMvc.perform(get("/common/category-option/too-many"))
-            .andExpect(status().isPayloadTooLarge)
+            .andExpect(status().isContentTooLarge)
     }
 
     @Test

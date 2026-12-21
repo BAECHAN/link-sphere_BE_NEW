@@ -31,6 +31,8 @@ class FcmWithoutNettyTest {
         val app = FirebaseApp.initializeApp(options, "fcm-without-netty")
 
         try {
+            // 운영 FcmService와 같은 등록 토큰 방식으로 보낸다(addToken이 deprecated인 이유는 FcmService의 주석)
+            @Suppress("DEPRECATION")
             val message = MulticastMessage.builder().addToken("first").addToken("second").build()
 
             assertEquals(2, FirebaseMessaging.getInstance(app).sendEachForMulticast(message).successCount)

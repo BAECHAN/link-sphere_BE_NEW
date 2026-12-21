@@ -35,7 +35,7 @@ object KeysetQuery {
         val built = spec(query)
         val seek = after?.let { listOf(SeekPredicate.after(cb, built.keys, it)) }.orEmpty()
 
-        query.multiselect(built.keys.map { it.expression })
+        query.select(cb.tuple(built.keys.map { it.expression }))
         query.where(*(built.predicates + seek).toTypedArray())
         query.orderBy(built.keys.map { it.order(cb) })
 
@@ -60,7 +60,7 @@ object KeysetQuery {
         val derived = query.from(inner)
         val outerKeys = built.keys.mapIndexed { i, key -> SeekKey(derived.get<Any>("k$i"), key.descending) }
 
-        query.multiselect(outerKeys.map { it.expression })
+        query.select(cb.tuple(outerKeys.map { it.expression }))
         after?.let { query.where(SeekPredicate.after(cb, outerKeys, it)) }
         query.orderBy(outerKeys.map { it.order(cb) })
 
