@@ -162,9 +162,10 @@ jobs:
       # ─────────────────────────────────────────────
       # 3. Gradle 의존성 캐시 (빌드 시간 단축)
       # ─────────────────────────────────────────────
-      # ci.yml과 같은 캐시를 쓴다. 이름을 나눈 이유도 거기 적혀 있다
+      # test job과 같은 캐시를 꺼내 쓰기만 하고 저장하지 않는다. test job이 검사를 건너뛰면 이 job이 새 이름의 캐시를 처음
+      # 저장하게 되는데, shadowJar는 ktlint를 받지 않아 ktlint가 빠진 채로 굳는다(docs/CI-CHECK-GATE.md "Gradle 캐시 키")
       - name: Cache Gradle packages
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.gradle/caches
