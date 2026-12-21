@@ -40,7 +40,7 @@ class S3ImageStorageTest {
                 COPIED
             }
 
-        storage.publish(UUID.randomUUID())
+        storage.copyToPublic(UUID.randomUUID())
     }
 
     @Test
@@ -57,7 +57,7 @@ class S3ImageStorageTest {
                 }
             }
 
-        val thrown = assertThrows(S3Exception::class.java) { storage.publish(UUID.randomUUID()) }
+        val thrown = assertThrows(S3Exception::class.java) { storage.copyToPublic(UUID.randomUUID()) }
 
         assertEquals("AccessDenied", thrown.awsErrorDetails().errorCode())
         assertEquals(2, finished.get())
