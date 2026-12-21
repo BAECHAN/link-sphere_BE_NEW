@@ -63,10 +63,10 @@ class OrphanImageGcService(
         val aborted: Boolean,
     )
 
-    fun collect(dryRun: Boolean): GcSummary = collect(dryRun, Instant.now())
+    fun purgeOrphans(dryRun: Boolean): GcSummary = purgeOrphans(dryRun, Instant.now())
 
     // now를 받는 쪽은 테스트용이다 - 기본 인자로 두면 호출부를 mock할 때 매번 다른 now가 넘어가 스텁이 안 맞는다.
-    fun collect(dryRun: Boolean, now: Instant): GcSummary {
+    fun purgeOrphans(dryRun: Boolean, now: Instant): GcSummary {
         val deadline = System.currentTimeMillis() + BatchJobLimits.DEADLINE_MILLIS
 
         val cutoff = now.minus(MIN_AGE)

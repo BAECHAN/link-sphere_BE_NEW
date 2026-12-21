@@ -22,19 +22,19 @@ class OrphanImageCleanupRunnerTest {
 
     @Test
     fun `dry-run by default does not delete anything`() {
-        `when`(orphanImageGcService.collect(dryRun = true)).thenReturn(summary)
+        `when`(orphanImageGcService.purgeOrphans(dryRun = true)).thenReturn(summary)
 
         runner.run(emptyArray())
 
-        verify(orphanImageGcService).collect(dryRun = true)
+        verify(orphanImageGcService).purgeOrphans(dryRun = true)
     }
 
     @Test
     fun `--delete runs the real deletion`() {
-        `when`(orphanImageGcService.collect(dryRun = false)).thenReturn(summary)
+        `when`(orphanImageGcService.purgeOrphans(dryRun = false)).thenReturn(summary)
 
         runner.run(arrayOf("--delete"))
 
-        verify(orphanImageGcService).collect(dryRun = false)
+        verify(orphanImageGcService).purgeOrphans(dryRun = false)
     }
 }

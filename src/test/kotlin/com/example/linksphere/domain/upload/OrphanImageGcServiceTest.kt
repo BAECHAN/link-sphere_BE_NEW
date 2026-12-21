@@ -90,7 +90,7 @@ class OrphanImageGcServiceTest {
             ),
         )
 
-        val summary = service.collect(dryRun = false, now = now)
+        val summary = service.purgeOrphans(dryRun = false, now = now)
 
         @Suppress("UNCHECKED_CAST")
         val captor = ArgumentCaptor.forClass(Collection::class.java) as ArgumentCaptor<Collection<String>>
@@ -106,7 +106,7 @@ class OrphanImageGcServiceTest {
         stubReferences()
         `when`(supabaseStorageService.listAllObjects()).thenReturn(listOf(StoredObject(url("orphan"), old)))
 
-        val summary = service.collect(dryRun = true, now = now)
+        val summary = service.purgeOrphans(dryRun = true, now = now)
 
         verify(supabaseStorageService, never()).deleteObjectsByPublicUrls(anyCollection())
         assertEquals(listOf(url("orphan")), summary.candidates)
@@ -119,7 +119,7 @@ class OrphanImageGcServiceTest {
         `when`(memberService.findAllImageUrls()).thenReturn(emptyList())
         `when`(supabaseStorageService.listAllObjects()).thenReturn(listOf(StoredObject(url("orphan"), old)))
 
-        val summary = service.collect(dryRun = false, now = now)
+        val summary = service.purgeOrphans(dryRun = false, now = now)
 
         verify(supabaseStorageService, never()).deleteObjectsByPublicUrls(anyCollection())
         assertTrue(summary.aborted)
@@ -131,7 +131,7 @@ class OrphanImageGcServiceTest {
         val orphans = (1..OrphanImageGcService.MAX_DELETE_PER_RUN + 1).map { StoredObject(url("orphan-$it"), old) }
         `when`(supabaseStorageService.listAllObjects()).thenReturn(orphans)
 
-        val summary = service.collect(dryRun = false, now = now)
+        val summary = service.purgeOrphans(dryRun = false, now = now)
 
         verify(supabaseStorageService, times(OrphanImageGcService.MAX_DELETE_PER_RUN / 100)).deleteObjectsByPublicUrls(anyCollection())
         assertEquals(OrphanImageGcService.MAX_DELETE_PER_RUN, summary.deleteRequested)
@@ -150,7 +150,7 @@ class OrphanImageGcServiceTest {
         `when`(commentService.findAllContent()).thenReturn(listOf("내용 (https://linksphere.click/uploads/$inComment.webp)"))
         `when`(memberService.findAllImageUrls()).thenReturn(listOf("https://linksphere.click/uploads/$inAvatar.webp"))
 
-        val summary = service.collect(dryRun = false, now = now)
+        val summary = service.purgeOrphans(dryRun = false, now = now)
 
         verify(uploadedImageCleaner).delete(listOf(orphan))
         assertEquals(listOf(uploadedImageUrls.urlOf(orphan)), summary.candidates)
@@ -161,7 +161,7 @@ class OrphanImageGcServiceTest {
     fun `참조가 0건이면 업로드 기록도 지우지 않고 중단한다`() {
         stubUploadedImages(UUID.randomUUID())
 
-        val summary = service.collect(dryRun = false, now = now)
+        val summary = service.purgeOrphans(dryRun = false, now = now)
 
         verifyNoInteractions(uploadedImageCleaner)
         assertTrue(summary.aborted)
@@ -174,7 +174,7 @@ class OrphanImageGcServiceTest {
         `when`(commentService.findAllContent()).thenReturn(listOf("https://linksphere.click/uploads/$inComment.webp"))
         `when`(supabaseStorageService.listAllObjects()).thenReturn(listOf(StoredObject(url("orphan"), old)))
 
-        val summary = service.collect(dryRun = false, now = now)
+        val summary = service.purgeOrphans(dryRun = false, now = now)
 
         verify(supabaseStorageService, never()).deleteObjectsByPublicUrls(anyCollection())
         verify(uploadedImageCleaner).delete(listOf(orphan))
@@ -188,7 +188,7 @@ class OrphanImageGcServiceTest {
         stubUploadedImages(UUID.randomUUID())
         `when`(supabaseStorageService.listAllObjects()).thenReturn(listOf(StoredObject(url("orphan"), old)))
 
-        val summary = service.collect(dryRun = false, now = now)
+        val summary = service.purgeOrphans(dryRun = false, now = now)
 
         verify(supabaseStorageService).deleteObjectsByPublicUrls(listOf(url("orphan")))
         verifyNoInteractions(uploadedImageCleaner)
@@ -206,7 +206,7 @@ class OrphanImageGcServiceTest {
         `when`(commentService.findAllContent()).thenReturn(listOf("$referencedUrl $usedImageUrl"))
         `when`(supabaseStorageService.isManagedUrl(usedImageUrl)).thenReturn(false)
 
-        val summary = service.collect(dryRun = false, now = now)
+        val summary = service.purgeOrphans(dryRun = false, now = now)
 
         verify(uploadedImageCleaner).delete(ids.take(50))
         assertEquals(OrphanImageGcService.MAX_DELETE_PER_RUN, summary.deleteRequested)
@@ -216,7 +216,7 @@ class OrphanImageGcServiceTest {
     fun `저장소가 꺼져 있으면 업로드 기록은 후보로 보지 않는다`() {
         stubReferences()
 
-        val summary = service.collect(dryRun = false, now = now)
+        val summary = service.purgeOrphans(dryRun = false, now = now)
 
         verifyNoInteractions(uploadedImageRepository, uploadedImageCleaner)
         assertEquals(0, summary.total)
