@@ -25,6 +25,4 @@ class FcmTokenService(private val fcmTokenRepository: FcmTokenRepository) {
         fcmTokenRepository.deleteByUserIdAndToken(userId, token)
         logger.info("[FCM] Token deleted - userId: $userId")
     }
-
-    fun findTokensByUserId(userId: UUID): List<String> = fcmTokenRepository.findAllByUserId(userId).map { it.token }
 }
