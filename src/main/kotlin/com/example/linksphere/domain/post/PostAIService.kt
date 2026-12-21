@@ -33,7 +33,7 @@ class PostAIService(
     // 운영에서는 원래 요청과 완전히 독립된 실행 환경이므로 여기서 오래 걸려도 CloudFront/원래 응답에 영향 없다.
     // @Transactional을 붙이지 않는다 - Gemini를 기다리는 동안 DB 연결과 글 행 잠금을 쥐지 않고, 읽기와 쓰기는
     // PostAiResultProcessor의 짧은 트랜잭션이 맡는다.
-    fun processAiJob(event: PostCreatedEvent) {
+    fun analyzePost(event: PostCreatedEvent) {
         val postId = event.postId
         val description = event.description
         val content = event.content
@@ -149,7 +149,7 @@ class PostAIService(
 
     /**
      * 임베딩 저장 - 네이티브 @Modifying UPDATE라 트랜잭션이 있어야 실행된다. 트랜잭션 밖(CommandLineRunner)에서
-     * 부르는 PostEmbeddingBackfillRunner 전용이다. processAiJob은 링크가 그대로인지 확인하는
+     * 부르는 PostEmbeddingBackfillRunner 전용이다. analyzePost는 링크가 그대로인지 확인하는
      * PostAiResultProcessor.saveEmbedding을 쓴다.
      */
     @Transactional

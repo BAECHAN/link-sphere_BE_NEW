@@ -103,7 +103,7 @@ data class PostCreatedEvent(
     val description: String?,
     val content: String,
     val existingTags: List<String>,
-    // content를 크롤링한 링크. 맡긴 뒤 링크가 바뀌었는지 가리는 데 쓴다(PostAIService.processAiJob)
+    // content를 크롤링한 링크. 맡긴 뒤 링크가 바뀌었는지 가리는 데 쓴다(PostAIService.analyzePost)
     @get:JsonInclude(JsonInclude.Include.NON_NULL)
     val url: String? = null,
 )

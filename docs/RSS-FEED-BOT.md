@@ -8,7 +8,7 @@
 > **읽고 나면**: 이 문서만 보고 피드 소스를 추가/제거하거나, 수집 주기·건수를 조정하거나,
 > 버그를 재현·수정할 수 있다 (§9 참고).
 >
-> **마지막 검토**: 2026-12-17(Stage B 그림과 먼저 읽는 이유만 고침 — 읽은 원문을 캐시 대신 직접 넘김). 2026-12-16(봇이 원문을 먼저 읽는 단계만 더함: 1장, Stage B 그림과 이유, 코드 표). 2026-11-07(운영 파라미터 표의 실행 주기 변경 방법만 고침). 2026-11-06(룰 변경을 infra PR로 한다는 서술만 고침). 2026-11-05(룰 값을 CDK 코드가 기록한다는 서술만 고침). 2026-09-29 (EventBridge 룰이 `account-purge`와 공유되는 사실,
+> **마지막 검토**: 2026-12-21(Stage B 그림의 함수 이름만 고침 — `processFeedItemAll`로 바뀜). 2026-12-17(Stage B 그림과 먼저 읽는 이유만 고침 — 읽은 원문을 캐시 대신 직접 넘김). 2026-12-16(봇이 원문을 먼저 읽는 단계만 더함: 1장, Stage B 그림과 이유, 코드 표). 2026-11-07(운영 파라미터 표의 실행 주기 변경 방법만 고침). 2026-11-06(룰 변경을 infra PR로 한다는 서술만 고침). 2026-11-05(룰 값을 CDK 코드가 기록한다는 서술만 고침). 2026-09-29 (EventBridge 룰이 `account-purge`와 공유되는 사실,
 > Stage C의 임베딩 생성 단계, 오래된 절 참조 정정 반영)
 
 ## 1. RSS가 뭔가요?
@@ -156,7 +156,7 @@ EventBridge cron(0 22 */4 * ? *)   # UTC 22:00 = KST 07:00, 4일마다
   · FeedUrlNormalizer로 정규화 → feed_items에 이미 있는 URL 제외
   · 남은 항목(최대 5건)을 self-invoke 1회로 전달
         │  {"linksphereJob":"feed-item","event":{"items":[…최대 5건…]}}
-[Stage B] FeedCrawlService.processFeedItemJob(event)
+[Stage B] FeedCrawlService.processFeedItemAll(event)
   · 항목마다 원문을 먼저 읽는다(FeedItemProcessor.prefetch, 트랜잭션 없음)
   · 항목마다 독립 트랜잭션 — feed_items claim → PostService.createPost(botId, ..., 읽은 원문)
         │

@@ -53,7 +53,7 @@ class CommentPostProcessServiceTest {
     }
 
     @Test
-    fun `processCommentJob은 알림 발송이 실패해도 링크 프리뷰 갱신은 계속한다`() {
+    fun `notifyAndUpdateLinkMetadata는 알림 발송이 실패해도 링크 프리뷰 갱신은 계속한다`() {
         val postAuthorId = UUID.randomUUID()
         val commenterId = UUID.randomUUID()
         val postId = UUID.randomUUID()
@@ -80,7 +80,7 @@ class CommentPostProcessServiceTest {
         `when`(commentRepository.updateLinkPreviewIfLinkUrl(commentId, articleUrl, "Article", "desc", "img")).thenReturn(1)
 
         // 예외를 던지지 않고 정상 종료해야 한다 - FCM 전송 실패가 링크 프리뷰 갱신까지 막으면 안 된다.
-        commentPostProcessService.processCommentJob(CommentPostProcessEvent(commentId = commentId, notify = true))
+        commentPostProcessService.notifyAndUpdateLinkMetadata(CommentPostProcessEvent(commentId = commentId, notify = true))
 
         // 읽어 둔 엔티티를 고쳐 save하지 않고 링크 세 칸만 쓴다(CommentPostProcessConcurrencyIntegrationTest가 실제 DB로 본다)
         verify(commentRepository).updateLinkPreviewIfLinkUrl(commentId, articleUrl, "Article", "desc", "img")
@@ -89,17 +89,17 @@ class CommentPostProcessServiceTest {
     }
 
     @Test
-    fun `processCommentJob은 댓글이 이미 삭제됐으면 아무 것도 하지 않는다`() {
+    fun `notifyAndUpdateLinkMetadata는 댓글이 이미 삭제됐으면 아무 것도 하지 않는다`() {
         val commentId = UUID.randomUUID()
         `when`(commentRepository.findById(commentId)).thenReturn(Optional.empty())
 
-        commentPostProcessService.processCommentJob(CommentPostProcessEvent(commentId = commentId, notify = true))
+        commentPostProcessService.notifyAndUpdateLinkMetadata(CommentPostProcessEvent(commentId = commentId, notify = true))
 
         verifyNoInteractions(fcmNotificationService, urlMetadataExtractor)
     }
 
     @Test
-    fun `processCommentJob은 linkUrl이 없으면 크롤링을 하지 않는다`() {
+    fun `notifyAndUpdateLinkMetadata는 linkUrl이 없으면 크롤링을 하지 않는다`() {
         val userId = UUID.randomUUID()
         val postId = UUID.randomUUID()
         val commentId = UUID.randomUUID()
@@ -107,7 +107,7 @@ class CommentPostProcessServiceTest {
 
         `when`(commentRepository.findById(commentId)).thenReturn(Optional.of(comment))
 
-        commentPostProcessService.processCommentJob(CommentPostProcessEvent(commentId = commentId, notify = false))
+        commentPostProcessService.notifyAndUpdateLinkMetadata(CommentPostProcessEvent(commentId = commentId, notify = false))
 
         verifyNoInteractions(urlMetadataExtractor)
         assertNull(comment.linkTitle)
@@ -116,7 +116,7 @@ class CommentPostProcessServiceTest {
     // 우리 글 주소는 어떤 글이든 같은 SPA 껍데기라 크롤링하면 제목이 "Link Sphere"로 저장된다. 링크 카드는 응답을 만들 때
     // 글에서 직접 읽으므로(CommentLinkedPostIntegrationTest) 여기서는 크롤링도 저장도 하지 않는다
     @Test
-    fun `processCommentJob은 linkUrl이 우리 글 주소면 크롤링하지 않고 저장값도 채우지 않는다`() {
+    fun `notifyAndUpdateLinkMetadata는 linkUrl이 우리 글 주소면 크롤링하지 않고 저장값도 채우지 않는다`() {
         val commentId = UUID.randomUUID()
         val comment =
             TableComment(
@@ -129,7 +129,7 @@ class CommentPostProcessServiceTest {
 
         `when`(commentRepository.findById(commentId)).thenReturn(Optional.of(comment))
 
-        commentPostProcessService.processCommentJob(CommentPostProcessEvent(commentId = commentId, notify = false))
+        commentPostProcessService.notifyAndUpdateLinkMetadata(CommentPostProcessEvent(commentId = commentId, notify = false))
 
         verifyNoInteractions(urlMetadataExtractor)
         // 댓글을 읽은 것 말고는 저장소를 건드리지 않는다

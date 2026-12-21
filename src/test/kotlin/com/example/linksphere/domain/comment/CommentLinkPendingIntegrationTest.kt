@@ -91,7 +91,7 @@ class CommentLinkPendingIntegrationTest {
 
         assertEquals(true, linkMetadataOf(created.id)?.isPending)
 
-        commentPostProcessService.processCommentJob(CommentPostProcessEvent(commentId = created.id, notify = false))
+        commentPostProcessService.notifyAndUpdateLinkMetadata(CommentPostProcessEvent(commentId = created.id, notify = false))
 
         assertEquals(
             LinkMetadata(url = LINK, title = CRAWLED.title, description = CRAWLED.description, ogImage = CRAWLED.ogImage, isPending = false),

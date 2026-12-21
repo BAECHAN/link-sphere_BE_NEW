@@ -21,7 +21,7 @@ import java.time.Instant
  *
  * PostAiBackfillRunner와 동일하게 dry-run이 기본이고, Gemini 무료 티어 하루 한도를
  * 한 번에 다 쓰지 않도록 --limit을 지원한다(docs/AI-ASYNC-PROCESSING.md §5.4 사고 참고).
- * 요약 재분석(processAiJob)을 다시 돌리지 않고 임베딩만 직접 채운다 - 이미 있는 요약
+ * 요약 재분석(analyzePost)을 다시 돌리지 않고 임베딩만 직접 채운다 - 이미 있는 요약
  * 쿼터를 다시 쓰지 않기 위해서다.
  *
  * 실행: ./gradlew bootRun --args='--spring.profiles.active=secret,embedding-backfill'                     (dry-run, 보고만)

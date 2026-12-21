@@ -24,20 +24,20 @@ class AiAnalysisJobHandlerTest {
     fun `event 필드를 PostCreatedEvent로 되돌려 처리한다`() {
         handler.handle(job)
 
-        verify(postAIService).processAiJob(event)
+        verify(postAIService).analyzePost(event)
     }
 
     // 삼키지 않으면 Lambda가 이 호출을 실패로 보고 다시 시도한다
     @Test
     fun `분석 중 글이 지워진 경합은 삼킨다`() {
-        doThrow(ObjectOptimisticLockingFailureException(TablePost::class.java, event.postId)).`when`(postAIService).processAiJob(event)
+        doThrow(ObjectOptimisticLockingFailureException(TablePost::class.java, event.postId)).`when`(postAIService).analyzePost(event)
 
         assertDoesNotThrow { handler.handle(job) }
     }
 
     @Test
     fun `그 밖의 예외는 그대로 던진다`() {
-        doThrow(IllegalStateException("boom")).`when`(postAIService).processAiJob(event)
+        doThrow(IllegalStateException("boom")).`when`(postAIService).analyzePost(event)
 
         assertThrows(IllegalStateException::class.java) { handler.handle(job) }
     }

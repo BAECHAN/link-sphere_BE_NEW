@@ -175,7 +175,7 @@ class CommentPostProcessConcurrencyIntegrationTest {
         }
     }
 
-    private fun runJob(commentId: UUID) = commentPostProcessService.processCommentJob(CommentPostProcessEvent(commentId = commentId, notify = false))
+    private fun runJob(commentId: UUID) = commentPostProcessService.notifyAndUpdateLinkMetadata(CommentPostProcessEvent(commentId = commentId, notify = false))
 
     private fun insertComment(content: String, linkUrl: String?, parentId: UUID? = null): UUID {
         val id = UUID.randomUUID()

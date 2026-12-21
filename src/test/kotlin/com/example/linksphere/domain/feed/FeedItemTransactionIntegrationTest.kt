@@ -152,7 +152,7 @@ class FeedItemTransactionIntegrationTest {
         }.`when`(urlMetadataExtractor).extract(url)
     }
 
-    private fun runJob(content: String? = null) = feedCrawlService.processFeedItemJob(FeedItemJobEvent(botId, listOf(FeedCrawlItem(sourceId, "피드 제목", url, content))))
+    private fun runJob(content: String? = null) = feedCrawlService.processFeedItemAll(FeedItemJobEvent(botId, listOf(FeedCrawlItem(sourceId, "피드 제목", url, content))))
 
     private fun normalizedUrl() = FeedUrlNormalizer.normalize(url)
 
