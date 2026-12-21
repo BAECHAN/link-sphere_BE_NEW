@@ -1,6 +1,6 @@
 package com.example.linksphere.domain.upload
 
-import com.example.linksphere.domain.comment.CommentService
+import com.example.linksphere.domain.comment.CommentImageService
 import com.example.linksphere.global.exception.InvalidImageException
 import com.example.linksphere.global.exception.RateLimitExceededException
 import com.example.linksphere.global.exception.UploadedImageNotFoundException
@@ -102,7 +102,7 @@ class ImageUploadIntegrationTest {
             storage,
             UploadedImageUrls("https://linksphere.click/uploads/"),
             UploadedImageCleaner(repository, storage),
-            mock(CommentService::class.java),
+            mock(CommentImageService::class.java),
         )
     }
 

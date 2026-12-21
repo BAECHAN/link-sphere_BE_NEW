@@ -1,6 +1,6 @@
 package com.example.linksphere.domain.upload
 
-import com.example.linksphere.domain.comment.CommentService
+import com.example.linksphere.domain.comment.CommentImageService
 import com.example.linksphere.global.exception.InvalidImageException
 import com.example.linksphere.global.storage.ImageCheckResult
 import com.example.linksphere.global.storage.ImageStorage
@@ -25,7 +25,7 @@ class ImageUploadServiceTest {
         storage,
         UploadedImageUrls("https://linksphere.click/uploads/"),
         mock(UploadedImageCleaner::class.java),
-        mock(CommentService::class.java),
+        mock(CommentImageService::class.java),
     )
 
     @ParameterizedTest

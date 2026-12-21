@@ -35,6 +35,7 @@ import java.util.UUID
 @PostgresIntegrationTest
 @Import(
     CommentService::class,
+    CommentImageService::class,
     MyCommentFinder::class,
     CommentPostProcessService::class,
     AdvisoryLock::class,

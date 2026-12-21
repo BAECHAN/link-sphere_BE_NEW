@@ -6,7 +6,7 @@
 >
 > **읽고 나면**: 어떤 목록에서 cursor가 이득인지 수치로 말할 수 있고, 새 정렬을 추가하거나 cursor 형식을 바꿀 수 있으며, 실험을 다시 돌리거나 조건을 바꿔 잴 수 있다.
 >
-> **마지막 검토**: 2026-12-20 (Spring Boot 4 이동: Hibernate 버전과 `GeminiClient.kt` 줄 번호만 고침). 2026-12-19 (글 목록 코드의 줄 번호만 고침 — 피드 조회의 인자를 묶음). 같은 날 앞서 (§5.1과 §8의 북마크 줄 번호만 고침). 같은 날 앞서 (§5.1 내 댓글 행과 설명만 고침 — 내 댓글을 읽는 반복문을 `MyCommentFinder`로 옮김). 2026-12-17 (`PostService.kt`·`CommentService.kt`·`PostSearchQuery.kt` 줄 번호만 고침). 2026-12-16 (`PostService.kt`·`PostController.kt`·`CommentRepository.kt` 줄 번호만 고침). 2026-12-16 (`GeminiClient.kt` 줄 번호만 고침). 2026-11-15 (`PostService.kt` 줄 번호만 고침). 2026-11-12 (Phase 4 옛 경로 제거와 운영 확인, `page` 400 코드 제거 반영). 2026-11-05 (Phase 3 FE 전환 반영)
+> **마지막 검토**: 2026-12-21 (`CommentService.kt`의 줄 번호만 고침). 2026-12-20 (Spring Boot 4 이동: Hibernate 버전과 `GeminiClient.kt` 줄 번호만 고침). 2026-12-19 (글 목록 코드의 줄 번호만 고침 — 피드 조회의 인자를 묶음). 같은 날 앞서 (§5.1과 §8의 북마크 줄 번호만 고침). 같은 날 앞서 (§5.1 내 댓글 행과 설명만 고침 — 내 댓글을 읽는 반복문을 `MyCommentFinder`로 옮김). 2026-12-17 (`PostService.kt`·`CommentService.kt`·`PostSearchQuery.kt` 줄 번호만 고침). 2026-12-16 (`PostService.kt`·`PostController.kt`·`CommentRepository.kt` 줄 번호만 고침). 2026-12-16 (`GeminiClient.kt` 줄 번호만 고침). 2026-11-15 (`PostService.kt` 줄 번호만 고침). 2026-11-12 (Phase 4 옛 경로 제거와 운영 확인, `page` 400 코드 제거 반영). 2026-11-05 (Phase 3 FE 전환 반영)
 
 ## 1. 쉬운 설명
 
@@ -99,7 +99,7 @@ flowchart TD
 | --- | --- | --- |
 | 피드·검색 | [`PostRepositoryImpl.kt:17`](../src/main/kotlin/com/example/linksphere/domain/post/PostRepositoryImpl.kt#L17) `findPostsAfter`, [`PostService.kt:121`](../src/main/kotlin/com/example/linksphere/domain/post/PostService.kt#L121) | `findPosts`, `getAllPosts` |
 | 북마크 | [`BookmarkedPostFinder.kt:39`](../src/main/kotlin/com/example/linksphere/domain/interaction/BookmarkedPostFinder.kt#L39) `findAfter`(북마크는 [`BookmarkRepositoryImpl.kt:20`](../src/main/kotlin/com/example/linksphere/domain/interaction/BookmarkRepositoryImpl.kt#L20) `findBookmarkKeysAfter`, 글 쪽 정렬 키는 [`PostRepositoryImpl.kt:56`](../src/main/kotlin/com/example/linksphere/domain/post/PostRepositoryImpl.kt#L56) `rankVisibleAmong`), [`BookmarkFolderService.kt:217`](../src/main/kotlin/com/example/linksphere/domain/interaction/BookmarkFolderService.kt#L217) | `findBookmarkedPosts`, `getBookmarkedPosts` |
-| 내 댓글 | [`MyCommentFinder.kt:30`](../src/main/kotlin/com/example/linksphere/domain/comment/MyCommentFinder.kt#L30) `findAfter`(댓글은 [`CommentRepository.kt:44`](../src/main/kotlin/com/example/linksphere/domain/comment/CommentRepository.kt#L44) `findMyCommentsFirst`·`findMyCommentsAfter`), [`CommentService.kt:143`](../src/main/kotlin/com/example/linksphere/domain/comment/CommentService.kt#L143) | `findMyComments`, `getMyComments` |
+| 내 댓글 | [`MyCommentFinder.kt:30`](../src/main/kotlin/com/example/linksphere/domain/comment/MyCommentFinder.kt#L30) `findAfter`(댓글은 [`CommentRepository.kt:44`](../src/main/kotlin/com/example/linksphere/domain/comment/CommentRepository.kt#L44) `findMyCommentsFirst`·`findMyCommentsAfter`), [`CommentService.kt:136`](../src/main/kotlin/com/example/linksphere/domain/comment/CommentService.kt#L136) | `findMyComments`, `getMyComments` |
 
 `page`는 받지 않는다. 다른 모르는 쿼리 파라미터처럼 무시되고 cursor 첫 쪽이 나간다. Phase 4(#196)에서는 숨긴 파라미터로 받아 400으로 끝냈는데, 같은 날 그 코드도 지웠다(#198, 사용자 결정). 지운 이유와 대가는 이렇다.
 

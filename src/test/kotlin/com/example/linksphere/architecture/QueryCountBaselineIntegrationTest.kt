@@ -4,6 +4,7 @@ import com.example.linksphere.domain.auth.AccessTokenCheck
 import com.example.linksphere.domain.auth.MemberSessionService
 import com.example.linksphere.domain.category.CategoryService
 import com.example.linksphere.domain.comment.CommentCountAdapter
+import com.example.linksphere.domain.comment.CommentImageService
 import com.example.linksphere.domain.comment.CommentPostEventListener
 import com.example.linksphere.domain.comment.CommentService
 import com.example.linksphere.domain.comment.MyCommentFinder
@@ -60,6 +61,7 @@ import java.util.UUID
     PostResponseAssembler::class,
     PostInteractionAdapter::class,
     CommentService::class,
+    CommentImageService::class,
     MyCommentFinder::class,
     CommentCountAdapter::class,
     CommentPostEventListener::class,
