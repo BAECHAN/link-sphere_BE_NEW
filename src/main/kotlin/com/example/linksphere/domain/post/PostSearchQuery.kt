@@ -25,7 +25,7 @@ import java.util.UUID
  *   한/영 질의 쌍으로 실측해 정했다 - 진짜 관련 결과는 0.24~0.31, "향수"·"폰케이스" 같은
  *   무관한 글과 자판 오타성 노이즈 질의는 전부 0.31 이상에서 시작했다.
  *
- * resolveSemanticMatches()가 네이티브 쿼리로 후보 id 목록을 미리 뽑아온다 - hibernate-vector가
+ * findSemanticMatches()가 네이티브 쿼리로 후보 id 목록을 미리 뽑아온다 - hibernate-vector가
  * Criteria API에서 cosine_distance()를 vector 컬럼과 함께 호출하는 걸 지원하지 않아서다
  * ("Parameter 1 of function 'cosine_distance()' requires a vector type, but argument is
  * of type 'float[]'", 2026-09-28 로컬에서 실제로 재현·확인). 이 쿼리 자체(<=> 연산자를
@@ -98,7 +98,7 @@ object PostSearchQuery {
      * 쿼리로 미리 뽑는다. count/data 양쪽 쿼리가 이 결과를 공유해야 총 건수와 실제 반환
      * 건수가 항상 일치한다 - findPostsAfter/rankVisibleAmong에서 한 번만 호출한다.
      */
-    fun resolveSemanticMatches(entityManager: EntityManager, queryEmbedding: FloatArray?): Map<UUID, Double> {
+    fun findSemanticMatches(entityManager: EntityManager, queryEmbedding: FloatArray?): Map<UUID, Double> {
         if (queryEmbedding == null) return emptyMap()
 
         val literal = PostEmbeddingText.toVectorLiteral(queryEmbedding)
