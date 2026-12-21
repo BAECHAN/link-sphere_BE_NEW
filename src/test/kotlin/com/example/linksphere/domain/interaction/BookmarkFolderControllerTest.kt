@@ -44,7 +44,7 @@ class BookmarkFolderControllerTest {
 
     @Test
     @WithMockUser
-    fun `getFolders 는 인증된 principal 이 UUID 로 파싱되지 않으면 500 으로 응답한다`() {
+    fun `getBookmarkFolders 는 인증된 principal 이 UUID 로 파싱되지 않으면 500 으로 응답한다`() {
         // @WithMockUser 기본 username("user")은 UUID가 아니다 - Security가 인증은
         // 보장하지만(.anyRequest().authenticated()) principal 파싱이 실패하는, 있으면
         // 안 되는 내부 불변조건 위반 케이스를 재현한다. 입력 오류로 보이는 IllegalArgumentException
@@ -58,13 +58,13 @@ class BookmarkFolderControllerTest {
 
     @Test
     @WithMockUser(username = USER_ID)
-    fun `PUT·DELETE 폴더 고정은 setFolderPinned 결과를 id·pinnedAt 으로 돌려준다`() {
+    fun `PUT·DELETE 폴더 고정은 setBookmarkFolderPinned 결과를 id·pinnedAt 으로 돌려준다`() {
         val folderId = UUID.randomUUID()
         val userId = UUID.fromString(USER_ID)
-        `when`(bookmarkFolderService.setFolderPinned(userId, folderId, true))
-            .thenReturn(FolderPinResponse(id = folderId, pinnedAt = Instant.parse("2026-10-26T12:00:30Z")))
-        `when`(bookmarkFolderService.setFolderPinned(userId, folderId, false))
-            .thenReturn(FolderPinResponse(id = folderId, pinnedAt = null))
+        `when`(bookmarkFolderService.setBookmarkFolderPinned(userId, folderId, true))
+            .thenReturn(BookmarkFolderPinResponse(id = folderId, pinnedAt = Instant.parse("2026-10-26T12:00:30Z")))
+        `when`(bookmarkFolderService.setBookmarkFolderPinned(userId, folderId, false))
+            .thenReturn(BookmarkFolderPinResponse(id = folderId, pinnedAt = null))
 
         mockMvc.perform(put("/bookmark/folders/$folderId/pin").with(csrf()))
             .andExpect(status().isOk)

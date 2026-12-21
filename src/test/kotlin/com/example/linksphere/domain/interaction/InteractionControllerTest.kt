@@ -113,9 +113,9 @@ class InteractionControllerTest {
         val postId = UUID.randomUUID()
         val folderId = UUID.randomUUID()
         `when`(interactionService.setBookmark(postId, UUID.fromString(USER_ID), true))
-            .thenReturn(BookmarkFoldersResponse(postId = postId, isBookmarked = true, folderIds = listOf(folderId)))
+            .thenReturn(PostBookmarkResponse(postId = postId, isBookmarked = true, folderIds = listOf(folderId)))
         `when`(interactionService.setBookmark(postId, UUID.fromString(USER_ID), false))
-            .thenReturn(BookmarkFoldersResponse(postId = postId, isBookmarked = false, folderIds = emptyList()))
+            .thenReturn(PostBookmarkResponse(postId = postId, isBookmarked = false, folderIds = emptyList()))
 
         mockMvc.perform(put("/post/$postId/bookmark").with(csrf()))
             .andExpect(status().isOk)
@@ -135,9 +135,9 @@ class InteractionControllerTest {
         val otherFolderId = UUID.randomUUID()
         val userId = UUID.fromString(USER_ID)
         `when`(interactionService.removeBookmarkFolder(postId, folderId, userId, true))
-            .thenReturn(BookmarkFoldersResponse(postId = postId, isBookmarked = true, folderIds = listOf(otherFolderId)))
+            .thenReturn(PostBookmarkResponse(postId = postId, isBookmarked = true, folderIds = listOf(otherFolderId)))
         `when`(interactionService.removeBookmarkFolder(postId, folderId, userId, false))
-            .thenReturn(BookmarkFoldersResponse(postId = postId, isBookmarked = true, folderIds = emptyList()))
+            .thenReturn(PostBookmarkResponse(postId = postId, isBookmarked = true, folderIds = emptyList()))
 
         mockMvc.perform(
             delete("/bookmark/$postId/folders/$folderId").param("removeBookmarkIfEmpty", "true").with(csrf()),

@@ -8,7 +8,7 @@ import com.example.linksphere.domain.post.PostSearchQuery
 import com.example.linksphere.global.common.CursorCodec
 import com.example.linksphere.global.common.Paging
 import com.example.linksphere.global.exception.BookmarkFolderNotFoundException
-import com.example.linksphere.global.exception.DuplicateFolderNameException
+import com.example.linksphere.global.exception.DuplicateBookmarkFolderNameException
 import com.example.linksphere.global.exception.ForbiddenException
 import com.example.linksphere.global.exception.InvalidInputException
 import org.springframework.dao.DataIntegrityViolationException
@@ -30,7 +30,7 @@ class BookmarkFolderService(
 ) {
 
     @Transactional(readOnly = true)
-    fun getFolders(userId: UUID): FolderListResponse {
+    fun getBookmarkFolders(userId: UUID): BookmarkFolderListResponse {
         val folders = bookmarkFolderRepository.findByUserIdOrderBySortOrderAsc(userId)
         val countByFolderId =
             bookmarkFolderItemRepository.countByUserIdGroupByFolderId(userId)
@@ -41,7 +41,7 @@ class BookmarkFolderService(
         val uncategorizedCount = bookmarkRepository.countUncategorizedByUserId(userId).toInt()
 
         val folderResponses = folders.map { folder ->
-            FolderResponse(
+            BookmarkFolderResponse(
                 id = folder.id,
                 name = folder.name,
                 sortOrder = folder.sortOrder,
@@ -50,15 +50,15 @@ class BookmarkFolderService(
                 pinnedAt = folder.pinnedAt,
             )
         }
-        return FolderListResponse(folders = folderResponses, uncategorizedCount = uncategorizedCount)
+        return BookmarkFolderListResponse(folders = folderResponses, uncategorizedCount = uncategorizedCount)
     }
 
     @Transactional
-    fun createFolder(userId: UUID, request: CreateFolderRequest): FolderResponse {
+    fun createBookmarkFolder(userId: UUID, request: CreateBookmarkFolderRequest): BookmarkFolderResponse {
         val name = validFolderName(request.name)
 
         if (bookmarkFolderRepository.existsByUserIdAndName(userId, name)) {
-            throw DuplicateFolderNameException(name)
+            throw DuplicateBookmarkFolderNameException(name)
         }
 
         val nextSortOrder = bookmarkFolderRepository.findMaxSortOrderByUserId(userId) + 1
@@ -76,10 +76,10 @@ class BookmarkFolderService(
                     ),
                 )
             } catch (e: DataIntegrityViolationException) {
-                throw e.asDuplicateFolderName(name)
+                throw e.asDuplicateBookmarkFolderName(name)
             }
 
-        return FolderResponse(
+        return BookmarkFolderResponse(
             id = saved.id,
             name = saved.name,
             sortOrder = saved.sortOrder,
@@ -89,7 +89,7 @@ class BookmarkFolderService(
     }
 
     @Transactional
-    fun updateFolder(userId: UUID, folderId: UUID, request: UpdateFolderRequest): FolderResponse {
+    fun updateBookmarkFolder(userId: UUID, folderId: UUID, request: UpdateBookmarkFolderRequest): BookmarkFolderResponse {
         val folder = bookmarkFolderRepository.findByIdOrNull(folderId)
             ?: throw BookmarkFolderNotFoundException(folderId)
         if (folder.userId != userId) throw ForbiddenException("Cannot update another user's folder")
@@ -97,20 +97,20 @@ class BookmarkFolderService(
         val newName = validFolderName(request.name)
 
         if (newName != folder.name && bookmarkFolderRepository.existsByUserIdAndName(userId, newName)) {
-            throw DuplicateFolderNameException(newName)
+            throw DuplicateBookmarkFolderNameException(newName)
         }
 
         folder.name = newName
         folder.updatedAt = Instant.now()
-        // createFolder와 같은 이유로 이름 변경도 여기서 flush해 동시 요청의 제약 위반을 같은 code로 바꾼다
+        // createBookmarkFolder와 같은 이유로 이름 변경도 여기서 flush해 동시 요청의 제약 위반을 같은 code로 바꾼다
         try {
             bookmarkFolderRepository.flush()
         } catch (e: DataIntegrityViolationException) {
-            throw e.asDuplicateFolderName(newName)
+            throw e.asDuplicateBookmarkFolderName(newName)
         }
 
         val bookmarkCount = bookmarkFolderItemRepository.countByFolderId(folder.id).toInt()
-        return FolderResponse(
+        return BookmarkFolderResponse(
             id = folder.id,
             name = folder.name,
             sortOrder = folder.sortOrder,
@@ -125,7 +125,7 @@ class BookmarkFolderService(
      * updatedAt은 건드리지 않는다.
      */
     @Transactional
-    fun setFolderPinned(userId: UUID, folderId: UUID, pinned: Boolean): FolderPinResponse {
+    fun setBookmarkFolderPinned(userId: UUID, folderId: UUID, pinned: Boolean): BookmarkFolderPinResponse {
         val folder = bookmarkFolderRepository.findByIdOrNull(folderId)
             ?: throw BookmarkFolderNotFoundException(folderId)
         if (folder.userId != userId) throw ForbiddenException("Cannot pin another user's folder")
@@ -136,11 +136,11 @@ class BookmarkFolderService(
             folder.pinnedAt = Instant.now()
         }
 
-        return FolderPinResponse(id = folder.id, pinnedAt = folder.pinnedAt)
+        return BookmarkFolderPinResponse(id = folder.id, pinnedAt = folder.pinnedAt)
     }
 
     @Transactional
-    fun deleteFolder(userId: UUID, folderId: UUID) {
+    fun deleteBookmarkFolder(userId: UUID, folderId: UUID) {
         val folder = bookmarkFolderRepository.findByIdOrNull(folderId)
             ?: throw BookmarkFolderNotFoundException(folderId)
         if (folder.userId != userId) throw ForbiddenException("Cannot delete another user's folder")
@@ -281,8 +281,8 @@ class BookmarkFolderService(
         const val SEARCH_SCOPE = "bookmark"
     }
 
-    private fun DataIntegrityViolationException.asDuplicateFolderName(name: String): RuntimeException = if (mostSpecificCause.message?.contains("uk_bookmark_folders_user_name") == true) {
-        DuplicateFolderNameException(name)
+    private fun DataIntegrityViolationException.asDuplicateBookmarkFolderName(name: String): RuntimeException = if (mostSpecificCause.message?.contains("uk_bookmark_folders_user_name") == true) {
+        DuplicateBookmarkFolderNameException(name)
     } else {
         this
     }

@@ -10,7 +10,7 @@ import com.example.linksphere.global.common.CursorCodec
 import com.example.linksphere.global.common.KeysetSlice
 import com.example.linksphere.global.exception.BookmarkFolderNotFoundException
 import com.example.linksphere.global.exception.BookmarkLimitExceededException
-import com.example.linksphere.global.exception.DuplicateFolderNameException
+import com.example.linksphere.global.exception.DuplicateBookmarkFolderNameException
 import com.example.linksphere.global.exception.ForbiddenException
 import com.example.linksphere.global.exception.InvalidInputException
 import com.example.linksphere.global.exception.PostNotFoundException
@@ -39,7 +39,7 @@ import java.util.UUID
 
 private data class TestFolderBookmarkCount(override val folderId: UUID, override val count: Long) : FolderBookmarkCount
 
-private data class TestFolderLastUsed(override val folderId: UUID, override val lastUsedAt: Instant) : FolderLastUsed
+private data class TestBookmarkFolderLastUsed(override val folderId: UUID, override val lastUsedAt: Instant) : BookmarkFolderLastUsed
 
 @ExtendWith(MockitoExtension::class)
 class BookmarkFolderServiceTest {
@@ -77,17 +77,17 @@ class BookmarkFolderServiceTest {
             )
     }
 
-    // ── deleteFolder ─────────────────────────────────────────────
+    // ── deleteBookmarkFolder ─────────────────────────────────────────────
 
     @Test
-    fun `deleteFolder 는 해당 폴더 소속만 삭제하고 다른 폴더의 북마크는 건드리지 않는다`() {
+    fun `deleteBookmarkFolder 는 해당 폴더 소속만 삭제하고 다른 폴더의 북마크는 건드리지 않는다`() {
         val userId = UUID.randomUUID()
         val folderId = UUID.randomUUID()
         val folder = TableBookmarkFolder(id = folderId, userId = userId, name = "개발")
 
         `when`(bookmarkFolderRepository.findById(folderId)).thenReturn(Optional.of(folder))
 
-        bookmarkFolderService.deleteFolder(userId, folderId)
+        bookmarkFolderService.deleteBookmarkFolder(userId, folderId)
 
         verify(bookmarkFolderItemRepository).deleteByFolderId(folderId)
         verify(bookmarkFolderRepository).delete(folder)
@@ -97,7 +97,7 @@ class BookmarkFolderServiceTest {
     }
 
     @Test
-    fun `deleteFolder 는 타인 폴더면 ForbiddenException`() {
+    fun `deleteBookmarkFolder 는 타인 폴더면 ForbiddenException`() {
         val userId = UUID.randomUUID()
         val otherUserId = UUID.randomUUID()
         val folderId = UUID.randomUUID()
@@ -106,15 +106,15 @@ class BookmarkFolderServiceTest {
         `when`(bookmarkFolderRepository.findById(folderId)).thenReturn(Optional.of(folder))
 
         assertThrows(ForbiddenException::class.java) {
-            bookmarkFolderService.deleteFolder(userId, folderId)
+            bookmarkFolderService.deleteBookmarkFolder(userId, folderId)
         }
         verifyNoInteractions(bookmarkFolderItemRepository)
     }
 
-    // ── getFolders ───────────────────────────────────────────────
+    // ── getBookmarkFolders ───────────────────────────────────────────────
 
     @Test
-    fun `getFolders 는 폴더 수와 무관하게 카운트 쿼리를 1회만 호출한다`() {
+    fun `getBookmarkFolders 는 폴더 수와 무관하게 카운트 쿼리를 1회만 호출한다`() {
         val userId = UUID.randomUUID()
         val folders = listOf(
             TableBookmarkFolder(userId = userId, name = "개발", sortOrder = 0),
@@ -126,13 +126,13 @@ class BookmarkFolderServiceTest {
         `when`(bookmarkFolderItemRepository.countByUserIdGroupByFolderId(userId)).thenReturn(emptyList())
         `when`(bookmarkRepository.countUncategorizedByUserId(userId)).thenReturn(0L)
 
-        bookmarkFolderService.getFolders(userId)
+        bookmarkFolderService.getBookmarkFolders(userId)
 
         verify(bookmarkFolderItemRepository, times(1)).countByUserIdGroupByFolderId(userId)
     }
 
     @Test
-    fun `getFolders 는 그룹 카운트 결과를 폴더별 bookmarkCount 로 매핑한다`() {
+    fun `getBookmarkFolders 는 그룹 카운트 결과를 폴더별 bookmarkCount 로 매핑한다`() {
         val userId = UUID.randomUUID()
         val folderId = UUID.randomUUID()
         val folder = TableBookmarkFolder(id = folderId, userId = userId, name = "개발")
@@ -142,26 +142,26 @@ class BookmarkFolderServiceTest {
             .thenReturn(listOf(TestFolderBookmarkCount(folderId, 7L)))
         `when`(bookmarkRepository.countUncategorizedByUserId(userId)).thenReturn(0L)
 
-        val result = bookmarkFolderService.getFolders(userId)
+        val result = bookmarkFolderService.getBookmarkFolders(userId)
 
         assertEquals(7, result.folders.single().bookmarkCount)
     }
 
     @Test
-    fun `getFolders 의 uncategorizedCount 는 소속 0개 북마크 수다`() {
+    fun `getBookmarkFolders 의 uncategorizedCount 는 소속 0개 북마크 수다`() {
         val userId = UUID.randomUUID()
 
         `when`(bookmarkFolderRepository.findByUserIdOrderBySortOrderAsc(userId)).thenReturn(emptyList())
         `when`(bookmarkFolderItemRepository.countByUserIdGroupByFolderId(userId)).thenReturn(emptyList())
         `when`(bookmarkRepository.countUncategorizedByUserId(userId)).thenReturn(5L)
 
-        val result = bookmarkFolderService.getFolders(userId)
+        val result = bookmarkFolderService.getBookmarkFolders(userId)
 
         assertEquals(5, result.uncategorizedCount)
     }
 
     @Test
-    fun `getFolders 는 폴더 수와 무관하게 lastUsedAt 조회 쿼리를 1회만 호출한다`() {
+    fun `getBookmarkFolders 는 폴더 수와 무관하게 lastUsedAt 조회 쿼리를 1회만 호출한다`() {
         val userId = UUID.randomUUID()
         val folders = listOf(
             TableBookmarkFolder(userId = userId, name = "개발", sortOrder = 0),
@@ -173,13 +173,13 @@ class BookmarkFolderServiceTest {
         `when`(bookmarkFolderItemRepository.findLastUsedByUserIdGroupByFolderId(userId)).thenReturn(emptyList())
         `when`(bookmarkRepository.countUncategorizedByUserId(userId)).thenReturn(0L)
 
-        bookmarkFolderService.getFolders(userId)
+        bookmarkFolderService.getBookmarkFolders(userId)
 
         verify(bookmarkFolderItemRepository, times(1)).findLastUsedByUserIdGroupByFolderId(userId)
     }
 
     @Test
-    fun `getFolders 는 lastUsedAt 조회 결과를 폴더별로 매핑한다`() {
+    fun `getBookmarkFolders 는 lastUsedAt 조회 결과를 폴더별로 매핑한다`() {
         val userId = UUID.randomUUID()
         val folderId = UUID.randomUUID()
         val folder = TableBookmarkFolder(id = folderId, userId = userId, name = "개발")
@@ -188,16 +188,16 @@ class BookmarkFolderServiceTest {
         `when`(bookmarkFolderRepository.findByUserIdOrderBySortOrderAsc(userId)).thenReturn(listOf(folder))
         `when`(bookmarkFolderItemRepository.countByUserIdGroupByFolderId(userId)).thenReturn(emptyList())
         `when`(bookmarkFolderItemRepository.findLastUsedByUserIdGroupByFolderId(userId))
-            .thenReturn(listOf(TestFolderLastUsed(folderId, lastUsedAt)))
+            .thenReturn(listOf(TestBookmarkFolderLastUsed(folderId, lastUsedAt)))
         `when`(bookmarkRepository.countUncategorizedByUserId(userId)).thenReturn(0L)
 
-        val result = bookmarkFolderService.getFolders(userId)
+        val result = bookmarkFolderService.getBookmarkFolders(userId)
 
         assertEquals(lastUsedAt, result.folders.single().lastUsedAt)
     }
 
     @Test
-    fun `getFolders 는 한 번도 저장 안 된 폴더면 lastUsedAt 이 null 이다`() {
+    fun `getBookmarkFolders 는 한 번도 저장 안 된 폴더면 lastUsedAt 이 null 이다`() {
         val userId = UUID.randomUUID()
         val folderId = UUID.randomUUID()
         val folder = TableBookmarkFolder(id = folderId, userId = userId, name = "개발")
@@ -207,13 +207,13 @@ class BookmarkFolderServiceTest {
         `when`(bookmarkFolderItemRepository.findLastUsedByUserIdGroupByFolderId(userId)).thenReturn(emptyList())
         `when`(bookmarkRepository.countUncategorizedByUserId(userId)).thenReturn(0L)
 
-        val result = bookmarkFolderService.getFolders(userId)
+        val result = bookmarkFolderService.getBookmarkFolders(userId)
 
         assertEquals(null, result.folders.single().lastUsedAt)
     }
 
     @Test
-    fun `getFolders 는 폴더의 pinnedAt 을 그대로 매핑한다`() {
+    fun `getBookmarkFolders 는 폴더의 pinnedAt 을 그대로 매핑한다`() {
         val userId = UUID.randomUUID()
         val pinnedAt = Instant.parse("2026-10-26T12:00:00Z")
         val pinned = TableBookmarkFolder(userId = userId, name = "개발", pinnedAt = pinnedAt)
@@ -224,7 +224,7 @@ class BookmarkFolderServiceTest {
         `when`(bookmarkFolderItemRepository.findLastUsedByUserIdGroupByFolderId(userId)).thenReturn(emptyList())
         `when`(bookmarkRepository.countUncategorizedByUserId(userId)).thenReturn(0L)
 
-        val result = bookmarkFolderService.getFolders(userId)
+        val result = bookmarkFolderService.getBookmarkFolders(userId)
 
         assertEquals(listOf(pinnedAt, null), result.folders.map { it.pinnedAt })
     }
@@ -556,83 +556,83 @@ class BookmarkFolderServiceTest {
     // 사전 exists 확인은 통과했지만(동시 요청 레이스) 저장 시점에 DB 유니크 제약이 막은 경우 - 사전 확인 경로와 같은
     // DUPLICATE_FOLDER_NAME이 나가야 한다. 위반이 실제로 flush에서 난다는 건 BookmarkFolderRepositoryIntegrationTest가 보인다.
     @Test
-    fun `createFolder 는 저장 시점의 이름 유니크 제약 위반을 DuplicateFolderNameException 으로 바꾼다`() {
+    fun `createBookmarkFolder 는 저장 시점의 이름 유니크 제약 위반을 DuplicateBookmarkFolderNameException 으로 바꾼다`() {
         val userId = UUID.randomUUID()
         val captor = ArgumentCaptor.forClass(TableBookmarkFolder::class.java)
         `when`(bookmarkFolderRepository.saveAndFlush(captor.capture()))
             .thenThrow(duplicateKey("uk_bookmark_folders_user_name"))
 
-        assertThrows(DuplicateFolderNameException::class.java) {
-            bookmarkFolderService.createFolder(userId, CreateFolderRequest(name = "읽을거리"))
+        assertThrows(DuplicateBookmarkFolderNameException::class.java) {
+            bookmarkFolderService.createBookmarkFolder(userId, CreateBookmarkFolderRequest(name = "읽을거리"))
         }
     }
 
     @Test
-    fun `createFolder 는 다른 제약 위반은 그대로 다시 던진다`() {
+    fun `createBookmarkFolder 는 다른 제약 위반은 그대로 다시 던진다`() {
         val captor = ArgumentCaptor.forClass(TableBookmarkFolder::class.java)
         `when`(bookmarkFolderRepository.saveAndFlush(captor.capture()))
             .thenThrow(duplicateKey("bookmark_folders_pkey"))
 
         assertThrows(DataIntegrityViolationException::class.java) {
-            bookmarkFolderService.createFolder(UUID.randomUUID(), CreateFolderRequest(name = "읽을거리"))
+            bookmarkFolderService.createBookmarkFolder(UUID.randomUUID(), CreateBookmarkFolderRequest(name = "읽을거리"))
         }
     }
 
     @Test
-    fun `updateFolder 는 flush 시점의 이름 유니크 제약 위반을 DuplicateFolderNameException 으로 바꾼다`() {
+    fun `updateBookmarkFolder 는 flush 시점의 이름 유니크 제약 위반을 DuplicateBookmarkFolderNameException 으로 바꾼다`() {
         val userId = UUID.randomUUID()
         val folder = TableBookmarkFolder(userId = userId, name = "나중에")
         `when`(bookmarkFolderRepository.findById(folder.id)).thenReturn(Optional.of(folder))
         doThrow(duplicateKey("uk_bookmark_folders_user_name")).`when`(bookmarkFolderRepository).flush()
 
-        assertThrows(DuplicateFolderNameException::class.java) {
-            bookmarkFolderService.updateFolder(userId, folder.id, UpdateFolderRequest(name = "읽을거리"))
+        assertThrows(DuplicateBookmarkFolderNameException::class.java) {
+            bookmarkFolderService.updateBookmarkFolder(userId, folder.id, UpdateBookmarkFolderRequest(name = "읽을거리"))
         }
     }
 
     // 15자(FE와 같은 상한)보다 긴 이름은 저장 전에 400으로 막는다
     @Test
-    fun `createFolder 는 15자를 넘는 이름을 InvalidInputException 으로 막고 저장하지 않는다`() {
+    fun `createBookmarkFolder 는 15자를 넘는 이름을 InvalidInputException 으로 막고 저장하지 않는다`() {
         assertThrows(InvalidInputException::class.java) {
-            bookmarkFolderService.createFolder(UUID.randomUUID(), CreateFolderRequest(name = "가".repeat(16)))
+            bookmarkFolderService.createBookmarkFolder(UUID.randomUUID(), CreateBookmarkFolderRequest(name = "가".repeat(16)))
         }
 
         verifyNoInteractions(bookmarkFolderRepository)
     }
 
     @Test
-    fun `updateFolder 는 15자를 넘는 이름을 InvalidInputException 으로 막는다`() {
+    fun `updateBookmarkFolder 는 15자를 넘는 이름을 InvalidInputException 으로 막는다`() {
         val userId = UUID.randomUUID()
         val folder = TableBookmarkFolder(userId = userId, name = "나중에")
         `when`(bookmarkFolderRepository.findById(folder.id)).thenReturn(Optional.of(folder))
 
         assertThrows(InvalidInputException::class.java) {
-            bookmarkFolderService.updateFolder(userId, folder.id, UpdateFolderRequest(name = "가".repeat(16)))
+            bookmarkFolderService.updateBookmarkFolder(userId, folder.id, UpdateBookmarkFolderRequest(name = "가".repeat(16)))
         }
     }
 
     // 길이는 Postgres varchar·FE처럼 문자(코드포인트) 수로 센다 - 이모지 15개는 UTF-16으로 30이지만 통과해야 한다
     @Test
-    fun `createFolder 는 길이를 코드포인트로 세 이모지 15개 이름을 받는다`() {
+    fun `createBookmarkFolder 는 길이를 코드포인트로 세 이모지 15개 이름을 받는다`() {
         val captor = ArgumentCaptor.forClass(TableBookmarkFolder::class.java)
         `when`(bookmarkFolderRepository.saveAndFlush(captor.capture())).thenAnswer { it.arguments[0] }
 
-        bookmarkFolderService.createFolder(UUID.randomUUID(), CreateFolderRequest(name = "😀".repeat(15)))
+        bookmarkFolderService.createBookmarkFolder(UUID.randomUUID(), CreateBookmarkFolderRequest(name = "😀".repeat(15)))
 
         assertEquals(15, captor.value.name.codePointCount(0, captor.value.name.length))
     }
 
-    // ── setFolderPinned ──────────────────────────────────────────
+    // ── setBookmarkFolderPinned ──────────────────────────────────────────
 
     @Test
-    fun `setFolderPinned 는 고정하면 지금 시각을 기록하고 updatedAt 은 건드리지 않는다`() {
+    fun `setBookmarkFolderPinned 는 고정하면 지금 시각을 기록하고 updatedAt 은 건드리지 않는다`() {
         val userId = UUID.randomUUID()
         val updatedAt = Instant.parse("2026-10-01T09:00:00Z")
         val folder = TableBookmarkFolder(userId = userId, name = "개발", updatedAt = updatedAt)
         `when`(bookmarkFolderRepository.findById(folder.id)).thenReturn(Optional.of(folder))
         val before = Instant.now()
 
-        val result = bookmarkFolderService.setFolderPinned(userId, folder.id, pinned = true)
+        val result = bookmarkFolderService.setBookmarkFolderPinned(userId, folder.id, pinned = true)
 
         assertEquals(folder.id, result.id)
         assertTrue(!result.pinnedAt!!.isBefore(before))
@@ -642,60 +642,60 @@ class BookmarkFolderServiceTest {
 
     // 고정 구획은 pinnedAt 오름차순이라, 다시 고정할 때 시각이 바뀌면 그 폴더가 구획 맨 아래로 내려간다
     @Test
-    fun `setFolderPinned 는 이미 고정된 폴더를 다시 고정해도 처음 고정한 시각을 유지한다`() {
+    fun `setBookmarkFolderPinned 는 이미 고정된 폴더를 다시 고정해도 처음 고정한 시각을 유지한다`() {
         val userId = UUID.randomUUID()
         val pinnedAt = Instant.parse("2026-10-26T12:00:00Z")
         val folder = TableBookmarkFolder(userId = userId, name = "개발", pinnedAt = pinnedAt)
         `when`(bookmarkFolderRepository.findById(folder.id)).thenReturn(Optional.of(folder))
 
-        val result = bookmarkFolderService.setFolderPinned(userId, folder.id, pinned = true)
+        val result = bookmarkFolderService.setBookmarkFolderPinned(userId, folder.id, pinned = true)
 
         assertEquals(pinnedAt, result.pinnedAt)
         assertEquals(pinnedAt, folder.pinnedAt)
     }
 
     @Test
-    fun `setFolderPinned 는 해제하면 pinnedAt 이 null 이 되고, 이미 해제된 폴더도 null 그대로다`() {
+    fun `setBookmarkFolderPinned 는 해제하면 pinnedAt 이 null 이 되고, 이미 해제된 폴더도 null 그대로다`() {
         val userId = UUID.randomUUID()
         val pinned = TableBookmarkFolder(userId = userId, name = "개발", pinnedAt = Instant.parse("2026-10-26T12:00:00Z"))
         val unpinned = TableBookmarkFolder(userId = userId, name = "읽을거리")
         `when`(bookmarkFolderRepository.findById(pinned.id)).thenReturn(Optional.of(pinned))
         `when`(bookmarkFolderRepository.findById(unpinned.id)).thenReturn(Optional.of(unpinned))
 
-        assertNull(bookmarkFolderService.setFolderPinned(userId, pinned.id, pinned = false).pinnedAt)
-        assertNull(bookmarkFolderService.setFolderPinned(userId, unpinned.id, pinned = false).pinnedAt)
+        assertNull(bookmarkFolderService.setBookmarkFolderPinned(userId, pinned.id, pinned = false).pinnedAt)
+        assertNull(bookmarkFolderService.setBookmarkFolderPinned(userId, unpinned.id, pinned = false).pinnedAt)
         assertNull(pinned.pinnedAt)
     }
 
     @Test
-    fun `setFolderPinned 는 없는 폴더면 BookmarkFolderNotFoundException`() {
+    fun `setBookmarkFolderPinned 는 없는 폴더면 BookmarkFolderNotFoundException`() {
         val folderId = UUID.randomUUID()
         `when`(bookmarkFolderRepository.findById(folderId)).thenReturn(Optional.empty())
 
         assertThrows(BookmarkFolderNotFoundException::class.java) {
-            bookmarkFolderService.setFolderPinned(UUID.randomUUID(), folderId, pinned = true)
+            bookmarkFolderService.setBookmarkFolderPinned(UUID.randomUUID(), folderId, pinned = true)
         }
     }
 
     @Test
-    fun `setFolderPinned 는 타인 폴더면 ForbiddenException 이고 고정하지 않는다`() {
+    fun `setBookmarkFolderPinned 는 타인 폴더면 ForbiddenException 이고 고정하지 않는다`() {
         val folder = TableBookmarkFolder(userId = UUID.randomUUID(), name = "개발")
         `when`(bookmarkFolderRepository.findById(folder.id)).thenReturn(Optional.of(folder))
 
         assertThrows(ForbiddenException::class.java) {
-            bookmarkFolderService.setFolderPinned(UUID.randomUUID(), folder.id, pinned = true)
+            bookmarkFolderService.setBookmarkFolderPinned(UUID.randomUUID(), folder.id, pinned = true)
         }
         assertNull(folder.pinnedAt)
     }
 
     @Test
-    fun `updateFolder 응답은 이름만 바꾸고 pinnedAt 은 그대로 돌려준다`() {
+    fun `updateBookmarkFolder 응답은 이름만 바꾸고 pinnedAt 은 그대로 돌려준다`() {
         val userId = UUID.randomUUID()
         val pinnedAt = Instant.parse("2026-10-26T12:00:00Z")
         val folder = TableBookmarkFolder(userId = userId, name = "나중에", pinnedAt = pinnedAt)
         `when`(bookmarkFolderRepository.findById(folder.id)).thenReturn(Optional.of(folder))
 
-        val result = bookmarkFolderService.updateFolder(userId, folder.id, UpdateFolderRequest(name = "읽을거리"))
+        val result = bookmarkFolderService.updateBookmarkFolder(userId, folder.id, UpdateBookmarkFolderRequest(name = "읽을거리"))
 
         assertEquals("읽을거리", result.name)
         assertEquals(pinnedAt, result.pinnedAt)

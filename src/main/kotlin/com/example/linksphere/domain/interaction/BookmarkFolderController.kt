@@ -17,9 +17,9 @@ class BookmarkFolderController(private val bookmarkFolderService: BookmarkFolder
 
     @Operation(summary = "내 폴더 목록 조회")
     @GetMapping
-    fun getFolders(authentication: Authentication): ApiResponse<FolderListResponse> {
+    fun getBookmarkFolders(authentication: Authentication): ApiResponse<BookmarkFolderListResponse> {
         val userId = authentication.getUserId() ?: throw IllegalStateException("User not authenticated")
-        val folders = bookmarkFolderService.getFolders(userId)
+        val folders = bookmarkFolderService.getBookmarkFolders(userId)
         return ApiResponse(HttpStatus.OK.value(), "북마크 폴더 조회 성공", folders)
     }
 
@@ -30,12 +30,12 @@ class BookmarkFolderController(private val bookmarkFolderService: BookmarkFolder
     )
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    fun createFolder(
-        @RequestBody request: CreateFolderRequest,
+    fun createBookmarkFolder(
+        @RequestBody request: CreateBookmarkFolderRequest,
         authentication: Authentication,
-    ): ApiResponse<FolderResponse> {
+    ): ApiResponse<BookmarkFolderResponse> {
         val userId = authentication.getUserId() ?: throw IllegalStateException("User not authenticated")
-        val folder = bookmarkFolderService.createFolder(userId, request)
+        val folder = bookmarkFolderService.createBookmarkFolder(userId, request)
         return ApiResponse(HttpStatus.CREATED.value(), "북마크 폴더 생성 성공", folder)
     }
 
@@ -45,13 +45,13 @@ class BookmarkFolderController(private val bookmarkFolderService: BookmarkFolder
             "400 INVALID_INPUT(이름 공백·15자 초과) · 409 DUPLICATE_FOLDER_NAME",
     )
     @PatchMapping("/{folderId}")
-    fun updateFolder(
+    fun updateBookmarkFolder(
         @PathVariable folderId: UUID,
-        @RequestBody request: UpdateFolderRequest,
+        @RequestBody request: UpdateBookmarkFolderRequest,
         authentication: Authentication,
-    ): ApiResponse<FolderResponse> {
+    ): ApiResponse<BookmarkFolderResponse> {
         val userId = authentication.getUserId() ?: throw IllegalStateException("User not authenticated")
-        val folder = bookmarkFolderService.updateFolder(userId, folderId, request)
+        val folder = bookmarkFolderService.updateBookmarkFolder(userId, folderId, request)
         return ApiResponse(HttpStatus.OK.value(), "북마크 폴더 수정 성공", folder)
     }
 
@@ -61,12 +61,12 @@ class BookmarkFolderController(private val bookmarkFolderService: BookmarkFolder
             "실패: 404 FOLDER_NOT_FOUND · 403 FORBIDDEN(남의 폴더)",
     )
     @PutMapping("/{folderId}/pin")
-    fun putFolderPin(
+    fun putBookmarkFolderPin(
         @PathVariable folderId: UUID,
         authentication: Authentication,
-    ): ApiResponse<FolderPinResponse> {
+    ): ApiResponse<BookmarkFolderPinResponse> {
         val userId = authentication.getUserId() ?: throw IllegalStateException("User not authenticated")
-        val result = bookmarkFolderService.setFolderPinned(userId, folderId, pinned = true)
+        val result = bookmarkFolderService.setBookmarkFolderPinned(userId, folderId, pinned = true)
         return ApiResponse(HttpStatus.OK.value(), "북마크 폴더 고정 성공", result)
     }
 
@@ -75,12 +75,12 @@ class BookmarkFolderController(private val bookmarkFolderService: BookmarkFolder
         description = "고정 안 된 상태여도 200 이다(멱등). 실패: 404 FOLDER_NOT_FOUND · 403 FORBIDDEN(남의 폴더)",
     )
     @DeleteMapping("/{folderId}/pin")
-    fun deleteFolderPin(
+    fun deleteBookmarkFolderPin(
         @PathVariable folderId: UUID,
         authentication: Authentication,
-    ): ApiResponse<FolderPinResponse> {
+    ): ApiResponse<BookmarkFolderPinResponse> {
         val userId = authentication.getUserId() ?: throw IllegalStateException("User not authenticated")
-        val result = bookmarkFolderService.setFolderPinned(userId, folderId, pinned = false)
+        val result = bookmarkFolderService.setBookmarkFolderPinned(userId, folderId, pinned = false)
         return ApiResponse(HttpStatus.OK.value(), "북마크 폴더 고정 해제 성공", result)
     }
 
@@ -90,12 +90,12 @@ class BookmarkFolderController(private val bookmarkFolderService: BookmarkFolder
             "실패: 404 FOLDER_NOT_FOUND · 403 FORBIDDEN(남의 폴더)",
     )
     @DeleteMapping("/{folderId}")
-    fun deleteFolder(
+    fun deleteBookmarkFolder(
         @PathVariable folderId: UUID,
         authentication: Authentication,
     ): ApiResponse<Unit> {
         val userId = authentication.getUserId() ?: throw IllegalStateException("User not authenticated")
-        bookmarkFolderService.deleteFolder(userId, folderId)
+        bookmarkFolderService.deleteBookmarkFolder(userId, folderId)
         return ApiResponse(HttpStatus.OK.value(), "북마크 폴더 삭제 성공", Unit)
     }
 

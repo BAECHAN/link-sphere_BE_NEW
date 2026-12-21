@@ -57,7 +57,7 @@ class InteractionController(
     fun putPostBookmark(
         @PathVariable postId: UUID,
         authentication: Authentication,
-    ): ApiResponse<BookmarkFoldersResponse> {
+    ): ApiResponse<PostBookmarkResponse> {
         val userId = authentication.getUserId() ?: throw IllegalStateException("User not authenticated")
         val result = interactionService.setBookmark(postId, userId, bookmarked = true)
         return ApiResponse(HttpStatus.OK.value(), "북마크 성공", result)
@@ -72,7 +72,7 @@ class InteractionController(
     fun deletePostBookmark(
         @PathVariable postId: UUID,
         authentication: Authentication,
-    ): ApiResponse<BookmarkFoldersResponse> {
+    ): ApiResponse<PostBookmarkResponse> {
         val userId = authentication.getUserId() ?: throw IllegalStateException("User not authenticated")
         val result = interactionService.setBookmark(postId, userId, bookmarked = false)
         return ApiResponse(HttpStatus.OK.value(), "북마크 취소 성공", result)
@@ -89,7 +89,7 @@ class InteractionController(
         @PathVariable postId: UUID,
         @PathVariable folderId: UUID,
         authentication: Authentication,
-    ): ApiResponse<BookmarkFoldersResponse> {
+    ): ApiResponse<PostBookmarkResponse> {
         val userId = authentication.getUserId() ?: throw IllegalStateException("User not authenticated")
         val result = interactionService.addBookmarkFolder(postId, folderId, userId)
         return ApiResponse(HttpStatus.OK.value(), "폴더에 저장 성공", result)
@@ -107,7 +107,7 @@ class InteractionController(
         @PathVariable folderId: UUID,
         @RequestParam(defaultValue = "false") removeBookmarkIfEmpty: Boolean,
         authentication: Authentication,
-    ): ApiResponse<BookmarkFoldersResponse> {
+    ): ApiResponse<PostBookmarkResponse> {
         val userId = authentication.getUserId() ?: throw IllegalStateException("User not authenticated")
         val result = interactionService.removeBookmarkFolder(postId, folderId, userId, removeBookmarkIfEmpty)
         return ApiResponse(HttpStatus.OK.value(), "폴더에서 제거 성공", result)
@@ -118,7 +118,7 @@ class InteractionController(
     fun clearBookmarkFolders(
         @PathVariable postId: UUID,
         authentication: Authentication,
-    ): ApiResponse<BookmarkFoldersResponse> {
+    ): ApiResponse<PostBookmarkResponse> {
         val userId = authentication.getUserId() ?: throw IllegalStateException("User not authenticated")
         val result = interactionService.clearBookmarkFolders(postId, userId)
         return ApiResponse(HttpStatus.OK.value(), "폴더 소속 전체 해제 성공", result)

@@ -46,18 +46,18 @@ class InteractionService(
      * 근거: docs/plans/2026-10-13-bookmark-set-state.md
      */
     @Transactional
-    fun setBookmark(postId: UUID, userId: UUID, bookmarked: Boolean): BookmarkFoldersResponse {
+    fun setBookmark(postId: UUID, userId: UUID, bookmarked: Boolean): PostBookmarkResponse {
         if (!bookmarked) {
             bookmarkFolderItemRepository.deleteByUserIdAndPostId(userId, postId)
             bookmarkRepository.deleteByUserIdAndPostId(userId, postId)
-            return BookmarkFoldersResponse(postId = postId, isBookmarked = false, folderIds = emptyList())
+            return PostBookmarkResponse(postId = postId, isBookmarked = false, folderIds = emptyList())
         }
 
         requirePostVisible(postId, userId)
         bookmarkRepository.requireCanAdd(userId, postId)
         bookmarkRepository.insertIgnoreConflict(userId, postId)
 
-        return BookmarkFoldersResponse(
+        return PostBookmarkResponse(
             postId = postId,
             isBookmarked = true,
             folderIds = bookmarkFolderItemRepository.findFolderIdsByUserIdAndPostId(userId, postId),
@@ -69,7 +69,7 @@ class InteractionService(
      * "북마크 보장 + 소속 보장" 의미. 이미 그 폴더에 있어도 멱등하게 200.
      */
     @Transactional
-    fun addBookmarkFolder(postId: UUID, folderId: UUID, userId: UUID): BookmarkFoldersResponse {
+    fun addBookmarkFolder(postId: UUID, folderId: UUID, userId: UUID): PostBookmarkResponse {
         requirePostVisible(postId, userId)
         val folder = bookmarkFolderRepository.findByIdOrNull(folderId)
             ?: throw BookmarkFolderNotFoundException(folderId)
@@ -79,7 +79,7 @@ class InteractionService(
         bookmarkRepository.insertIgnoreConflict(userId, postId)
         bookmarkFolderItemRepository.insertIgnoreConflict(userId, postId, folderId)
 
-        return BookmarkFoldersResponse(
+        return PostBookmarkResponse(
             postId = postId,
             isBookmarked = true,
             folderIds = bookmarkFolderItemRepository.findFolderIdsByUserIdAndPostId(userId, postId),
@@ -101,12 +101,12 @@ class InteractionService(
         folderId: UUID,
         userId: UUID,
         removeBookmarkIfEmpty: Boolean = false,
-    ): BookmarkFoldersResponse {
+    ): PostBookmarkResponse {
         bookmarkFolderItemRepository.deleteByUserIdAndPostIdAndFolderId(userId, postId, folderId)
         if (removeBookmarkIfEmpty) {
             bookmarkRepository.deleteIfNoFolderItems(userId, postId)
         }
-        return BookmarkFoldersResponse(
+        return PostBookmarkResponse(
             postId = postId,
             isBookmarked = bookmarkRepository.existsByUserIdAndPostId(userId, postId),
             folderIds = bookmarkFolderItemRepository.findFolderIdsByUserIdAndPostId(userId, postId),
@@ -117,9 +117,9 @@ class InteractionService(
      * 폴더 소속 전부 해제 → 미분류로. 북마크 자체는 건드리지 않는다.
      */
     @Transactional
-    fun clearBookmarkFolders(postId: UUID, userId: UUID): BookmarkFoldersResponse {
+    fun clearBookmarkFolders(postId: UUID, userId: UUID): PostBookmarkResponse {
         bookmarkFolderItemRepository.deleteByUserIdAndPostId(userId, postId)
-        return BookmarkFoldersResponse(
+        return PostBookmarkResponse(
             postId = postId,
             isBookmarked = bookmarkRepository.existsByUserIdAndPostId(userId, postId),
             folderIds = emptyList(),

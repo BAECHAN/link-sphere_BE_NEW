@@ -12,7 +12,7 @@ interface FolderBookmarkCount {
     val count: Long
 }
 
-interface FolderLastUsed {
+interface BookmarkFolderLastUsed {
     val folderId: UUID
     val lastUsedAt: Instant
 }
@@ -26,19 +26,19 @@ interface BookmarkFolderItemRepository : JpaRepository<TableBookmarkFolderItem, 
 
     fun countByFolderId(folderId: UUID): Long
 
-    // 폴더별 개수 — 폴더 수와 무관하게 쿼리 1회 (getFolders 의 N+1 루프 제거용)
+    // 폴더별 개수 — 폴더 수와 무관하게 쿼리 1회 (getBookmarkFolders 의 N+1 루프 제거용)
     @Query(
         "SELECT i.folderId as folderId, COUNT(i) as count FROM TableBookmarkFolderItem i " +
             "WHERE i.userId = :userId GROUP BY i.folderId",
     )
     fun countByUserIdGroupByFolderId(@Param("userId") userId: UUID): List<FolderBookmarkCount>
 
-    // 폴더별 마지막 저장 시각 — 폴더 수와 무관하게 쿼리 1회 (getFolders 의 N+1 루프 제거용)
+    // 폴더별 마지막 저장 시각 — 폴더 수와 무관하게 쿼리 1회 (getBookmarkFolders 의 N+1 루프 제거용)
     @Query(
         "SELECT i.folderId as folderId, MAX(i.createdAt) as lastUsedAt FROM TableBookmarkFolderItem i " +
             "WHERE i.userId = :userId GROUP BY i.folderId",
     )
-    fun findLastUsedByUserIdGroupByFolderId(@Param("userId") userId: UUID): List<FolderLastUsed>
+    fun findLastUsedByUserIdGroupByFolderId(@Param("userId") userId: UUID): List<BookmarkFolderLastUsed>
 
     // 중복 요청/동시 탭에도 안전한 멱등 insert
     @Modifying
