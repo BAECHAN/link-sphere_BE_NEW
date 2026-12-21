@@ -29,7 +29,7 @@ class OrphanImageCleanupRunner(
 ) : CommandLineRunner {
 
     override fun run(args: Array<String>) {
-        val summary = orphanImageGcService.collect(dryRun = "--delete" !in args)
+        val summary = orphanImageGcService.purgeOrphans(dryRun = "--delete" !in args)
 
         println(
             "전체 객체 ${summary.total}개, 참조됨 ${summary.referenced}개, " +

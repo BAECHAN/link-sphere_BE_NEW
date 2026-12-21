@@ -19,7 +19,7 @@ class OrphanImageGcJobHandler(
 
     override fun handle(job: JsonNode) {
         val dryRun = job.get("dryRun")?.asBoolean(false) ?: false
-        val summary = orphanImageGcService.collect(dryRun)
+        val summary = orphanImageGcService.purgeOrphans(dryRun)
 
         if (dryRun) {
             summary.candidates.take(20).forEach { logger.info("[OrphanImageGc] 후보 $it") }
