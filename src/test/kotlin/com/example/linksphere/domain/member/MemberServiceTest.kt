@@ -330,7 +330,7 @@ class MemberServiceTest {
 
     // 다른 패키지(post·comment)가 받는 작성자 정보 - 탈퇴한 것처럼 보여야 하는 회원은 닉네임·이미지를 감춘 채 내보낸다
     @Test
-    fun `findProfileMap은 탈퇴 신청 중이거나 익명화된 회원의 닉네임과 이미지를 null로 내보낸다`() {
+    fun `findProfiles는 탈퇴 신청 중이거나 익명화된 회원의 닉네임과 이미지를 null로 내보낸다`() {
         val activeId = UUID.randomUUID()
         val pendingId = UUID.randomUUID()
         val purgedId = UUID.randomUUID()
@@ -343,7 +343,7 @@ class MemberServiceTest {
             ),
         )
 
-        val profiles = memberService.findProfileMap(listOf(activeId, pendingId, purgedId, activeId))
+        val profiles = memberService.findProfiles(listOf(activeId, pendingId, purgedId, activeId))
 
         assertEquals(MemberProfile(activeId, "active", "https://example.com/a.png"), profiles[activeId])
         assertEquals(MemberProfile(pendingId, null, null), profiles[pendingId])
@@ -351,14 +351,14 @@ class MemberServiceTest {
     }
 
     @Test
-    fun `findProfileMap은 없는 id를 결과에서 빼고 빈 목록이면 DB를 보지 않는다`() {
+    fun `findProfiles는 없는 id를 결과에서 빼고 빈 목록이면 DB를 보지 않는다`() {
         val knownId = UUID.randomUUID()
         val unknownId = UUID.randomUUID()
         `when`(memberRepository.findAllById(setOf(knownId, unknownId)))
             .thenReturn(listOf(TableMember(id = knownId, email = "a@example.com", password = "pw", nickname = "known")))
 
-        assertEquals(setOf(knownId), memberService.findProfileMap(listOf(knownId, unknownId)).keys)
-        assertEquals(emptyMap<UUID, MemberProfile>(), memberService.findProfileMap(emptyList()))
+        assertEquals(setOf(knownId), memberService.findProfiles(listOf(knownId, unknownId)).keys)
+        assertEquals(emptyMap<UUID, MemberProfile>(), memberService.findProfiles(emptyList()))
         verify(memberRepository, never()).findAllById(emptySet())
     }
 

@@ -1294,7 +1294,7 @@ class CommentServiceTest {
 
         `when`(postRepository.findById(postId)).thenReturn(Optional.of(post))
         `when`(commentRepository.findAllByPostIdOrderByCreatedAtAsc(postId)).thenReturn(comments)
-        `when`(memberService.findProfileMap(listOf(activeId, withdrawnId, activeId, missingId)))
+        `when`(memberService.findProfiles(listOf(activeId, withdrawnId, activeId, missingId)))
             .thenReturn(
                 mapOf(
                     activeId to MemberProfile(activeId, "tester", "https://example.com/a.png"),
