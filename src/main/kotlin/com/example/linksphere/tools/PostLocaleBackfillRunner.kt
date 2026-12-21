@@ -2,7 +2,7 @@ package com.example.linksphere.tools
 
 import com.example.linksphere.domain.linkpreview.UrlMetadataExtractor
 import com.example.linksphere.domain.post.PostAIService
-import com.example.linksphere.domain.post.PostCreatedEvent
+import com.example.linksphere.domain.post.PostContentCrawledEvent
 import com.example.linksphere.domain.post.PostRepository
 import org.springframework.boot.CommandLineRunner
 import org.springframework.context.annotation.Profile
@@ -96,7 +96,7 @@ class PostLocaleBackfillRunner(
 
             runCatching {
                 postAIService.analyzePost(
-                    PostCreatedEvent(
+                    PostContentCrawledEvent(
                         postId = post.id!!,
                         userId = post.userId,
                         title = post.title,

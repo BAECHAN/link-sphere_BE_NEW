@@ -60,7 +60,7 @@ class PostAIServiceTest {
         `when`(postRepository.findByIdForUpdate(postId)).thenReturn(target)
     }
 
-    private fun event(postId: UUID) = PostCreatedEvent(
+    private fun event(postId: UUID) = PostContentCrawledEvent(
         postId = postId,
         userId = userId,
         title = "제목",

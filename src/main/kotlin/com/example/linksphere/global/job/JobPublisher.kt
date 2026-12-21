@@ -12,7 +12,7 @@ package com.example.linksphere.global.job
 interface JobPublisher {
     /**
      * [jobName] 처리기([JobHandler])에게 [event]를 넘긴다. [event]는 JSON으로 바뀌었다가 처리기에서 되돌려지므로
-     * 그 도메인 `*DTO.kt`의 data class여야 한다. [logContext]는 로그에만 쓴다(예: `postId: …`).
+     * 그 도메인의 data class(알리는 이벤트나 `*JobEvent`)여야 한다. [logContext]는 로그에만 쓴다(예: `postId: …`).
      */
     fun publish(jobName: String, event: Any, logContext: String)
 }

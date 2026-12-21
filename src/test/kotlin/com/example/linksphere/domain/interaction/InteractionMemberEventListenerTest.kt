@@ -21,7 +21,7 @@ class InteractionMemberEventListenerTest {
         val postReactionRepository = mock(PostReactionRepository::class.java)
         val listener = InteractionMemberEventListener(bookmarkRepository, bookmarkFolderRepository, bookmarkFolderItemRepository, postReactionRepository)
 
-        listener.onPurged(MemberPurgedEvent(memberId))
+        listener.onMemberPurged(MemberPurgedEvent(memberId))
 
         val order = inOrder(bookmarkFolderItemRepository, bookmarkFolderRepository, bookmarkRepository)
         order.verify(bookmarkFolderItemRepository).deleteByUserId(memberId)

@@ -421,7 +421,7 @@ class PostServiceTest {
         postService.createPost(userId, PostCreateRequest(url = url), fallbackContent = "RSS 본문")
 
         assertEquals(AIStatus.PENDING, savedPostCaptor.value.aiStatus)
-        val eventCaptor = ArgumentCaptor.forClass(PostCreatedEvent::class.java)
+        val eventCaptor = ArgumentCaptor.forClass(PostContentCrawledEvent::class.java)
         verify(eventPublisher).publishEvent(eventCaptor.capture())
         assertEquals("RSS 본문", eventCaptor.value.content)
         assertEquals(postId, eventCaptor.value.postId)
@@ -718,7 +718,7 @@ class PostServiceTest {
 
         postService.updatePost(postId, userId, PostUpdateRequest(title = ""))
 
-        val eventCaptor = ArgumentCaptor.forClass(PostCreatedEvent::class.java)
+        val eventCaptor = ArgumentCaptor.forClass(PostContentCrawledEvent::class.java)
         verify(eventPublisher).publishEvent(eventCaptor.capture())
         assertEquals(listOf("기존태그1", "기존태그2"), eventCaptor.value.existingTags)
         assertEquals("새 제목", eventCaptor.value.title)

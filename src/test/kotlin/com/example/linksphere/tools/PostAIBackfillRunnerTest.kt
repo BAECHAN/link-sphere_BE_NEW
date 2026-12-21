@@ -10,7 +10,7 @@ import com.example.linksphere.domain.member.MemberRepository
 import com.example.linksphere.domain.member.TableMember
 import com.example.linksphere.domain.post.AIStatus
 import com.example.linksphere.domain.post.PostAIService
-import com.example.linksphere.domain.post.PostCreatedEvent
+import com.example.linksphere.domain.post.PostContentCrawledEvent
 import com.example.linksphere.domain.post.PostRepository
 import com.example.linksphere.domain.post.TablePost
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -123,7 +123,7 @@ class PostAIBackfillRunnerTest {
         runner.run(arrayOf("--commit"))
 
         verify(postAIService).analyzePost(
-            argThatValue<PostCreatedEvent> { event -> event.postId == postId && event.content == "재크롤링 본문" },
+            argThatValue<PostContentCrawledEvent> { event -> event.postId == postId && event.content == "재크롤링 본문" },
         )
     }
 
@@ -141,7 +141,7 @@ class PostAIBackfillRunnerTest {
         runner.run(arrayOf("--commit"))
 
         verify(postAIService).analyzePost(
-            argThatValue<PostCreatedEvent> { event -> event.content == "RSS 폴백 본문" },
+            argThatValue<PostContentCrawledEvent> { event -> event.content == "RSS 폴백 본문" },
         )
     }
 
@@ -184,7 +184,7 @@ class PostAIBackfillRunnerTest {
         runner.run(arrayOf("--url-like=youtu", "--commit"))
 
         verify(postAIService).analyzePost(
-            argThatValue<PostCreatedEvent> { event -> event.postId == postId },
+            argThatValue<PostContentCrawledEvent> { event -> event.postId == postId },
         )
     }
 
@@ -234,7 +234,7 @@ class PostAIBackfillRunnerTest {
         runner.run(arrayOf("--commit"))
 
         verify(postAIService).analyzePost(
-            argThatValue<PostCreatedEvent> { event -> event.postId == postId },
+            argThatValue<PostContentCrawledEvent> { event -> event.postId == postId },
         )
     }
 }

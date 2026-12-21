@@ -18,8 +18,8 @@ class SessionMemberEventListenerTest {
         val memberSessionService = mock(MemberSessionService::class.java)
         val listener = SessionMemberEventListener(memberSessionService)
 
-        listener.onDeletionRequested(MemberDeletionRequestedEvent(memberId))
-        listener.onPurged(MemberPurgedEvent(memberId))
+        listener.onMemberDeletionRequested(MemberDeletionRequestedEvent(memberId))
+        listener.onMemberPurged(MemberPurgedEvent(memberId))
 
         verify(memberSessionService, times(2)).revokeAllForMember(memberId)
     }

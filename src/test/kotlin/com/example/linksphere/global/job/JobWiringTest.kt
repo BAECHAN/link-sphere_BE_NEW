@@ -10,7 +10,7 @@ import com.example.linksphere.domain.feed.FeedItemJobHandler
 import com.example.linksphere.domain.post.AIAnalysisJobHandler
 import com.example.linksphere.domain.post.OGThumbnailBackfillJobHandler
 import com.example.linksphere.domain.post.OGThumbnailJobHandler
-import com.example.linksphere.domain.post.PostCreatedEvent
+import com.example.linksphere.domain.post.PostContentCrawledEvent
 import com.example.linksphere.domain.upload.OrphanImageGCJobHandler
 import com.tngtech.archunit.core.importer.ClassFileImporter
 import com.tngtech.archunit.core.importer.ImportOption
@@ -67,7 +67,7 @@ class JobWiringTest {
         assertEquals(
             """{"linksphereJob":"ai-analysis","event":{"postId":"$postId","userId":"$userId","title":"제목","description":null,""" +
                 """"content":"본문","existingTags":["a"]}}""",
-            mapper.writeValueAsString(JobMessage.of("ai-analysis", PostCreatedEvent(postId, userId, "제목", null, "본문", listOf("a")))),
+            mapper.writeValueAsString(JobMessage.of("ai-analysis", PostContentCrawledEvent(postId, userId, "제목", null, "본문", listOf("a")))),
         )
         assertEquals(
             """{"linksphereJob":"comment-postprocess","event":{"commentId":"$postId","notify":true}}""",
@@ -86,13 +86,13 @@ class JobWiringTest {
     fun `AI 분석 JSON은 본문을 크롤링한 링크를 맨 뒤에 싣고 없어도 읽힌다`() {
         val postId = UUID.fromString("00000000-0000-4000-8000-000000000001")
         val userId = UUID.fromString("00000000-0000-4000-8000-000000000002")
-        val event = PostCreatedEvent(postId, userId, "제목", null, "본문", listOf("a"), "https://example.com/1")
+        val event = PostContentCrawledEvent(postId, userId, "제목", null, "본문", listOf("a"), "https://example.com/1")
         val withoutUrl =
             """{"postId":"$postId","userId":"$userId","title":"제목","description":null,"content":"본문","existingTags":["a"]"""
 
         assertEquals("""$withoutUrl,"url":"https://example.com/1"}""", mapper.writeValueAsString(event))
-        assertEquals(event, mapper.readValue("""$withoutUrl,"url":"https://example.com/1"}""", PostCreatedEvent::class.java))
-        assertEquals(event.copy(url = null), mapper.readValue("$withoutUrl}", PostCreatedEvent::class.java))
+        assertEquals(event, mapper.readValue("""$withoutUrl,"url":"https://example.com/1"}""", PostContentCrawledEvent::class.java))
+        assertEquals(event.copy(url = null), mapper.readValue("$withoutUrl}", PostContentCrawledEvent::class.java))
     }
 
     @Test

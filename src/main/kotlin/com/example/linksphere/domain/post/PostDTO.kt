@@ -1,7 +1,6 @@
 package com.example.linksphere.domain.post
 
 import com.example.linksphere.domain.category.CategoryResponse
-import com.fasterxml.jackson.annotation.JsonInclude
 import java.time.Instant
 import java.util.UUID
 
@@ -94,26 +93,6 @@ data class PostPageResponse(
     val correctedSearch: String? = null,
     // filter=isLiked가 최근 좋아요 일부만 보고 걸렀을 때 그 개수(10000). 좋아요가 그 이하라 전부 봤거나 필터가 없으면 null이다
     val likedFilterLimit: Int? = null,
-)
-
-data class PostCreatedEvent(
-    val postId: UUID,
-    val userId: UUID,
-    val title: String,
-    val description: String?,
-    val content: String,
-    val existingTags: List<String>,
-    // content를 크롤링한 링크. 맡긴 뒤 링크가 바뀌었는지 가리는 데 쓴다(PostAIService.analyzePost)
-    @get:JsonInclude(JsonInclude.Include.NON_NULL)
-    val url: String? = null,
-)
-
-// 글의 og_image가 바뀌었다(등록·주소 변경·빈 og:image 채움·삭제). OGThumbnailService가 커밋 뒤 듣고 옛 사본을 지운 뒤 새 사본 잡을
-// 맡긴다. 삭제면 ogImage가 null, 새 글이면 previousOGImage가 null이다
-data class PostOGImageChangedEvent(
-    val postId: UUID,
-    val previousOGImage: String?,
-    val ogImage: String?,
 )
 
 // 잡 og-thumbnail이 받는 내용. ogImage는 맡길 때의 원본 주소다 - 저장 직전에 글의 og_image와 비교한다

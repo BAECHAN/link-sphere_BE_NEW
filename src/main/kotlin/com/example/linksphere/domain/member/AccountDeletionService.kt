@@ -25,7 +25,7 @@ import java.util.UUID
  * 푸시가 계속 오면 안 되고, 로그인으로 복구되면 FE가 다시 등록한다.
  *
  * 세션·토큰·북마크처럼 다른 패키지의 데이터는 여기서 직접 지우지 않는다. 단계마다 이벤트를 내고
- * (MemberLifecycleEvents.kt) 그 데이터를 가진 패키지의 `*MemberEventListener`가 같은 트랜잭션 안에서 지운다.
+ * (MemberEvents.kt) 그 데이터를 가진 패키지의 `*MemberEventListener`가 같은 트랜잭션 안에서 지운다.
  * 이벤트 발행에서 예외를 잡지 않는다 - 듣는 쪽 하나가 실패하면 그 회원의 처리 전체가 되돌려져야 한다.
  */
 @Service

@@ -1,11 +1,11 @@
 # Link-Sphere BE — 게시글 AI 분석 비동기화 (2026-08-01)
 
-> 마지막 검토: 2026-12-21 (§2·§4·§5.4·§6의 함수 이름만 고침 — AI 분석 함수의 이름이 `analyzePost`로 바뀜). 2026-12-20 (Spring Boot 4 이동: YouTube 본문 추출의 JSON 읽는 법과 `UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-12-20 (§5.7 설정 표의 YouTube 키가 있는 자리만 고침). 2026-12-17 (§2의 미리보기 캐시 설명과 `UrlMetadataExtractor.kt` 줄 번호만 고침 — 읽지 못한 결과는 보관하지 않음). 2026-12-16 (§2의 흐름도와 §7.2 "검사" 행만 고치고 §6.5를 더함 — 카테고리 분류가 실패해도 요약을 저장함). 2026-12-16 (§7.2·§7.3을 고치고 §7.4를 더함 — 요약을 항상 한국어로 쓰게 함). 2026-12-16 (§6.4의 크롤링·카테고리 항목과 YouTube 본문 흐름 그림의 줄 번호만 고침 — 크롤링하는 동안 DB 연결을 놓음). 2026-12-16 (§7을 더하고 옛 §7 교훈은 §8이 됨, §2의 프롬프트 설명과 §5.1의 답 형식 설명을 맞춤 — 외부 글과 지시를 나누고 JSON으로 답을 받음). 2026-12-16 (§2의 흐름도·저장 설명만 고치고 §4.6·§6과 §7의 교훈 5번을 더함, 옛 §6 교훈은 §7이 됨 — 분석하는 사이의 글 수정을 덮지 않게 함). 2026-11-16 (§2의 발행·처리 클래스 이름, §2.2 로컬 환경 동작, §4.3의 처리기 코드만 고침 — 뒷일 전달을 `global/job`으로 옮김). 2026-11-15 (YouTube 본문 흐름 그림의 `PostService.kt` 줄 번호만 고침). 2026-11-11 (YouTube 본문 흐름 그림의 `PostService.kt` 줄 번호만 고침). 2026-11-10 (§2 내부 작업 분기 설명의 서빙 경로 이름만 고침). 이전 2026-11-04
+> 마지막 검토: 2026-12-21 (이벤트와 받는 함수의 이름만 고침 — `PostContentCrawledEvent`, `onPostContentCrawled`). 같은 날 앞서 (§2·§4·§5.4·§6의 함수 이름만 고침 — AI 분석 함수의 이름이 `analyzePost`로 바뀜). 2026-12-20 (Spring Boot 4 이동: YouTube 본문 추출의 JSON 읽는 법과 `UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-12-20 (§5.7 설정 표의 YouTube 키가 있는 자리만 고침). 2026-12-17 (§2의 미리보기 캐시 설명과 `UrlMetadataExtractor.kt` 줄 번호만 고침 — 읽지 못한 결과는 보관하지 않음). 2026-12-16 (§2의 흐름도와 §7.2 "검사" 행만 고치고 §6.5를 더함 — 카테고리 분류가 실패해도 요약을 저장함). 2026-12-16 (§7.2·§7.3을 고치고 §7.4를 더함 — 요약을 항상 한국어로 쓰게 함). 2026-12-16 (§6.4의 크롤링·카테고리 항목과 YouTube 본문 흐름 그림의 줄 번호만 고침 — 크롤링하는 동안 DB 연결을 놓음). 2026-12-16 (§7을 더하고 옛 §7 교훈은 §8이 됨, §2의 프롬프트 설명과 §5.1의 답 형식 설명을 맞춤 — 외부 글과 지시를 나누고 JSON으로 답을 받음). 2026-12-16 (§2의 흐름도·저장 설명만 고치고 §4.6·§6과 §7의 교훈 5번을 더함, 옛 §6 교훈은 §7이 됨 — 분석하는 사이의 글 수정을 덮지 않게 함). 2026-11-16 (§2의 발행·처리 클래스 이름, §2.2 로컬 환경 동작, §4.3의 처리기 코드만 고침 — 뒷일 전달을 `global/job`으로 옮김). 2026-11-15 (YouTube 본문 흐름 그림의 `PostService.kt` 줄 번호만 고침). 2026-11-11 (YouTube 본문 흐름 그림의 `PostService.kt` 줄 번호만 고침). 2026-11-10 (§2 내부 작업 분기 설명의 서빙 경로 이름만 고침). 이전 2026-11-04
 
 ## 1. 문제
 
 `POST /post`는 크롤링 이후 Gemini 요약·카테고리 분류가 끝날 때까지 응답을 미룬 채
-동기로 기다리는 구조였다(`PostAIService.handlePostCreatedEvent`,
+동기로 기다리는 구조였다(`PostAIService.onPostContentCrawled`,
 `@TransactionalEventListener(AFTER_COMMIT)` + 동기 호출). 크롤링과 AI 처리 합산
 시간이 CloudFront origin timeout(당시 30초, 2026-11-04 확인 값은 60초)을 넘기면 클라이언트는 504를 받지만, Lambda
 자체는 계속 실행되어 게시글은 이미 DB에 커밋된 채 **응답만 유실**되는 문제가 있었다.
@@ -50,7 +50,7 @@ Gemini 응답을 기다리는 도중 그대로 멈춰버릴 수 있었다. SSE(`
 "같은 실행 환경 안에서 스레드만 백그라운드로 돌리기"가 아니라 **완전히 별도의
 Lambda 호출로 위임**하면 이 제약을 피할 수 있다.
 
-- `PostService.createPost()` 커밋 후, `PostAIService.handlePostCreatedEvent`가
+- `PostService.createPost()` 커밋 후, `PostAIService.onPostContentCrawled`가
   `JobPublisher`(운영 구현 `LambdaJobPublisher` → `LambdaSelfInvoker`)를 통해 이 Lambda 함수 자기 자신을
   `InvocationType.EVENT`(비동기)로 호출한다.
 - 이 호출은 AWS Lambda 컨트롤 플레인에 작업을 "접수"시키고 202 Accepted를
@@ -142,7 +142,7 @@ FE는 이 필드 전체로 UI를 분기하지는 않지만, `NONE` 값 하나는
 ### 2.2 로컬 환경에서는 같은 프로세스에서 처리한다 (2026-11-16부터)
 
 self-invoke는 "이 Lambda 함수 자기 자신"을 호출하는 구조라 Lambda 밖에서는 쓸 수 없다. 그래서 뒷일을 넘기는 방식을
-콘센트(인터페이스 `JobPublisher`)와 플러그(구현)로 나눴다. 맡기는 쪽(`PostAIService.handlePostCreatedEvent`)과 처리하는
+콘센트(인터페이스 `JobPublisher`)와 플러그(구현)로 나눴다. 맡기는 쪽(`PostAIService.onPostContentCrawled`)과 처리하는
 쪽(`AIAnalysisJobHandler` → `analyzePost`)은 어느 환경에서나 같고, 가운데 전달만 `app.job.publisher` 설정이 고른다
 (`src/main/resources/application.yml`).
 
@@ -277,7 +277,7 @@ Transaction silently rolled back because it has been marked as rollback-only
 ```kotlin
 // AIAnalysisJobHandler.kt — 트랜잭션이 이미 정리된 "바깥"(2026-11-16 전에는 LambdaHandler.handleAiJob)
 override fun handle(job: JsonNode) {
-    val event = objectMapper.treeToValue(job.get(JobMessage.EVENT_FIELD), PostCreatedEvent::class.java)
+    val event = objectMapper.treeToValue(job.get(JobMessage.EVENT_FIELD), PostContentCrawledEvent::class.java)
 
     try {
         postAIService.analyzePost(event)
@@ -577,7 +577,7 @@ flowchart TD
     H --> J["aiStatus = PENDING<br/>PostWriteProcessor.kt:109"]
     I --> K["aiStatus = NONE<br/>PostWriteProcessor.kt:109"]
 
-    J --> L["PostCreatedEvent 발행"]
+    J --> L["PostContentCrawledEvent 발행"]
     K --> M["이벤트 발행 안 함<br/>= Gemini 호출 자체가 없음<br/>그래서 에러 로그도 없었다"]
 ```
 
@@ -929,7 +929,7 @@ sequenceDiagram
   [Explicit Locking](https://www.postgresql.org/docs/17/explicit-locking.html), PostgreSQL 17)고 한다.
 - **저장 직전에 잠그고 다시 읽는다.** `PostRepository.findByIdForUpdate`로 최신 값을 받아, 제목은 분석 전에 빈약했고 지금도 그 제목
   그대로일 때만, 카테고리는 지금도 비어 있을 때만 채운다. 잠근 채로는 외부 API를 부르지 않는다.
-- **링크가 다르면 결과를 모두 버린다.** 맡기는 이벤트(`PostCreatedEvent`)에 본문을 크롤링한 `url`을 싣고 시작할 때와 쓸 때마다
+- **링크가 다르면 결과를 모두 버린다.** 맡기는 이벤트(`PostContentCrawledEvent`)에 본문을 크롤링한 `url`을 싣고 시작할 때와 쓸 때마다
   비교한다. 본문이 있는 새 링크의 분석은 수정이 따로 맡긴다.
 - **바뀐 컬럼만 쓴다.** `TablePost`에 `@DynamicUpdate`를 붙였다. 위 표의 마지막 줄처럼 사용자 수정 쪽이 분석 결과를 덮는 경우는
   분석 작업만 고쳐서는 막을 수 없다.

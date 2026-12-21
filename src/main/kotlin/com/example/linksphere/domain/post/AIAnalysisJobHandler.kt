@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.ObjectMapper
 
-// PostAIService.handlePostCreatedEvent가 맡긴 AI 분석을 처리한다. 원래 요청의 응답 흐름과 떨어져 돌아 오래 걸려도 된다.
+// PostAIService.onPostContentCrawled가 맡긴 AI 분석을 처리한다. 원래 요청의 응답 흐름과 떨어져 돌아 오래 걸려도 된다.
 @Component
 class AIAnalysisJobHandler(
     private val objectMapper: ObjectMapper,
@@ -20,7 +20,7 @@ class AIAnalysisJobHandler(
     override val jobName = JOB_NAME
 
     override fun handle(job: JsonNode) {
-        val event = objectMapper.treeToValue(job.get(JobMessage.EVENT_FIELD), PostCreatedEvent::class.java)
+        val event = objectMapper.treeToValue(job.get(JobMessage.EVENT_FIELD), PostContentCrawledEvent::class.java)
 
         try {
             postAIService.analyzePost(event)

@@ -25,7 +25,7 @@ sealed interface OGThumbnailResult {
  * 피드 카드용 og 이미지 사본(`posts.og_image_thumbnail`)을 만들고 지운다(docs/plans/2026-11-25-og-thumbnail.md).
  *
  * 흐름: PostWriteProcessor가 og_image를 바꾼 트랜잭션에서 사본 주소를 비우고 [PostOGImageChangedEvent]를 낸다 → 커밋 뒤
- * [handleOGImageChanged]가 옛 사본을 지우고 잡 `og-thumbnail`을 맡긴다 → [OGThumbnailJobHandler]가 [createThumbnail]을 부른다.
+ * [onPostOGImageChanged]가 옛 사본을 지우고 잡 `og-thumbnail`을 맡긴다 → [OGThumbnailJobHandler]가 [createThumbnail]을 부른다.
  * 소급은 [OGThumbnailBackfillService]가 같은 [createThumbnail]을 차례로 부른다. 줄인 결과가 원본보다 작지 않으면 사본을 두지 않는다.
  *
  * 사본은 원본과 같은 순간을 가리켜야 한다. 컬럼은 저장 직전에 og_image가 잡을 맡길 때와 같을 때만 채우고(조건부 UPDATE), 아니면
@@ -65,7 +65,7 @@ class OGThumbnailService(
      * 값 대신 이름을 다시 계산해 지우는 이유: 이 수정이 글을 읽은 뒤 커밋하기 전에 옛 잡이 사본을 올렸으면 컬럼으로는 그 사본을 모른다.
      */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    fun handleOGImageChanged(event: PostOGImageChangedEvent) {
+    fun onPostOGImageChanged(event: PostOGImageChangedEvent) {
         event.previousOGImage?.takeIf { it.isNotBlank() }?.let { previous ->
             EXTENSIONS.forEach { extension -> deleteQuietly(thumbnailName(event.postId, previous, extension)) }
         }

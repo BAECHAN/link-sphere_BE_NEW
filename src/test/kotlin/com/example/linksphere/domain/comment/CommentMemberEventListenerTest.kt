@@ -15,7 +15,7 @@ class CommentMemberEventListenerTest {
         val memberId = UUID.randomUUID()
         val commentReactionRepository = mock(CommentReactionRepository::class.java)
 
-        CommentMemberEventListener(commentReactionRepository).onPurged(MemberPurgedEvent(memberId))
+        CommentMemberEventListener(commentReactionRepository).onMemberPurged(MemberPurgedEvent(memberId))
 
         verify(commentReactionRepository).deleteByUserId(memberId)
     }

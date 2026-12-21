@@ -24,7 +24,7 @@ class PostAIService(
     // 계속 처리하면 handleRequest() 반환 후 컨테이너가 얼어붙는 문제를 다시 겪는다.
     // 뒷일로 맡기기만 하고(JobPublisher — 운영은 별도 Lambda 호출) 즉시 리턴한다.
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    fun handlePostCreatedEvent(event: PostCreatedEvent) {
+    fun onPostContentCrawled(event: PostContentCrawledEvent) {
         logger.info("[AI] 이벤트 수신 (커밋 후), 별도 Lambda 호출로 위임 - postId: ${event.postId}")
         jobPublisher.publish(AIAnalysisJobHandler.JOB_NAME, event, "postId: ${event.postId}")
     }
@@ -33,7 +33,7 @@ class PostAIService(
     // 운영에서는 원래 요청과 완전히 독립된 실행 환경이므로 여기서 오래 걸려도 CloudFront/원래 응답에 영향 없다.
     // @Transactional을 붙이지 않는다 - Gemini를 기다리는 동안 DB 연결과 글 행 잠금을 쥐지 않고, 읽기와 쓰기는
     // PostAIResultProcessor의 짧은 트랜잭션이 맡는다.
-    fun analyzePost(event: PostCreatedEvent) {
+    fun analyzePost(event: PostContentCrawledEvent) {
         val postId = event.postId
         val description = event.description
         val content = event.content

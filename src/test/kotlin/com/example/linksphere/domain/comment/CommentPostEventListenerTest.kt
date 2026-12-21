@@ -15,7 +15,7 @@ class CommentPostEventListenerTest {
         val postId = UUID.randomUUID()
         val commentService = mock(CommentService::class.java)
 
-        CommentPostEventListener(commentService).onDeleting(PostDeletingEvent(postId))
+        CommentPostEventListener(commentService).onPostDeleting(PostDeletingEvent(postId))
 
         verify(commentService).deleteImagesForPost(postId)
     }
