@@ -82,9 +82,9 @@ class GeminiServiceHttpTest {
         tags: List<String> = listOf("React"),
     ) = mapper.writeValueAsString(mapOf("title" to title, "description" to description, "summary" to summary, "tags" to tags))
 
-    private fun systemText() = received.single().body.at("/systemInstruction/parts/0/text").asText()
+    private fun systemText() = received.single().body.at("/systemInstruction/parts/0/text").asString()
 
-    private fun userParts() = received.single().body.at("/contents/0/parts").values().map { it.path("text").asText() }
+    private fun userParts() = received.single().body.at("/contents/0/parts").values().map { it.path("text").asString() }
 
     @Test
     fun `외부 글은 지시문에 섞이지 않고 JSON 자료로만 나간다`() {
@@ -97,9 +97,9 @@ class GeminiServiceHttpTest {
         listOf("외부 제목", "외부 설명", "해킹됨").forEach { assertFalse(systemText().contains(it), "지시문에 외부 글이 섞임: $it") }
 
         val data = mapper.readTree(userParts().first())
-        assertEquals("외부 제목", data.path("title").asText())
-        assertEquals("외부 설명", data.path("description").asText())
-        assertEquals(content, data.path("content").asText())
+        assertEquals("외부 제목", data.path("title").asString())
+        assertEquals("외부 설명", data.path("description").asString())
+        assertEquals(content, data.path("content").asString())
     }
 
     @Test
@@ -111,10 +111,10 @@ class GeminiServiceHttpTest {
         assertEquals(listOf("프론트엔드"), result)
         listOf("외부 제목", "외부 설명", "외부태그").forEach { assertFalse(systemText().contains(it), "지시문에 외부 글이 섞임: $it") }
         val data = mapper.readTree(userParts().first())
-        assertEquals("외부 제목", data.path("title").asText())
-        assertEquals("외부태그", data.path("tags").path(0).asText())
+        assertEquals("외부 제목", data.path("title").asString())
+        assertEquals("외부태그", data.path("tags").path(0).asString())
         val allowed = received.single().body.at("/generationConfig/responseFormat/text/schema/properties/categories/items/enum")
-        assertEquals(listOf("프론트엔드", "AI"), allowed.values().map { it.asText() })
+        assertEquals(listOf("프론트엔드", "AI"), allowed.values().map { it.asString() })
     }
 
     @Test
@@ -124,10 +124,10 @@ class GeminiServiceHttpTest {
         service.analyzeContent("제목", null, "본문")
 
         val format = received.single().body.at("/generationConfig/responseFormat/text")
-        assertEquals("APPLICATION_JSON", format.path("mimeType").asText())
+        assertEquals("APPLICATION_JSON", format.path("mimeType").asString())
         assertEquals(
             listOf("title", "description", "summary", "tags"),
-            format.at("/schema/required").values().map { it.asText() },
+            format.at("/schema/required").values().map { it.asString() },
         )
     }
 
@@ -244,7 +244,7 @@ class GeminiServiceHttpTest {
 
         val summaryRules = systemText().substringAfter("요약 규칙:").substringBefore("태그 규칙:")
         assertTrue(summaryRules.contains("항상 한국어"), summaryRules)
-        val schema = received.single().body.at("/generationConfig/responseFormat/text/schema/properties/summary/description").asText()
+        val schema = received.single().body.at("/generationConfig/responseFormat/text/schema/properties/summary/description").asString()
         assertTrue(schema.contains("한국어"), schema)
     }
 
@@ -257,7 +257,7 @@ class GeminiServiceHttpTest {
         val fieldLines = systemText().lines().filter { it.startsWith("- title:") || it.startsWith("- description:") }
         assertEquals(2, fieldLines.size)
         val properties = received.single().body.at("/generationConfig/responseFormat/text/schema/properties")
-        val schemaLines = listOf("title", "description").map { properties.path(it).path("description").asText() }
+        val schemaLines = listOf("title", "description").map { properties.path(it).path("description").asString() }
         (fieldLines + schemaLines).forEach { assertTrue(it.contains("content와 같은 언어"), it) }
     }
 
@@ -275,10 +275,10 @@ class GeminiServiceHttpTest {
         assertEquals(received[0].body.path("contents"), received[1].body.path("contents"))
         val schema = received[1].body.at("/generationConfig/responseFormat/text/schema")
         assertEquals(listOf("summary"), schema.path("properties").propertyNames().toList())
-        assertEquals(listOf("summary"), schema.path("required").values().map { it.asText() })
+        assertEquals(listOf("summary"), schema.path("required").values().map { it.asString() })
 
         // 앞선 답은 외부 글에서 나온 값이라 지시문에 넣지 않는다
-        val instruction = received[1].body.at("/systemInstruction/parts/0/text").asText()
+        val instruction = received[1].body.at("/systemInstruction/parts/0/text").asString()
         assertTrue(instruction.contains("한국어"), instruction)
         assertFalse(instruction.contains("content와 같은 언어"), instruction)
         listOf("외부", ENGLISH_SUMMARY, "First").forEach { assertFalse(instruction.contains(it), "지시문에 외부 글이나 앞선 답이 섞임: $it") }

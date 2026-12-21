@@ -193,7 +193,7 @@ object PostSearchQuery {
             terms += caseExpr.otherwise(0.0)
         }
 
-        return terms.fold(cb.literal(0) as Expression<Number>) { acc, term -> cb.sum(acc, term) }
+        return terms.fold(cb.literal<Number>(0)) { acc, term -> cb.sum(acc, term) }
     }
 
     /**

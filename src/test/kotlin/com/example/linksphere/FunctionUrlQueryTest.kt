@@ -65,7 +65,7 @@ class FunctionUrlQueryTest {
     }
 
     @Test
-    fun `+는 라이브러리가 공백으로 읽고 %3D와 %2B는 그대로 둔다`() {
+    fun `+는 라이브러리가 공백으로 읽고 인코딩된 등호와 더하기는 그대로 둔다`() {
         val query = FunctionUrlQuery.normalize("search=Spring+Boot&eq=a%3Db&plus=C%2B%2B")
 
         assertEquals("search=Spring+Boot&eq=a%3Db&plus=C%2B%2B", query)

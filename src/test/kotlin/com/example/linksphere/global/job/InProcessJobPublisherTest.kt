@@ -63,7 +63,7 @@ class InProcessJobPublisherTest {
 
         assertTrue(target.done.await(5, TimeUnit.SECONDS))
         val job = target.received.single()
-        assertEquals("sample-job", job.get("linksphereJob").asText())
+        assertEquals("sample-job", job.get("linksphereJob").asString())
         assertEquals(event, mapper.treeToValue(job.get("event"), SampleEvent::class.java))
         assertTrue(other.received.isEmpty())
     }

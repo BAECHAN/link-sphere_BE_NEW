@@ -3,13 +3,11 @@ package com.example.linksphere.global.common
 import com.fasterxml.jackson.annotation.JsonProperty
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
-import org.springframework.http.HttpEntity
-import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.http.client.SimpleClientHttpRequestFactory
 import org.springframework.stereotype.Service
-import org.springframework.web.client.RestTemplate
+import org.springframework.web.client.RestClient
 import java.time.Duration
 import java.time.Instant
 import java.time.OffsetDateTime
@@ -26,17 +24,20 @@ class SupabaseStorageService(
 ) {
     private val logger = LoggerFactory.getLogger(SupabaseStorageService::class.java)
 
-    // 기본 생성자 RestTemplate()은 연결·읽기 타임아웃이 없다(spring-web 6.2.14 SimpleClientHttpRequestFactory는
-    // 값이 -1이면 설정하지 않는다) - Supabase가 응답을 멈추면 부른 쪽이 Lambda 제한시간(120초)까지
-    // 붙잡힌다. 요청 경로 최악 13초 < CloudFront origin 30초, 고아 이미지 GC 최악 90+13초 < 120초가 되게 잡았다
-    // (실측 지연 데이터는 없는 판단값, docs/plans/2026-10-25-be-architecture-audit.md PR-S).
-    private val restTemplate =
-        RestTemplate(
-            SimpleClientHttpRequestFactory().apply {
-                setConnectTimeout(Duration.ofSeconds(3))
-                setReadTimeout(Duration.ofSeconds(10))
-            },
-        )
+    // 타임아웃을 주지 않은 SimpleClientHttpRequestFactory는 연결·읽기 타임아웃이 없다(spring-web 6.2.14는 값이 -1이면
+    // 설정하지 않는다) - Supabase가 응답을 멈추면 부른 쪽이 Lambda 제한시간(120초)까지 붙잡힌다. 요청 경로 최악 13초 <
+    // CloudFront origin 30초, 고아 이미지 GC 최악 90+13초 < 120초가 되게 잡았다(실측 지연 데이터는 없는 판단값,
+    // docs/plans/2026-10-25-be-architecture-audit.md PR-S). RestTemplate(Spring 8에서 삭제)에서 옮길 때 DELETE+본문을 보내는
+    // 층이 바뀌지 않게 같은 팩토리를 그대로 넘겼다(docs/plans/2026-12-21-kotlin-deprecation-warnings.md).
+    private val restClient =
+        RestClient.builder()
+            .requestFactory(
+                SimpleClientHttpRequestFactory().apply {
+                    setConnectTimeout(Duration.ofSeconds(3))
+                    setReadTimeout(Duration.ofSeconds(10))
+                },
+            )
+            .build()
     private val publicUrlPrefix = "$supabaseUrl/storage/v1/object/public/$bucketName/"
 
     /** 버킷 객체 하나. createdAt은 폴더 같은 가상 항목이면 비어 있다. */
@@ -59,14 +60,16 @@ class SupabaseStorageService(
         if (fileNames.isEmpty()) return
 
         val deleteUrl = "$supabaseUrl/storage/v1/object/$bucketName"
-        val headers = HttpHeaders()
-        headers.set("Authorization", "Bearer $supabaseKey")
-        headers.set("apikey", supabaseKey)
-        headers.contentType = MediaType.APPLICATION_JSON
-        val requestEntity = HttpEntity(mapOf("prefixes" to fileNames), headers)
 
         try {
-            restTemplate.exchange(deleteUrl, HttpMethod.DELETE, requestEntity, String::class.java)
+            restClient.method(HttpMethod.DELETE)
+                .uri(deleteUrl)
+                .header("Authorization", "Bearer $supabaseKey")
+                .header("apikey", supabaseKey)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(mapOf("prefixes" to fileNames))
+                .retrieve()
+                .toBodilessEntity()
         } catch (e: Exception) {
             logger.error("Failed to delete storage objects. fileNames: {}", fileNames, e)
         }
@@ -78,11 +81,6 @@ class SupabaseStorageService(
      */
     fun listAllObjects(): List<StoredObject> {
         val listUrl = "$supabaseUrl/storage/v1/object/list/$bucketName"
-        val headers = HttpHeaders()
-        headers.set("Authorization", "Bearer $supabaseKey")
-        headers.set("apikey", supabaseKey)
-        headers.contentType = MediaType.APPLICATION_JSON
-
         val limit = 100
         var offset = 0
         val objects = mutableListOf<StorageObjectApiResponse>()
@@ -97,16 +95,17 @@ class SupabaseStorageService(
                     "offset" to offset,
                     "sortBy" to mapOf("column" to "name", "order" to "asc"),
                 )
-            val requestEntity = HttpEntity(body, headers)
-
             val page =
                 try {
-                    restTemplate.exchange(
-                        listUrl,
-                        HttpMethod.POST,
-                        requestEntity,
-                        Array<StorageObjectApiResponse>::class.java,
-                    ).body?.toList() ?: emptyList()
+                    restClient.post()
+                        .uri(listUrl)
+                        .header("Authorization", "Bearer $supabaseKey")
+                        .header("apikey", supabaseKey)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(body)
+                        .retrieve()
+                        .body(Array<StorageObjectApiResponse>::class.java)
+                        ?.toList() ?: emptyList()
                 } catch (e: Exception) {
                     logger.error("Failed to list storage objects. offset: {}", offset, e)
                     throw RuntimeException("Failed to list storage objects")

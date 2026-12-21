@@ -110,7 +110,7 @@ class BookmarkFolderRepositoryIntegrationTest {
     fun `이름 변경이 읽은 뒤 고정이 커밋돼도 이름 변경 커밋이 고정을 덮지 않는다`() {
         val tx = TransactionTemplate(transactionManager)
         val pinTx = TransactionTemplate(transactionManager).apply { propagationBehavior = TransactionDefinition.PROPAGATION_REQUIRES_NEW }
-        val folderId = tx.execute { bookmarkFolderRepository.save(TableBookmarkFolder(userId = userId, name = "읽을거리")).id }!!
+        val folderId = tx.execute { bookmarkFolderRepository.save(TableBookmarkFolder(userId = userId, name = "읽을거리")).id }
 
         try {
             tx.executeWithoutResult {

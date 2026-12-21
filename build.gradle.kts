@@ -292,6 +292,9 @@ dependencies {
 kotlin {
     compilerOptions {
         freeCompilerArgs.addAll("-Xjsr305=strict")
+        // 경고를 오류로 막는다. Spring Boot 4로 옮긴 뒤 Spring 8에서 지워질 API를 포함한 경고 29건이 모르는 사이에 쌓였다
+        // (docs/plans/2026-12-21-kotlin-deprecation-warnings.md). 걸리면 고치고, 지금 고칠 수 없으면 이유를 적은 @Suppress를 가장 좁게 단다
+        allWarningsAsErrors = true
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }

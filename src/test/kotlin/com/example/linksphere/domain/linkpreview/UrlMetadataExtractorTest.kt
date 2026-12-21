@@ -53,7 +53,7 @@ class UrlMetadataExtractorTest {
         val metadata = parse("<html><body><p>$body</p></body></html>")
 
         assertEquals(5000, metadata.pageContent!!.length)
-        assertEquals(false, metadata.pageContent!!.contains("\n"))
+        assertEquals(false, metadata.pageContent.contains("\n"))
     }
 
     @Test
