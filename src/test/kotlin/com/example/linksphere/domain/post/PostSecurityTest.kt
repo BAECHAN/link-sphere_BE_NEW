@@ -19,6 +19,7 @@ import com.example.linksphere.global.exception.LoginRequiredException
 import com.example.linksphere.global.ratelimit.RateLimitService
 import jakarta.servlet.http.Cookie
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 import org.mockito.ArgumentMatchers
 import org.mockito.ArgumentMatchers.eq
@@ -234,7 +235,8 @@ class PostSecurityTest {
         `when`(postService.getPostsByCursor(isNull(), eq("spring"), isNull(), isNull(), eq("next"), eq(5), isNull(), anyEmbeddingGate()))
             .thenAnswer { invocation ->
                 assertEquals(0, mockingDetails(rateLimitService).invocations.size)
-                invocation.getArgument<() -> Boolean>(7).invoke()
+                // 가짜 rateLimitService.tryConsume은 false를 돌려준다 - 한도에 걸린 것처럼 답한다
+                assertFalse(invocation.getArgument<() -> Boolean>(7).invoke())
                 PostPageResponse(emptyList(), nextCursor = "after-next")
             }
 
