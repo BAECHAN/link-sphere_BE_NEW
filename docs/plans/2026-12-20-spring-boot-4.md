@@ -22,6 +22,7 @@
 - PR 2, 계획에 없던 변경(승인됨): serving-path 허용 목록에 로컬 Tomcat 11의 차이를 넣고, Tomcat의 깨진 파라미터 예외를 500 대신 예외에 담긴 상태(400·413)로 답하는 처리기를 더함 — 사용자 결정(대화 12-21 08:46)
 - PR 2, 계획에 없던 변경(보강): 문서 동기화 — `docs/OG-THUMBNAIL.md`·`docs/TRAFFIC-MANAGEMENT.md`의 줄 번호, `YoutubeVideoClient`·`SecurityConfig` 주석
 - PR 3(FE #810), 계획에 없던 변경(보강): 문서 동기화 — FE `docs/SYSTEM-ARCHITECTURE.md` BE 스택 표의 웹 스타터 이름과 SpringDoc 버전, FE `docs/OPENAPI-CODEGEN.md`의 springdoc 버전
+- 배포 뒤 확인(2026-12-22): 24시간 운영 로그 비교 통과 — 복원 중앙값 808.75 → 817.71ms(기준 +500ms 이내), Boot 4로 생긴 실패 0건. 수치와 400 경로 분석은 `docs/DEPLOY.md` "요청 경로를 serverless-java-container로 처리하는 이유"(#329·#330)
 
 <!-- plan-result:end -->
 
