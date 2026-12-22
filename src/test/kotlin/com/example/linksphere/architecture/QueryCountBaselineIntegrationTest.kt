@@ -193,6 +193,13 @@ class QueryCountBaselineIntegrationTest {
     }
 
     @Test
+    fun `피드 목록 - 작성자로 거르기`() {
+        val page = countingQueries(FEED_AUTHOR_FILTER) { feed(author = "writer") }
+
+        assertEquals(3, page.content.size)
+    }
+
+    @Test
     fun `피드 목록 - 봇 글 빼기`() {
         val page = countingQueries(FEED_AUTHOR_FILTER) { feed(filter = "excludeBots") }
 
@@ -316,7 +323,8 @@ class QueryCountBaselineIntegrationTest {
         filter: String? = null,
         nickname: String? = null,
         userId: UUID? = viewer,
-    ) = postService.getPostsByCursor(category, search, filter, nickname, null, 20, userId)
+        author: String? = null,
+    ) = postService.getPostsByCursor(category, search, filter, nickname, null, 20, userId, author)
 
     private fun <T> countingQueries(expected: Long, block: () -> T): T {
         val statistics = entityManager.entityManagerFactory.unwrap(SessionFactory::class.java).statistics

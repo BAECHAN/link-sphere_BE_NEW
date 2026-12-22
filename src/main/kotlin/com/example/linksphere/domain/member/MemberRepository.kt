@@ -29,6 +29,11 @@ interface MemberRepository : JpaRepository<TableMember, UUID> {
     @Query("SELECT m.id FROM TableMember m WHERE LOWER(m.nickname) LIKE :pattern ESCAPE '!' AND m.deletionRequestedAt IS NULL")
     fun findIdsByNicknamePattern(@Param("pattern") pattern: String): List<UUID>
 
+    // 글 목록의 작성자 필터(MemberService.findIdsByNicknameIn). nicknames는 호출부가 소문자로 만든다 - LOWER(nickname)의 고유 색인
+    // (members_nickname_lower_key)으로 찾는다. 탈퇴 신청 중인 회원을 빼는 기준은 위 닉네임 필터와 같다.
+    @Query("SELECT m.id FROM TableMember m WHERE LOWER(m.nickname) IN :nicknames AND m.deletionRequestedAt IS NULL")
+    fun findIdsByNicknameIn(@Param("nicknames") nicknames: Collection<String>): List<UUID>
+
     // 글 목록의 봇 제외 필터(MemberService.findBotIds)
     @Query("SELECT m.id FROM TableMember m WHERE m.isBot = true")
     fun findBotIds(): List<UUID>

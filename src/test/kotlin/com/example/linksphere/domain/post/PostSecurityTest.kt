@@ -187,20 +187,31 @@ class PostSecurityTest {
 
     @Test
     fun `토큰 없이 조회하면 지금처럼 비로그인으로 목록을 준다`() {
-        `when`(postService.getPostsByCursor(isNull(), isNull(), isNull(), isNull(), isNull(), eq(10), isNull(), anyEmbeddingGate()))
+        `when`(postService.getPostsByCursor(isNull(), isNull(), isNull(), isNull(), isNull(), eq(10), isNull(), isNull(), anyEmbeddingGate()))
             .thenReturn(emptyPage)
 
         mockMvc.perform(get("/post"))
             .andExpect(status().isOk)
 
-        verify(postService).getPostsByCursor(isNull(), isNull(), isNull(), isNull(), isNull(), eq(10), isNull(), anyEmbeddingGate())
+        verify(postService).getPostsByCursor(isNull(), isNull(), isNull(), isNull(), isNull(), eq(10), isNull(), isNull(), anyEmbeddingGate())
         verifyNoInteractions(memberSessionService)
+    }
+
+    @Test
+    fun `author 파라미터는 서비스의 작성자 필터로 넘어간다`() {
+        `when`(postService.getPostsByCursor(isNull(), isNull(), isNull(), isNull(), isNull(), eq(10), isNull(), eq("DevKim"), anyEmbeddingGate()))
+            .thenReturn(emptyPage)
+
+        mockMvc.perform(get("/post").param("author", "DevKim"))
+            .andExpect(status().isOk)
+
+        verify(postService).getPostsByCursor(isNull(), isNull(), isNull(), isNull(), isNull(), eq(10), isNull(), eq("DevKim"), anyEmbeddingGate())
     }
 
     // 서비스가 로그인 전용 필터를 거절하면 보안 진입점의 "토큰 없음"과 같은 본문으로 나간다 - FE는 이 code 하나로 둘을 같이 처리한다
     @Test
     fun `토큰 없이 로그인 전용 필터를 조회해 서비스가 거절하면 401 NOT_LOGGED_IN을 준다`() {
-        `when`(postService.getPostsByCursor(isNull(), isNull(), eq("isPrivate"), isNull(), isNull(), eq(10), isNull(), anyEmbeddingGate()))
+        `when`(postService.getPostsByCursor(isNull(), isNull(), eq("isPrivate"), isNull(), isNull(), eq(10), isNull(), isNull(), anyEmbeddingGate()))
             .thenThrow(LoginRequiredException())
 
         mockMvc.perform(get("/post").param("filter", "isPrivate"))
@@ -215,13 +226,13 @@ class PostSecurityTest {
     fun `유효 토큰으로 조회하면 본인 기준으로 목록을 준다`() {
         val memberId = UUID.randomUUID()
         `when`(memberSessionService.checkAccessToken("valid-token")).thenReturn(AccessTokenCheck.Valid(memberId, UUID.randomUUID(), MemberRole.USER))
-        `when`(postService.getPostsByCursor(isNull(), isNull(), eq("isPrivate"), isNull(), isNull(), eq(10), eq(memberId), anyEmbeddingGate()))
+        `when`(postService.getPostsByCursor(isNull(), isNull(), eq("isPrivate"), isNull(), isNull(), eq(10), eq(memberId), isNull(), anyEmbeddingGate()))
             .thenReturn(emptyPage)
 
         mockMvc.perform(get("/post").param("filter", "isPrivate").header("X-Access-Token", "valid-token"))
             .andExpect(status().isOk)
 
-        verify(postService).getPostsByCursor(isNull(), isNull(), eq("isPrivate"), isNull(), isNull(), eq(10), eq(memberId), anyEmbeddingGate())
+        verify(postService).getPostsByCursor(isNull(), isNull(), eq("isPrivate"), isNull(), isNull(), eq(10), eq(memberId), isNull(), anyEmbeddingGate())
     }
 
     // any()의 실제 반환값(null)을 Kotlin 비-null 인자에 그대로 넘기면 NPE가 난다 - PostServiceTest.anyUuid와 같은 우회
@@ -232,11 +243,11 @@ class PostSecurityTest {
 
     @Test
     fun `호출 한도는 서비스가 임베딩을 부를 때만 쓴다`() {
-        `when`(postService.getPostsByCursor(isNull(), eq("spring"), isNull(), isNull(), eq("next"), eq(5), isNull(), anyEmbeddingGate()))
+        `when`(postService.getPostsByCursor(isNull(), eq("spring"), isNull(), isNull(), eq("next"), eq(5), isNull(), isNull(), anyEmbeddingGate()))
             .thenAnswer { invocation ->
                 assertEquals(0, mockingDetails(rateLimitService).invocations.size)
                 // 가짜 rateLimitService.tryConsume은 false를 돌려준다 - 한도에 걸린 것처럼 답한다
-                assertFalse(invocation.getArgument<() -> Boolean>(7).invoke())
+                assertFalse(invocation.getArgument<() -> Boolean>(8).invoke())
                 PostPageResponse(emptyList(), nextCursor = "after-next")
             }
 
@@ -249,7 +260,7 @@ class PostSecurityTest {
 
     @Test
     fun `잘못된 cursor는 400 INVALID_INPUT을 준다`() {
-        `when`(postService.getPostsByCursor(isNull(), isNull(), isNull(), isNull(), eq("broken"), eq(10), isNull(), anyEmbeddingGate()))
+        `when`(postService.getPostsByCursor(isNull(), isNull(), isNull(), isNull(), eq("broken"), eq(10), isNull(), isNull(), anyEmbeddingGate()))
             .thenThrow(InvalidInputException("Invalid cursor"))
 
         mockMvc.perform(get("/post").param("cursor", "broken"))

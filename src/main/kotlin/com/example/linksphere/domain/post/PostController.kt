@@ -74,7 +74,8 @@ class PostController(
 
     @Operation(
         summary = "게시글 목록 조회",
-        description = "category·search·filter·nickname 으로 필터링하고 cursor·size 로 이어 읽는다. 첫 쪽은 cursor 없이 요청하고, " +
+        description = "category·search·filter·nickname·author 로 필터링하고 cursor·size 로 이어 읽는다. 첫 쪽은 cursor 없이 요청하고, " +
+            "nickname 은 닉네임에 그 글자가 든 회원(부분 일치), author 는 쉼표로 나눈 닉네임과 대소문자만 빼고 똑같은 회원의 글이다. " +
             "다음 쪽은 응답의 nextCursor 를 그대로 보낸다. nextCursor 가 null 이면 마지막 쪽이다. " +
             "인증 토큰을 보내면 본인의 좋아요·북마크 여부가 응답에 반영된다. size 는 최대 50 으로 잘린다. " +
             "filter=isLiked 는 최근 좋아요 10,000개 안에서 거르고, 좋아요가 더 있어 잘랐을 때만 likedFilterLimit 이 10000 이다(평소 null). " +
@@ -89,6 +90,7 @@ class PostController(
         @RequestParam(required = false) search: String?,
         @RequestParam(required = false) filter: String?,
         @RequestParam(required = false) nickname: String?,
+        @RequestParam(required = false) author: String?,
         @RequestParam(required = false) cursor: String?,
         @RequestParam(defaultValue = "10") size: Int,
         authentication: Authentication?,
@@ -102,7 +104,7 @@ class PostController(
                 SEARCH_EMBED_IP_WINDOW,
             )
         }
-        val posts = postService.getPostsByCursor(category, search, filter, nickname, cursor, size, currentUserId, tryConsumeEmbedding)
+        val posts = postService.getPostsByCursor(category, search, filter, nickname, cursor, size, currentUserId, author, tryConsumeEmbedding)
         return ApiResponse(HttpStatus.OK.value(), "Posts retrieved", posts)
     }
 

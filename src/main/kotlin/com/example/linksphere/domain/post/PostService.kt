@@ -126,6 +126,7 @@ class PostService(
         cursor: String?,
         size: Int,
         currentUserId: UUID?,
+        author: String? = null,
         tryConsumeEmbedding: () -> Boolean = { true },
     ): PostPageResponse {
         val limit = Paging.coerceSize(size)
@@ -139,8 +140,8 @@ class PostService(
 
         // 필터의 id 조회는 처음 읽을 때(find 안) 한 번 한다 - 검색어 임베딩(PostSearchFlow)이 이 조회들보다 먼저 불리던 순서를 지킨다
         val categoryIds by lazy { resolveCategoryFilter(category) }
-        // 닉네임·봇 필터는 member에 id를 물어 저장소에는 id 집합만 넘긴다 - 글 쿼리가 회원 테이블을 직접 읽지 않는다
-        val authorIds by lazy { nickname?.takeIf { it.isNotBlank() }?.let { memberService.findIdsByNicknameContaining(it) } }
+        // 닉네임·작성자·봇 필터는 member에 id를 물어 저장소에는 id 집합만 넘긴다 - 글 쿼리가 회원 테이블을 직접 읽지 않는다
+        val authorIds by lazy { resolveAuthorFilter(nickname, author) }
         val excludedAuthorIds by lazy { if (EXCLUDE_BOTS_FILTER in filters) memberService.findBotIds() else emptySet() }
         val interactionFilter by lazy { resolveInteractionFilter(filters, currentUserId) }
         // 임베딩·자판 보정·검색 로그는 북마크함과 같은 흐름을 쓴다(PostSearchFlow)
@@ -182,6 +183,22 @@ class PostService(
         val namesOrSlugs = category?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
 
         return if (namesOrSlugs.isEmpty()) null else categoryService.findIdsByNameOrSlug(namesOrSlugs)
+    }
+
+    /**
+     * nickname(닉네임에 든 글자, 부분 일치)과 author(쉼표로 여러 개, 닉네임과 정확히 같음)를 작성자 id로 푼다. 둘 다 없으면
+     * null(거르지 않음)이고, 둘 다 있으면 두 조건에 모두 맞는 회원만 남긴다. 맞는 회원이 없으면 빈 집합(결과 없음)이다.
+     */
+    private fun resolveAuthorFilter(nickname: String?, author: String?): Set<UUID>? {
+        val containing = nickname?.takeIf { it.isNotBlank() }?.let { memberService.findIdsByNicknameContaining(it) }
+        val nicknames = author?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+        val exact = if (nicknames.isEmpty()) null else memberService.findIdsByNicknameIn(nicknames)
+
+        return when {
+            containing == null -> exact
+            exact == null -> containing
+            else -> containing intersect exact
+        }
     }
 
     /**

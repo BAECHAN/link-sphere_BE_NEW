@@ -33,7 +33,7 @@ import java.util.UUID
 
 /**
  * 글 목록의 닉네임·봇 제외 필터를 실제 Postgres에서 본다(docs/plans/2026-11-16-be-structure-stage2.md PR-7b). 작성자를 보는 내 글 필터와
- * 비공개 필터도 여기서 본다.
+ * 비공개 필터, 닉네임이 정확히 같은 작성자 필터(author, docs/plans/2026-12-22-post-author-filter.md)도 여기서 본다.
  *
  * 예전에는 글 쿼리 한 문장이 회원 테이블을 서브쿼리로 읽었다. 지금은 PostService가 member에 회원 id를 묻고 글 쿼리에는
  * id 집합만 넘긴다 - 두 문장으로 나뉘어도 결과(대소문자 무시 부분 일치, 탈퇴 신청 중인 회원 제외, 쪽 경계)가 같은지 확인한다.
@@ -111,6 +111,41 @@ class PostAuthorFilterIntegrationTest {
         assertNull(page.nextCursor)
     }
 
+    // 카드의 작성자 이름을 누르면 FE가 author로 보낸다 - 그 한 사람의 글만 나와야 한다(docs/plans/2026-12-22-post-author-filter.md)
+    @Test
+    fun `작성자 필터는 대소문자를 가리지 않고 닉네임이 정확히 같은 회원의 글만 돌려준다`() {
+        assertEquals(listOf(devKimNew, devKimOld), feed(author = "devkim").content.map { it.id })
+    }
+
+    @Test
+    fun `작성자 필터는 닉네임의 일부만 맞으면 글을 돌려주지 않는다`() {
+        val page = feed(author = "kim")
+
+        assertEquals(emptyList<UUID>(), page.content.map { it.id })
+        assertNull(page.nextCursor)
+    }
+
+    @Test
+    fun `탈퇴 신청 중인 회원은 닉네임이 같아도 작성자 필터에 걸리지 않는다`() {
+        assertEquals(emptyList<UUID>(), feed(author = "kimpending").content.map { it.id })
+    }
+
+    @Test
+    fun `작성자 필터에 쉼표로 여러 닉네임을 주면 그중 누구의 글이든 돌려준다`() {
+        assertEquals(listOf(devKimNew, leePost, devKimOld), feed(author = "DevKim, lee").content.map { it.id })
+    }
+
+    @Test
+    fun `작성자 필터에 빈 값만 오면 거르지 않는다`() {
+        assertEquals(6, feed(author = " , ").content.size)
+    }
+
+    @Test
+    fun `닉네임 필터와 작성자 필터를 함께 주면 둘 다 맞는 회원의 글만 돌려준다`() {
+        assertEquals(listOf(kimchiPost), feed(nickname = "kim", author = "kimchi").content.map { it.id })
+        assertEquals(emptyList<UUID>(), feed(nickname = "kim", author = "lee").content.map { it.id })
+    }
+
     @Test
     fun `봇 제외 필터는 봇이 쓴 글만 뺀다`() {
         val page = feed(filter = "excludeBots")
@@ -155,7 +190,7 @@ class PostAuthorFilterIntegrationTest {
         assertEquals(listOf(devKimPrivate), feed(filter = "isMyPosts,isPrivate", viewer = devKim).content.map { it.id })
     }
 
-    private fun feed(nickname: String? = null, filter: String? = null, size: Int = 20, cursor: String? = null, viewer: UUID? = null) = postService.getPostsByCursor(null, null, filter, nickname, cursor, size, viewer)
+    private fun feed(nickname: String? = null, filter: String? = null, size: Int = 20, cursor: String? = null, viewer: UUID? = null, author: String? = null) = postService.getPostsByCursor(null, null, filter, nickname, cursor, size, viewer, author = author)
 
     private fun insertPost(owner: UUID, hoursAgo: Int, isPrivate: Boolean = false): UUID {
         val id = UUID.randomUUID()
