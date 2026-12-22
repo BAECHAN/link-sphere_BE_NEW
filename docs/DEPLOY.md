@@ -1,6 +1,6 @@
 # AWS Lambda SnapStart 배포 가이드
 
-> 마지막 검토: 2026-12-22 ("요청 경로를 serverless-java-container로 처리하는 이유"에 다른 방법과의 비교와 다시 볼 조건만 더함). 2026-12-21 (`CommentService`의 줄 번호만 고침). 같은 날 앞서 (배포 단계 표 3번에 캐시를 꺼내기만 한다는 것을 더함). 같은 날 앞서 (4-2를 운영에 켠 것에 맞춰 고치고 Google 등록 명령을 적음. 환경변수 개수를 8개로 맞춤. Secrets 표에서 Firebase 키를 빼고 배포 단계 표 4·5번과 `verifyShadowJar` 확인 목록만 맞춤). 같은 날 앞서 (4장에 4-2 "Firebase에 키 없이 인증하기"를 더함. 그때는 코드만 있고 꺼져 있었다). 2026-12-21 (Spring Boot 4 이동: "요청 경로를 serverless-java-container로 처리하는 이유"에 `ForwardedHeaderFilter` 우회와 로컬 웹 서버 설정을 더하고, 크기 표·의존성 업데이트·"취약점 알림이 오면"의 버전을 맞춤). 같은 날 앞서 ("배포 흐름"에 "배포 전 재검사 건너뛰기"를 더하고 파이프라인 그림과 `test` 행만 맞춤). 같은 날 앞서 ("AWS 초기 설정" 안내, 메모리 변경 순서, 4장 머리말, 4-1 "환경변수에 남은 값"을 환경변수가 `link-sphere-infra` 코드로 옮겨진 것에 맞춤). 2026-12-20 (Shadow JAR 절의 크기 표에 Netty를 뺀 행을 더하고 `verifyShadowJar` 확인 목록·배포 단계 표 5번 칸·"취약점 알림이 오면"의 예시만 맞춤). 2026-12-20 (4장 표에서 비밀값 4개를 빼고 4-1 "비밀값 4개는 Parameter Store에서 읽는다"를 더함. 13-2 복구 6번, 배포 단계 표 11번 칸, "수동 개입" 절, "로컬 개발 환경" 끝 문장, Shadow JAR 크기 표만 맞춤). 2026-12-20 ("취약점 알림이 오면" 절과 "액션 버전 관리" 표의 `dependency-submission.yml` 행만 더함). 2026-12-19 (Shadow JAR 절에 버전별 클래스를 담지 않는 설정과 크기 측정을 더하고 배포 단계 표의 5번 칸만 맞춤). 2026-12-19 (5-1장의 호출 권한 표와 롤백 안내만 고침). 2026-12-17 (13장 백업 범위에 구조만 백업하는 `password_attempts`를 더하고 13-3 행 수 비교에서 뺌). 2026-12-16 (16장 DB 마이그레이션(전과 후 비교 포함)과 구조 비교를 더하고 12장 쓰기 안내, 13장 백업 범위·복구 2~4번·13-4, "배포 흐름", Secrets 표만 맞춤. 11장 `MIN_AGE` 이유와 15장 "지울 때"에 등록하지 않은 이미지를 지우는 API만 더함. `warmUpAwsSdk()` 설명에 이미지 업로드 연습만 더함). 2026-11-25 (14장 og 이미지 사본을 더하고, "Lambda 실행 구조"의 잡 목록과 "SnapStart 동작 흐름"의 데우는 클라이언트만 고침). 2026-11-20 (환경변수 표의 `APP_FRONTEND_URL` 설명만 고침 — 미리보기 봇용 OG HTML의 `og:url`). 2026-11-16 (spring.factories 절에 "`minimize()`를 쓰지 않는 이유"만 더함). 2026-11-12 (13번 검증의 호출 구성만 고침). 2026-11-11 (SES 승인 전 영향 문단의 `PostService`·`CommentService` 줄 번호만 고침). 2026-11-10 (서빙 경로를 serverless-java-container로 옮긴 것에 맞춰 "Lambda 실행 구조", "요청 경로를 serverless-java-container로 처리하는 이유", "SnapStart 동작 흐름", spring.factories 절, 13번 검증, 시행착오 3·5·7의 메모만 고침. 2026-11-07에는 같은 절에 비교 실험 결과와 깨진 주소의 운영 측정만 더함. 2026-11-06에는 AWS 설정 변경 경로와 명령 실행 위치만 다시 봄. 같은 날 "MockMvc 방식을 사용하는 이유", "init 단계에서 워밍업을 실행하는 이유", "메모리 2048MB인 이유"만 다시 봄. 2026-11-05에는 TLS 인자·임시 조회 이메일 제외·덤프 처리·로그 가림·cursor 스모크 테스트·요청 경로·Lambda 실행 역할·백업 보존 설정·CDK 안내만 다시 봄. 전체 검토는 2026-10-30)
+> 마지막 검토: 2026-12-22 (같은 절에 "400이 나는 경로와 지운 뒤의 모습"만 더함). 같은 날 앞서 ("요청 경로를 serverless-java-container로 처리하는 이유"에 다른 방법과의 비교와 다시 볼 조건만 더함). 2026-12-21 (`CommentService`의 줄 번호만 고침). 같은 날 앞서 (배포 단계 표 3번에 캐시를 꺼내기만 한다는 것을 더함). 같은 날 앞서 (4-2를 운영에 켠 것에 맞춰 고치고 Google 등록 명령을 적음. 환경변수 개수를 8개로 맞춤. Secrets 표에서 Firebase 키를 빼고 배포 단계 표 4·5번과 `verifyShadowJar` 확인 목록만 맞춤). 같은 날 앞서 (4장에 4-2 "Firebase에 키 없이 인증하기"를 더함. 그때는 코드만 있고 꺼져 있었다). 2026-12-21 (Spring Boot 4 이동: "요청 경로를 serverless-java-container로 처리하는 이유"에 `ForwardedHeaderFilter` 우회와 로컬 웹 서버 설정을 더하고, 크기 표·의존성 업데이트·"취약점 알림이 오면"의 버전을 맞춤). 같은 날 앞서 ("배포 흐름"에 "배포 전 재검사 건너뛰기"를 더하고 파이프라인 그림과 `test` 행만 맞춤). 같은 날 앞서 ("AWS 초기 설정" 안내, 메모리 변경 순서, 4장 머리말, 4-1 "환경변수에 남은 값"을 환경변수가 `link-sphere-infra` 코드로 옮겨진 것에 맞춤). 2026-12-20 (Shadow JAR 절의 크기 표에 Netty를 뺀 행을 더하고 `verifyShadowJar` 확인 목록·배포 단계 표 5번 칸·"취약점 알림이 오면"의 예시만 맞춤). 2026-12-20 (4장 표에서 비밀값 4개를 빼고 4-1 "비밀값 4개는 Parameter Store에서 읽는다"를 더함. 13-2 복구 6번, 배포 단계 표 11번 칸, "수동 개입" 절, "로컬 개발 환경" 끝 문장, Shadow JAR 크기 표만 맞춤). 2026-12-20 ("취약점 알림이 오면" 절과 "액션 버전 관리" 표의 `dependency-submission.yml` 행만 더함). 2026-12-19 (Shadow JAR 절에 버전별 클래스를 담지 않는 설정과 크기 측정을 더하고 배포 단계 표의 5번 칸만 맞춤). 2026-12-19 (5-1장의 호출 권한 표와 롤백 안내만 고침). 2026-12-17 (13장 백업 범위에 구조만 백업하는 `password_attempts`를 더하고 13-3 행 수 비교에서 뺌). 2026-12-16 (16장 DB 마이그레이션(전과 후 비교 포함)과 구조 비교를 더하고 12장 쓰기 안내, 13장 백업 범위·복구 2~4번·13-4, "배포 흐름", Secrets 표만 맞춤. 11장 `MIN_AGE` 이유와 15장 "지울 때"에 등록하지 않은 이미지를 지우는 API만 더함. `warmUpAwsSdk()` 설명에 이미지 업로드 연습만 더함). 2026-11-25 (14장 og 이미지 사본을 더하고, "Lambda 실행 구조"의 잡 목록과 "SnapStart 동작 흐름"의 데우는 클라이언트만 고침). 2026-11-20 (환경변수 표의 `APP_FRONTEND_URL` 설명만 고침 — 미리보기 봇용 OG HTML의 `og:url`). 2026-11-16 (spring.factories 절에 "`minimize()`를 쓰지 않는 이유"만 더함). 2026-11-12 (13번 검증의 호출 구성만 고침). 2026-11-11 (SES 승인 전 영향 문단의 `PostService`·`CommentService` 줄 번호만 고침). 2026-11-10 (서빙 경로를 serverless-java-container로 옮긴 것에 맞춰 "Lambda 실행 구조", "요청 경로를 serverless-java-container로 처리하는 이유", "SnapStart 동작 흐름", spring.factories 절, 13번 검증, 시행착오 3·5·7의 메모만 고침. 2026-11-07에는 같은 절에 비교 실험 결과와 깨진 주소의 운영 측정만 더함. 2026-11-06에는 AWS 설정 변경 경로와 명령 실행 위치만 다시 봄. 같은 날 "MockMvc 방식을 사용하는 이유", "init 단계에서 워밍업을 실행하는 이유", "메모리 2048MB인 이유"만 다시 봄. 2026-11-05에는 TLS 인자·임시 조회 이메일 제외·덤프 처리·로그 가림·cursor 스모크 테스트·요청 경로·Lambda 실행 역할·백업 보존 설정·CDK 안내만 다시 봄. 전체 검토는 2026-10-30)
 
 ## 아키텍처 개요
 
@@ -105,6 +105,24 @@ Boot가 만드는 필터에는 요청을 감쌀 자리가 없어, 주소가 없�
 [`ForwardedHeaderConfig.kt`](../src/main/kotlin/com/example/linksphere/global/config/ForwardedHeaderConfig.kt)가 등록한다. 설정을 끄기만 하면
 HSTS 판단이 달라져 쓰지 않았다. 라이브러리가 고쳐지면 이 파일을 지우고 위 설정으로 돌아간다. 배포는 새 버전을 먼저 호출해 보므로 이
 우회가 빠지면 `prod`로 바뀌기 전에 멈춘다.
+
+**400이 나는 경로와 지운 뒤의 모습(2026-12-22, 쓰는 버전의 소스 jar를 Maven Central에서 받아 확인)**:
+
+- 라이브러리는 Boot 3 때(core 2.1.7)도 지금(3.0.6)도 `getLocalAddr()`가 `null`이다(core `AwsHttpServletRequest.java:239-240`, 두 버전이 같다).
+  바뀐 것은 Spring이다. spring-web 6.2.19의 필터는 `X-Forwarded-*`로만 주소를 다시 만들어 서버 주소를 읽지 않았다. 7.1.1은
+  `request.getLocalAddress()`를 부르고(spring-web 7.1.1 `ForwardedHeaderFilter.java:322-324`), 그 안의
+  `new InetSocketAddress(getLocalAddr(), port)`(`ServletServerHttpRequest.java:166-168`)가 `null` 호스트에 `IllegalArgumentException`을 던진다.
+  필터가 이 예외를 잡아 본문 없는 400을 보낸다(`ForwardedHeaderFilter.java:201-206`). 예외 문구 `hostname can't be null`은 로컬 JDK 21로 확인했다.
+- 이 우회는 주소가 `null`일 때만 `0.0.0.0`을 넣는다. 주소가 오면 요청을 그대로 넘겨서, 라이브러리만 먼저 올라가도 깨지지 않는다.
+- Boot 4.2.1이 위 설정으로 만드는 필터는 이 우회와 설정이 같다. `ForwardedHeaderFilter(naming == RFC_7239)`이고 기본 naming이 `X_FORWARDED`라 `false`,
+  `usePrefix` 기본 `false`, 순서 `HIGHEST_PRECEDENCE`, REQUEST·ASYNC·ERROR다(spring-boot-web-server 4.2.1
+  `ServletWebServerConfiguration.java:64-77`, `ServerProperties.java:384·389`). 그래서 지운 뒤에도 읽는 헤더는 같다. Boot가 주는
+  `ForwardedHeaderFilterCustomizer`는 필터 설정만 바꿀 수 있어 요청을 감쌀 수 없다.
+- Boot 3 때(spring-web 6.2.19)는 표준 `Forwarded`와 `X-Forwarded-Prefix`도 읽었다(`ForwardedHeaderFilter.java:84-94`). 지금과 지운 뒤에는
+  읽지 않는다(Boot 4.2 기본값).
+- 라이브러리 쪽 수정: [PR #1742](https://github.com/aws/serverless-java-container/pull/1742)가 `getLocalAddr()`를 `127.0.0.1`로 바꾼다.
+  2026-12-07에 저장소와 관계없는 바깥 기여자가 올렸고, 12-22 기준 열림·리뷰 0건이라 병합·릴리스 일정은 없다. Spring 쪽이 `null`을 받아 주게
+  고쳐지는 경우도 같은 결과지만, 그쪽 움직임은 찾아보지 않았다.
 
 **이 라이브러리에 계속 기대는 이유(다른 방법과 비교, 2026-12-22)**: Lambda는 요청을 HTTP가 아니라 JSON 이벤트로 넘긴다. 그래서 Spring을
 Lambda에서 돌리는 한, 이벤트를 서블릿 요청으로 바꾸는 층이 어떤 형태로든 하나는 있어야 한다. 위 우회가 생긴 뒤 그 층을 바꿀지 다시
