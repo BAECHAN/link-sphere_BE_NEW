@@ -394,7 +394,8 @@ tasks.register<Sync>("swaggerUiSite") {
 
 // ktlint는 Kotlin 컴파일러(kotlin-compiler-embeddable)를 품고 도는데, Spring Boot 플러그인이 kotlin.version을 Kotlin 플러그인
 // 버전으로 잡고 dependency-management가 그 값을 모든 configuration에 강제해 ktlint의 컴파일러까지 바뀐다. ktlint 1.8.0 이하
-// (ktlint-gradle 14.2.0 기본값 1.5.0)는 Kotlin 2.4 컴파일러로 초기화하지 못해 "Extensions storage is not registered"로 실패한다
+// (ktlint-gradle 15.0.1이 쓰는 1.5.0 - `ktlint-plugins.properties`가 없으면 이 값이다, 15.0.1 KtlintBasePlugin)는 Kotlin 2.4
+// 컴파일러로 초기화하지 못해 "Extensions storage is not registered"로 실패한다
 // (Kotlin 2.1.0 → 2.4.21로 올린 Dependabot #118에서 재현) - https://github.com/ktlint/ktlint/issues/3403
 // 그래서 ktlint configuration에서만 org.jetbrains.kotlin을 ktlint가 요청한 버전으로 되돌린다. 숫자로 고정하지 않아야 ktlint를
 // 올렸을 때 컴파일러도 그 ktlint가 요청하는 버전을 따라간다.
