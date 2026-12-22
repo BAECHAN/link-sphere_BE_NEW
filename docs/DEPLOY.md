@@ -1,6 +1,6 @@
 # AWS Lambda SnapStart 배포 가이드
 
-> 마지막 검토: 2026-12-21 (`CommentService`의 줄 번호만 고침). 같은 날 앞서 (배포 단계 표 3번에 캐시를 꺼내기만 한다는 것을 더함). 같은 날 앞서 (4-2를 운영에 켠 것에 맞춰 고치고 Google 등록 명령을 적음. 환경변수 개수를 8개로 맞춤. Secrets 표에서 Firebase 키를 빼고 배포 단계 표 4·5번과 `verifyShadowJar` 확인 목록만 맞춤). 같은 날 앞서 (4장에 4-2 "Firebase에 키 없이 인증하기"를 더함. 그때는 코드만 있고 꺼져 있었다). 2026-12-21 (Spring Boot 4 이동: "요청 경로를 serverless-java-container로 처리하는 이유"에 `ForwardedHeaderFilter` 우회와 로컬 웹 서버 설정을 더하고, 크기 표·의존성 업데이트·"취약점 알림이 오면"의 버전을 맞춤). 같은 날 앞서 ("배포 흐름"에 "배포 전 재검사 건너뛰기"를 더하고 파이프라인 그림과 `test` 행만 맞춤). 같은 날 앞서 ("AWS 초기 설정" 안내, 메모리 변경 순서, 4장 머리말, 4-1 "환경변수에 남은 값"을 환경변수가 `link-sphere-infra` 코드로 옮겨진 것에 맞춤). 2026-12-20 (Shadow JAR 절의 크기 표에 Netty를 뺀 행을 더하고 `verifyShadowJar` 확인 목록·배포 단계 표 5번 칸·"취약점 알림이 오면"의 예시만 맞춤). 2026-12-20 (4장 표에서 비밀값 4개를 빼고 4-1 "비밀값 4개는 Parameter Store에서 읽는다"를 더함. 13-2 복구 6번, 배포 단계 표 11번 칸, "수동 개입" 절, "로컬 개발 환경" 끝 문장, Shadow JAR 크기 표만 맞춤). 2026-12-20 ("취약점 알림이 오면" 절과 "액션 버전 관리" 표의 `dependency-submission.yml` 행만 더함). 2026-12-19 (Shadow JAR 절에 버전별 클래스를 담지 않는 설정과 크기 측정을 더하고 배포 단계 표의 5번 칸만 맞춤). 2026-12-19 (5-1장의 호출 권한 표와 롤백 안내만 고침). 2026-12-17 (13장 백업 범위에 구조만 백업하는 `password_attempts`를 더하고 13-3 행 수 비교에서 뺌). 2026-12-16 (16장 DB 마이그레이션(전과 후 비교 포함)과 구조 비교를 더하고 12장 쓰기 안내, 13장 백업 범위·복구 2~4번·13-4, "배포 흐름", Secrets 표만 맞춤. 11장 `MIN_AGE` 이유와 15장 "지울 때"에 등록하지 않은 이미지를 지우는 API만 더함. `warmUpAwsSdk()` 설명에 이미지 업로드 연습만 더함). 2026-11-25 (14장 og 이미지 사본을 더하고, "Lambda 실행 구조"의 잡 목록과 "SnapStart 동작 흐름"의 데우는 클라이언트만 고침). 2026-11-20 (환경변수 표의 `APP_FRONTEND_URL` 설명만 고침 — 미리보기 봇용 OG HTML의 `og:url`). 2026-11-16 (spring.factories 절에 "`minimize()`를 쓰지 않는 이유"만 더함). 2026-11-12 (13번 검증의 호출 구성만 고침). 2026-11-11 (SES 승인 전 영향 문단의 `PostService`·`CommentService` 줄 번호만 고침). 2026-11-10 (서빙 경로를 serverless-java-container로 옮긴 것에 맞춰 "Lambda 실행 구조", "요청 경로를 serverless-java-container로 처리하는 이유", "SnapStart 동작 흐름", spring.factories 절, 13번 검증, 시행착오 3·5·7의 메모만 고침. 2026-11-07에는 같은 절에 비교 실험 결과와 깨진 주소의 운영 측정만 더함. 2026-11-06에는 AWS 설정 변경 경로와 명령 실행 위치만 다시 봄. 같은 날 "MockMvc 방식을 사용하는 이유", "init 단계에서 워밍업을 실행하는 이유", "메모리 2048MB인 이유"만 다시 봄. 2026-11-05에는 TLS 인자·임시 조회 이메일 제외·덤프 처리·로그 가림·cursor 스모크 테스트·요청 경로·Lambda 실행 역할·백업 보존 설정·CDK 안내만 다시 봄. 전체 검토는 2026-10-30)
+> 마지막 검토: 2026-12-22 ("요청 경로를 serverless-java-container로 처리하는 이유"에 다른 방법과의 비교와 다시 볼 조건만 더함). 2026-12-21 (`CommentService`의 줄 번호만 고침). 같은 날 앞서 (배포 단계 표 3번에 캐시를 꺼내기만 한다는 것을 더함). 같은 날 앞서 (4-2를 운영에 켠 것에 맞춰 고치고 Google 등록 명령을 적음. 환경변수 개수를 8개로 맞춤. Secrets 표에서 Firebase 키를 빼고 배포 단계 표 4·5번과 `verifyShadowJar` 확인 목록만 맞춤). 같은 날 앞서 (4장에 4-2 "Firebase에 키 없이 인증하기"를 더함. 그때는 코드만 있고 꺼져 있었다). 2026-12-21 (Spring Boot 4 이동: "요청 경로를 serverless-java-container로 처리하는 이유"에 `ForwardedHeaderFilter` 우회와 로컬 웹 서버 설정을 더하고, 크기 표·의존성 업데이트·"취약점 알림이 오면"의 버전을 맞춤). 같은 날 앞서 ("배포 흐름"에 "배포 전 재검사 건너뛰기"를 더하고 파이프라인 그림과 `test` 행만 맞춤). 같은 날 앞서 ("AWS 초기 설정" 안내, 메모리 변경 순서, 4장 머리말, 4-1 "환경변수에 남은 값"을 환경변수가 `link-sphere-infra` 코드로 옮겨진 것에 맞춤). 2026-12-20 (Shadow JAR 절의 크기 표에 Netty를 뺀 행을 더하고 `verifyShadowJar` 확인 목록·배포 단계 표 5번 칸·"취약점 알림이 오면"의 예시만 맞춤). 2026-12-20 (4장 표에서 비밀값 4개를 빼고 4-1 "비밀값 4개는 Parameter Store에서 읽는다"를 더함. 13-2 복구 6번, 배포 단계 표 11번 칸, "수동 개입" 절, "로컬 개발 환경" 끝 문장, Shadow JAR 크기 표만 맞춤). 2026-12-20 ("취약점 알림이 오면" 절과 "액션 버전 관리" 표의 `dependency-submission.yml` 행만 더함). 2026-12-19 (Shadow JAR 절에 버전별 클래스를 담지 않는 설정과 크기 측정을 더하고 배포 단계 표의 5번 칸만 맞춤). 2026-12-19 (5-1장의 호출 권한 표와 롤백 안내만 고침). 2026-12-17 (13장 백업 범위에 구조만 백업하는 `password_attempts`를 더하고 13-3 행 수 비교에서 뺌). 2026-12-16 (16장 DB 마이그레이션(전과 후 비교 포함)과 구조 비교를 더하고 12장 쓰기 안내, 13장 백업 범위·복구 2~4번·13-4, "배포 흐름", Secrets 표만 맞춤. 11장 `MIN_AGE` 이유와 15장 "지울 때"에 등록하지 않은 이미지를 지우는 API만 더함. `warmUpAwsSdk()` 설명에 이미지 업로드 연습만 더함). 2026-11-25 (14장 og 이미지 사본을 더하고, "Lambda 실행 구조"의 잡 목록과 "SnapStart 동작 흐름"의 데우는 클라이언트만 고침). 2026-11-20 (환경변수 표의 `APP_FRONTEND_URL` 설명만 고침 — 미리보기 봇용 OG HTML의 `og:url`). 2026-11-16 (spring.factories 절에 "`minimize()`를 쓰지 않는 이유"만 더함). 2026-11-12 (13번 검증의 호출 구성만 고침). 2026-11-11 (SES 승인 전 영향 문단의 `PostService`·`CommentService` 줄 번호만 고침). 2026-11-10 (서빙 경로를 serverless-java-container로 옮긴 것에 맞춰 "Lambda 실행 구조", "요청 경로를 serverless-java-container로 처리하는 이유", "SnapStart 동작 흐름", spring.factories 절, 13번 검증, 시행착오 3·5·7의 메모만 고침. 2026-11-07에는 같은 절에 비교 실험 결과와 깨진 주소의 운영 측정만 더함. 2026-11-06에는 AWS 설정 변경 경로와 명령 실행 위치만 다시 봄. 같은 날 "MockMvc 방식을 사용하는 이유", "init 단계에서 워밍업을 실행하는 이유", "메모리 2048MB인 이유"만 다시 봄. 2026-11-05에는 TLS 인자·임시 조회 이메일 제외·덤프 처리·로그 가림·cursor 스모크 테스트·요청 경로·Lambda 실행 역할·백업 보존 설정·CDK 안내만 다시 봄. 전체 검토는 2026-10-30)
 
 ## 아키텍처 개요
 
@@ -105,6 +105,28 @@ Boot가 만드는 필터에는 요청을 감쌀 자리가 없어, 주소가 없�
 [`ForwardedHeaderConfig.kt`](../src/main/kotlin/com/example/linksphere/global/config/ForwardedHeaderConfig.kt)가 등록한다. 설정을 끄기만 하면
 HSTS 판단이 달라져 쓰지 않았다. 라이브러리가 고쳐지면 이 파일을 지우고 위 설정으로 돌아간다. 배포는 새 버전을 먼저 호출해 보므로 이
 우회가 빠지면 `prod`로 바뀌기 전에 멈춘다.
+
+**이 라이브러리에 계속 기대는 이유(다른 방법과 비교, 2026-12-22)**: Lambda는 요청을 HTTP가 아니라 JSON 이벤트로 넘긴다. 그래서 Spring을
+Lambda에서 돌리는 한, 이벤트를 서블릿 요청으로 바꾸는 층이 어떤 형태로든 하나는 있어야 한다. 위 우회가 생긴 뒤 그 층을 바꿀지 다시
+따졌고, 지금 방식을 유지한다.
+
+| 방법 | 관리 | 위 우회가 필요한가 | 대가 |
+| --- | --- | --- | --- |
+| 지금: serverless-java-container | AWS([aws/serverless-java-container](https://github.com/aws/serverless-java-container)) | 필요하다 | 수정판이 나올 때까지 필터 파일 하나와 테스트 하나를 둔다. Boot 4.2.1 배포 뒤 24시간 운영 로그에서 복원 중앙값이 808.75ms → 817.71ms, Boot 4로 생긴 실패는 0건이었다(2026-12-22 측정, 구간 12-21 09:33 ~ 12-22 09:33 KST) |
+| Web Adapter + Tomcat | AWS([aws/aws-lambda-web-adapter](https://github.com/aws/aws-lambda-web-adapter)) | 진짜 Tomcat이 서버 주소를 채우므로 필요 없을 것으로 본다(확인하지 않음) | 2026-11-07 비교에서 확인한 것: 내부 작업 실패가 500 응답으로 끝나 Errors 알람·비동기 재시도가 사라진다, SnapStart 복원에 HTTP 훅 2개가 든다, 8080 소켓이 다시 열린다, 준비 확인을 DB 헬스로 하면 복원이 실패한다([계획](./plans/2026-11-07-serving-path-comparison.md)). 2026-07-25에는 init 워밍업과 충돌해 뗐다([PERFORMANCE.md](./PERFORMANCE.md) 5장) |
+| 직접 만든 층(11-10 전 MockMvc) | 우리 | 필요 없다 | 표준 동작을 모두 우리가 맞춰야 한다. MockMvc 시기에 Tomcat과 다르게 읽은 일이 세 번 있었다(위 "왜 옮겼나") |
+| Lambda를 떠나 컨테이너로(App Runner·ECS 등) | 층이 없다 | 필요 없다 | 늘 켜진 서버 비용이 든다(이 문서에서 재지 않음). Lambda 실제 청구액은 2026-07-01~25에 $0.0000004였다([PERFORMANCE.md](./PERFORMANCE.md) 8장 "비용"). 배포·SnapStart·워밍 구조를 다시 짜야 한다. 예전 App Runner 배포는 [DEPLOY-WHEN-APP-RUNNER.md](./DEPLOY-WHEN-APP-RUNNER.md) |
+
+어느 방법도 의존을 없애지 못한다. 층을 AWS의 다른 프로젝트에 맡기거나(Web Adapter), 우리가 떠안거나(직접 만든 층), 서버 비용으로 바꿀 뿐이다.
+지금 문제는 필터 하나에 갇혀 있고, 바꾸는 쪽은 11월에 확인한 위험을 다시 감수해야 한다.
+
+다시 볼 조건:
+
+- 라이브러리가 다음 Spring Boot 버전을 오래 따라오지 못하면 Web Adapter를 다시 잰다. 실험 대상(`scripts/serving-path-experiment/images/candidate-a`)과
+  [`run.sh`](../scripts/serving-path-experiment/run.sh)가 남아 있다.
+- 트래픽이 늘어 늘 켜진 서버가 Lambda보다 싸지면 컨테이너 이동을 검토한다.
+- 우회 필터는 라이브러리 수정판이 나오면 [BE 이슈 #300](https://github.com/BAECHAN/link-sphere_BE_NEW/issues/300)대로 지운다. 신호는 Dependabot의
+  Gradle PR이다(월 1회, 아래 "Gradle 의존성 업데이트").
 
 **Tomcat과 다른 채로 둔 것**: 끝 슬래시(`/api/post/`)는 라이브러리가 지워 200이다(2026-11-10 사용자 결정, FE는 보내지 않는다). 그 밖의
 차이와 이유는 [`scripts/serving-path-experiment/accepted-differences.json`](../scripts/serving-path-experiment/accepted-differences.json)에
