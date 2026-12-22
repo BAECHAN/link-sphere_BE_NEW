@@ -3,11 +3,11 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 
 plugins {
-    kotlin("jvm") version "2.4.21"
-    kotlin("plugin.spring") version "2.4.21"
+    kotlin("jvm") version "2.5.0"
+    kotlin("plugin.spring") version "2.5.0"
     id("org.springframework.boot") version "4.2.1"
     id("io.spring.dependency-management") version "1.1.7"
-    kotlin("plugin.jpa") version "2.4.21"
+    kotlin("plugin.jpa") version "2.5.0"
     id("com.gradleup.shadow") version "9.6.1"
     id("org.jlleitschuh.gradle.ktlint") version "15.0.1"
     jacoco
@@ -192,7 +192,7 @@ repositories { mavenCentral() }
 dependencyManagement {
     dependencies {
         // firebase-admin이 끌어온다. Boot가 관리하지 않아 취약점 권고가 고쳐진 버전을 직접 적는다(docs/DEPLOY.md "취약점 알림이 오면").
-        dependency("com.google.guava:guava:33.7.2-jre")
+        dependency("com.google.guava:guava:33.8.0-jre")
     }
 }
 
@@ -255,7 +255,7 @@ dependencies {
         exclude(group = "io.netty")
     }
     // firebase-admin이 의존하는 JacksonFactory가 classpath에서 누락되는 문제 해결
-    implementation("com.google.http-client:google-http-client-jackson2:2.2.0")
+    implementation("com.google.http-client:google-http-client-jackson2:2.2.1")
 
     // Lambda RequestStreamHandler 인터페이스
     implementation("com.amazonaws:aws-lambda-java-core:1.4.1")
@@ -271,7 +271,7 @@ dependencies {
     // AI 분석을 별도 Lambda 호출로 위임(self-invoke)하기 위한 클라이언트.
     // url-connection-client는 커넥션 풀을 유지하지 않아(요청마다 새로 열고 닫음) SnapStart
     // 체크포인트 시점에 열린 소켓이 남지 않는다 — Apache/Netty 클라이언트는 풀링 때문에 위험하다.
-    implementation(platform("software.amazon.awssdk:bom:2.59.11"))
+    implementation(platform("software.amazon.awssdk:bom:2.61.4"))
     implementation("software.amazon.awssdk:lambda") {
         exclude(group = "software.amazon.awssdk", module = "netty-nio-client")
         exclude(group = "software.amazon.awssdk", module = "apache-client")

@@ -168,7 +168,7 @@ class PasswordAttemptLimitIntegrationTest {
     // 없는 이메일만 다르게 답하면 가입 여부가 드러난다
     @Test
     fun `없는 이메일도 똑같이 세고 똑같이 잠근다`() {
-        val attempt = { authService.login(LoginRequest(NOT_A_MEMBER, WRONG), null) }
+        val attempt: () -> Unit = { authService.login(LoginRequest(NOT_A_MEMBER, WRONG), null) }
 
         assertEquals((1..4).map { it to 5 }, (1..4).map { assertWrong { attempt() } })
         assertLocked { attempt() }

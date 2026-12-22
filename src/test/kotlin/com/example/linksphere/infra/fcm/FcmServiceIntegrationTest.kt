@@ -78,7 +78,7 @@ class FcmServiceIntegrationTest {
         TransactionTemplate(transactionManager).executeWithoutResult {
             jdbc.update("INSERT INTO members (id) VALUES (?)", memberId)
             // notifyAndUpdateLinkMetadata가 알림을 runCatching으로 감싸는 것과 같은 형태
-            runCatching { fcmService.sendToUser(memberId, "새 댓글", "내용") }
+            runCatching { fcmService.sendToUser(memberId, "새 댓글", "내용") }.onFailure { }
         }
 
         assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM members WHERE id = ?", Int::class.java, memberId))

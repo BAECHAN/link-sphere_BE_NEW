@@ -118,7 +118,7 @@ class CommentDeleteConcurrencyIntegrationTest {
     @Test
     fun `답글을 다는 사이 글을 지우면 글 삭제는 실패하지 않는다`() {
         val deletePost = whileProcessing({ jdbc.update("DELETE FROM posts WHERE id = ?", postId) }) {
-            runCatching { commentService.createReply(commentId, userId, "답글 $LINK", null, UUID.randomUUID()) }
+            runCatching { commentService.createReply(commentId, userId, "답글 $LINK", null, UUID.randomUUID()) }.onFailure { }
         }
 
         deletePost.get(10, TimeUnit.SECONDS)
