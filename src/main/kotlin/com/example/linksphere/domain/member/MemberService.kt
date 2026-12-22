@@ -104,6 +104,9 @@ class MemberService(private val memberRepository: MemberRepository) {
     // 닉네임에 이 글자가 든 회원의 id. 대소문자를 가리지 않고, `%`·`_`도 글자 그대로 찾는다.
     fun findIdsByNicknameContaining(nickname: String): Set<UUID> = memberRepository.findIdsByNicknamePattern(LikePattern.contains(nickname.lowercase())).toSet()
 
+    // 닉네임이 이 중 하나와 정확히 같은 회원의 id. 대소문자만 가리지 않는다(닉네임은 대소문자를 빼고 겹치지 않는다).
+    fun findIdsByNicknameIn(nicknames: Collection<String>): Set<UUID> = memberRepository.findIdsByNicknameIn(nicknames.map { it.lowercase() }).toSet()
+
     fun findBotIds(): Set<UUID> = memberRepository.findBotIds().toSet()
 
     // RSS 피드 수집이 글을 올릴 봇 계정. 봇이 여럿이면 가장 먼저 만든 하나다(MemberRepository.findFirstByIsBotTrue).

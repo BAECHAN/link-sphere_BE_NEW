@@ -11,6 +11,18 @@
 
 ### Added
 
+- `post` 글 목록에 닉네임이 정확히 같은 작성자의 글만 거르는 author 파라미터 추가
+  <details><summary>배경·구현</summary>
+
+  화면에서 글 카드의 작성자 이름을 누르면 그 사람의 글만 보여 주려 한다. 지금 있는 `nickname`은 닉네임에 그 글자가 든 회원을 모두 찾는
+  부분 일치라 `kim`을 누르면 `kimchi`의 글도 섞인다. 그래서 `GET /post?author=<닉네임>`을 따로 두고, 닉네임과 대소문자만 빼고 똑같은 회원의
+  글만 돌려준다. 쉼표로 여러 명을 주면 그중 누구의 글이든 나오고, `nickname`과 함께 주면 두 조건에 모두 맞는 회원만 남는다. 탈퇴 신청 중인
+  회원은 빠진다(`nickname`과 같은 기준). 찾는 쿼리는 이미 있는 `lower(nickname)` 고유 색인을 쓰므로 DB 구조는 바뀌지 않는다. 넣지 않아도
+  되는 새 파라미터라 지금 화면은 그대로 동작하고, 화면은 FE에서 따로 배포한다. 계획은 `docs/plans/2026-12-22-post-author-filter.md`.
+  (`PostController.kt`, `PostService.kt`, `MemberService.kt`, `MemberRepository.kt`, [PR #331](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/331))
+
+  </details>
+
 - `comment` 내 글의 댓글과 내 댓글의 답글 알림을 서버에 90일 동안 저장
   <details><summary>배경·구현</summary>
 
