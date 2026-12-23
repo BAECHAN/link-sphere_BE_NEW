@@ -44,6 +44,8 @@ data class PostAdminPageResponse(
     val totalCount: Long,
     // 조건과 상관없이 상태마다 센 전체 수
     val counts: PostAdminStatusCounts,
+    // 이 목록을 처음 연 시각. 다른 쪽을 읽을 때 그대로 돌려보낸다
+    val openedAt: Instant,
 )
 
 data class PostAdminStatusCounts(

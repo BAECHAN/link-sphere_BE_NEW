@@ -410,7 +410,7 @@ Bookmark Folder 섹션 참고.
 
 | Method   | Endpoint                  | 설명                                                                      | 인증 |
 | -------- | ------------------------- | ------------------------------------------------------------------------- | ---- |
-| `GET`    | `/admin/post`             | 글마다의 AI 분석 상태와 이유, 상태별 수 (쪽 번호, `status`·`query`·`ids`)  | ✅   |
+| `GET`    | `/admin/post`             | 글마다의 AI 분석 상태와 이유, 상태별 수 (쪽 번호, `status`·`query`·`ids`·`openedAt`) | ✅   |
 | `POST`   | `/admin/post/ai-analysis` | 고른 글(1~10개)의 AI 분석을 다시 맡긴다                                   | ✅   |
 
 ### 📤 Upload (`/upload`)

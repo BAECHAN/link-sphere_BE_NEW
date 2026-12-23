@@ -21,6 +21,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+import java.time.Instant
 import java.util.UUID
 
 /** 글 관리 목록을 관리자만 볼 수 있는지 실제 보안 체인으로 본다(PostAIAdminSecurityTest와 같은 방식). */
@@ -37,7 +38,7 @@ class PostAdminSecurityTest {
     private val memberId = UUID.randomUUID()
     private val postId = UUID.randomUUID()
     private val page =
-        PostAdminPageResponse(emptyList(), totalCount = 7, counts = PostAdminStatusCounts(1, 2, 3, 4, 5, 6, 7, 8))
+        PostAdminPageResponse(emptyList(), totalCount = 7, counts = PostAdminStatusCounts(1, 2, 3, 4, 5, 6, 7, 8), openedAt = Instant.parse("2026-12-24T01:02:03.456789Z"))
 
     @Test
     fun `관리자는 상태 여러 개와 검색어와 쪽으로 읽고, ids를 주면 그 글들만 읽는다`() {
@@ -54,6 +55,16 @@ class PostAdminSecurityTest {
         mockMvc.perform(request().param("ids", postId.toString()).header("X-Access-Token", "token"))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.data.totalCount").value(1))
+    }
+
+    @Test
+    fun `응답의 openedAt을 그대로 돌려받아 같은 목록의 다른 쪽을 읽는다`() {
+        tokenFor(MemberRole.ADMIN)
+        `when`(postAdminService.getPosts(memberId, emptyList(), null, 2, 10, page.openedAt)).thenReturn(page)
+
+        mockMvc.perform(request().param("page", "2").param("openedAt", "2026-12-24T01:02:03.456789Z").header("X-Access-Token", "token"))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.data.openedAt").value("2026-12-24T01:02:03.456789Z"))
     }
 
     @ParameterizedTest
@@ -79,10 +90,15 @@ class PostAdminSecurityTest {
     }
 
     @Test
-    fun `모르는 상태나 id가 아닌 값이면 400`() {
+    fun `모르는 상태나 id나 시각이 아닌 값이면 400`() {
         tokenFor(MemberRole.ADMIN)
 
-        listOf(request().param("status", "UNKNOWN"), request().param("ids", "abc"), request().param("page", "abc")).forEach {
+        listOf(
+            request().param("status", "UNKNOWN"),
+            request().param("ids", "abc"),
+            request().param("page", "abc"),
+            request().param("openedAt", "abc"),
+        ).forEach {
             mockMvc.perform(it.header("X-Access-Token", "token")).andExpect(status().isBadRequest)
         }
 

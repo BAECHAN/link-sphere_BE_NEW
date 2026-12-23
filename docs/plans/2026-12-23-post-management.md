@@ -20,6 +20,7 @@
 - 계획에 없던 변경(필수): Phase 3에서 `ADMIN` 역할의 권한 묶음도 고쳤다. 지운 권한을 가리키고 있어서다
 - 계획에 없던 변경(보강): Phase 3 문서 동기화 — `README.md`, `docs/BE-ARCHITECTURE.md`, `docs/PAGINATION.md`, `docs/OG-THUMBNAIL.md`의 줄 번호, API 설명과 주석
 - Phase 3 대조 뒤 고침: 옛 테스트와 함께 사라진 확인 세 가지(상태를 골라도 상태별 수는 전체, 보이는 글의 링크, 다른 회원의 공개 글)를 새 목록 테스트에 더했다
+- 대체됨: [글 관리 쪽 나누기](2026-12-24-post-management-paging.md)(#346) — 맡긴 글은 쪽을 옮겨도 목록에 남고, 탭·상태를 바꾸거나 새로고침할 때만 빠진다. "한 줄이 겹치거나 빠질 수 있다"고 적은 offset의 약점은 맡긴 글에서는 맡긴 수만큼이었다
 
 <!-- plan-result:end -->
 

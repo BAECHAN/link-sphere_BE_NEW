@@ -76,6 +76,9 @@ private const val SELECT_ADMIN_ROW =
 
 private const val LATEST_FIRST = " ORDER BY p.createdAt DESC, p.id DESC"
 
+// 목록을 연 뒤에 다시 맡긴 글은 상태가 바뀌어도 남긴다(PostAdminService.getPosts)
+private const val ADMIN_LIST = "WHERE ($ADMIN_STATUS IN :statuses OR (p.aiRetried = true AND p.aiRequestedAt >= :openedAt))"
+
 // 다른 회원의 비공개 글은 글 주소로만 찾는다 - 제목·링크·닉네임으로 나오면 가린 값이 무엇인지 드러난다(사용자 결정)
 private const val ADMIN_SEARCH =
     "WHERE $ADMIN_STATUS IN :statuses AND (p.id = :postId OR ((p.isPrivate = false OR p.userId = :viewerId) " +
@@ -144,11 +147,12 @@ interface PostRepository :
 
     // 글 관리 화면의 목록(PostAdminService). 관리자는 원하는 쪽으로 바로 가야 해서 cursor가 아니라 쪽 번호로 읽는다(docs/PAGINATION.md)
     @Query(
-        value = "$SELECT_ADMIN_ROW WHERE $ADMIN_STATUS IN :statuses $LATEST_FIRST",
-        countQuery = "SELECT COUNT(p) FROM TablePost p WHERE $ADMIN_STATUS IN :statuses",
+        value = "$SELECT_ADMIN_ROW $ADMIN_LIST $LATEST_FIRST",
+        countQuery = "SELECT COUNT(p) FROM TablePost p $ADMIN_LIST",
     )
     fun findAdminRows(
         @Param("statuses") statuses: Collection<String>,
+        @Param("openedAt") openedAt: Instant,
         @Param("stalledBefore") stalledBefore: Instant,
         pageable: Pageable,
     ): Page<PostAdminRow>

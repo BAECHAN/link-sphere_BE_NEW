@@ -210,6 +210,17 @@
 
 ### Fixed
 
+- `post` 관리자가 글을 다시 맡기고 다음 쪽으로 가면 글을 건너뛰던 문제 수정
+  <details><summary>배경·구현</summary>
+
+  다시 맡긴 글은 "처리 중"이 되어 걸러 보던 목록에서 빠진다. 쪽은 남은 글에서 앞의 수만큼 건너뛰어 세므로, 한 쪽 10건을 맡기고 다음 쪽으로
+  가면 10건을 보지 못했다. `GET /admin/post`의 응답에 목록을 연 시각 `openedAt`을 싣고, 다른 쪽을 읽을 때 그대로 받으면 그 뒤에 맡긴 글을 목록에
+  남긴다. 보내지 않으면 지금처럼 빠진다. 검색과 상태별 수는 그대로다. 화면은 관리자 사이트에서 따로 배포한다. 계획은
+  `docs/plans/2026-12-24-post-management-paging.md`. (`PostRepository.findAdminRows`, `PostAdminService.getPosts`,
+  [PR #346](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/346))
+
+  </details>
+
 - `post` 막힌 피드가 오류로 남지 않고 글 0건으로 지나가던 문제 수정
   <details><summary>배경·구현</summary>
 
