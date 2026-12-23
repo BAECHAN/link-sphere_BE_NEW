@@ -652,4 +652,4 @@ SnapStart 체크포인트 **이전**(`companion object init`)에 읽기 전용 �
 
 - CORS 허용 Origin(`application.yml`의 `app.cors.allowed-origins`): `http://localhost:*`,
   `https://localhost:*`, `https://dbw3brui6htwk.cloudfront.net`, `https://linksphere.click`,
-  `https://www.linksphere.click`
+  `https://www.linksphere.click`, `https://admin.linksphere.click`(관리자 사이트)

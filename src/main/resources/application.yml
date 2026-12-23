@@ -86,6 +86,7 @@ app:
       - https://dbw3brui6htwk.cloudfront.net
       - https://linksphere.click
       - https://www.linksphere.click
+      - https://admin.linksphere.click # 관리자 사이트(link-sphere-admin 레포)
   frontend:
     # 비밀번호 재설정·이메일 인증 메일의 링크를 만들 때와, 댓글에 붙은 주소가 우리 글인지
     # 가릴 때(PostLinkParser), 미리보기 봇용 OG HTML의 og:url을 만들 때(PostOGService) 쓴다.

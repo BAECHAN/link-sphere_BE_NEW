@@ -11,6 +11,16 @@
 
 ### Added
 
+- `auth` 관리자 사이트 주소(`admin.linksphere.click`)에서 오는 요청을 허용
+  <details><summary>배경·구현</summary>
+
+  관리자 화면을 별도 사이트로 만든다. 화면과 API의 주소가 같아도 서버가 받는 Host는 Lambda 주소라, 허용 목록에 없는 주소의 로그인
+  요청은 403 `Invalid CORS request`로 막힌다(2026-09-29에 겪음). `app.cors.allowed-origins`에 새 주소를 더하고, 허용하는 주소와
+  막는 주소를 `CorsOriginTest`로 확인한다. 계획은 link-sphere-admin의 `docs/plans/2026-12-23-admin-site.md`.
+  (`application.yml`, `CorsOriginTest.kt`(신규), [PR #340](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/340))
+
+  </details>
+
 - `post` 관심사가 다른 봇 3명이 블로그·유튜브·음악 링크를 골라 올림
   <details><summary>배경·구현</summary>
 
