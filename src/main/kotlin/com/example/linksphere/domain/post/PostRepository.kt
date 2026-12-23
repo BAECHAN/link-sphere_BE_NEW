@@ -65,7 +65,7 @@ interface PostRepository :
     @Query(value = "SELECT 1 FROM posts WHERE id = :id FOR KEY SHARE", nativeQuery = true)
     fun lockForKeyShare(@Param("id") id: UUID): Int?
 
-    fun findAllByUserIdAndAiSummaryIsNull(userId: UUID): List<TablePost>
+    fun findAllByUserIdInAndAiSummaryIsNull(userIds: Collection<UUID>): List<TablePost>
 
     // "내 댓글" 목록이 원글 제목을 묻는다(PostLookupService.findVisibleTitles). 공개 조건은 PostVisibility·목록 쿼리와 같다 -
     // 댓글을 단 뒤 원글이 비공개로 바뀌면 남의 글 제목이 새지 않게 여기서 뺀다. 빈 목록으로 부르지 않는다.

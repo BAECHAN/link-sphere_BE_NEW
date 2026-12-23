@@ -85,7 +85,8 @@ class FeedItemTransactionIntegrationTest {
     @BeforeEach
     fun seed() {
         jdbc.update("INSERT INTO members (id, email, nickname, password) VALUES (?, ?, ?, 'enc')", botId, "$botId@example.com", botId.toString())
-        jdbc.update("INSERT INTO feed_sources (id, name, url) VALUES (?, '소스', ?)", sourceId, "https://example.com/rss/$sourceId")
+        jdbc.update("INSERT INTO feed_bots (member_id, topic) VALUES (?, '관심사')", botId)
+        jdbc.update("INSERT INTO feed_sources (id, name, url, bot_id) VALUES (?, '소스', ?, ?)", sourceId, "https://example.com/rss/$sourceId", botId)
         crawlReturns(UrlMetadata(title = "원문 제목", description = "원문 설명", ogImage = null, tags = emptyList(), pageContent = "본문"))
     }
 
@@ -93,6 +94,7 @@ class FeedItemTransactionIntegrationTest {
     fun cleanUp() {
         jdbc.update("DELETE FROM feed_items WHERE normalized_url = ?", normalizedUrl())
         jdbc.update("DELETE FROM feed_sources WHERE id = ?", sourceId)
+        jdbc.update("DELETE FROM feed_bots WHERE member_id = ?", botId)
         jdbc.update("DELETE FROM members WHERE id = ?", botId)
         jdbc.update("DELETE FROM link_previews WHERE url = ?", url)
     }

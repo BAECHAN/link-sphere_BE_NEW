@@ -7,7 +7,6 @@ import com.example.linksphere.domain.feed.TableFeedSource
 import com.example.linksphere.domain.linkpreview.UrlMetadata
 import com.example.linksphere.domain.linkpreview.UrlMetadataExtractor
 import com.example.linksphere.domain.member.MemberRepository
-import com.example.linksphere.domain.member.TableMember
 import com.example.linksphere.domain.post.AIStatus
 import com.example.linksphere.domain.post.PostAIService
 import com.example.linksphere.domain.post.PostContentCrawledEvent
@@ -75,7 +74,6 @@ class PostAIBackfillRunnerTest {
     @InjectMocks private lateinit var runner: PostAIBackfillRunner
 
     private val botId = UUID.randomUUID()
-    private val bot = TableMember(id = botId, email = "bot@link-sphere.local", password = "not-a-real-hash", isBot = true)
     private val postId = UUID.randomUUID()
 
     private fun post(url: String = "https://example.com/article") = TablePost(
@@ -101,8 +99,8 @@ class PostAIBackfillRunnerTest {
 
     @Test
     fun `dry-run이 기본이라 analyzePost를 호출하지 않는다`() {
-        `when`(memberRepository.findFirstByIsBotTrue()).thenReturn(bot)
-        `when`(postRepository.findAllByUserIdAndAiSummaryIsNull(botId)).thenReturn(listOf(post()))
+        `when`(memberRepository.findBotIds()).thenReturn(listOf(botId))
+        `when`(postRepository.findAllByUserIdInAndAiSummaryIsNull(listOf(botId))).thenReturn(listOf(post()))
         stubNoStuckBacklog()
         `when`(feedSourceRepository.findAllByEnabledTrue()).thenReturn(emptyList())
         `when`(urlMetadataExtractor.extract("https://example.com/article")).thenReturn(metadata("재크롤링 본문"))
@@ -114,8 +112,8 @@ class PostAIBackfillRunnerTest {
 
     @Test
     fun `--commit이면 재크롤링 본문으로 analyzePost를 호출한다`() {
-        `when`(memberRepository.findFirstByIsBotTrue()).thenReturn(bot)
-        `when`(postRepository.findAllByUserIdAndAiSummaryIsNull(botId)).thenReturn(listOf(post()))
+        `when`(memberRepository.findBotIds()).thenReturn(listOf(botId))
+        `when`(postRepository.findAllByUserIdInAndAiSummaryIsNull(listOf(botId))).thenReturn(listOf(post()))
         stubNoStuckBacklog()
         `when`(feedSourceRepository.findAllByEnabledTrue()).thenReturn(emptyList())
         `when`(urlMetadataExtractor.extract("https://example.com/article")).thenReturn(metadata("재크롤링 본문"))
@@ -130,11 +128,11 @@ class PostAIBackfillRunnerTest {
     @Test
     fun `재크롤링이 실패하면 RSS 본문으로 폴백한다`() {
         val url = "https://example.com/article"
-        `when`(memberRepository.findFirstByIsBotTrue()).thenReturn(bot)
-        `when`(postRepository.findAllByUserIdAndAiSummaryIsNull(botId)).thenReturn(listOf(post(url)))
+        `when`(memberRepository.findBotIds()).thenReturn(listOf(botId))
+        `when`(postRepository.findAllByUserIdInAndAiSummaryIsNull(listOf(botId))).thenReturn(listOf(post(url)))
         stubNoStuckBacklog()
         `when`(urlMetadataExtractor.extract(url)).thenReturn(metadata(null))
-        val source = TableFeedSource(id = UUID.randomUUID(), name = "테스트 소스", url = "https://feed.example.com/rss")
+        val source = TableFeedSource(id = UUID.randomUUID(), name = "테스트 소스", url = "https://feed.example.com/rss", botId = botId)
         `when`(feedSourceRepository.findAllByEnabledTrue()).thenReturn(listOf(source))
         `when`(feedParser.fetch(source.url)).thenReturn(listOf(FeedEntry(title = "제목", link = url, content = "RSS 폴백 본문")))
 
@@ -147,8 +145,8 @@ class PostAIBackfillRunnerTest {
 
     @Test
     fun `1시간 이내에 생성된 PENDING·FAILED 글은 대상에서 제외한다`() {
-        `when`(memberRepository.findFirstByIsBotTrue()).thenReturn(bot)
-        `when`(postRepository.findAllByUserIdAndAiSummaryIsNull(botId)).thenReturn(emptyList())
+        `when`(memberRepository.findBotIds()).thenReturn(listOf(botId))
+        `when`(postRepository.findAllByUserIdInAndAiSummaryIsNull(listOf(botId))).thenReturn(emptyList())
         // findAllByAiStatusInAndCreatedAtBefore는 넘어간 커트라인 시각 자체가 검증 대상이므로
         // 일부러 스텁하지 않는다(Mockito는 List 반환 타입에 기본으로 빈 리스트를 돌려준다).
         // targets가 비어 러너가 조기 리턴하므로 feedSourceRepository는 호출되지 않는다 - 그래서
@@ -174,8 +172,8 @@ class PostAIBackfillRunnerTest {
     @Test
     fun `url-like가 주어지면 도메인이 일치하는 글도 대상에 합친다`() {
         val url = "https://youtu.be/abc123"
-        `when`(memberRepository.findFirstByIsBotTrue()).thenReturn(bot)
-        `when`(postRepository.findAllByUserIdAndAiSummaryIsNull(botId)).thenReturn(emptyList())
+        `when`(memberRepository.findBotIds()).thenReturn(listOf(botId))
+        `when`(postRepository.findAllByUserIdInAndAiSummaryIsNull(listOf(botId))).thenReturn(emptyList())
         stubNoStuckBacklog()
         `when`(postRepository.findAllByUrlContainingIgnoreCase("youtu")).thenReturn(listOf(post(url)))
         `when`(feedSourceRepository.findAllByEnabledTrue()).thenReturn(emptyList())
@@ -190,8 +188,8 @@ class PostAIBackfillRunnerTest {
 
     @Test
     fun `url-like가 없으면 도메인 조회를 하지 않는다`() {
-        `when`(memberRepository.findFirstByIsBotTrue()).thenReturn(bot)
-        `when`(postRepository.findAllByUserIdAndAiSummaryIsNull(botId)).thenReturn(emptyList())
+        `when`(memberRepository.findBotIds()).thenReturn(listOf(botId))
+        `when`(postRepository.findAllByUserIdInAndAiSummaryIsNull(listOf(botId))).thenReturn(emptyList())
         // findAllByAiStatusInAndCreatedAtBefore도 targets가 비어 조기 리턴하므로 스텁하지 않는다
         // (스텁해도 UnnecessaryStubbingException이 난다).
 
@@ -204,8 +202,8 @@ class PostAIBackfillRunnerTest {
     fun `limit이 주어지면 대상 수를 자른다`() {
         val urls = (1..3).map { "https://example.com/article$it" }
         val posts = urls.map { url -> TablePost(id = UUID.randomUUID(), userId = botId, url = url, title = "제목") }
-        `when`(memberRepository.findFirstByIsBotTrue()).thenReturn(bot)
-        `when`(postRepository.findAllByUserIdAndAiSummaryIsNull(botId)).thenReturn(posts)
+        `when`(memberRepository.findBotIds()).thenReturn(listOf(botId))
+        `when`(postRepository.findAllByUserIdInAndAiSummaryIsNull(listOf(botId))).thenReturn(posts)
         stubNoStuckBacklog()
         `when`(feedSourceRepository.findAllByEnabledTrue()).thenReturn(emptyList())
         // limit=1이면 targets가 첫 건으로 잘리므로 나머지 두 건은 애초에 extract가 호출되지
@@ -220,8 +218,8 @@ class PostAIBackfillRunnerTest {
     @Test
     fun `FAILED로 확정된 글도 재분석 대상에 포함한다`() {
         val url = "https://example.com/article"
-        `when`(memberRepository.findFirstByIsBotTrue()).thenReturn(bot)
-        `when`(postRepository.findAllByUserIdAndAiSummaryIsNull(botId)).thenReturn(emptyList())
+        `when`(memberRepository.findBotIds()).thenReturn(listOf(botId))
+        `when`(postRepository.findAllByUserIdInAndAiSummaryIsNull(listOf(botId))).thenReturn(emptyList())
         `when`(
             postRepository.findAllByAiStatusInAndCreatedAtBefore(
                 eqValue(listOf(AIStatus.PENDING, AIStatus.FAILED)),

@@ -11,6 +11,19 @@
 
 ### Added
 
+- `post` 관심사가 다른 봇 3명이 블로그·유튜브·음악 링크를 골라 올림
+  <details><summary>배경·구현</summary>
+
+  글을 올리는 봇이 하나였고 개발 블로그만 읽었다. 출처마다 맨 앞 글을 내용과 상관없이 올렸다. `프론트봇`과 `일상봇`을 더하고, 출처 19곳(피드
+  9곳, 유튜브 채널 10곳)을 새로 넣었다. 출처마다 올릴 봇을 정하고(`feed_sources.bot_id`), 봇의 관심사는 새 표 `feed_bots`에 적는다. 출처마다 최근
+  14일 글을 최대 5건 모아 제목을 Gemini에 한 번 보내고, 봇마다 관심사에 맞는 글만 고른다. 맞는 글이 없는 봇은 쉬고, AI 호출이 실패하면 아무것도
+  올리지 않고 Lambda가 다시 실행한다. 봇마다 최대 2건, 출처마다 1건이고 일정(4일마다)과 전체 5건 상한은 그대로다. 유튜브 채널은 공식 API로
+  읽고 3분 이하 영상은 뺀다. 로컬 도구 `ai-backfill`은 첫 봇이 아니라 모든 봇의 글을 본다. FE 의존 없음. 계획은
+  `docs/plans/2026-12-23-interest-bots.md`. (`FeedCrawlService.kt`, `FeedParser.kt`, `TableFeedBot.kt`(신규), `YoutubeVideoClient.kt`, `GeminiClient.kt`,
+  `GeminiPrompts.kt`, [PR #338](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/338))
+
+  </details>
+
 - `post` 내 글에 나만 보는 메모를 적고 그 메모로 검색
   <details><summary>배경·구현</summary>
 
@@ -137,6 +150,15 @@
   </details>
 
 ### Fixed
+
+- `post` 막힌 피드가 오류로 남지 않고 글 0건으로 지나가던 문제 수정
+  <details><summary>배경·구현</summary>
+
+  링크 미리보기를 위해 `safeConnect`가 오류 상태(403·503 등)에도 예외를 던지지 않게 바뀐 뒤로(2026-09-07, 35c46631), 피드 사이트가 막아도 봇은 빈 피드로 읽었다. 그러면
+  `feed_sources.last_error`가 비어 어느 출처가 막혔는지 알 수 없었다. 피드를 읽을 때 상태가 400 이상이면 예외를 던져 출처마다 이유를 남긴다. 링크
+  미리보기는 그대로다. (`FeedParser.fetch`, [PR #338](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/338))
+
+  </details>
 
 - `fcm` 알림을 보낼 때 Google이 답하지 않으면 최대 120초까지 멈출 수 있던 문제
   <details><summary>배경·구현</summary>
@@ -319,6 +341,11 @@
 
 ### Migration
 
+- DB: `db/migration/V12__create_feed_bots.sql`, `V13__assign_feed_sources_to_bots.sql`. 병합하면 배포가 승인을 기다린다. 봇 회원 2명과 새 표 `feed_bots`를
+  만들고, `feed_sources`에 `bot_id`를 더해 기존 출처를 `링크봇`에 이은 뒤 새 출처 19곳을 넣는다. `members`와 `feed_sources`를 잠깐 잠그고, 5초
+  안에 못 잠그면 실패로 끝난다. 닉네임 `프론트봇`이나 `일상봇`을 쓰는 회원이 이미 있으면 V12가 실패한다. SQL을 실행하고 새 코드가 나가기 전에
+  피드 수집(4일마다 07:00 KST)이 돌면 옛 코드가 새 출처의 글을 `링크봇` 이름으로 올리므로 그 시각 앞뒤에는 병합하지 않는다. 코드만 되돌릴 때도
+  같으니 새 출처를 먼저 끈다(`feed_sources.enabled = false`).
 - DB: `db/migration/V8__create_post_memos.sql`. 병합하면 배포가 승인을 기다린다. 새 표 `post_memos` 하나만 만든다. 외래 키를 붙이는 동안 `members`와
   `posts`를 잠깐 잠그고, 5초 안에 못 잠그면 실패로 끝난다. 지금 도는 코드는 이 표를 쓰지 않아 영향이 없다. 코드만 되돌려도 되고, 그때 표는
   쓰이지 않고 남는다. 화면(FE)은 이 버전이 배포된 뒤에만 나간다. 거꾸로면 적은 메모가 저장되지 않고 사라진다. 되돌릴 때는 FE를 먼저 되돌린다.

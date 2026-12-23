@@ -47,6 +47,12 @@ class GeminiClient(
             .apply { setReadTimeout(Duration.ofMillis(1500)) }
     private val queryRestClient = RestClient.builder().requestFactory(queryRequestFactory).build()
 
+    // 피드 수집은 한 Lambda 호출(120초) 안에서 출처를 읽고 글까지 고른다. 모델 둘을 모두 기다려도 남은 시간에 끝나야 한다
+    private val feedSelectionRequestFactory =
+        JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build())
+            .apply { setReadTimeout(Duration.ofSeconds(20)) }
+    private val feedSelectionRestClient = RestClient.builder().requestFactory(feedSelectionRequestFactory).build()
+
     // 요약 모델과 별도 상수 - 서로 다른 임베딩 모델의 벡터는 비교할 수 없어 generateContent
     // 처럼 실패 시 다음 모델로 폴백하는 방식을 쓰지 않는다.
     private val embeddingModel = "gemini-embedding-2"
@@ -64,7 +70,13 @@ class GeminiClient(
      *  - 404: 모델이 없거나 지원 종료됨 (모델 은퇴 시 서비스가 멈추지 않도록)
      * 인증(401/403)·요청 형식(400) 오류는 모델을 바꿔도 동일하게 실패하므로 즉시 던진다.
      */
-    private fun generateContent(task: String, instruction: String, input: String, schema: Map<String, Any>): GeminiResponse? {
+    private fun generateContent(
+        task: String,
+        instruction: String,
+        input: String,
+        schema: Map<String, Any>,
+        client: RestClient = restClient,
+    ): GeminiResponse? {
         val request =
             GeminiRequest(
                 systemInstruction = Content(parts = listOf(Part(text = instruction))),
@@ -77,7 +89,7 @@ class GeminiClient(
 
             try {
                 val response =
-                    restClient
+                    client
                         .post()
                         .uri("$baseUrl/$model:generateContent?key=$apiKey")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -182,6 +194,37 @@ class GeminiClient(
     } catch (e: IllegalStateException) {
         logger.warn("[Gemini API] 분류 답을 쓸 수 없어 카테고리 없이 진행 - ${e.message}")
         emptyList()
+    }
+
+    /**
+     * 봇마다 관심사에 맞는 후보의 자리(candidates의 인덱스)를 잘 맞는 순서로 돌려준다. 결과의 순서와 크기는 bots와 같고, 맞는 글이
+     * 없는 봇은 빈 목록이다.
+     *
+     * 분석·분류와 달리 키가 없거나 답을 쓸 수 없으면 예외를 던진다. 빈 목록으로 돌려주면 "맞는 글이 없다"와 구분되지 않고, 부르는
+     * 쪽(FeedCrawlService)은 고르지 못했으면 올리지 않고 잡을 다시 돌게 한다.
+     */
+    fun selectFeedItems(bots: List<FeedSelectionBot>): List<List<Int>> {
+        check(apiKey.isNotBlank() && apiKey != "your-api-key-here") { "Gemini API 키가 없어 피드 글을 고를 수 없음" }
+
+        val json =
+            readJson(
+                generateContent(
+                    task = "feed-selection",
+                    instruction = GeminiPrompts.FEED_SELECTION_INSTRUCTION,
+                    input = GeminiPrompts.feedSelectionInput(mapper, bots),
+                    schema = GeminiPrompts.feedSelectionSchema(bots),
+                    client = feedSelectionRestClient,
+                ),
+            )
+
+        return bots.mapIndexed { index, bot ->
+            val key = GeminiPrompts.feedBotKey(index)
+            check(json.path(key).isArray) { "Gemini 답에 봇의 목록이 없음 - key: $key" }
+
+            // 스키마를 지켜도 값까지 맞다는 보장은 없다. 보내지 않은 번호와 겹친 번호는 버린다
+            val indexById = bot.candidates.indices.associateBy(GeminiPrompts::feedCandidateId)
+            json.strings(key).mapNotNull { indexById[it] }.distinct()
+        }
     }
 
     // 스키마를 지켜도 값까지 맞다는 보장은 없고 글이 모델을 속였을 수도 있어, 저장하기 전에 길이와 개수를 다시 본다.

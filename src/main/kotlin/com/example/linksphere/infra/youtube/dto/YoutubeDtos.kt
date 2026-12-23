@@ -1,16 +1,26 @@
 package com.example.linksphere.infra.youtube.dto
 
-// videos.list(part=snippet) 원본 응답 형태. 여기 선언 안 한 필드(channelTitle 등)는
+import java.time.Instant
+
+// videos.list 원본 응답 형태. 요청한 part·fields에 없는 값은 빠져 온다. 여기 선언 안 한 필드(channelTitle 등)는
 // RestClient 기본 Jackson 설정이 조용히 무시한다 - GeminiResponse가 usageMetadata를
 // 선언 안 하고도 도는 것과 같은 이유.
 data class YoutubeVideosResponse(val items: List<YoutubeVideoItem>?)
 
-data class YoutubeVideoItem(val snippet: YoutubeRawSnippet?)
+data class YoutubeVideoItem(
+    val snippet: YoutubeRawSnippet?,
+    val id: String? = null,
+    val contentDetails: YoutubeVideoContentDetails? = null,
+)
+
+// duration은 ISO 8601 길이다(PT4M13S). 예정된 방송은 P0D로 온다
+data class YoutubeVideoContentDetails(val duration: String?)
 
 data class YoutubeRawSnippet(
     val title: String?,
     val description: String?,
     val thumbnails: YoutubeThumbnails?,
+    val publishedAt: String? = null,
 )
 
 data class YoutubeThumbnails(
@@ -29,4 +39,27 @@ data class YoutubeSnippet(
     val title: String?,
     val description: String?,
     val thumbnailUrl: String?,
+)
+
+// channels.list(part=contentDetails) - 채널이 올린 영상이 모두 든 재생목록의 id를 준다
+data class YoutubeChannelsResponse(val items: List<YoutubeChannelItem>?)
+
+data class YoutubeChannelItem(val contentDetails: YoutubeChannelContentDetails?)
+
+data class YoutubeChannelContentDetails(val relatedPlaylists: YoutubeRelatedPlaylists?)
+
+data class YoutubeRelatedPlaylists(val uploads: String?)
+
+// playlistItems.list(part=contentDetails)
+data class YoutubePlaylistItemsResponse(val items: List<YoutubePlaylistItem>?)
+
+data class YoutubePlaylistItem(val contentDetails: YoutubePlaylistItemContentDetails?)
+
+data class YoutubePlaylistItemContentDetails(val videoId: String?)
+
+/** 채널의 새 영상 하나(YoutubeVideoClient.findRecentVideos). */
+data class YoutubeVideo(
+    val id: String,
+    val title: String,
+    val publishedAt: Instant,
 )

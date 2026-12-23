@@ -393,15 +393,4 @@ class MemberServiceTest {
 
         assertEquals(setOf(memberId), memberService.findIdsByNicknameContaining("Te_ST"))
     }
-
-    @Test
-    fun `findFirstBotId는 봇이 없으면 null을 돌려준다`() {
-        val botId = UUID.randomUUID()
-        `when`(memberRepository.findFirstByIsBotTrue())
-            .thenReturn(TableMember(id = botId, email = "bot@link-sphere.local", password = "!", isBot = true))
-            .thenReturn(null)
-
-        assertEquals(botId, memberService.findFirstBotId())
-        assertEquals(null, memberService.findFirstBotId())
-    }
 }

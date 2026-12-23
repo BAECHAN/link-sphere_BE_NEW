@@ -178,13 +178,13 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── AdminActionRepository.kt
 │   │   └── TableAdminAction.kt
 │   ├── feed/                            # RSS 피드 자동 수집 (봇 계정, 컨트롤러 없음)
-│   │   ├── FeedCrawlService.kt          # Stage A: 피드 fetch → 후보 URL 5건씩 뒷일로 맡김
+│   │   ├── FeedCrawlService.kt          # Stage A: 후보 모으기 → AI로 고르기 → 봇마다 뒷일로 맡김
 │   │   ├── FeedCrawlJobHandler.kt / FeedItemJobHandler.kt  # feed-crawl·feed-item 잡 처리기
 │   │   ├── FeedItemProcessor.kt         # Stage B: 원문 미리 읽기 → claim → createPost (항목당 독립 트랜잭션)
-│   │   ├── FeedParser.kt                # Jsoup xmlParser로 RSS 2.0 / Atom 파싱
+│   │   ├── FeedParser.kt                # Jsoup xmlParser로 RSS 2.0 / Atom 파싱, 유튜브 채널은 공식 API로
 │   │   ├── FeedUrlNormalizer.kt         # 중복 판정용 URL 정규화 (dedupe 키 전용)
-│   │   ├── FeedSourceRepository.kt / FeedItemRepository.kt
-│   │   └── TableFeedSource.kt / TableFeedItem.kt
+│   │   ├── FeedBotRepository.kt / FeedSourceRepository.kt / FeedItemRepository.kt
+│   │   └── TableFeedBot.kt / TableFeedSource.kt / TableFeedItem.kt
 │   └── upload/                          # 이미지 업로드
 │       ├── ImageUploadController.kt     # 격리 버킷에 받고 검사를 통과한 것만 공개
 │       ├── ImageUploadService.kt
@@ -204,7 +204,7 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── SeekPredicate.kt             # "이 키 다음부터" 조건식(방향 혼합)
 │   │   ├── LikePattern.kt               # 입력한 글자를 LIKE로 그대로 찾는 패턴(%·_ 이스케이프)
 │   │   ├── KeysetQuery.kt               # cursor 목록 조회(WHERE·파생 테이블 형태)
-│   │   ├── BatchJobLimits.kt            # 배치 잡 공용 마감(90초) — 예약 배치 3종과 og 이미지 사본 소급
+│   │   ├── BatchJobLimits.kt            # 배치 잡 공용 마감(90초) — 예약 배치 2종과 og 이미지 사본 소급
 │   │   ├── TransactionCallbacks.kt      # 커밋 뒤 실행 등록(afterCommit)
 │   │   └── SupabaseStorageClient.kt     # 2026-12-16 전에 올린 Supabase 이미지의 목록 조회·삭제
 │   ├── ratelimit/
@@ -613,7 +613,7 @@ SnapStart 체크포인트 **이전**(`companion object init`)에 읽기 전용 �
 
 **서사형** — "왜 만들었고 어떻게 동작하는지"
 
-- [`docs/RSS-FEED-BOT.md`](docs/RSS-FEED-BOT.md) — RSS 피드 자동 수집 봇: 발견(RSS)·등록(크롤링)·분석(AI) 3단계 구조
+- [`docs/RSS-FEED-BOT.md`](docs/RSS-FEED-BOT.md) — RSS·유튜브 자동 수집 봇 3명: 발견(RSS·유튜브 API, AI로 고르기)·등록(크롤링)·분석(AI) 3단계 구조
 - [`docs/AI-ASYNC-PROCESSING.md`](docs/AI-ASYNC-PROCESSING.md) — 게시글 AI 분석을 비동기(Lambda self-invoke)로 뺀 이유와 구조
 - [`docs/CI-CHECK-GATE.md`](docs/CI-CHECK-GATE.md) — ktlint·테스트를 PR·배포 파이프라인의 실제 게이트로 정비한 과정
 - [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) — Lambda 콜드스타트 원인 분석과 최적화 근거

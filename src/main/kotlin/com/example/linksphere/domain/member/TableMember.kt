@@ -22,8 +22,8 @@ class TableMember(
     @Column(name = "image") var image: String? = null,
     @Column(name = "created_at") val createdAt: Instant? = Instant.now(),
     @Column(name = "updated_at") var updatedAt: Instant? = Instant.now(),
-    // RSS 피드 자동 수집 봇 계정 여부. sql/create_feed_sources.sql이 컬럼 추가 + 봇 계정 INSERT를
-    // 함께 실행하므로, 이 필드가 매핑된 코드가 배포되기 전에 반드시 그 SQL부터 실행해야 한다
+    // RSS 피드 자동 수집 봇 계정 여부. sql/create_feed_sources.sql이 컬럼 추가 + 첫 봇(링크봇) INSERT를
+    // 함께 실행하므로(나머지 봇은 V12__create_feed_bots.sql), 이 필드가 매핑된 코드가 배포되기 전에 반드시 그 SQL부터 실행해야 한다
     // (컬럼 없이 배포하면 모든 member SELECT가 실패한다).
     @Column(name = "is_bot", nullable = false) val isBot: Boolean = false,
     // 이메일 인증 여부. 글쓰기·댓글쓰기 게이트에만 쓴다(로그인은 막지 않음).

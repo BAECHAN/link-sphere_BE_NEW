@@ -69,12 +69,6 @@ class PostAIBackfillRunner(
         // 있게 상한을 받는다.
         val limit = args.firstOrNull { it.startsWith("--limit=") }?.substringAfter("=")?.toIntOrNull()
 
-        val bot = memberRepository.findFirstByIsBotTrue()
-        if (bot == null) {
-            println("봇 계정이 없습니다 - sql/create_feed_sources.sql을 먼저 실행하세요.")
-            return
-        }
-
         // (1) 봇 글 중 aiSummary가 빈 것: 크롤링 403으로 aiStatus=NONE인 건까지 잡으려면
         //     상태가 아니라 요약 유무로 봐야 한다.
         // (2) 소유자 무관하게 PENDING/FAILED에 고착된 것: 사람이 등록한 PENDING 잔존 건과,
@@ -84,7 +78,7 @@ class PostAIBackfillRunner(
         // (5) urlLike가 주어졌을 때만 도메인 문자열로 강제 재분석 대상을 추가한다.
         val targets =
             (
-                postRepository.findAllByUserIdAndAiSummaryIsNull(bot.id!!) +
+                postRepository.findAllByUserIdInAndAiSummaryIsNull(memberRepository.findBotIds()) +
                     postRepository.findAllByAiStatusInAndCreatedAtBefore(
                         listOf(AIStatus.PENDING, AIStatus.FAILED),
                         Instant.now().minus(Duration.ofHours(1)),
