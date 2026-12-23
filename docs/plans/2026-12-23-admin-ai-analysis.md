@@ -14,6 +14,7 @@
 - 계획에 없던 변경(필수): 고른 글을 id 순으로 선점한다. 겹친 두 요청이 서로 기다리다 실패하는 것을 막는다
 - 계획에 없던 변경(보강): 맡긴 시각과 본문 없음 처리를 보는 통합 테스트 3개
 - 계획에 없던 변경(보강): 문서 동기화 — `ACCOUNT-DELETION.md`, `DATA-PROTECTION.md`, `DEPLOY.md`, `OG-THUMBNAIL.md`, `PAGINATION.md`
+- 대체됨: Phase 2·3은 link-sphere-admin [`docs/plans/2026-12-23-admin-site.md`](https://github.com/BAECHAN/link-sphere-admin/blob/main/docs/plans/2026-12-23-admin-site.md)(#340)가 대신한다 — 화면을 이 앱의 `/admin`이 아니라 `admin.linksphere.click`의 별도 앱으로 만들고, 평소 쓰는 계정 대신 전용 관리자 계정을 쓴다
 
 <!-- plan-result:end -->
 
