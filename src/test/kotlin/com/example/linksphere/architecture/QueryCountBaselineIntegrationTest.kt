@@ -21,6 +21,7 @@ import com.example.linksphere.domain.notification.NotificationService
 import com.example.linksphere.domain.post.PostCandidateService
 import com.example.linksphere.domain.post.PostLinkParser
 import com.example.linksphere.domain.post.PostLookupService
+import com.example.linksphere.domain.post.PostMemoService
 import com.example.linksphere.domain.post.PostResponseAssembler
 import com.example.linksphere.domain.post.PostSearchFlow
 import com.example.linksphere.domain.post.PostService
@@ -59,6 +60,7 @@ import java.util.UUID
 @Import(
     PostService::class,
     PostWriteProcessor::class,
+    PostMemoService::class,
     PostSearchFlow::class,
     PostCandidateService::class,
     PostResponseAssembler::class,

@@ -52,6 +52,8 @@ import java.util.concurrent.atomic.AtomicInteger
 @Import(
     PostService::class,
     PostWriteProcessor::class,
+    PostMemoService::class,
+    PostLookupService::class,
     PostSearchFlow::class,
     PostAIService::class,
     PostAIResultProcessor::class,
@@ -64,6 +66,8 @@ import java.util.concurrent.atomic.AtomicInteger
 class PostIdempotencyIntegrationTest {
 
     @Autowired private lateinit var postService: PostService
+
+    @Autowired private lateinit var postMemoService: PostMemoService
 
     @Autowired private lateinit var jdbc: JdbcTemplate
 
@@ -91,7 +95,7 @@ class PostIdempotencyIntegrationTest {
     private val metadata = UrlMetadata(title = "제목", description = null, ogImage = null, tags = emptyList(), pageContent = "본문")
     private val executor = Executors.newFixedThreadPool(2)
 
-    private val controller by lazy { PostController(postService, rateLimitService) }
+    private val controller by lazy { PostController(postService, postMemoService, rateLimitService) }
 
     @BeforeEach
     fun seed() {

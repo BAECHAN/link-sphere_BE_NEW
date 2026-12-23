@@ -49,6 +49,8 @@ import javax.sql.DataSource
 @Import(
     PostService::class,
     PostWriteProcessor::class,
+    PostMemoService::class,
+    PostLookupService::class,
     PostSearchFlow::class,
     PostAIService::class,
     PostAIResultProcessor::class,

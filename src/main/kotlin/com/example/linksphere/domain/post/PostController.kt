@@ -20,6 +20,7 @@ import java.util.UUID
 @RequestMapping("/post")
 class PostController(
     private val postService: PostService,
+    private val postMemoService: PostMemoService,
     private val rateLimitService: RateLimitService,
 ) {
 
@@ -175,6 +176,23 @@ class PostController(
         val userId = authentication.getUserId() ?: throw IllegalStateException("User not authenticated")
         val post = postService.updatePostVisibility(id, userId, request)
         return ApiResponse(HttpStatus.OK.value(), "Post visibility updated", post)
+    }
+
+    @Operation(
+        summary = "나만 보는 메모 저장",
+        description = "이 글에 적은 내 메모를 통째로 바꾼다(멱등). 내 글이 아니어도 볼 수 있는 글이면 적을 수 있고, 적은 사람의 응답에만 실린다. " +
+            "빈 글자를 보내면 지운다 — 지울 때는 글 공개 여부를 확인하지 않는다. data 는 {\"memo\": \"저장된 메모\"} 형태이고 지웠으면 null 이다. " +
+            "실패: 404 POST_NOT_FOUND(없거나 볼 수 없는 글) · 400 INVALID_INPUT(200자 초과)",
+    )
+    @PutMapping("/{id}/memo")
+    fun updateMemo(
+        @PathVariable id: UUID,
+        @RequestBody request: PostMemoUpdateRequest,
+        authentication: Authentication,
+    ): ApiResponse<PostMemoResponse> {
+        val userId = authentication.getUserId() ?: throw IllegalStateException("User not authenticated")
+        val memo = postMemoService.updateMemo(id, userId, request)
+        return ApiResponse(HttpStatus.OK.value(), "Post memo updated", memo)
     }
 
     @Operation(

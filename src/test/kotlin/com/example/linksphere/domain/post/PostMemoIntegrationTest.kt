@@ -10,6 +10,7 @@ import com.example.linksphere.domain.linkpreview.UrlMetadataExtractor
 import com.example.linksphere.domain.member.MemberService
 import com.example.linksphere.global.common.AdvisoryLock
 import com.example.linksphere.global.exception.InvalidInputException
+import com.example.linksphere.global.exception.PostNotFoundException
 import com.example.linksphere.global.ratelimit.RateLimitService
 import com.example.linksphere.infra.ai.GeminiClient
 import com.example.linksphere.support.PostgresIntegrationTest
@@ -28,11 +29,16 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import java.util.UUID
 
-/** 나만 보는 메모를 등록·수정·검색·응답까지 실제 Postgres로 본다(docs/plans/2026-12-23-post-memo.md). */
+/**
+ * 나만 보는 메모를 등록·수정·메모 저장 API·검색·응답까지 실제 Postgres로 본다(docs/plans/2026-12-23-post-memo.md,
+ * docs/plans/2026-12-23-post-memo-any-post.md).
+ */
 @PostgresIntegrationTest
 @Import(
     PostService::class,
     PostWriteProcessor::class,
+    PostMemoService::class,
+    PostLookupService::class,
     PostSearchFlow::class,
     PostResponseAssembler::class,
     PostInteractionAdapter::class,
@@ -43,6 +49,8 @@ import java.util.UUID
 class PostMemoIntegrationTest {
 
     @Autowired private lateinit var postService: PostService
+
+    @Autowired private lateinit var postMemoService: PostMemoService
 
     @Autowired private lateinit var jdbc: JdbcTemplate
 
@@ -62,10 +70,11 @@ class PostMemoIntegrationTest {
 
     private val writer = UUID.randomUUID()
     private val reader = UUID.randomUUID()
+    private val outsider = UUID.randomUUID()
 
     @BeforeEach
     fun seed() {
-        listOf(writer to "writer", reader to "reader").forEach { (id, nickname) ->
+        listOf(writer to "writer", reader to "reader", outsider to "outsider").forEach { (id, nickname) ->
             jdbc.update("INSERT INTO members (id, nickname, email_verified) VALUES (?, ?, true)", id, nickname)
         }
         `when`(urlMetadataExtractor.extract(anyString())).thenReturn(UrlMetadata(title = "한빛식당", description = null, ogImage = null, tags = listOf("naver.me"), pageContent = null))
@@ -143,6 +152,92 @@ class PostMemoIntegrationTest {
 
         assertEquals(0, countMemos())
     }
+
+    @Test
+    fun `남의 글에 적은 메모는 적은 사람에게만 보인다`() {
+        val id = create(null).id
+
+        assertEquals("회식", save(id, reader, "  회식 "))
+
+        assertEquals("회식", postService.getPostById(id, reader).memo)
+        assertEquals(listOf("회식"), feed(reader).map { it.memo })
+        assertEquals(listOf("회식" to true), feed(reader, search = "회식").map { it.memo to it.isMemoMatch })
+        // 글쓴이도 자기 글에 남이 메모를 적은 것을 알 수 없다
+        listOf(writer, outsider, null).forEach { other ->
+            assertNull(postService.getPostById(id, other).memo)
+            assertEquals(listOf(null), feed(other).map { it.memo })
+            assertEquals(emptyList<PostResponse>(), feed(other, search = "회식"))
+            assertEquals(listOf(null to false), feed(other, search = "식당").map { it.memo to it.isMemoMatch })
+        }
+    }
+
+    @Test
+    fun `같은 글에 두 사람이 적은 메모는 서로 덮지 않는다`() {
+        val id = create(MEMO).id
+
+        save(id, reader, "회식")
+        save(id, writer, "새로 적음")
+        save(id, reader, "")
+
+        assertEquals("새로 적음", postService.getPostById(id, writer).memo)
+        assertNull(postService.getPostById(id, reader).memo)
+    }
+
+    @Test
+    fun `같은 메모를 두 번 저장해도 한 행이고 다시 저장하면 바뀐다`() {
+        val id = create(null).id
+
+        repeat(2) { assertEquals("첫 줄\n둘째 줄", save(id, reader, "첫 줄\n둘째 줄")) }
+        assertEquals(1, countMemos())
+        assertEquals("고침", save(id, reader, "고침"))
+        assertEquals("고침", postService.getPostById(id, reader).memo)
+    }
+
+    @Test
+    fun `없는 글과 남의 비공개 글에는 똑같이 글이 없다고 답한다`() {
+        val id = create(null).id
+        postService.updatePostVisibility(id, writer, PostVisibilityUpdateRequest(isPrivate = true))
+        postRepository.flush()
+
+        assertThrows(PostNotFoundException::class.java) { save(id, reader, "회식") }
+        assertThrows(PostNotFoundException::class.java) { save(UUID.randomUUID(), reader, "회식") }
+        assertEquals("내 글", save(id, writer, "내 글"))
+        assertEquals(1, countMemos())
+    }
+
+    @Test
+    fun `글이 비공개로 바뀌어도 적어 둔 내 메모는 지울 수 있다`() {
+        val id = create(null).id
+        save(id, reader, "회식")
+        postService.updatePostVisibility(id, writer, PostVisibilityUpdateRequest(isPrivate = true))
+        postRepository.flush()
+
+        assertNull(save(id, reader, "  "))
+        assertEquals(0, countMemos())
+    }
+
+    @Test
+    fun `메모 저장도 200자까지 받고 201자는 저장된 메모를 건드리지 않는다`() {
+        val id = create(null).id
+        val longest = "😀".repeat(200)
+
+        assertEquals(longest, save(id, reader, longest))
+        assertThrows(InvalidInputException::class.java) { save(id, reader, "가".repeat(201)) }
+        assertEquals(longest, postService.getPostById(id, reader).memo)
+    }
+
+    @Test
+    fun `글쓴이가 글을 지우면 남이 적은 메모도 지워진다`() {
+        val id = create(MEMO).id
+        save(id, reader, "회식")
+
+        postService.deletePost(id, writer)
+        postRepository.flush()
+
+        assertEquals(0, countMemos())
+    }
+
+    private fun save(id: UUID, userId: UUID, memo: String) = postMemoService.updateMemo(id, userId, PostMemoUpdateRequest(memo)).memo
 
     private fun create(memo: String?, url: String = "https://example.com/place") = postService.createPost(writer, PostCreateRequest(url = url, memo = memo))
 

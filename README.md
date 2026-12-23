@@ -108,6 +108,7 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── OGThumbnailJobHandler.kt     # og-thumbnail 잡 처리기
 │   │   ├── OGThumbnailBackfillService.kt / OGThumbnailBackfillJobHandler.kt  # 사본 없는 기존 글 소급(og-thumbnail-backfill, 사람이 부름)
 │   │   ├── PostMemberEventListener.kt   # 회원 영구 삭제 때 그 회원의 조회 기록과 메모 삭제
+│   │   ├── PostMemoService.kt           # 나만 보는 메모의 길이 확인·저장·삭제(내 글이 아니어도 볼 수 있는 글이면)
 │   │   ├── PostMemoRepository.kt        # 나만 보는 메모(post_memos) 저장·삭제·내 메모 읽기
 │   │   ├── PostMemoLimits.kt            # 메모 200자(서비스 검사, 스펙에도 실림)
 │   │   ├── TablePostMemo.kt
@@ -302,6 +303,7 @@ src/main/kotlin/com/example/linksphere/
 | `POST`   | `/post/{id}/view`         | 조회 기록 (같은 회원·IP는 하루 한 번만 조회수 증가, 응답에 조회수) | 선택(로그인 시 최근 열람 시각 갱신) |
 | `PATCH`  | `/post/{id}`              | 게시글 수정                    | ✅   |
 | `PATCH`  | `/post/{id}/visibility`   | 게시글 공개/비공개 토글        | ✅   |
+| `PUT`    | `/post/{id}/memo`         | 나만 보는 메모 저장 (남의 글도 가능, 빈 글자면 삭제) | ✅   |
 | `DELETE` | `/post/{id}`              | 게시글 삭제                    | ✅   |
 | `GET`    | `/link-preview?url=`      | 등록 전 링크 미리보기 (읽은 결과만 10분 캐시, 이메일 미인증 시 403) | ✅   |
 | `GET`    | `/og/post/{id}`           | 메신저 미리보기 봇용 글 OG 태그 HTML (`text/html`, 5분 공개 캐시) | ❌   |

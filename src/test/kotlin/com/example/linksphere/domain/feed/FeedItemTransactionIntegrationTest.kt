@@ -8,6 +8,8 @@ import com.example.linksphere.domain.linkpreview.UrlMetadata
 import com.example.linksphere.domain.linkpreview.UrlMetadataExtractor
 import com.example.linksphere.domain.member.MemberService
 import com.example.linksphere.domain.post.PostCommentPort
+import com.example.linksphere.domain.post.PostLookupService
+import com.example.linksphere.domain.post.PostMemoService
 import com.example.linksphere.domain.post.PostResponseAssembler
 import com.example.linksphere.domain.post.PostSearchFlow
 import com.example.linksphere.domain.post.PostService
@@ -44,6 +46,8 @@ import javax.sql.DataSource
     FeedItemProcessor::class,
     PostService::class,
     PostWriteProcessor::class,
+    PostMemoService::class,
+    PostLookupService::class,
     PostSearchFlow::class,
     PostResponseAssembler::class,
     PostInteractionAdapter::class,
