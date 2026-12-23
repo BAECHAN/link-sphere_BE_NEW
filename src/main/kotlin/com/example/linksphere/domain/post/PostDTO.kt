@@ -96,12 +96,12 @@ data class PostResponse(
     val stats: PostStats,
     val userInteractions: PostUserInteractions,
     val author: UserSummary,
-    // 검색 결과 배지("의미로 찾았어요")용 - 검색어가 있고 이 글이 키워드로는 안 걸렸지만
+    // 검색 결과 배지("검색어와 의미가 비슷한 글이에요")용 - 검색어가 있고 이 글이 키워드로는 안 걸렸지만
     // 의미 검색으로 걸렸을 때만 true. 검색이 없거나 키워드로 걸린 결과는 항상 false.
     val isSemanticMatch: Boolean = false,
     // 보는 사람이 이 글에 적은 메모. 남의 메모는 싣지 않는다 - 적지 않았거나 비로그인이면 null이다.
     val memo: String? = null,
-    // 검색어가 있고 내 메모에 걸렸으면 true. 카드가 왜 나온 글인지 보여 주는 데 쓴다.
+    // 검색어가 있고 내 메모에 걸렸으면 true. 화면은 메모를 늘 보여 줘 지금은 쓰지 않는다.
     val isMemoMatch: Boolean = false,
 )
 
