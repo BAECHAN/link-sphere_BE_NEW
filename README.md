@@ -97,6 +97,8 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── PostAIResultProcessor.kt     # 그 분석이 글을 읽고 쓰는 짧은 트랜잭션(저장 직전에 잠그고 다시 읽음)
 │   │   ├── PostWriteProcessor.kt        # 글 등록·수정이 읽고 쓰는 짧은 트랜잭션(크롤링은 그 밖에서, 저장 직전에 다시 확인)
 │   │   ├── AIAnalysisJobHandler.kt      # ai-analysis 잡 처리기(JobHandler)
+│   │   ├── PostAIAdminController.kt / PostAIAdminService.kt / PostAIAdminDTO.kt  # 관리자가 요약 없는 글을 보고 다시 맡김(/admin/post)
+│   │   ├── PostReanalysisService.kt / PostReanalysisJobHandler.kt  # 다시 맡긴 글의 링크를 읽어 차례로 분석(post-reanalysis 잡)
 │   │   ├── PostResponseAssembler.kt     # 목록·상세 응답 조립(작성자·좋아요·북마크·댓글수 batch fetch)
 │   │   ├── PostCategoryClassifier.kt    # AI 카테고리 분류
 │   │   ├── PostSearchQuery.kt           # 키워드·의미·내 메모 검색 조건 조립
@@ -171,6 +173,10 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── CategoryRepository.kt
 │   │   ├── CategoryService.kt
 │   │   └── TableCategory.kt
+│   ├── admin/                           # 관리자가 한 일의 기록(관리 기능은 그 데이터를 가진 도메인에 있음)
+│   │   ├── AdminActionService.kt
+│   │   ├── AdminActionRepository.kt
+│   │   └── TableAdminAction.kt
 │   ├── feed/                            # RSS 피드 자동 수집 (봇 계정, 컨트롤러 없음)
 │   │   ├── FeedCrawlService.kt          # Stage A: 피드 fetch → 후보 URL 5건씩 뒷일로 맡김
 │   │   ├── FeedCrawlJobHandler.kt / FeedItemJobHandler.kt  # feed-crawl·feed-item 잡 처리기
@@ -384,6 +390,15 @@ Bookmark Folder 섹션 참고.
 | `GET`    | `/notifications/summary` | 확인하지 않은 알림 수와 읽지 않은 알림                        | ✅   |
 | `POST`   | `/notifications/seen`    | 넘긴 알림과 그보다 먼저 온 알림을 확인함으로 바꾼다           | ✅   |
 | `POST`   | `/notifications/read`    | 넘긴 알림을 읽음으로 바꾼다                                   | ✅   |
+
+### 🛠️ Admin (`/admin`)
+
+관리자 역할(`ADMIN`)만 부를 수 있고 나머지는 403이다. 역할은 운영 DB에서 SQL로만 준다([docs/BE-ARCHITECTURE.md](docs/BE-ARCHITECTURE.md) §5).
+
+| Method   | Endpoint                  | 설명                                                                      | 인증 |
+| -------- | ------------------------- | ------------------------------------------------------------------------- | ---- |
+| `GET`    | `/admin/post/ai-status`   | AI 요약이 없는 글 목록과 상태별 수 (cursor, `status` 필터)                | ✅   |
+| `POST`   | `/admin/post/ai-analysis` | 고른 글(1~10개)의 AI 분석을 다시 맡긴다                                   | ✅   |
 
 ### 📤 Upload (`/upload`)
 

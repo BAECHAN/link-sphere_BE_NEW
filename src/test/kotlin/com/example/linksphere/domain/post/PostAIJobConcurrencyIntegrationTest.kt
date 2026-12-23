@@ -41,6 +41,8 @@ class PostAIJobConcurrencyIntegrationTest {
 
     @Autowired private lateinit var postAIService: PostAIService
 
+    @Autowired private lateinit var postAIResultProcessor: PostAIResultProcessor
+
     @Autowired private lateinit var postRepository: PostRepository
 
     @Autowired private lateinit var transactionManager: PlatformTransactionManager
@@ -95,6 +97,29 @@ class PostAIJobConcurrencyIntegrationTest {
         assertEquals("크롤링,새태그", row["tags"])
         assertEquals(true, row["has_embedding"])
         assertEquals(listOf(categoryIds[0]), savedCategoryIds())
+    }
+
+    // 관리자가 다시 맡긴 글(PostReanalysisService)
+    @Test
+    fun `본문을 읽지 못한 글은 요약을 지우지 않고 본문 없음으로 남긴다`() {
+        jdbc.update("UPDATE posts SET ai_summary = '옛 요약' WHERE id = ?", postId)
+
+        assertEquals(true, postAIResultProcessor.markWithoutContent(postId, URL))
+
+        assertEquals("NONE", row()["ai_status"])
+        assertEquals("옛 요약", row()["ai_summary"])
+    }
+
+    @Test
+    fun `본문을 읽는 사이 링크가 바뀌었거나 분석이 끝난 글은 그대로 둔다`() {
+        assertEquals(false, postAIResultProcessor.markWithoutContent(postId, "https://example.com/old"))
+        assertEquals("PENDING", row()["ai_status"])
+
+        jdbc.update("UPDATE posts SET ai_status = 'COMPLETED' WHERE id = ?", postId)
+
+        assertEquals(false, postAIResultProcessor.markWithoutContent(postId, URL))
+        assertEquals("COMPLETED", row()["ai_status"])
+        assertEquals(null, postAIResultProcessor.findReanalysisTarget(postId))
     }
 
     @Test

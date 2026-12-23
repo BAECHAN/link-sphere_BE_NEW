@@ -20,4 +20,11 @@ enum class MemberRole(val permissions: Set<Permission>, val sharedCredentials: B
     // README에 비밀번호를 공개하는 포트폴리오 데모 계정. 글·댓글은 쓸 수 있지만 계정 설정은 바꾸지 못한다. 비밀번호가
     // 공개라 로그인 실패로 이메일을 잠그지 않고(AuthService.login) 재설정 메일도 보내지 않는다(PasswordResetService).
     DEMO(emptySet(), sharedCredentials = true),
+
+    // 관리자 페이지를 쓰는 회원. 화면이나 API로는 줄 수 없고 운영 DB에서 SQL로만 준다 - 관리자 계정 하나가 뚫려도 관리자가
+    // 늘어나지 않게 하려는 것이다.
+    ADMIN(
+        USER.permissions + setOf(Permission.ADMIN_AI_ANALYSIS_VIEW, Permission.ADMIN_AI_ANALYSIS_RETRY),
+        sharedCredentials = false,
+    ),
 }

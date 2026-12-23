@@ -40,8 +40,8 @@ import java.time.Instant
  * 구간이 아예 없으므로(analyzePost가 COMPLETED/FAILED를 직접 쓴다) PostService.updatePost의
  * URL 재분석 흐름과 달리 PENDING 리셋은 생략한다.
  *
- * OrphanImageCleanupRunner와 동일하게 dry-run이 기본이며, 관리자 API가 없는 이 코드베이스에서
- * admin 성격의 작업은 로컬 실행 도구로만 노출한다.
+ * OrphanImageCleanupRunner와 동일하게 dry-run이 기본이다. 관리자 API(PostAIAdminService)도 NONE·FAILED와 멈춘
+ * PENDING을 다시 분석하지만, RSS 본문 폴백과 --url-like 재분석은 이 도구에만 있다.
  *
  * 실행: ./gradlew bootRun --args='--spring.profiles.active=secret,ai-backfill'                          (dry-run, 보고만)
  *      ./gradlew bootRun --args='--spring.profiles.active=secret,ai-backfill --commit'                  (실제 AI 분석 실행)

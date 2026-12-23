@@ -11,6 +11,8 @@ import com.example.linksphere.domain.post.AIAnalysisJobHandler
 import com.example.linksphere.domain.post.OGThumbnailBackfillJobHandler
 import com.example.linksphere.domain.post.OGThumbnailJobHandler
 import com.example.linksphere.domain.post.PostContentCrawledEvent
+import com.example.linksphere.domain.post.PostReanalysisJobHandler
+import com.example.linksphere.domain.post.PostReanalysisRequestedEvent
 import com.example.linksphere.domain.upload.OrphanImageGCJobHandler
 import com.tngtech.archunit.core.importer.ClassFileImporter
 import com.tngtech.archunit.core.importer.ImportOption
@@ -55,6 +57,18 @@ class JobWiringTest {
         assertEquals(
             listOf("og-thumbnail", "og-thumbnail-backfill"),
             listOf(OGThumbnailJobHandler.JOB_NAME, OGThumbnailBackfillJobHandler.JOB_NAME),
+        )
+    }
+
+    // 관리자가 다시 맡긴 글의 잡(2026-12-23). 시간이 지나면 같은 이름과 모양으로 스스로 다시 맡긴다
+    @Test
+    fun `다시 분석 잡은 이름이 post-reanalysis이고 글 번호 목록을 싣는다`() {
+        val postId = UUID.fromString("00000000-0000-4000-8000-000000000001")
+
+        assertEquals("post-reanalysis", PostReanalysisJobHandler.JOB_NAME)
+        assertEquals(
+            """{"linksphereJob":"post-reanalysis","event":{"postIds":["$postId"]}}""",
+            mapper.writeValueAsString(JobMessage.of(PostReanalysisJobHandler.JOB_NAME, PostReanalysisRequestedEvent(listOf(postId)))),
         )
     }
 

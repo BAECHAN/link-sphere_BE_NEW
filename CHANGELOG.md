@@ -24,6 +24,20 @@
 
   </details>
 
+- `post` 관리자가 AI 요약이 없는 글을 보고 다시 분석하게 하는 API 추가
+  <details><summary>배경·구현</summary>
+
+  AI 분석이 실패하거나 도중에 유실된 글은 요약이 빈 채로 남고, 되살리는 길이 로컬 도구뿐이었다. 관리자 역할 `ADMIN`을 만들고, 관리자만 부를
+  수 있는 API 두 개를 더했다. `GET /admin/post/ai-status`는 실패했거나, 본문이 없었거나, 1시간 넘게 끝나지 않았거나, 처리 중인 글을 상태별
+  수와 함께 준다. 다른 회원의 비공개 글은 제목과 링크를 싣지 않는다. `POST /admin/post/ai-analysis`는 고른 글(최대 10개)을 다시 맡긴다. 겹쳐
+  눌러도 글마다 한 번만 맡기고, 누가 언제 어느 글을 다시 맡겼는지 새 표 `admin_actions`에 남긴다. 맡긴 글은 새 잡 `post-reanalysis`가 링크를
+  다시 읽어 차례로 분석하고, 15초가 지나면 남은 글을 새 잡으로 넘긴다. 기존 요약은 실패해도 지워지지 않는다. 멈춘 글을 가려내려고 분석을
+  맡긴 시각을 `posts.ai_requested_at`에 남긴다. 화면은 FE에서 따로 배포한다. 계획은 `docs/plans/2026-12-23-admin-ai-analysis.md`.
+  (`domain/admin/`(신규), `PostAIAdminController.kt`(신규), `PostAIAdminService.kt`(신규), `PostReanalysisService.kt`(신규), `MemberRole.kt`,
+  `Permission.kt`, `PostWriteProcessor.kt`, [PR #337](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/337))
+
+  </details>
+
 - `post` 글 목록에 닉네임이 정확히 같은 작성자의 글만 거르는 author 파라미터 추가
   <details><summary>배경·구현</summary>
 
@@ -308,6 +322,11 @@
 - DB: `db/migration/V8__create_post_memos.sql`. 병합하면 배포가 승인을 기다린다. 새 표 `post_memos` 하나만 만든다. 외래 키를 붙이는 동안 `members`와
   `posts`를 잠깐 잠그고, 5초 안에 못 잠그면 실패로 끝난다. 지금 도는 코드는 이 표를 쓰지 않아 영향이 없다. 코드만 되돌려도 되고, 그때 표는
   쓰이지 않고 남는다. 화면(FE)은 이 버전이 배포된 뒤에만 나간다. 거꾸로면 적은 메모가 저장되지 않고 사라진다. 되돌릴 때는 FE를 먼저 되돌린다.
+- DB: `db/migration/V9__allow_admin_role.sql`, `V10__add_post_ai_requested_at.sql`, `V11__create_admin_actions.sql`. 병합하면 배포가 승인을
+  기다린다. `members`의 역할 제약에 `ADMIN`을 더하고, `posts`에 빈 열 하나를 더하고, 새 표 하나를 만든다. 세 파일이 `members`나 `posts`를 잠깐
+  잠그고, 5초 안에 못 잠그면 실패로 끝난다. 옛 코드도 새 구조에서 그대로 동작하고, 코드만 되돌려도 된다. 다만 회원에게 `ADMIN`을 준 뒤에
+  되돌리려면 먼저 그 회원을 `USER`로 바꾼다. 옛 코드는 `ADMIN`을 몰라 그 회원을 읽지 못한다.
+- 역할은 이 버전이 **배포된 뒤에** 운영 DB에서 SQL로 준다. 먼저 주면 그 회원의 요청이 모두 실패한다. FE 의존 없음.
 - DB: `db/migration/V5__create_notifications.sql`, `V6__link_notifications_to_comments.sql`, `V7__fill_recent_notifications.sql`. 병합하면 배포가
   승인을 기다린다. 새 표 `notifications`를 만들고 최근 90일의 댓글(2026-12-21 기준 20건)을 읽은 상태로 채운다. 외래 키를 붙이는 동안
   `members`와 `comments`를 잠깐 잠그고, 5초 안에 못 잠그면 실패로 끝난다. 지금 도는 코드는 이 표를 쓰지 않아 영향이 없다. SQL을 실행하고 새

@@ -34,6 +34,8 @@ import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.transaction.support.TransactionTemplate
+import java.time.Instant
+import java.time.OffsetDateTime
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
@@ -123,6 +125,21 @@ class PostCrawlTransactionIntegrationTest {
         assertEquals(listOf(false to 0), heldWhileCrawling)
         assertEquals(CRAWLED.title, row(created.id)["title"])
         assertEquals(listOf(categoryIds[0]), savedCategoryIds(created.id))
+    }
+
+    // 관리자 화면이 이 시각으로 멈춘 글을 가린다(PostAIAdminService)
+    @Test
+    fun `등록하거나 수정하며 분석을 맡기면 맡긴 시각을 남긴다`() {
+        crawl(newUrl)
+        val before = Instant.now().minusSeconds(1)
+
+        val created = postService.createPost(userId, PostCreateRequest(url = newUrl))
+        postService.updatePost(postId, userId, PostUpdateRequest(url = newUrl))
+
+        listOf(created.id, postId).forEach { id ->
+            val requestedAt = jdbc.queryForObject("SELECT ai_requested_at FROM posts WHERE id = ?", OffsetDateTime::class.java, id)
+            assertEquals(true, requestedAt?.toInstant()?.isAfter(before), "$id: $requestedAt")
+        }
     }
 
     @Test

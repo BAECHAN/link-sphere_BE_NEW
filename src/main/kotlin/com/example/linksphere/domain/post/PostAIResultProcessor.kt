@@ -15,6 +15,15 @@ data class PostAITarget(
     val hasCategories: Boolean,
 )
 
+/** 본문을 다시 읽어 분석할 글(PostReanalysisService). */
+data class PostReanalysisTarget(
+    val userId: UUID,
+    val url: String,
+    val title: String,
+    val description: String?,
+    val tags: List<String>,
+)
+
 /**
  * AI 분석(PostAIService.analyzePost)이 글을 읽고 쓰는 짧은 트랜잭션들. Gemini 응답을 기다리는 동안에는 트랜잭션을 열어 두지
  * 않으려고 별도 빈으로 뺐다(같은 클래스 안에서 부르면 @Transactional이 적용되지 않는다).
@@ -37,6 +46,12 @@ class PostAIResultProcessor(
             hasCategories = post.categoryIds.isNotEmpty(),
         )
     }
+
+    /** 분석을 기다리는 글(PENDING)이 아니면 null. 잡이 다시 실행돼도 이미 끝난 글을 또 분석하지 않는다. */
+    @Transactional(readOnly = true)
+    fun findReanalysisTarget(postId: UUID): PostReanalysisTarget? = postRepository.findByIdOrNull(postId)
+        ?.takeIf { it.aiStatus == AIStatus.PENDING }
+        ?.let { PostReanalysisTarget(it.userId, it.url, it.title, it.description, it.tags.orEmpty()) }
 
     /** 분석 결과를 저장하고 임베딩을 만들 글을 돌려준다. 저장하지 않았으면 null. */
     @Transactional
@@ -80,6 +95,16 @@ class PostAIResultProcessor(
         val post = findUnchanged(postId, url) ?: return false
 
         post.aiStatus = AIStatus.FAILED
+        postRepository.save(post)
+        return true
+    }
+
+    /** 본문을 읽지 못해 분석할 수 없음을 남긴다. 이미 있는 요약은 그대로 둔다. 남겼으면 true. */
+    @Transactional
+    fun markWithoutContent(postId: UUID, url: String): Boolean {
+        val post = findUnchanged(postId, url)?.takeIf { it.aiStatus == AIStatus.PENDING } ?: return false
+
+        post.aiStatus = AIStatus.NONE
         postRepository.save(post)
         return true
     }

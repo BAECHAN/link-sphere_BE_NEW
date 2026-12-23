@@ -191,6 +191,8 @@ class AccountPurgeResidueIntegrationTest {
                 "member_sessions",
                 // 메일 링크 기록 - 회원 번호·토큰 해시·용도·시각 같은 값만 있고 지우는 코드가 없다
                 "member_action_tokens",
+                // 관리자가 한 일의 기록 - 회원 번호·한 일·대상 번호·시각만 있다. 누가 했는지가 사라지면 기록의 뜻이 없다
+                "admin_actions",
             )
     }
 }

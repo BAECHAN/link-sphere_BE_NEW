@@ -55,4 +55,6 @@ class TablePost(
     // 글을 읽어 둔 채 save하는 경로가 그 사이 사본 잡이 채운 값을 옛 값(null)으로 덮지 않는다. 메모리 값은 응답용이다.
     @Column(name = "og_image_thumbnail", columnDefinition = "text", insertable = false, updatable = false)
     var ogImageThumbnail: String? = null,
+    // AI 분석을 마지막으로 맡긴 시각. PENDING으로 바꿀 때 함께 채운다. null이면 이 열이 생기기 전에 맡긴 글이라 createdAt으로 본다
+    @Column(name = "ai_requested_at") var aiRequestedAt: Instant? = null,
 )
