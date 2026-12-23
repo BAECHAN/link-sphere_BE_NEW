@@ -153,4 +153,20 @@ class YoutubeVideoClientTest {
     fun `fetchSnippet은 videoId를 못 뽑으면 HTTP 없이 null이다`() {
         assertNull(client.fetchSnippet("https://www.youtube.com/@handle"))
     }
+
+    @Test
+    fun `extractChannelId는 유튜브 채널 주소에서만 id를 뽑는다`() {
+        val channelId = "UC-mOekGSesms0agFntnQang"
+
+        assertEquals(channelId, client.extractChannelId("https://www.youtube.com/channel/$channelId"))
+        assertEquals(channelId, client.extractChannelId("https://youtube.com/channel/$channelId/videos"))
+        listOf(
+            "https://www.youtube.com/@woowatech",
+            "https://www.youtube.com/channel/UC-short",
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            "https://example.com/channel/$channelId",
+            "https://news.hada.io/rss/news",
+            "주소가 아님",
+        ).forEach { assertNull(client.extractChannelId(it), it) }
+    }
 }

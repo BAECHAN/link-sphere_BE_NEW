@@ -1,13 +1,27 @@
 package com.example.linksphere.domain.feed
 
+import com.example.linksphere.domain.linkpreview.UrlMetadataExtractor
+import com.example.linksphere.infra.youtube.YoutubeVideoClient
+import com.example.linksphere.infra.youtube.dto.YoutubeVideo
+import org.jsoup.Connection
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.verifyNoInteractions
+import org.mockito.Mockito.`when`
+import java.time.Instant
 
 class FeedParserTest {
 
-    // parse()는 네트워크를 타지 않는 순수 함수라 UrlMetadataExtractor는 목으로만 채워둔다.
-    private val parser = FeedParser(mock(com.example.linksphere.domain.linkpreview.UrlMetadataExtractor::class.java))
+    // parse()는 네트워크를 타지 않는 순수 함수라 두 협력 객체는 목으로만 채워둔다.
+    private val urlMetadataExtractor = mock(UrlMetadataExtractor::class.java)
+    private val youtubeVideoClient = mock(YoutubeVideoClient::class.java)
+    private val parser = FeedParser(urlMetadataExtractor, youtubeVideoClient)
 
     @Test
     fun `parses RSS 2_0 items`() {
@@ -33,7 +47,7 @@ class FeedParserTest {
         val entries = parser.parse(rss)
 
         assertEquals(2, entries.size)
-        assertEquals(FeedEntry("첫 번째 글", "https://example.com/posts/1"), entries[0])
+        assertEquals(FeedEntry("첫 번째 글", "https://example.com/posts/1", publishedAt = Instant.parse("2026-09-03T00:00:00Z")), entries[0])
         assertEquals(FeedEntry("두 번째 글", "https://example.com/posts/2"), entries[1])
     }
 
@@ -185,5 +199,81 @@ class FeedParserTest {
         val entries = parser.parse(rss)
 
         assertEquals(null, entries[0].content)
+    }
+
+    // 2026-12-23에 등록한 피드들이 실제로 쓰는 형식이다. -0000은 Bandcamp Daily에서 왔다
+    @ParameterizedTest
+    @CsvSource(
+        delimiter = '|',
+        value = [
+            "Thu, 03 Sep 2026 00:00:00 GMT | 2026-09-03T00:00:00Z",
+            "Fri, 4 Sep 2026 09:30:00 +0900 | 2026-09-04T00:30:00Z",
+            "Fri, 18 Dec 2026 14:29:20 -0000 | 2026-12-18T14:29:20Z",
+        ],
+    )
+    fun `RSS pubDate를 올라온 시각으로 읽는다`(pubDate: String, expected: String) {
+        val rss = "<rss><channel><item><title>글</title><link>https://example.com/1</link><pubDate>$pubDate</pubDate></item></channel></rss>"
+
+        assertEquals(Instant.parse(expected), parser.parse(rss).single().publishedAt)
+    }
+
+    @Test
+    fun `읽을 수 없는 날짜는 null이고 글은 그대로 읽는다`() {
+        val rss = "<rss><channel><item><title>글</title><link>https://example.com/1</link><pubDate>어제</pubDate></item></channel></rss>"
+
+        assertEquals(FeedEntry("글", "https://example.com/1"), parser.parse(rss).single())
+    }
+
+    // updated는 글을 고칠 때마다 새 시각이 돼 오래된 글이 새 글로 보인다
+    @Test
+    fun `Atom은 published를 먼저 쓰고 없으면 updated를 쓴다`() {
+        val atom =
+            """
+            <feed xmlns="http://www.w3.org/2005/Atom">
+              <entry>
+                <title>둘 다 있는 글</title>
+                <link href="https://example.com/1"/>
+                <updated>2026-12-20T00:00:00Z</updated>
+                <published>2026-09-04T09:30:00+09:00</published>
+              </entry>
+              <entry>
+                <title>updated만 있는 글</title>
+                <link href="https://example.com/2"/>
+                <updated>2026-12-20T00:00:00Z</updated>
+              </entry>
+            </feed>
+            """.trimIndent()
+
+        assertEquals(
+            listOf(Instant.parse("2026-09-04T00:30:00Z"), Instant.parse("2026-12-20T00:00:00Z")),
+            parser.parse(atom).map { it.publishedAt },
+        )
+    }
+
+    @Test
+    fun `유튜브 채널 주소는 피드를 읽지 않고 채널의 새 영상을 돌려준다`() {
+        val channelUrl = "https://www.youtube.com/channel/UC-mOekGSesms0agFntnQang"
+        val publishedAt = Instant.parse("2026-12-20T00:00:00Z")
+        `when`(youtubeVideoClient.extractChannelId(channelUrl)).thenReturn("UC-mOekGSesms0agFntnQang")
+        `when`(youtubeVideoClient.findRecentVideos("UC-mOekGSesms0agFntnQang")).thenReturn(listOf(YoutubeVideo("dQw4w9WgXcQ", "영상", publishedAt)))
+
+        val entries = parser.fetch(channelUrl)
+
+        assertEquals(listOf(FeedEntry("영상", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", publishedAt = publishedAt)), entries)
+        verifyNoInteractions(urlMetadataExtractor)
+    }
+
+    // safeConnect는 오류 상태에도 예외를 던지지 않는다. 그대로 읽으면 막힌 피드가 "글 0건"으로 보여 last_error에 남지 않는다
+    @ParameterizedTest
+    @ValueSource(ints = [403, 503])
+    fun `피드가 오류 상태로 답하면 예외를 던진다`(status: Int) {
+        val response = mock(Connection.Response::class.java)
+        `when`(response.statusCode()).thenReturn(status)
+        `when`(response.body()).thenReturn("<html><body>Forbidden</body></html>")
+        `when`(urlMetadataExtractor.safeConnect("https://example.com/feed")).thenReturn(response)
+
+        val error = assertThrows(IllegalStateException::class.java) { parser.fetch("https://example.com/feed") }
+
+        assertTrue(error.message.orEmpty().contains("$status"), error.message)
     }
 }

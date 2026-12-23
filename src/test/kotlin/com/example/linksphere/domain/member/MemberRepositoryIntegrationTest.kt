@@ -6,25 +6,10 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import java.time.Instant
 
-// findFirstByIsBotTrue는 @Query라 메서드 이름의 First가 무시되고 단건으로 실행된다. 봇이 두 행이면 LIMIT 없는 쿼리는
-// IncorrectResultSizeDataAccessException을 던져 피드 크롤링 전체가 멈춘다 - 실제 Postgres로 두 행을 넣어 본다.
 @PostgresIntegrationTest
 class MemberRepositoryIntegrationTest {
 
     @Autowired private lateinit var memberRepository: MemberRepository
-
-    @Test
-    fun `봇 회원이 두 명이어도 가장 먼저 만든 봇 하나를 돌려준다`() {
-        val first =
-            memberRepository.saveAndFlush(
-                TableMember(email = "bot1@example.com", password = "enc", nickname = "bot1", isBot = true, createdAt = Instant.parse("2026-01-01T00:00:00Z")),
-            )
-        memberRepository.saveAndFlush(
-            TableMember(email = "bot2@example.com", password = "enc", nickname = "bot2", isBot = true, createdAt = Instant.parse("2026-02-01T00:00:00Z")),
-        )
-
-        assertEquals(first.id, memberRepository.findFirstByIsBotTrue()?.id)
-    }
 
     // 글 목록의 닉네임 필터가 쓰는 조회 - 예전에는 글 쿼리 안의 서브쿼리였다. 대소문자를 가리지 않고, 탈퇴 신청 중인 회원은
     // 닉네임이 남아 있어도 빠진다. 익명화된 회원은 닉네임이 null이라 걸리지 않는다.

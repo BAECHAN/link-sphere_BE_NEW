@@ -109,9 +109,6 @@ class MemberService(private val memberRepository: MemberRepository) {
 
     fun findBotIds(): Set<UUID> = memberRepository.findBotIds().toSet()
 
-    // RSS 피드 수집이 글을 올릴 봇 계정. 봇이 여럿이면 가장 먼저 만든 하나다(MemberRepository.findFirstByIsBotTrue).
-    fun findFirstBotId(): UUID? = memberRepository.findFirstByIsBotTrue()?.id
-
     // 댓글 이미지를 지우기 직전에 이 URL을 누군가 아바타로 쓰는지 확인한다(CommentImageService).
     fun isImageInUse(url: String): Boolean = memberRepository.existsByImageStartingWith(url)
 

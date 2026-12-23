@@ -39,6 +39,11 @@ data class AIAnalysisResult(
     val description: String? = null,
 )
 
+/** 글을 고를 봇 하나의 관심사와 후보(GeminiClient.selectFeedItems). */
+data class FeedSelectionBot(val topic: String, val candidates: List<FeedSelectionCandidate>)
+
+data class FeedSelectionCandidate(val source: String, val title: String)
+
 // embedContent 전용 - generateContent와 URL 경로는 같은 패밀리지만 요청 바디는 완전히
 // 다르다. generateContent와 달리 모델명을 URL뿐 아니라 바디에도 "models/{model}" 형태로
 // 함께 보내야 한다. outputDimensionality는 공식 문서(ai.google.dev/api/embeddings)가
