@@ -57,6 +57,8 @@ data class EmailVerificationConfirmRequest(
 // 보고 "탈퇴 신청이 취소됐어요" 안내를 띄운다.
 data class TokenResponse(val accessToken: String, val deletionCancelled: Boolean = false)
 
+data class AdminTokenResponse(val accessToken: String)
+
 data class AuthResult(val accessToken: String, val refreshToken: String, val refreshExpiresInSeconds: Long, val deletionCancelled: Boolean = false)
 
 data class EmailAvailabilityResponse(val available: Boolean)

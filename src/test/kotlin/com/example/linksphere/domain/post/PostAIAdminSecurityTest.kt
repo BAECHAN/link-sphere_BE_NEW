@@ -2,6 +2,7 @@ package com.example.linksphere.domain.post
 
 import com.example.linksphere.domain.auth.AccessTokenCheck
 import com.example.linksphere.domain.auth.MemberSessionService
+import com.example.linksphere.domain.auth.SessionSite
 import com.example.linksphere.domain.member.MemberRole
 import com.example.linksphere.global.config.SecurityConfig
 import com.example.linksphere.global.config.security.CustomAccessDeniedHandler
@@ -68,6 +69,19 @@ class PostAIAdminSecurityTest {
     }
 
     @Test
+    fun `관리자여도 일반 사이트에서 만든 로그인이면 403 ACCESS_DENIED`() {
+        `when`(memberSessionService.checkAccessToken("token")).thenReturn(AccessTokenCheck.Valid(memberId, UUID.randomUUID(), MemberRole.ADMIN, SessionSite.MEMBER))
+
+        listOf(statusRequest("FAILED"), retryRequest(listOf(postId))).forEach { request ->
+            mockMvc.perform(request.header("X-Access-Token", "token"))
+                .andExpect(status().isForbidden)
+                .andExpect(jsonPath("$.code").value("ACCESS_DENIED"))
+        }
+
+        verifyNoInteractions(postAIAdminService)
+    }
+
+    @Test
     fun `로그인하지 않으면 401`() {
         listOf(statusRequest("FAILED"), retryRequest(listOf(postId))).forEach { request ->
             mockMvc.perform(request).andExpect(status().isUnauthorized)
@@ -88,7 +102,7 @@ class PostAIAdminSecurityTest {
     }
 
     private fun tokenFor(role: MemberRole) {
-        `when`(memberSessionService.checkAccessToken("token")).thenReturn(AccessTokenCheck.Valid(memberId, UUID.randomUUID(), role))
+        `when`(memberSessionService.checkAccessToken("token")).thenReturn(AccessTokenCheck.Valid(memberId, UUID.randomUUID(), role, SessionSite.ADMIN))
     }
 
     private fun statusRequest(status: String): MockHttpServletRequestBuilder = get("/admin/post/ai-status").param("status", status)

@@ -125,6 +125,7 @@ class PasswordResetService(
 
         // 잠긴 계정의 주인이 들어올 길이다 - 메일함을 확인하고 새로 정했으므로 옛 비밀번호로 틀린 횟수를 더 세지 않는다
         passwordAttemptLimiter.clearLogin(member.email)
+        passwordAttemptLimiter.clearAdminLogin(member.email)
         passwordAttemptLimiter.clearConfirmation(token.memberId)
     }
 }

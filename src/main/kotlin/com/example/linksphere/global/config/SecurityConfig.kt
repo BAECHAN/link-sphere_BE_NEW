@@ -47,6 +47,9 @@ class SecurityConfig(
                     "/auth/login",
                     "/auth/refresh",
                     "/auth/logout",
+                    "/auth/admin/login",
+                    "/auth/admin/refresh",
+                    "/auth/admin/logout",
                     "/auth/email-availability",
                     "/auth/account/nickname-availability", // 가입 화면(비로그인)도 조회 가능 - 마이페이지와 겸용
                     "/auth/password-reset/request",

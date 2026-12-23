@@ -193,6 +193,8 @@ class AccountPurgeResidueIntegrationTest {
                 "member_action_tokens",
                 // 관리자가 한 일의 기록 - 회원 번호·한 일·대상 번호·시각만 있다. 누가 했는지가 사라지면 기록의 뜻이 없다
                 "admin_actions",
+                // 관리자 사이트의 접속 기록 - 회원 번호·IP·시각만 있다. 1년 넘게 두어야 하는 기록이라 탈퇴해도 지우지 않는다
+                "admin_access_logs",
                 // 봇 회원의 관심사 - 탈퇴하는 회원은 여기 없다
                 "feed_bots",
             )

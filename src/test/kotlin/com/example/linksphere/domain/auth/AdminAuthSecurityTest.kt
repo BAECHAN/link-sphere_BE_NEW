@@ -1,0 +1,117 @@
+package com.example.linksphere.domain.auth
+
+import com.example.linksphere.domain.member.PasswordAttemptLimiter
+import com.example.linksphere.domain.member.Permission
+import com.example.linksphere.global.config.SecurityConfig
+import com.example.linksphere.global.config.security.CustomAccessDeniedHandler
+import com.example.linksphere.global.config.security.CustomAuthenticationEntryPoint
+import com.example.linksphere.global.exception.InvalidTokenException
+import jakarta.servlet.http.Cookie
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.mockito.Mockito.verify
+import org.mockito.Mockito.`when`
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
+import org.springframework.context.annotation.Import
+import org.springframework.http.MediaType
+import org.springframework.test.context.bean.override.mockito.MockitoBean
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+
+/** 관리자 로그인 주소 3개가 로그인 없이 열려 있는지, 쿠키와 응답이 무엇인지 실제 보안 체인으로 본다. */
+@WebMvcTest(controllers = [AdminAuthController::class])
+@Import(SecurityConfig::class, CustomAuthenticationEntryPoint::class, CustomAccessDeniedHandler::class)
+class AdminAuthSecurityTest {
+
+    @Autowired private lateinit var mockMvc: MockMvc
+
+    @MockitoBean private lateinit var memberSessionService: MemberSessionService
+
+    @MockitoBean private lateinit var adminAuthService: AdminAuthService
+
+    private val credentials = LoginRequest("admin@example.com", "password1!")
+    private val ip = "203.0.113.7"
+
+    @Test
+    fun `로그인하면 accessToken만 본문으로 주고 갱신용 토큰은 관리자 쿠키로 준다`() {
+        `when`(adminAuthService.login(credentials, ip)).thenReturn(IssuedSession("access", "refresh", 2100L))
+
+        mockMvc.perform(login())
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.data.length()").value(1))
+            .andExpect(jsonPath("$.data.accessToken").value("access"))
+            .andExpect(cookie().value(COOKIE, "refresh"))
+            .andExpect(cookie().maxAge(COOKIE, 2100))
+            .andExpect(cookie().httpOnly(COOKIE, true))
+            .andExpect(cookie().secure(COOKIE, true))
+            .andExpect(cookie().path(COOKIE, "/"))
+            .andExpect(cookie().sameSite(COOKIE, "Lax"))
+            .andExpect(cookie().doesNotExist("__Host-refreshToken"))
+    }
+
+    @Test
+    fun `로그인에 실패하면 쿠키 없이 401 INVALID_CREDENTIALS와 횟수를 준다`() {
+        `when`(adminAuthService.login(credentials, ip)).thenThrow(PasswordAttemptLimiter.wrongPassword(2, "Invalid email or password"))
+
+        mockMvc.perform(login())
+            .andExpect(status().isUnauthorized)
+            .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"))
+            .andExpect(jsonPath("$.failedAttempts").value(2))
+            .andExpect(cookie().doesNotExist(COOKIE))
+    }
+
+    // 갱신은 만료된 토큰을 일부러 싣고 온다 - 보안 체인이 401로 막으면 안 된다
+    @Test
+    fun `만료된 토큰을 함께 보내도 갱신하고 새 쿠키를 준다`() {
+        `when`(memberSessionService.checkAccessToken("old-access")).thenReturn(AccessTokenCheck.Expired)
+        `when`(adminAuthService.refresh("old", "old-access")).thenReturn(IssuedSession("new-access", "new", 180L))
+
+        mockMvc.perform(post("/auth/admin/refresh").cookie(Cookie(COOKIE, "old")).header("X-Access-Token", "old-access"))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.data.accessToken").value("new-access"))
+            .andExpect(cookie().value(COOKIE, "new"))
+            .andExpect(cookie().maxAge(COOKIE, 180))
+    }
+
+    @Test
+    fun `일반 사이트의 쿠키로는 갱신할 수 없고 8시간이 지났거나 모르는 쿠키면 401`() {
+        `when`(adminAuthService.refresh("expired", null)).thenThrow(InvalidTokenException("Invalid refresh token"))
+
+        mockMvc.perform(post("/auth/admin/refresh").cookie(Cookie("__Host-refreshToken", "member")))
+            .andExpect(status().isUnauthorized)
+            .andExpect(jsonPath("$.code").value("MISSING_REFRESH_TOKEN"))
+        mockMvc.perform(post("/auth/admin/refresh").cookie(Cookie(COOKIE, "expired")))
+            .andExpect(status().isUnauthorized)
+            .andExpect(jsonPath("$.code").value("INVALID_REFRESH_TOKEN"))
+    }
+
+    @Test
+    fun `로그아웃하면 관리자 쿠키만 지우고 쿠키가 없어도 200이다`() {
+        mockMvc.perform(post("/auth/admin/logout").cookie(Cookie(COOKIE, "refresh")).header("CloudFront-Viewer-Address", "$ip:1234"))
+            .andExpect(status().isOk)
+            .andExpect(cookie().maxAge(COOKIE, 0))
+            .andExpect(cookie().doesNotExist("__Host-refreshToken"))
+        mockMvc.perform(post("/auth/admin/logout")).andExpect(status().isOk)
+
+        verify(adminAuthService).logout("refresh", ip)
+    }
+
+    // 관리자 기능의 권한을 더하면서 표시를 빠뜨리면 일반 사이트의 로그인으로도 쓸 수 있게 된다
+    @Test
+    fun `이름이 ADMIN으로 시작하는 권한은 모두 관리자 사이트 전용이다`() {
+        assertEquals(Permission.entries.filter { it.name.startsWith("ADMIN_") }, Permission.entries.filter { it.adminSiteOnly })
+    }
+
+    private fun login() = post("/auth/admin/login")
+        .contentType(MediaType.APPLICATION_JSON)
+        .content("""{"email":"admin@example.com","password":"password1!"}""")
+        .header("CloudFront-Viewer-Address", "$ip:1234")
+
+    private companion object {
+        const val COOKIE = "__Host-adminRefreshToken"
+    }
+}

@@ -46,6 +46,7 @@ src/main/kotlin/com/example/linksphere/
 ├── domain/
 │   ├── auth/                            # 인증 도메인
 │   │   ├── AuthController.kt            # 회원가입, 로그인, 토큰 갱신, 로그아웃, 비밀번호 변경, 회원탈퇴
+│   │   ├── AdminAuthController.kt / AdminAuthService.kt  # 관리자 사이트의 로그인·갱신·로그아웃(관리자만 성공)
 │   │   ├── AuthDTO.kt
 │   │   ├── AuthService.kt
 │   │   ├── AccountPurgeJobHandler.kt    # account-purge 잡 처리기
@@ -56,6 +57,7 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── TableMemberSession.kt        # 로그인 세션(access/refresh 해시) 1행 = 1세션
 │   │   ├── MemberSessionRepository.kt
 │   │   ├── MemberSessionService.kt      # 세션 발급·회전·폐기
+│   │   ├── SessionSite.kt               # 로그인한 사이트(일반·관리자)마다 로그인이 가는 시간과 필요한 역할
 │   │   └── SessionAuthenticationFilter.kt
 │   ├── member/                          # 회원 도메인
 │   │   ├── TableMember.kt
@@ -65,7 +67,7 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── MemberDTO.kt                 # 가입·계정 수정 요청과 계정 응답(SignupRequest·UpdateAccountRequest·AccountResponse)
 │   │   ├── MemberCredentials.kt         # auth에 내주는 전용 객체(로그인·비밀번호 확인에 필요한 값만, TableMember 대신)
 │   │   ├── MemberProfile.kt             # post·comment에 내주는 전용 객체(작성자로 보이는 닉네임·이미지, 탈퇴한 회원은 null)
-│   │   ├── PasswordAttemptLimiter.kt    # 비밀번호를 이어서 5번 틀리면 잠금(로그인과 변경·탈퇴를 따로 셈)
+│   │   ├── PasswordAttemptLimiter.kt    # 비밀번호를 이어서 5번 틀리면 잠금(로그인, 관리자 사이트 로그인, 변경·탈퇴를 따로 셈)
 │   │   ├── PasswordAttemptRepository.kt # 그 횟수를 올리고 읽기·지우기(테이블 password_attempts)
 │   │   ├── TablePasswordAttempt.kt
 │   │   ├── PasswordPattern.kt           # 가입·비밀번호 변경·재설정이 공유하는 비밀번호 정규식
@@ -174,10 +176,13 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── CategoryRepository.kt
 │   │   ├── CategoryService.kt
 │   │   └── TableCategory.kt
-│   ├── admin/                           # 관리자가 한 일의 기록(관리 기능은 그 데이터를 가진 도메인에 있음)
+│   ├── admin/                           # 관리자가 한 일과 관리자 사이트 접속의 기록(관리 기능은 그 데이터를 가진 도메인에 있음)
 │   │   ├── AdminActionService.kt
 │   │   ├── AdminActionRepository.kt
-│   │   └── TableAdminAction.kt
+│   │   ├── TableAdminAction.kt
+│   │   ├── AdminAccessLogService.kt     # 관리자 사이트의 로그인·로그인 실패·로그아웃 기록
+│   │   ├── AdminAccessLogRepository.kt
+│   │   └── TableAdminAccessLog.kt
 │   ├── feed/                            # RSS 피드 자동 수집 (봇 계정, 컨트롤러 없음)
 │   │   ├── FeedCrawlService.kt          # Stage A: 후보 모으기 → AI로 고르기 → 봇마다 뒷일로 맡김
 │   │   ├── FeedCrawlJobHandler.kt / FeedItemJobHandler.kt  # feed-crawl·feed-item 잡 처리기
@@ -282,6 +287,9 @@ src/main/kotlin/com/example/linksphere/
 | `POST`   | `/auth/refresh`                          | Access Token 갱신 (회전 + 재사용 탐지 + 회원 확인) | ❌   |
 | `POST`   | `/auth/logout`                           | 로그아웃 (이 기기만)                          | ❌   |
 | `POST`   | `/auth/logout-all`                       | 로그아웃 (전체 기기)                          | ✅   |
+| `POST`   | `/auth/admin/login`                      | 관리자 사이트 로그인 (관리자가 아니면 비밀번호가 틀린 것과 같은 401) | ❌   |
+| `POST`   | `/auth/admin/refresh`                    | 관리자 Access Token 갱신 (35분 안 쓰거나 8시간이 지나면 다시 로그인) | ❌   |
+| `POST`   | `/auth/admin/logout`                     | 관리자 사이트 로그아웃                        | ❌   |
 | `GET`    | `/auth/account`                          | 내 계정 정보 조회                             | ✅   |
 | `PATCH`  | `/auth/account`                          | 닉네임·이미지 수정                            | ✅   |
 | `PATCH`  | `/auth/account/password`                 | 비밀번호 변경                                 | ✅   |
@@ -395,7 +403,7 @@ Bookmark Folder 섹션 참고.
 
 ### 🛠️ Admin (`/admin`)
 
-관리자 역할(`ADMIN`)만 부를 수 있고 나머지는 403이다. 역할은 운영 DB에서 SQL로만 준다([docs/BE-ARCHITECTURE.md](docs/BE-ARCHITECTURE.md) §5).
+관리자 역할(`ADMIN`)이 `/auth/admin/login`으로 로그인했을 때만 부를 수 있고 나머지는 403이다. 역할은 운영 DB에서 SQL로만 준다([docs/BE-ARCHITECTURE.md](docs/BE-ARCHITECTURE.md) §5).
 
 | Method   | Endpoint                  | 설명                                                                      | 인증 |
 | -------- | ------------------------- | ------------------------------------------------------------------------- | ---- |

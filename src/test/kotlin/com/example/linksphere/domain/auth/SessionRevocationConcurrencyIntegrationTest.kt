@@ -1,5 +1,6 @@
 package com.example.linksphere.domain.auth
 
+import com.example.linksphere.domain.admin.AdminAccessLogService
 import com.example.linksphere.domain.member.AccountDeletionService
 import com.example.linksphere.domain.member.MemberService
 import com.example.linksphere.domain.member.PasswordAttemptLimiter
@@ -45,6 +46,8 @@ import java.util.concurrent.TimeUnit
 // 간다(CommentDeleteConcurrencyIntegrationTest와 같은 방식). 커밋이 실제로 겹쳐야 하므로 테스트 트랜잭션 밖에서 돌고 끝나면 지운다.
 @PostgresIntegrationTest
 @Import(
+    AdminAuthService::class,
+    AdminAccessLogService::class,
     AuthService::class,
     PasswordResetService::class,
     AccountDeletionService::class,
@@ -86,6 +89,8 @@ class SessionRevocationConcurrencyIntegrationTest {
 
     @Autowired private lateinit var authService: AuthService
 
+    @Autowired private lateinit var adminAuthService: AdminAuthService
+
     @Autowired private lateinit var passwordResetService: PasswordResetService
 
     @Autowired private lateinit var accountDeletionService: AccountDeletionService
@@ -119,6 +124,7 @@ class SessionRevocationConcurrencyIntegrationTest {
         passwordEncoder.afterMatch = null
         jdbc.update("DELETE FROM password_attempts")
         jdbc.update("DELETE FROM member_action_tokens")
+        jdbc.update("DELETE FROM admin_access_logs")
         jdbc.update("DELETE FROM members WHERE id = ?", memberId)
     }
 
@@ -223,6 +229,32 @@ class SessionRevocationConcurrencyIntegrationTest {
         beforeCommit({ memberSessionService.rotate(cookie) }) { memberSessionService.rotate(cookie) }
 
         assertEquals(2, liveSessions())
+    }
+
+    // 관리자 사이트의 로그인은 탈퇴 신청을 취소하지 않는다 - 통과시키면 탈퇴를 신청한 회원의 관리자 로그인이 남는다
+    @Test
+    fun `관리자 사이트에 로그인하는 사이 탈퇴 신청이 끝나면 그 로그인을 거절하고 신청은 남는다`() {
+        jdbc.update("UPDATE members SET role = 'ADMIN' WHERE id = ?", memberId)
+
+        assertThrows<InvalidCredentialsException> {
+            whileVerifying({ accountDeletionService.requestDeletion(memberId, OLD) }) { adminAuthService.login(LoginRequest(email, OLD), null) }
+        }
+
+        assertEquals(0, liveSessions())
+        assertNotNull(deletionRequestedAt())
+    }
+
+    @Test
+    fun `관리자 사이트에 로그인하는 사이 재설정이 끝나면 그 로그인을 거절하고 실패를 기록한다`() {
+        jdbc.update("UPDATE members SET role = 'ADMIN' WHERE id = ?", memberId)
+        val token = issueResetToken()
+
+        assertThrows<InvalidCredentialsException> {
+            whileVerifying({ passwordResetService.confirmReset(token, NEW) }) { adminAuthService.login(LoginRequest(email, OLD), null) }
+        }
+
+        assertEquals(0, liveSessions())
+        assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM admin_access_logs WHERE event = 'LOGIN_FAILED' AND member_id = ?", Int::class.java, memberId))
     }
 
     /** [request]가 비밀번호를 대조한 직후에 [overlapping]을 끝까지 돌린다. */

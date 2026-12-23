@@ -27,7 +27,8 @@ interface PasswordAttemptRepository : JpaRepository<TablePasswordAttempt, String
     @Query(
         value = "DELETE FROM password_attempts a WHERE a.last_failed_at < :cutoff AND NOT (a.failed_count >= :limit AND " +
             "(a.attempt_key LIKE 'password-confirm:%' OR EXISTS (SELECT 1 FROM members m " +
-            "WHERE a.attempt_key = 'login-fail:' || encode(sha256(convert_to(m.email, 'UTF8')), 'hex'))))",
+            "WHERE a.attempt_key IN ('login-fail:' || encode(sha256(convert_to(m.email, 'UTF8')), 'hex'), " +
+            "'admin-login-fail:' || encode(sha256(convert_to(m.email, 'UTF8')), 'hex')))))",
         nativeQuery = true,
     )
     fun deleteStale(@Param("cutoff") cutoff: Instant, @Param("limit") limit: Int): Int

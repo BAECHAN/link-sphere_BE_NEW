@@ -2,6 +2,8 @@ package com.example.linksphere.domain.auth
 
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
 import jakarta.persistence.Id
 import jakarta.persistence.Table
 import java.time.Instant
@@ -32,4 +34,7 @@ class TableMemberSession(
     @Column(name = "revoked_at") var revokedAt: Instant? = null,
     @Column(name = "family_id", nullable = false) val familyId: UUID,
     @Column(name = "created_at", updatable = false) val createdAt: Instant = Instant.now(),
+    @Enumerated(EnumType.STRING)
+    @Column(name = "site", updatable = false, nullable = false, length = 10)
+    val site: SessionSite = SessionSite.MEMBER,
 )

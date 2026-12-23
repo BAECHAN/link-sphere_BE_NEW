@@ -18,7 +18,7 @@ import java.util.UUID
  * 뒤에 세면 동시에 보낸 요청이 모두 "아직 5번이 안 됐다"를 보고 한도를 넘겨 통과한다. 맞으면 지우므로 결국 이어서 틀린 횟수만 남는다.
  *
  * 로그인과 로그인한 뒤의 현재 비밀번호 확인(변경·탈퇴)은 따로 센다 - 켜 둔 기기에서 누가 찍어 봐도 주인이 다른 기기에서 로그인할
- * 수 있어야 한다.
+ * 수 있어야 한다. 관리자 사이트의 로그인도 따로 센다 - 거기서 틀려도 일반 사이트의 로그인은 잠기지 않는다.
  *
  * consume과 clear는 REQUIRES_NEW다. 틀리면 호출한 쪽이 예외를 던져 트랜잭션이 취소되는데, 합류하면 횟수도 함께 취소돼 한 번도
  * 세지지 않는다(RateLimitService와 같은 이유).
@@ -47,6 +47,15 @@ class PasswordAttemptLimiter(private val repository: PasswordAttemptRepository) 
         repository.deleteByAttemptKeyIn(listOf(loginKey(email)))
     }
 
+    /** 관리자 사이트의 로그인. 이번이 몇 번째 시도인지 돌려준다. 이미 잠겼으면 던진다. */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    fun consumeAdminLogin(email: String): Int = consume(adminLoginKey(email))
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    fun clearAdminLogin(email: String) {
+        repository.deleteByAttemptKeyIn(listOf(adminLoginKey(email)))
+    }
+
     /** 이번이 몇 번째 시도인지 돌려준다. 이미 잠겼으면 던진다. */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     fun consumeConfirmation(memberId: UUID): Int = consume(confirmationKey(memberId))
@@ -59,7 +68,7 @@ class PasswordAttemptLimiter(private val repository: PasswordAttemptRepository) 
     /** 탈퇴가 끝난 회원의 기록을 지운다. 회원을 지우는 트랜잭션에 합류해, 그쪽이 취소되면 이것도 취소된다. */
     @Transactional
     fun clearMember(memberId: UUID, email: String) {
-        repository.deleteByAttemptKeyIn(listOf(loginKey(email), confirmationKey(memberId)))
+        repository.deleteByAttemptKeyIn(listOf(loginKey(email), adminLoginKey(email), confirmationKey(memberId)))
     }
 
     /** 마지막으로 틀린 지 RETENTION이 넘은 행을 지운다. 회원의 잠금은 남긴다. */
@@ -78,6 +87,8 @@ class PasswordAttemptLimiter(private val repository: PasswordAttemptRepository) 
     }
 
     private fun loginKey(email: String) = "login-fail:${SecureToken.hash(EmailNormalizer.normalize(email))}"
+
+    private fun adminLoginKey(email: String) = "admin-login-fail:${SecureToken.hash(EmailNormalizer.normalize(email))}"
 
     private fun confirmationKey(memberId: UUID) = "password-confirm:$memberId"
 }
