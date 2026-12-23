@@ -52,6 +52,10 @@ class PostService(
         private val RECRAWL_MEMBER_WINDOW = Duration.ofHours(1)
         private const val RECRAWL_MEMBER_LIMIT = 20
 
+        // 목록의 nickname 파라미터에서 찾는 닉네임 개수. 하나마다 회원을 한 번씩 조회하는데 로그인 없이 부를 수 있어 앞에서 자른다.
+        // 검색어 단어 수(PostSearchQuery.MAX_TOKENS)와 같은 값이다
+        private const val MAX_NICKNAME_KEYWORDS = 10
+
         // 목록의 filter 파라미터 값 - 봇 계정이 쓴 글을 뺀다
         private const val EXCLUDE_BOTS_FILTER = "excludeBots"
 
@@ -186,19 +190,21 @@ class PostService(
     }
 
     /**
-     * nickname(닉네임에 든 글자, 부분 일치)과 author(쉼표로 여러 개, 닉네임과 정확히 같음)를 작성자 id로 푼다. 둘 다 없으면
-     * null(거르지 않음)이고, 둘 다 있으면 두 조건에 모두 맞는 회원만 남긴다. 맞는 회원이 없으면 빈 집합(결과 없음)이다.
+     * nickname(닉네임에 든 글자, 부분 일치)과 author(닉네임과 정확히 같음)를 작성자 id로 푼다. 둘 다 쉼표로 여러 개를 받고,
+     * 어느 하나에라도 맞는 회원을 모두 합친다. 둘 다 없으면 null(거르지 않음)이고, 맞는 회원이 없으면 빈 집합(결과 없음)이다.
      */
     private fun resolveAuthorFilter(nickname: String?, author: String?): Set<UUID>? {
-        val containing = nickname?.takeIf { it.isNotBlank() }?.let { memberService.findIdsByNicknameContaining(it) }
-        val nicknames = author?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
-        val exact = if (nicknames.isEmpty()) null else memberService.findIdsByNicknameIn(nicknames)
+        val keywords = nickname?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty().take(MAX_NICKNAME_KEYWORDS)
+        val exactNicknames = author?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
 
-        return when {
-            containing == null -> exact
-            exact == null -> containing
-            else -> containing intersect exact
+        if (keywords.isEmpty() && exactNicknames.isEmpty()) {
+            return null
         }
+
+        val containing = keywords.flatMap { memberService.findIdsByNicknameContaining(it) }
+        val exact = if (exactNicknames.isEmpty()) emptySet() else memberService.findIdsByNicknameIn(exactNicknames)
+
+        return exact + containing
     }
 
     /**

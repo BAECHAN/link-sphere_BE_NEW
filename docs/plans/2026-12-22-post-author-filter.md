@@ -11,6 +11,7 @@
 - 계획에 없던 변경(필수): `author`가 쉼표·공백뿐이면 거르지 않는다. `IN ()`을 만들 수 없어서, 카테고리·닉네임 빈 값과 같은 쪽으로 처리했다
 - 계획에 없던 변경(보강): `PostSecurityTest`의 매처 수와 람다 인자 번호를 늘어난 인자에 맞추고, `author` 전달 사례를 더했다
 - 계획에 없던 변경(보강): 문서 동기화 — `docs/BE-ARCHITECTURE.md` §7-8, `docs/ACCOUNT-DELETION.md` 코드 지도 행, API 설명에 nickname이 부분 일치라는 한 구절, 작성자 필터 테스트의 클래스 설명
+- 대체됨(일부): `docs/plans/2026-12-24-multi-nickname-search.md`(#347) — `nickname`과 `author`를 함께 보내면 교집합이 아니라 합집합이다
 
 <!-- plan-result:end -->
 

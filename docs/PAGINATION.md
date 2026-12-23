@@ -6,7 +6,7 @@
 >
 > **읽고 나면**: 어떤 목록에서 cursor가 이득인지 수치로 말할 수 있고, 새 정렬을 추가하거나 cursor 형식을 바꿀 수 있으며, 실험을 다시 돌리거나 조건을 바꿔 잴 수 있다.
 >
-> **마지막 검토**: 2026-12-24 (§5.1에 관리자가 다시 맡긴 글을 목록에 남기는 방법을 더함). 같은 날 앞서 (§5.1의 그림과 표에서 지운 관리자의 AI 상태 목록을 뺌). 같은 날 앞서 (§5.1에 쪽 번호로 읽는 관리자 글 목록을 더함). 2026-12-23 (`PostController.kt` 줄 번호만 고침). 같은 날 앞서 (§5.1의 그림과 표에 관리자의 AI 상태 목록을 더함). 2026-12-21 (§5.1의 그림과 표 두 개에 알림 목록을 더하고 `CommentService.kt` 줄 번호를 고침). 같은 날 앞서 (`CommentService.kt`의 줄 번호만 고침). 2026-12-20 (Spring Boot 4 이동: Hibernate 버전과 `GeminiClient.kt` 줄 번호만 고침). 2026-12-19 (글 목록 코드의 줄 번호만 고침 — 피드 조회의 인자를 묶음). 같은 날 앞서 (§5.1과 §8의 북마크 줄 번호만 고침). 같은 날 앞서 (§5.1 내 댓글 행과 설명만 고침 — 내 댓글을 읽는 반복문을 `MyCommentFinder`로 옮김). 2026-12-17 (`PostService.kt`·`CommentService.kt`·`PostSearchQuery.kt` 줄 번호만 고침). 2026-12-16 (`PostService.kt`·`PostController.kt`·`CommentRepository.kt` 줄 번호만 고침). 2026-12-16 (`GeminiClient.kt` 줄 번호만 고침). 2026-11-15 (`PostService.kt` 줄 번호만 고침). 2026-11-12 (Phase 4 옛 경로 제거와 운영 확인, `page` 400 코드 제거 반영). 2026-11-05 (Phase 3 FE 전환 반영)
+> **마지막 검토**: 2026-12-24 (`PostService.kt`·`PostController.kt` 줄 번호만 고침). 같은 날 앞서 (§5.1에 관리자가 다시 맡긴 글을 목록에 남기는 방법을 더함). 같은 날 앞서 (§5.1의 그림과 표에서 지운 관리자의 AI 상태 목록을 뺌). 같은 날 앞서 (§5.1에 쪽 번호로 읽는 관리자 글 목록을 더함). 2026-12-23 (`PostController.kt` 줄 번호만 고침). 같은 날 앞서 (§5.1의 그림과 표에 관리자의 AI 상태 목록을 더함). 2026-12-21 (§5.1의 그림과 표 두 개에 알림 목록을 더하고 `CommentService.kt` 줄 번호를 고침). 같은 날 앞서 (`CommentService.kt`의 줄 번호만 고침). 2026-12-20 (Spring Boot 4 이동: Hibernate 버전과 `GeminiClient.kt` 줄 번호만 고침). 2026-12-19 (글 목록 코드의 줄 번호만 고침 — 피드 조회의 인자를 묶음). 같은 날 앞서 (§5.1과 §8의 북마크 줄 번호만 고침). 같은 날 앞서 (§5.1 내 댓글 행과 설명만 고침 — 내 댓글을 읽는 반복문을 `MyCommentFinder`로 옮김). 2026-12-17 (`PostService.kt`·`CommentService.kt`·`PostSearchQuery.kt` 줄 번호만 고침). 2026-12-16 (`PostService.kt`·`PostController.kt`·`CommentRepository.kt` 줄 번호만 고침). 2026-12-16 (`GeminiClient.kt` 줄 번호만 고침). 2026-11-15 (`PostService.kt` 줄 번호만 고침). 2026-11-12 (Phase 4 옛 경로 제거와 운영 확인, `page` 400 코드 제거 반영). 2026-11-05 (Phase 3 FE 전환 반영)
 
 ## 1. 쉬운 설명
 
@@ -97,7 +97,7 @@ flowchart TD
 
 | 목록 | cursor 경로 | Phase 4에서 지운 옛 경로 |
 | --- | --- | --- |
-| 피드·검색 | [`PostRepositoryImpl.kt:17`](../src/main/kotlin/com/example/linksphere/domain/post/PostRepositoryImpl.kt#L17) `findPostsAfter`, [`PostService.kt:121`](../src/main/kotlin/com/example/linksphere/domain/post/PostService.kt#L121) | `findPosts`, `getAllPosts` |
+| 피드·검색 | [`PostRepositoryImpl.kt:17`](../src/main/kotlin/com/example/linksphere/domain/post/PostRepositoryImpl.kt#L17) `findPostsAfter`, [`PostService.kt:125`](../src/main/kotlin/com/example/linksphere/domain/post/PostService.kt#L125) | `findPosts`, `getAllPosts` |
 | 북마크 | [`BookmarkedPostFinder.kt:39`](../src/main/kotlin/com/example/linksphere/domain/interaction/BookmarkedPostFinder.kt#L39) `findAfter`(북마크는 [`BookmarkRepositoryImpl.kt:20`](../src/main/kotlin/com/example/linksphere/domain/interaction/BookmarkRepositoryImpl.kt#L20) `findBookmarkKeysAfter`, 글 쪽 정렬 키는 [`PostRepositoryImpl.kt:57`](../src/main/kotlin/com/example/linksphere/domain/post/PostRepositoryImpl.kt#L57) `rankVisibleAmong`), [`BookmarkFolderService.kt:217`](../src/main/kotlin/com/example/linksphere/domain/interaction/BookmarkFolderService.kt#L217) | `findBookmarkedPosts`, `getBookmarkedPosts` |
 | 내 댓글 | [`MyCommentFinder.kt:30`](../src/main/kotlin/com/example/linksphere/domain/comment/MyCommentFinder.kt#L30) `findAfter`(댓글은 [`CommentRepository.kt:44`](../src/main/kotlin/com/example/linksphere/domain/comment/CommentRepository.kt#L44) `findMyCommentsFirst`·`findMyCommentsAfter`), [`CommentService.kt:139`](../src/main/kotlin/com/example/linksphere/domain/comment/CommentService.kt#L139) | `findMyComments`, `getMyComments` |
 | 알림 | [`NotificationFinder.kt:24`](../src/main/kotlin/com/example/linksphere/domain/notification/NotificationFinder.kt#L24) `findAfter`, [`NotificationService.kt:65`](../src/main/kotlin/com/example/linksphere/domain/notification/NotificationService.kt#L65) | 없음(2026-12-21에 cursor로 새로 만듦) |
@@ -196,7 +196,7 @@ flowchart TD
 
 | 값 | 현재 | 위치 |
 | --- | --- | --- |
-| 쪽 크기 기본값 | 10 | [`PostController.kt:96`](../src/main/kotlin/com/example/linksphere/domain/post/PostController.kt#L96) |
+| 쪽 크기 기본값 | 10 | [`PostController.kt:97`](../src/main/kotlin/com/example/linksphere/domain/post/PostController.kt#L97) |
 | 쪽 크기 상한 | 50 | [`Paging.kt:12`](../src/main/kotlin/com/example/linksphere/global/common/Paging.kt#L12) |
 | 임베딩 호출 제한 | IP당 10분 60회. `semantic=false` cursor면 쓰지 않음 | [`PostController.kt:36-37`](../src/main/kotlin/com/example/linksphere/domain/post/PostController.kt#L36-L37) |
 | 점수 키 단위 | 10,000(소수 넷째 자리까지 본다) | [`PostSearchQuery.kt:62`](../src/main/kotlin/com/example/linksphere/domain/post/PostSearchQuery.kt#L62) |
@@ -219,7 +219,7 @@ flowchart TD
 | "이 키 다음부터" 조건식 | [`SeekPredicate.kt`](../src/main/kotlin/com/example/linksphere/global/common/SeekPredicate.kt) |
 | WHERE 형태·파생 테이블 형태 조회 | [`KeysetQuery.kt`](../src/main/kotlin/com/example/linksphere/global/common/KeysetQuery.kt) |
 | 정렬별 키 구성 | [`PostRepositoryCustom.kt:59`](../src/main/kotlin/com/example/linksphere/domain/post/PostRepositoryCustom.kt#L59) `PostListSort`, [`BookmarkRepositoryCustom.kt:36`](../src/main/kotlin/com/example/linksphere/domain/interaction/BookmarkRepositoryCustom.kt#L36) `BookmarkListSort` |
-| 검색 상태 이어 가기 | [`PostService.kt:121`](../src/main/kotlin/com/example/linksphere/domain/post/PostService.kt#L121), [`BookmarkFolderService.kt:217`](../src/main/kotlin/com/example/linksphere/domain/interaction/BookmarkFolderService.kt#L217). 공통 흐름은 [`PostSearchFlow.kt:36`](../src/main/kotlin/com/example/linksphere/domain/post/PostSearchFlow.kt#L36) |
+| 검색 상태 이어 가기 | [`PostService.kt:125`](../src/main/kotlin/com/example/linksphere/domain/post/PostService.kt#L125), [`BookmarkFolderService.kt:217`](../src/main/kotlin/com/example/linksphere/domain/interaction/BookmarkFolderService.kt#L217). 공통 흐름은 [`PostSearchFlow.kt:36`](../src/main/kotlin/com/example/linksphere/domain/post/PostSearchFlow.kt#L36) |
 | 끝까지 읽기·SQL 형태 테스트 | [`CursorPaginationIntegrationTest.kt`](../src/test/kotlin/com/example/linksphere/domain/post/CursorPaginationIntegrationTest.kt) |
 
 | 하고 싶은 일 | 방법 | 재배포 |
