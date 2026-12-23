@@ -10,7 +10,7 @@ import java.util.UUID
 /**
  * 다른 패키지가 글을 id로 묻는 창구(docs/plans/2026-11-16-be-structure-stage2.md PR-8). 댓글·좋아요·북마크는 `TablePost`와
  * `PostRepository`를 모르고, "이 글을 볼 수 있는가"·"작성자가 누구인가"·"제목이 무엇인가"·"링크 카드에 무엇을 보여 줄까"만
- * 여기에 묻는다.
+ * 여기에 묻는다. post 안에서는 글쓴이가 아니어도 할 수 있는 일을 맡은 `PostMemoService`만 쓴다.
  *
  * PostService에 두지 않는 이유: 이 클래스는 PostRepository만 참조해 누구에게 주입돼도 빈 순환이 생길 수 없다. PostService는
  * 응답을 조립하느라 다른 패키지에 묻는 것이 많다 - 지금은 interaction의 저장소를 직접 쓰고, 그것을 interaction이 구현하는

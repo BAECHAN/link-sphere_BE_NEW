@@ -14,7 +14,7 @@ data class PostCreateRequest(
     val bookmark: Boolean = false,
     // 소속시킬 폴더들
     val folderIds: List<UUID>? = null,
-    // 나만 보는 메모. 비었으면 저장하지 않는다. 스키마는 스펙에 한도를 싣기만 한다 - 검사는 PostWriteProcessor가 한다
+    // 나만 보는 메모. 비었으면 저장하지 않는다. 스키마는 스펙에 한도를 싣기만 한다 - 검사는 PostMemoService가 한다
     @field:Schema(maxLength = PostMemoLimits.MAX_LENGTH)
     val memo: String? = null,
 )
@@ -37,6 +37,15 @@ data class PostUpdateRequest(
     @field:Schema(maxLength = PostMemoLimits.MAX_LENGTH)
     val memo: String? = null,
 )
+
+/** 이 글에 적은 내 메모를 통째로 바꾼다. 빈 글자를 보내면 지운다. 내 글이 아니어도 볼 수 있는 글이면 적을 수 있다. */
+data class PostMemoUpdateRequest(
+    @field:Schema(maxLength = PostMemoLimits.MAX_LENGTH)
+    val memo: String,
+)
+
+/** 저장된 내 메모(앞뒤 공백을 뗀 값). 지웠으면 null이다. */
+data class PostMemoResponse(val memo: String?)
 
 data class UserSummary(val id: UUID, val nickname: String?, val image: String?)
 

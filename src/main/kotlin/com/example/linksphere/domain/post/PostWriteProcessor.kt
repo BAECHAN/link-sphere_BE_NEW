@@ -6,7 +6,6 @@ import com.example.linksphere.domain.linkpreview.WeakTitleDetector
 import com.example.linksphere.global.common.AdvisoryLock
 import com.example.linksphere.global.exception.DuplicatePostException
 import com.example.linksphere.global.exception.ForbiddenException
-import com.example.linksphere.global.exception.InvalidInputException
 import com.example.linksphere.global.exception.PostNotFoundException
 import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
@@ -38,7 +37,7 @@ class PostWriteProcessor(
     private val postResponseAssembler: PostResponseAssembler,
     private val eventPublisher: ApplicationEventPublisher,
     private val advisoryLock: AdvisoryLock,
-    private val postMemoRepository: PostMemoRepository,
+    private val postMemoService: PostMemoService,
 ) {
 
     private val logger = LoggerFactory.getLogger(PostWriteProcessor::class.java)
@@ -86,7 +85,7 @@ class PostWriteProcessor(
             findExisting(userId, url, idempotencyKey)?.let { return it }
         }
 
-        val memo = validMemo(request.memo)
+        request.memo?.let(postMemoService::validateMemo)
 
         // 크롤링이 실패하면 pageContent가 null이라 AI 분석이 통째로 스킵된다(아래 aiStatus=NONE).
         // fallbackContent는 어떤 @RequestBody DTO에도 없는 파라미터라 외부 사용자가 채울 수 없고,
@@ -124,10 +123,10 @@ class PostWriteProcessor(
             postInteractionPort.bookmarkNewPost(userId, savedPost.id!!, request.folderIds.orEmpty().distinct())
         }
 
-        if (!memo.isNullOrEmpty()) {
+        if (!request.memo.isNullOrBlank()) {
             // 북마크와 같은 이유로 flush한다 - upsert가 네이티브 쿼리라 posts 행이 먼저 있어야 한다
             postRepository.flush()
-            postMemoRepository.upsertMemo(userId, savedPost.id!!, memo)
+            postMemoService.setMemo(savedPost.id!!, userId, request.memo)
         }
 
         // 피드 카드용 사본은 커밋 뒤 따로 만든다(OGThumbnailService) - 원본을 받아 줄이는 데 시간이 걸려 등록 응답을 붙잡지 않는다
@@ -162,7 +161,7 @@ class PostWriteProcessor(
         // 크롤링하는 사이 AI 분석이 카테고리를 넣었거나 다른 탭이 글을 고쳤을 수 있어 잠그고 다시 읽는다. AI 분석도 같은 잠금을
         // 쓰므로(PostAIResultProcessor) 둘은 차례로 저장한다
         val post = postRepository.findByIdForUpdate(id).requireOwnedBy(userId, id)
-        val memo = validMemo(request.memo)
+        request.memo?.let(postMemoService::validateMemo)
 
         // 제목만 비운 수정은 지금 링크를 다시 읽는다. 그 사이 링크가 바뀌었으면 읽어 온 것은 옛 링크의 것이라 쓰지 않는다
         val recrawl = recrawled?.takeIf { it.isNewUrl || it.url == post.url }
@@ -235,13 +234,7 @@ class PostWriteProcessor(
         val savedPost = postRepository.save(post)
 
         // 메모는 직접 쓴 글이라 링크를 바꿔도 지우지 않는다. 안 보냈으면(null) 그대로 두고, 비워 보냈을 때만 지운다
-        if (memo != null) {
-            if (memo.isEmpty()) {
-                postMemoRepository.deleteByUserIdAndPostId(userId, id)
-            } else {
-                postMemoRepository.upsertMemo(userId, id, memo)
-            }
-        }
+        request.memo?.let { postMemoService.setMemo(id, userId, it) }
 
         if (pageContent != null) {
             logger.info("[AI Async] 재수집으로 PostContentCrawledEvent 발행 - postId: ${savedPost.id}")
@@ -270,17 +263,6 @@ class PostWriteProcessor(
         if (post.userId != userId) throw ForbiddenException("You are not the owner of this post")
 
         return post
-    }
-
-    /** 앞뒤 공백을 뗀 메모. 안 보냈으면 null이고, 빈 글자는 "없음"이라 그대로 돌려준다. */
-    private fun validMemo(raw: String?): String? {
-        val memo = raw?.trim() ?: return null
-
-        if (memo.codePointCount(0, memo.length) > PostMemoLimits.MAX_LENGTH) {
-            throw InvalidInputException("Memo must be at most ${PostMemoLimits.MAX_LENGTH} characters")
-        }
-
-        return memo
     }
 
     private fun String?.blankToNull(): String? = this?.takeIf { it.isNotBlank() }

@@ -36,6 +36,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.time.Duration
@@ -55,6 +56,8 @@ class PostSecurityTest {
     @MockitoBean private lateinit var memberSessionService: MemberSessionService
 
     @MockitoBean private lateinit var postService: PostService
+
+    @MockitoBean private lateinit var postMemoService: PostMemoService
 
     @MockitoBean private lateinit var rateLimitService: RateLimitService
 
@@ -233,6 +236,42 @@ class PostSecurityTest {
             .andExpect(status().isOk)
 
         verify(postService).getPostsByCursor(isNull(), isNull(), eq("isPrivate"), isNull(), isNull(), eq(10), eq(memberId), isNull(), anyEmbeddingGate())
+    }
+
+    @Test
+    fun `토큰 없이 메모를 저장하면 401을 주고 서비스를 부르지 않는다`() {
+        mockMvc.perform(put("/post/${UUID.randomUUID()}/memo").contentType(MediaType.APPLICATION_JSON).content("""{"memo":"회식"}"""))
+            .andExpect(status().isUnauthorized)
+            .andExpect(jsonPath("$.code").value("NOT_LOGGED_IN"))
+
+        verifyNoInteractions(postMemoService)
+    }
+
+    @Test
+    fun `메모 저장은 로그인한 회원 기준으로 저장된 값을 돌려준다`() {
+        val memberId = givenValidToken()
+        val postId = UUID.randomUUID()
+        `when`(postMemoService.updateMemo(postId, memberId, PostMemoUpdateRequest(" 회식 "))).thenReturn(PostMemoResponse("회식"))
+
+        mockMvc.perform(
+            put("/post/$postId/memo").header("X-Access-Token", "valid-token").contentType(MediaType.APPLICATION_JSON).content("""{"memo":" 회식 "}"""),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.data.memo").value("회식"))
+    }
+
+    // memo를 빠뜨린 요청을 빈 글자로 읽으면 적어 둔 메모가 지워진다
+    @Test
+    fun `memo 칸이 없으면 400을 주고 메모를 건드리지 않는다`() {
+        givenValidToken()
+
+        mockMvc.perform(
+            put("/post/${UUID.randomUUID()}/memo").header("X-Access-Token", "valid-token").contentType(MediaType.APPLICATION_JSON).content("{}"),
+        )
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.code").value("INVALID_REQUEST_BODY"))
+
+        verifyNoInteractions(postMemoService)
     }
 
     // any()의 실제 반환값(null)을 Kotlin 비-null 인자에 그대로 넘기면 NPE가 난다 - PostServiceTest.anyUuid와 같은 우회

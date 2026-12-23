@@ -118,7 +118,7 @@ class PostServiceTest {
                 memberService = memberService,
                 linkPreviewService = linkPreviewService,
                 // 등록·수정의 저장 규칙도 실제 구현에 mock 저장소를 물려 예전과 같은 단언으로 본다
-                postWriteProcessor = PostWriteProcessor(postRepository, categoryService, postInteractionPort, postResponseAssembler, eventPublisher, advisoryLock, postMemoRepository),
+                postWriteProcessor = PostWriteProcessor(postRepository, categoryService, postInteractionPort, postResponseAssembler, eventPublisher, advisoryLock, PostMemoService(postMemoRepository, PostLookupService(postRepository))),
                 rateLimitService = rateLimitService,
             )
     }

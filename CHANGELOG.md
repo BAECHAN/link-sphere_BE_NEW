@@ -21,6 +21,18 @@
 
   </details>
 
+- `post` 남의 글에도 나만 보는 메모를 적는 API 추가
+  <details><summary>배경·구현</summary>
+
+  메모가 글 등록·수정 요청에 묶여 있어 글쓴이만 적을 수 있었다. 남의 글을 북마크하면서도 이유를 남길 수 있게 `PUT /post/{id}/memo`를 더한다.
+  볼 수 있는 글이면 누구나 적고, 적은 사람의 응답과 검색에만 쓰인다. 글쓴이도 자기 글에 남이 메모를 적은 것을 알 수 없다. 빈 글자를 보내면
+  지운다. 없는 글과 남의 비공개 글에는 똑같이 404를 준다. 지울 때는 공개 여부를 확인하지 않아, 비공개로 바뀐 글에 적어 둔 메모도 지울 수
+  있다. 길이 확인과 저장을 `PostMemoService`로 모아 등록·수정과 같은 규칙을 쓴다. 기존 요청·응답은 그대로다. 화면은 FE에서 따로 배포한다.
+  계획은 `docs/plans/2026-12-23-post-memo-any-post.md`. (`PostMemoService.kt`(신규), `PostController.kt`, `PostWriteProcessor.kt`,
+  [PR #339](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/339))
+
+  </details>
+
 - `post` 관심사가 다른 봇 3명이 블로그·유튜브·음악 링크를 골라 올림
   <details><summary>배경·구현</summary>
 
@@ -351,6 +363,8 @@
 
 ### Migration
 
+- DB: `db/migration/V14__comment_post_memos_user.sql`. 병합하면 배포가 승인을 기다린다. `post_memos.user_id` 열의 설명 글만 바꾼다. 데이터와 구조는
+  그대로라 옛 코드에 영향이 없고 되돌릴 것도 없다. 화면(FE)은 이 버전이 배포된 뒤에만 나간다. 거꾸로면 메모 저장이 404로 실패한다.
 - DB: `db/migration/V12__create_feed_bots.sql`, `V13__assign_feed_sources_to_bots.sql`. 병합하면 배포가 승인을 기다린다. 봇 회원 2명과 새 표 `feed_bots`를
   만들고, `feed_sources`에 `bot_id`를 더해 기존 출처를 `링크봇`에 이은 뒤 새 출처 19곳을 넣는다. `members`와 `feed_sources`를 잠깐 잠그고, 5초
   안에 못 잠그면 실패로 끝난다. 닉네임 `프론트봇`이나 `일상봇`을 쓰는 회원이 이미 있으면 V12가 실패한다. SQL을 실행하고 새 코드가 나가기 전에
