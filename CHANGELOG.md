@@ -287,6 +287,19 @@
 
   </details>
 
+### Removed
+
+- `post` 새 목록으로 바뀌어 쓰지 않는 관리자 AI 상태 조회 API 삭제
+  <details><summary>배경·구현</summary>
+
+  관리자 사이트가 `GET /admin/post`를 쓰는 새 화면으로 바뀌어([link-sphere-admin #7](https://github.com/BAECHAN/link-sphere-admin/pull/7)) 옛
+  화면만 쓰던 `GET /admin/post/ai-status`와 권한 `ADMIN_AI_ANALYSIS_VIEW`를 지운다. 배포 전부터 열어 둔 옛 관리자 탭은 목록을 못 불러오고
+  새로고침하면 된다. 다시 맡기는 `POST /admin/post/ai-analysis`와 회원이 쓰는 API는 그대로다. 옛 API를 더한 것은 #337이다.
+  (`PostAIAdminController.kt`, `PostAIAdminService.kt`, `PostRepository.kt`, `Permission.kt`,
+  [PR #345](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/345))
+
+  </details>
+
 ### Security
 
 - `infra` 배포 파일(JAR)과 배포 워크플로에서 Firebase 서비스 계정 키를 뺌

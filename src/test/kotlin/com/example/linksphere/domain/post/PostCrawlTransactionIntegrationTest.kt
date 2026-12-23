@@ -129,7 +129,7 @@ class PostCrawlTransactionIntegrationTest {
         assertEquals(listOf(categoryIds[0]), savedCategoryIds(created.id))
     }
 
-    // 관리자 화면이 이 시각으로 멈춘 글을 가린다(PostAIAdminService)
+    // 관리자 화면이 이 시각으로 멈춘 글을 가린다(PostAdminService)
     @Test
     fun `등록하거나 수정하며 분석을 맡기면 맡긴 시각을 남긴다`() {
         crawl(newUrl)

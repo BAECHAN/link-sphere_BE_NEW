@@ -6,7 +6,7 @@
 >
 > **읽고 나면**: 어떤 목록에서 cursor가 이득인지 수치로 말할 수 있고, 새 정렬을 추가하거나 cursor 형식을 바꿀 수 있으며, 실험을 다시 돌리거나 조건을 바꿔 잴 수 있다.
 >
-> **마지막 검토**: 2026-12-24 (§5.1에 쪽 번호로 읽는 관리자 글 목록을 더함). 2026-12-23 (`PostController.kt` 줄 번호만 고침). 같은 날 앞서 (§5.1의 그림과 표에 관리자의 AI 상태 목록을 더함). 2026-12-21 (§5.1의 그림과 표 두 개에 알림 목록을 더하고 `CommentService.kt` 줄 번호를 고침). 같은 날 앞서 (`CommentService.kt`의 줄 번호만 고침). 2026-12-20 (Spring Boot 4 이동: Hibernate 버전과 `GeminiClient.kt` 줄 번호만 고침). 2026-12-19 (글 목록 코드의 줄 번호만 고침 — 피드 조회의 인자를 묶음). 같은 날 앞서 (§5.1과 §8의 북마크 줄 번호만 고침). 같은 날 앞서 (§5.1 내 댓글 행과 설명만 고침 — 내 댓글을 읽는 반복문을 `MyCommentFinder`로 옮김). 2026-12-17 (`PostService.kt`·`CommentService.kt`·`PostSearchQuery.kt` 줄 번호만 고침). 2026-12-16 (`PostService.kt`·`PostController.kt`·`CommentRepository.kt` 줄 번호만 고침). 2026-12-16 (`GeminiClient.kt` 줄 번호만 고침). 2026-11-15 (`PostService.kt` 줄 번호만 고침). 2026-11-12 (Phase 4 옛 경로 제거와 운영 확인, `page` 400 코드 제거 반영). 2026-11-05 (Phase 3 FE 전환 반영)
+> **마지막 검토**: 2026-12-24 (§5.1의 그림과 표에서 지운 관리자의 AI 상태 목록을 뺌). 같은 날 앞서 (§5.1에 쪽 번호로 읽는 관리자 글 목록을 더함). 2026-12-23 (`PostController.kt` 줄 번호만 고침). 같은 날 앞서 (§5.1의 그림과 표에 관리자의 AI 상태 목록을 더함). 2026-12-21 (§5.1의 그림과 표 두 개에 알림 목록을 더하고 `CommentService.kt` 줄 번호를 고침). 같은 날 앞서 (`CommentService.kt`의 줄 번호만 고침). 2026-12-20 (Spring Boot 4 이동: Hibernate 버전과 `GeminiClient.kt` 줄 번호만 고침). 2026-12-19 (글 목록 코드의 줄 번호만 고침 — 피드 조회의 인자를 묶음). 같은 날 앞서 (§5.1과 §8의 북마크 줄 번호만 고침). 같은 날 앞서 (§5.1 내 댓글 행과 설명만 고침 — 내 댓글을 읽는 반복문을 `MyCommentFinder`로 옮김). 2026-12-17 (`PostService.kt`·`CommentService.kt`·`PostSearchQuery.kt` 줄 번호만 고침). 2026-12-16 (`PostService.kt`·`PostController.kt`·`CommentRepository.kt` 줄 번호만 고침). 2026-12-16 (`GeminiClient.kt` 줄 번호만 고침). 2026-11-15 (`PostService.kt` 줄 번호만 고침). 2026-11-12 (Phase 4 옛 경로 제거와 운영 확인, `page` 400 코드 제거 반영). 2026-11-05 (Phase 3 FE 전환 반영)
 
 ## 1. 쉬운 설명
 
@@ -79,7 +79,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  R["GET 목록<br/>/post, /bookmark/folders/{key}/posts, /comment/my, /notifications,<br/>/admin/post/ai-status"] --> C{"cursor가 있나"}
+  R["GET 목록<br/>/post, /bookmark/folders/{key}/posts, /comment/my, /notifications"] --> C{"cursor가 있나"}
   C -->|없음, 첫 쪽| S["정렬 결정<br/>검색이면 임베딩 호출·첫 쪽만 건수"]
   C -->|있음| V["CursorCodec.decode<br/>실패·정렬 불일치는 400 INVALID_INPUT"]
   V --> S2["cursor의 semantic·corrected 복원<br/>semantic=false면 Gemini·호출 한도 건너뜀"]
@@ -101,7 +101,6 @@ flowchart TD
 | 북마크 | [`BookmarkedPostFinder.kt:39`](../src/main/kotlin/com/example/linksphere/domain/interaction/BookmarkedPostFinder.kt#L39) `findAfter`(북마크는 [`BookmarkRepositoryImpl.kt:20`](../src/main/kotlin/com/example/linksphere/domain/interaction/BookmarkRepositoryImpl.kt#L20) `findBookmarkKeysAfter`, 글 쪽 정렬 키는 [`PostRepositoryImpl.kt:57`](../src/main/kotlin/com/example/linksphere/domain/post/PostRepositoryImpl.kt#L57) `rankVisibleAmong`), [`BookmarkFolderService.kt:217`](../src/main/kotlin/com/example/linksphere/domain/interaction/BookmarkFolderService.kt#L217) | `findBookmarkedPosts`, `getBookmarkedPosts` |
 | 내 댓글 | [`MyCommentFinder.kt:30`](../src/main/kotlin/com/example/linksphere/domain/comment/MyCommentFinder.kt#L30) `findAfter`(댓글은 [`CommentRepository.kt:44`](../src/main/kotlin/com/example/linksphere/domain/comment/CommentRepository.kt#L44) `findMyCommentsFirst`·`findMyCommentsAfter`), [`CommentService.kt:139`](../src/main/kotlin/com/example/linksphere/domain/comment/CommentService.kt#L139) | `findMyComments`, `getMyComments` |
 | 알림 | [`NotificationFinder.kt:24`](../src/main/kotlin/com/example/linksphere/domain/notification/NotificationFinder.kt#L24) `findAfter`, [`NotificationService.kt:65`](../src/main/kotlin/com/example/linksphere/domain/notification/NotificationService.kt#L65) | 없음(2026-12-21에 cursor로 새로 만듦) |
-| 관리자의 AI 상태 | [`PostRepository.kt:205`](../src/main/kotlin/com/example/linksphere/domain/post/PostRepository.kt#L205) `findUnfinishedAIStatusesAfter`, [`PostAIAdminService.kt:50`](../src/main/kotlin/com/example/linksphere/domain/post/PostAIAdminService.kt#L50) | 없음(2026-12-23에 cursor로 새로 만듦) |
 
 **관리자 사이트의 글 목록(`GET /admin/post`)만 offset이다**(2026-12-24, [계획](plans/2026-12-23-post-management.md)). 화면이 이어 붙이는 목록이 아니라 쪽 번호라서 원하는 쪽으로 바로 가야 하는데, cursor로는 못 한다. 대가는 §9.4의 빈틈이다. 보는 사이 글이 늘거나 줄면 다음 쪽에서 한 줄이 겹치거나 빠질 수 있다. 관리자 한 명이 쓰고 글이 495건(2026-12-23)이라 받아들였다. 쪽마다 전체 수를 세고 색인도 따로 없으니 글이 수만 건이 되면 다시 잰다.
 
@@ -126,7 +125,6 @@ flowchart TD
 | 북마크 | 검색(`sort=latest`일 때만) | `점수 DESC, b.created_at DESC, b.post_id DESC` | 파생 테이블 |
 | 내 댓글 | 최신순 | `c.created_at DESC, c.id DESC` | WHERE(인덱스, JPQL) |
 | 알림 | 최신순 | `n.created_at DESC, n.id DESC` | WHERE(인덱스, JPQL). 볼 수 없는 글의 알림을 빼고 채우는 방법은 내 댓글과 같다 |
-| 관리자의 AI 상태 | 최신순 | `p.created_at DESC, p.id DESC` | WHERE(JPQL). 첫 쪽은 가장 뒤의 키를 넣어 같은 쿼리로 읽는다 |
 
 **키와 엔티티를 나눠 읽는다.** 파생 테이블은 스칼라만 돌려줘 엔티티를 함께 받을 수 없다. 그래서 키 값을 먼저 읽고 이 쪽 id로 엔티티를 불러온다([`KeysetQuery.kt`](../src/main/kotlin/com/example/linksphere/global/common/KeysetQuery.kt)). WHERE 형태도 같은 길로 맞췄다. 쪽마다 조회가 2번이지만 offset도 count + 본 쿼리로 2번이었다. 내 댓글은 `MyCommentFinder`가 댓글을 `Limit`으로 읽고 원글 제목을 post에 묻는다(`PostLookupService.findVisibleTitles`) — 2026-11-16까지는 글을 `JOIN FETCH`해 한 번에 읽었다. post는 볼 수 있는 글만 돌려주므로 댓글을 단 뒤 비공개로 바뀐 남의 글의 댓글은 빠지고, 빠진 만큼은 쪽이 차거나 댓글이 끝날 때까지 이어서 다시 읽는다. 다시 읽는 횟수에 상한은 없다 — 상한에서 멈추면 "빈 쪽 + 다음 cursor"가 나갈 수 있는데 FE는 댓글이 0개면 다음 쪽을 부르지 않는다(운영에서 빠지는 댓글은 전체 1개, 2026-11-16). 대신 다시 읽을 때는 한 번에 51행 이상을 읽어 쪽 크기가 작아도 DB를 오가는 횟수가 빠진 댓글 수만큼 늘지 않게 한다(첫 읽기는 쪽 크기 + 1 그대로다). cursor는 마지막으로 읽고 넘긴 댓글 행의 키다.
 
