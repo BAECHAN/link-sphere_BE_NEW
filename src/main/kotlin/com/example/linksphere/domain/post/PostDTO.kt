@@ -1,6 +1,7 @@
 package com.example.linksphere.domain.post
 
 import com.example.linksphere.domain.category.CategoryResponse
+import io.swagger.v3.oas.annotations.media.Schema
 import java.time.Instant
 import java.util.UUID
 
@@ -13,6 +14,9 @@ data class PostCreateRequest(
     val bookmark: Boolean = false,
     // 소속시킬 폴더들
     val folderIds: List<UUID>? = null,
+    // 나만 보는 메모. 비었으면 저장하지 않는다. 스키마는 스펙에 한도를 싣기만 한다 - 검사는 PostWriteProcessor가 한다
+    @field:Schema(maxLength = PostMemoLimits.MAX_LENGTH)
+    val memo: String? = null,
 )
 
 data class PostVisibilityUpdateRequest(val isPrivate: Boolean)
@@ -29,6 +33,9 @@ data class PostUpdateRequest(
     // 빈 목록을 보내면 모두 지운다.
     val categoryIds: List<Long>? = null,
     val isPrivate: Boolean? = null,
+    // 빈 글자를 보내면 메모를 지운다. 링크를 바꿔도 안 보내면 그대로 둔다.
+    @field:Schema(maxLength = PostMemoLimits.MAX_LENGTH)
+    val memo: String? = null,
 )
 
 data class UserSummary(val id: UUID, val nickname: String?, val image: String?)
@@ -83,6 +90,10 @@ data class PostResponse(
     // 검색 결과 배지("의미로 찾았어요")용 - 검색어가 있고 이 글이 키워드로는 안 걸렸지만
     // 의미 검색으로 걸렸을 때만 true. 검색이 없거나 키워드로 걸린 결과는 항상 false.
     val isSemanticMatch: Boolean = false,
+    // 보는 사람이 이 글에 적은 메모. 남의 메모는 싣지 않는다 - 적지 않았거나 비로그인이면 null이다.
+    val memo: String? = null,
+    // 검색어가 있고 내 메모에 걸렸으면 true. 카드가 왜 나온 글인지 보여 주는 데 쓴다.
+    val isMemoMatch: Boolean = false,
 )
 
 data class PostPageResponse(

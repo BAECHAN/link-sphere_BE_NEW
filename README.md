@@ -99,13 +99,16 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── AIAnalysisJobHandler.kt      # ai-analysis 잡 처리기(JobHandler)
 │   │   ├── PostResponseAssembler.kt     # 목록·상세 응답 조립(작성자·좋아요·북마크·댓글수 batch fetch)
 │   │   ├── PostCategoryClassifier.kt    # AI 카테고리 분류
-│   │   ├── PostSearchQuery.kt           # 키워드·의미 검색 조건 조립
+│   │   ├── PostSearchQuery.kt           # 키워드·의미·내 메모 검색 조건 조립
 │   │   ├── LinkPreviewController.kt     # 등록 전 링크 미리보기 API(GET /link-preview) — 부품은 linkpreview/
 │   │   ├── OGThumbnailService.kt        # 피드 카드용 og 이미지 사본: 받기·줄이기·저장, 원본 주소가 그대로일 때만 컬럼 갱신(docs/OG-THUMBNAIL.md)
 │   │   ├── OGThumbnailResizer.kt        # 사본 줄이기(960×540을 덮는 최소 크기, 투명하면 PNG·아니면 JPEG)
 │   │   ├── OGThumbnailJobHandler.kt     # og-thumbnail 잡 처리기
 │   │   ├── OGThumbnailBackfillService.kt / OGThumbnailBackfillJobHandler.kt  # 사본 없는 기존 글 소급(og-thumbnail-backfill, 사람이 부름)
-│   │   ├── PostMemberEventListener.kt   # 회원 영구 삭제 때 그 회원의 조회 기록 삭제
+│   │   ├── PostMemberEventListener.kt   # 회원 영구 삭제 때 그 회원의 조회 기록과 메모 삭제
+│   │   ├── PostMemoRepository.kt        # 나만 보는 메모(post_memos) 저장·삭제·내 메모 읽기
+│   │   ├── PostMemoLimits.kt            # 메모 200자(서비스 검사, 스펙에도 실림)
+│   │   ├── TablePostMemo.kt
 │   │   └── TablePost.kt
 │   ├── linkpreview/                     # URL 검증·메타데이터 추출·미리보기 캐시(API는 post/LinkPreviewController)
 │   │   ├── SafeUrlValidator.kt          # SSRF 방어(내부망·해석 불가 URL 거부)

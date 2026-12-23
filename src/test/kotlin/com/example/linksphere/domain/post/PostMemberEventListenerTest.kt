@@ -11,12 +11,15 @@ import java.util.UUID
 class PostMemberEventListenerTest {
 
     @Test
-    fun `영구 삭제 때 조회 기록을 지운다`() {
+    fun `영구 삭제 때 조회 기록과 메모를 지운다`() {
         val memberId = UUID.randomUUID()
         val postViewRepository = mock(PostViewRepository::class.java)
 
-        PostMemberEventListener(postViewRepository).onMemberPurged(MemberPurgedEvent(memberId))
+        val postMemoRepository = mock(PostMemoRepository::class.java)
+
+        PostMemberEventListener(postViewRepository, postMemoRepository).onMemberPurged(MemberPurgedEvent(memberId))
 
         verify(postViewRepository).deleteByUserId(memberId)
+        verify(postMemoRepository).deleteByUserId(memberId)
     }
 }

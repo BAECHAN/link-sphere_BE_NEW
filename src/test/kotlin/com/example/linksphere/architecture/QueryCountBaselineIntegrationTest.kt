@@ -354,21 +354,24 @@ class QueryCountBaselineIntegrationTest {
     companion object {
         private const val ACCESS_TOKEN = "access-token-for-query-count"
 
+        // 나만 보는 메모(2026-12-23): 로그인한 사람의 글 목록·상세는 "내 메모 읽기"로 +1, 검색은 "메모에 걸린 글 찾기"까지 +2.
+        // 비로그인은 묻지 않아 그대로다. 아래 주석의 "11 → 12" 같은 전후 수는 이 변경 전 값이다
+
         // PR-4(글의 카테고리를 ID 집합으로): 글을 그리는 조회마다 +1 - 글과 카테고리 이름을 한 문장으로 묶어 읽던 것이
         // "연결 테이블에서 id 읽기"와 "category에 이름 묻기"로 나뉘었다. 카테고리로 거를 때는 이름·slug를 id로 푸는 문장이 하나 더 든다
         private const val FEED_ANONYMOUS = 8L
-        private const val FEED_LOGGED_IN = 11L
-        private const val FEED_CATEGORY_FILTER = 12L
-        private const val FEED_SEARCH = 12L
-        private const val POST_DETAIL = 10L
+        private const val FEED_LOGGED_IN = 12L
+        private const val FEED_CATEGORY_FILTER = 13L
+        private const val FEED_SEARCH = 14L
+        private const val POST_DETAIL = 11L
 
         // PR-7b(글·댓글이 회원 테이블을 직접 읽지 않는다): 닉네임·봇 필터는 member에 회원 id를 묻는 문장이 하나 더 든다
         // (글 쿼리 안의 서브쿼리였다). 댓글 목록은 작성자를 댓글과 조인해 읽던 것을 member에 한 번에 묻는다
-        private const val FEED_AUTHOR_FILTER = 12L
+        private const val FEED_AUTHOR_FILTER = 13L
 
         // PR-9b(글 쿼리가 북마크·좋아요 테이블을 직접 읽지 않는다): isBookmarked·isLiked 필터는 interaction에 글 id를 묻는 문장이
         // 하나 더 든다(글 쿼리 안의 서브쿼리였다). 로그인 피드 11 → 12
-        private const val FEED_INTERACTION_FILTER = 12L
+        private const val FEED_INTERACTION_FILTER = 13L
         private const val COMMENT_LIST = 5L
 
         // PR-8(댓글이 글 테이블을 직접 읽지 않는다): 내 댓글은 댓글과 글을 조인해 한 문장으로 읽던 것이 "댓글 읽기"와
@@ -384,13 +387,13 @@ class QueryCountBaselineIntegrationTest {
         // PR-9c(북마크함이 글 테이블을 직접 읽지 않는다): 최신순·오래된순은 북마크와 글을 조인해 한 문장으로 읽던 것이 "북마크 읽기"와
         // "post에 보이는 글 묻기"로 나뉘어 하나 더 든다(11 → 12, 폴더 안 12 → 13). 보이지 않는 글 때문에 쪽이 덜 차면 다시 읽는 만큼 더 든다.
         // 검색은 그대로다 - 건수와 정렬 키를 따로 읽던 두 문장이 "후보 북마크 읽기"와 "post가 후보를 정렬"로 바뀌었다
-        private const val BOOKMARK_LIST = 12L
-        private const val BOOKMARK_LIST_IN_FOLDER = 13L
-        private const val BOOKMARK_SEARCH = 12L
+        private const val BOOKMARK_LIST = 13L
+        private const val BOOKMARK_LIST_IN_FOLDER = 14L
+        private const val BOOKMARK_SEARCH = 14L
 
         // 제목순·열람순(검색 없음)도 검색과 같은 길이다 - "후보 북마크 읽기"와 "post가 후보를 정렬". 한 문장이던 때보다 하나 더 든다
-        private const val BOOKMARK_LIST_BY_TITLE = 12L
-        private const val BOOKMARK_SEARCH_IN_FOLDER = 13L
+        private const val BOOKMARK_LIST_BY_TITLE = 13L
+        private const val BOOKMARK_SEARCH_IN_FOLDER = 15L
 
         // 세션 1 + 회원 역할 1. 조인으로 한 번에 읽던 것을 나눠 읽는다(2단계 PR-7a, auth가 회원 테이블을 직접 보지 않는다)
         private const val SESSION_CHECK = 2L

@@ -120,10 +120,33 @@ object PostSearchQuery {
     }
 
     /**
-     * 토큰 중 하나라도 제목/설명/태그/AI 요약에 매칭되거나(키워드), semanticMatches에 이
-     * 글의 id가 있으면(의미) 포함. count/data 쿼리 공통 WHERE.
+     * 보는 사람의 메모 가운데 검색어에 걸린 글 id → 걸린 토큰 수. semanticMatches처럼 한 번만 계산해 건수·목록·점수가 함께 쓴다.
+     * 비로그인이거나 검색이 아니면 DB에 묻지 않는다. 한 사람의 메모만 읽으므로 글자 비교는 Kotlin에서 한다 - 응답의
+     * isMemoMatch와 같은 함수(countMemoTokens)를 써 둘이 갈라지지 않는다. 메모는 공유 임베딩에 넣지 않아 글자로만 걸린다.
      */
-    fun searchPredicate(cb: CriteriaBuilder, from: From<*, TablePost>, tokens: List<String>, semanticMatches: Map<UUID, Double> = emptyMap()): Predicate {
+    fun findMemoMatches(entityManager: EntityManager, viewerId: UUID?, tokens: List<String>): Map<UUID, Int> {
+        if (viewerId == null || tokens.isEmpty()) return emptyMap()
+
+        return entityManager.createQuery("SELECT m.postId, m.content FROM TablePostMemo m WHERE m.userId = :viewerId", Array<Any>::class.java)
+            .setParameter("viewerId", viewerId)
+            .resultList
+            .associate { (it[0] as UUID) to countMemoTokens(it[1] as String, tokens) }
+            .filterValues { it > 0 }
+    }
+
+    /** 메모에 든 토큰 수. 다른 칸과 같이 공백 제거본과 기호까지 제거한 본 가운데 하나에 들어 있으면 센다. */
+    fun countMemoTokens(memo: String, tokens: List<String>): Int {
+        val memoNorm = normalize(memo)
+        val memoStripped = memoNorm.replace(Regex(STRIP_CHARS), "")
+
+        return tokens.count { it in memoNorm || it in memoStripped }
+    }
+
+    /**
+     * 토큰 중 하나라도 제목/설명/태그/AI 요약에 매칭되거나(키워드), semanticMatches(의미)나 memoMatches(내 메모)에 이
+     * 글의 id가 있으면 포함. count/data 쿼리 공통 WHERE.
+     */
+    fun searchPredicate(cb: CriteriaBuilder, from: From<*, TablePost>, tokens: List<String>, semanticMatches: Map<UUID, Double> = emptyMap(), memoMatches: Map<UUID, Int> = emptyMap()): Predicate {
         val fields = SearchableFields(cb, from)
 
         val perToken =
@@ -137,14 +160,15 @@ object PostSearchQuery {
                 )
             }
         val keyword = cb.or(*perToken.toTypedArray())
-        return if (semanticMatches.isEmpty()) keyword else cb.or(keyword, from.get<UUID>("id").`in`(semanticMatches.keys))
+        val matchedIds = semanticMatches.keys + memoMatches.keys
+        return if (matchedIds.isEmpty()) keyword else cb.or(keyword, from.get<UUID>("id").`in`(matchedIds))
     }
 
     /**
      * 필드별 가중치 + 토큰 매칭 보너스 + 제목 완전일치/prefix 보너스 + 의미 유사도
-     * ((1-거리)*SEMANTIC_WEIGHT, semanticMatches에 없으면 0) 합산. ORDER BY 전용.
+     * ((1-거리)*SEMANTIC_WEIGHT, semanticMatches에 없으면 0) + 내 메모에 걸린 토큰마다 제목과 같은 점수 합산. ORDER BY 전용.
      */
-    fun relevanceScore(cb: CriteriaBuilder, from: From<*, TablePost>, tokens: List<String>, semanticMatches: Map<UUID, Double> = emptyMap()): Expression<Number> {
+    fun relevanceScore(cb: CriteriaBuilder, from: From<*, TablePost>, tokens: List<String>, semanticMatches: Map<UUID, Double> = emptyMap(), memoMatches: Map<UUID, Int> = emptyMap()): Expression<Number> {
         val fields = SearchableFields(cb, from)
 
         val terms = mutableListOf<Expression<out Number>>()
@@ -193,6 +217,11 @@ object PostSearchQuery {
             terms += caseExpr.otherwise(0.0)
         }
 
+        // 걸린 토큰 수가 같은 글끼리 묶는다 - 토큰은 MAX_TOKENS개까지라 식이 그보다 늘지 않는다
+        for ((count, ids) in memoMatches.keys.groupBy { memoMatches.getValue(it) }) {
+            terms += caseInt(cb, from.get<UUID>("id").`in`(ids), count * (TITLE_WEIGHT + TOKEN_MATCH_BONUS))
+        }
+
         return terms.fold(cb.literal<Number>(0)) { acc, term -> cb.sum(acc, term) }
     }
 
@@ -201,7 +230,7 @@ object PostSearchQuery {
      * 반올림해 보내 cursor 값이 실제 점수와 달라지고, 위로 반올림된 글이 다음 쪽에 다시 나온다(docs/PAGINATION.md §9.9).
      * asLong()은 SQL cast를 만들지만 JPA의 as()는 만들지 않는다. Postgres는 float8을 bigint로 cast할 때 반올림한다.
      */
-    fun relevanceKey(cb: CriteriaBuilder, from: From<*, TablePost>, tokens: List<String>, semanticMatches: Map<UUID, Double> = emptyMap()): Expression<Long> = (cb.prod(relevanceScore(cb, from, tokens, semanticMatches), cb.literal(SCORE_KEY_SCALE)) as JpaExpression<Number>).asLong()
+    fun relevanceKey(cb: CriteriaBuilder, from: From<*, TablePost>, tokens: List<String>, semanticMatches: Map<UUID, Double> = emptyMap(), memoMatches: Map<UUID, Int> = emptyMap()): Expression<Long> = (cb.prod(relevanceScore(cb, from, tokens, semanticMatches, memoMatches), cb.literal(SCORE_KEY_SCALE)) as JpaExpression<Number>).asLong()
 
     private fun caseInt(cb: CriteriaBuilder, cond: Predicate, weight: Int): Expression<Int> = cb.selectCase<Int>().`when`(cond, cb.literal(weight)).otherwise(cb.literal(0))
 

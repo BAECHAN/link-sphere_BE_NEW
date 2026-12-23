@@ -29,6 +29,7 @@ class PostResponseAssembler(
     private val postInteractionPort: PostInteractionPort,
     private val postCommentPort: PostCommentPort,
     private val categoryService: CategoryService,
+    private val postMemoRepository: PostMemoRepository,
 ) {
 
     /**
@@ -53,11 +54,15 @@ class PostResponseAssembler(
         // 글은 카테고리를 id로만 든다 - 이 쪽의 글에 붙은 id를 모아 이름을 한 번에 묻는다
         val categoryMap = categoriesById(posts.flatMap { it.categoryIds })
 
+        val memoMap = findMemos(postIds, currentUserId)
+
         return posts.map { post ->
             val postId = post.id ?: throw IllegalStateException("Post ID cannot be null")
             val author =
                 authorMap[post.userId]
                     ?: throw IllegalStateException("Member not found: ${post.userId}")
+            val memo = memoMap[postId]
+            val isMemoMatch = memo != null && PostSearchQuery.countMemoTokens(memo, searchTokens) > 0
             buildPostResponse(
                 post = post,
                 postId = postId,
@@ -65,7 +70,9 @@ class PostResponseAssembler(
                 categoryMap = categoryMap,
                 interaction = interactions.getValue(postId),
                 commentCount = commentCountMap[postId] ?: 0,
-                isSemanticMatch = searchTokens.isNotEmpty() && !PostSearchQuery.matchesKeywordLiterally(post, searchTokens),
+                isSemanticMatch = searchTokens.isNotEmpty() && !isMemoMatch && !PostSearchQuery.matchesKeywordLiterally(post, searchTokens),
+                memo = memo,
+                isMemoMatch = isMemoMatch,
             )
         }
     }
@@ -83,8 +90,12 @@ class PostResponseAssembler(
             categoryMap = categoriesById(post.categoryIds),
             interaction = postInteractionPort.getSummary(postId, currentUserId),
             commentCount = postCommentPort.countByPostId(postId),
+            memo = findMemos(listOf(postId), currentUserId)[postId],
         )
     }
+
+    // 메모는 쓴 사람에게만 싣는다. 비로그인이면 DB에 묻지 않는다
+    private fun findMemos(postIds: List<UUID>, viewerId: UUID?): Map<UUID, String> = viewerId?.let { postMemoRepository.findMemos(it, postIds) }.orEmpty().associate { it.postId to it.content }
 
     private fun categoriesById(ids: Collection<Long>): Map<Long, CategoryInfo> = categoryService.findCategoryInfosByIds(ids.toSet()).associateBy { it.id }
 
@@ -96,6 +107,8 @@ class PostResponseAssembler(
         interaction: PostInteractionSummary,
         commentCount: Int,
         isSemanticMatch: Boolean = false,
+        memo: String? = null,
+        isMemoMatch: Boolean = false,
     ): PostResponse = PostResponse(
         id = postId,
         url = post.url,
@@ -123,5 +136,7 @@ class PostResponseAssembler(
         ),
         author = author,
         isSemanticMatch = isSemanticMatch,
+        memo = memo,
+        isMemoMatch = isMemoMatch,
     )
 }

@@ -29,7 +29,8 @@ class PostRepositoryImpl : PostRepositoryCustom {
         val cb = entityManager.criteriaBuilder
         // 건수와 본 쿼리가 같은 후보 집합을 보도록 한 번만 계산한다
         val semanticMatches = PostSearchQuery.findSemanticMatches(entityManager, query.queryEmbedding)
-        val predicatesOf = { root: Root<TablePost>, criteria: AbstractQuery<*> -> buildPredicates(cb, root, criteria, query, semanticMatches) }
+        val memoMatches = PostSearchQuery.findMemoMatches(entityManager, query.currentUserId, PostSearchQuery.tokenize(query.search))
+        val predicatesOf = { root: Root<TablePost>, criteria: AbstractQuery<*> -> buildPredicates(cb, root, criteria, query, semanticMatches, memoMatches) }
 
         val total =
             if (withTotal) {
@@ -46,7 +47,7 @@ class PostRepositoryImpl : PostRepositoryCustom {
         val rows =
             fetchRows(entityManager, after, size + 1) { criteria ->
                 val root = criteria.from(TablePost::class.java)
-                val score = if (sort == PostListSort.RELEVANCE) SeekKey(PostSearchQuery.relevanceKey(cb, root, PostSearchQuery.tokenize(query.search), semanticMatches)) else null
+                val score = if (sort == PostListSort.RELEVANCE) SeekKey(PostSearchQuery.relevanceKey(cb, root, PostSearchQuery.tokenize(query.search), semanticMatches, memoMatches)) else null
                 KeysetSpec(listOfNotNull(score, SeekKey(root.get<Instant>("createdAt")), SeekKey(root.get<UUID>("id"))), predicatesOf(root, criteria))
             }
 
@@ -68,6 +69,7 @@ class PostRepositoryImpl : PostRepositoryCustom {
         val cb = entityManager.criteriaBuilder
         val semanticMatches = PostSearchQuery.findSemanticMatches(entityManager, queryEmbedding)
         val searchTokens = PostSearchQuery.tokenize(search)
+        val memoMatches = PostSearchQuery.findMemoMatches(entityManager, viewerId, searchTokens)
         // 검색 점수는 비싸고, 제목 앞부분은 계산식이라 파생 테이블에서 한 번만 계산한다. 최근 열람순은 조건을 WHERE에 바로 쓴다
         // (직접 측정, docs/PAGINATION.md §5.2 - 북마크 목록이 한 문장이던 때와 같은 선택이다).
         val fetchRows = if (order == PostRankOrder.RELEVANCE || order == PostRankOrder.TITLE) KeysetQuery::derivedRows else KeysetQuery::directRows
@@ -92,14 +94,14 @@ class PostRepositoryImpl : PostRepositoryCustom {
                             // 한 번도 안 본 글은 NULL → 아주 오래된 값으로 치환해 맨 뒤로 민다. NULL이면 비교에서 빠져 이어 읽지 못한다.
                             SeekKey(cb.coalesce(viewedAtSub, NEVER_VIEWED))
                         }
-                        PostRankOrder.RELEVANCE -> SeekKey(PostSearchQuery.relevanceKey(cb, root, searchTokens, semanticMatches))
+                        PostRankOrder.RELEVANCE -> SeekKey(PostSearchQuery.relevanceKey(cb, root, searchTokens, semanticMatches, memoMatches))
                         // 남은 값은 NONE이다. 값을 모두 적으면 컴파일러가 예외를 만드는 분기를 넣어 "저장소는 예외를 만들지 않는다" 규칙에 걸린다
                         else -> null
                     }
                 val predicates = mutableListOf<Predicate>(root.get<UUID>("id").`in`(candidateIds))
 
                 if (searchTokens.isNotEmpty()) {
-                    predicates.add(PostSearchQuery.searchPredicate(cb, root, searchTokens, semanticMatches))
+                    predicates.add(PostSearchQuery.searchPredicate(cb, root, searchTokens, semanticMatches, memoMatches))
                 }
 
                 predicates.add(cb.or(cb.equal(root.get<Boolean>("isPrivate"), false), cb.equal(root.get<UUID>("userId"), viewerId)))
@@ -124,6 +126,7 @@ class PostRepositoryImpl : PostRepositoryCustom {
         criteria: AbstractQuery<*>,
         query: PostListQuery,
         semanticMatches: Map<UUID, Double>,
+        memoMatches: Map<UUID, Int>,
     ): List<Predicate> {
         val predicates = mutableListOf<Predicate>()
 
@@ -150,10 +153,10 @@ class PostRepositoryImpl : PostRepositoryCustom {
             }
         }
 
-        // Search Filter (Title, Description, Tags, AI 요약) — 토큰 분리 후 OR 매칭 + 의미 매칭
+        // Search Filter (Title, Description, Tags, AI 요약) — 토큰 분리 후 OR 매칭 + 의미 매칭 + 내 메모
         val searchTokens = PostSearchQuery.tokenize(query.search)
         if (searchTokens.isNotEmpty()) {
-            predicates.add(PostSearchQuery.searchPredicate(cb, root, searchTokens, semanticMatches))
+            predicates.add(PostSearchQuery.searchPredicate(cb, root, searchTokens, semanticMatches, memoMatches))
         }
 
         // 작성자 필터(닉네임 검색) - 맞는 회원이 없으면(빈 집합) 결과가 없어야 한다. 조건을 빼면 전체 글이 나온다.
