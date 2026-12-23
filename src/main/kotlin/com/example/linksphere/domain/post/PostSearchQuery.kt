@@ -235,7 +235,7 @@ object PostSearchQuery {
     private fun caseInt(cb: CriteriaBuilder, cond: Predicate, weight: Int): Expression<Int> = cb.selectCase<Int>().`when`(cond, cb.literal(weight)).otherwise(cb.literal(0))
 
     /**
-     * 검색 결과 배지("의미로 찾았어요")용 - 이 글이 키워드로도 걸리는지 Kotlin에서 다시
+     * 검색 결과 배지("검색어와 의미가 비슷한 글이에요")용 - 이 글이 키워드로도 걸리는지 Kotlin에서 다시
      * 판정한다. SQL WHERE와는 별개 구현이지만 STRIP_CHARS/STRIP_CHARS_KEEP_COMMA 리터럴을
      * 그대로 재사용해 두 구현이 갈라지지 않게 한다. 페이지당 10건 수준이라 비용은
      * 무시할 만하다.
