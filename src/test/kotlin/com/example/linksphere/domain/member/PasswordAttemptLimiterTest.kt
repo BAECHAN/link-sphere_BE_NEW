@@ -49,6 +49,6 @@ class PasswordAttemptLimiterTest {
     fun `회원이 지워지면 로그인과 현재 비밀번호 확인 기록을 함께 지운다`() {
         limiter.clearMember(memberId, "TEST@example.com")
 
-        verify(repository).deleteByAttemptKeyIn(listOf(loginKey, "password-confirm:$memberId"))
+        verify(repository).deleteByAttemptKeyIn(listOf(loginKey, "admin-$loginKey", "password-confirm:$memberId"))
     }
 }

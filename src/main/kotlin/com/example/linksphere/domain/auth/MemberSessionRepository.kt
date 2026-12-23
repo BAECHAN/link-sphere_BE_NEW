@@ -50,6 +50,10 @@ interface MemberSessionRepository : JpaRepository<TableMemberSession, UUID> {
     @Query("SELECT COUNT(s) FROM TableMemberSession s WHERE s.familyId = :familyId AND s.revokedAt IS NULL AND s.refreshExpiresAt > :now")
     fun countActiveInFamily(@Param("familyId") familyId: UUID?, @Param("now") now: Instant?): Long
 
+    // 이 계열이 처음 로그인한 시각(MemberSessionService.rotate). 관리자 사이트의 로그인이 얼마나 됐는지 셀 때 쓴다.
+    @Query("SELECT MIN(s.createdAt) FROM TableMemberSession s WHERE s.familyId = :familyId")
+    fun findFamilyStartedAt(@Param("familyId") familyId: UUID?): Instant?
+
     // 이 회원의 살아 있는 세션 계열 id(MemberSessionService.findLiveFamilyIds). 알림 발송이 죽은 계열의 기기 토큰을 가려내는 데 쓴다.
     @Query("SELECT DISTINCT s.familyId FROM TableMemberSession s WHERE s.memberId = :memberId AND s.revokedAt IS NULL AND s.refreshExpiresAt > :now")
     fun findLiveFamilyIds(@Param("memberId") memberId: UUID?, @Param("now") now: Instant?): List<UUID>

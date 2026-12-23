@@ -24,7 +24,13 @@ sealed interface AccessTokenCheck {
     // 이 값을 fcm_tokens.session_family_id에 실어, 나중에 이 세션이 죽으면(로그아웃·
     // 재사용탐지·비밀번호변경) 그 기기의 FCM 토큰도 함께 무효화되게 한다.
     // role: 그 회원의 역할. SessionAuthenticationFilter가 역할의 권한을 Authentication에 싣는다(MemberRole).
-    data class Valid(val memberId: UUID, val familyId: UUID, val role: MemberRole) : AccessTokenCheck
+    // site: 로그인한 사이트. 관리자 권한은 관리자 사이트의 로그인에만 실린다(Permission.adminSiteOnly).
+    data class Valid(
+        val memberId: UUID,
+        val familyId: UUID,
+        val role: MemberRole,
+        val site: SessionSite = SessionSite.MEMBER,
+    ) : AccessTokenCheck
 
     data object Expired : AccessTokenCheck
 
@@ -45,9 +51,6 @@ class MemberSessionService(
     private val logger = LoggerFactory.getLogger(MemberSessionService::class.java)
 
     companion object {
-        private val ACCESS_TOKEN_VALIDITY = Duration.ofHours(1)
-        private val REFRESH_TOKEN_VALIDITY = Duration.ofDays(7)
-
         // 방금 회전된 refresh가 이 시간 안에 다시 오면 재사용 탐지 대신 새 토큰 쌍을 준다 -
         // 같은 브라우저의 여러 탭이 같은 refresh 쿠키를 거의 동시에 제시하는 경우(새 탭 여러 개를
         // 연달아 열기 등). 10초는 Supabase Auth의 reuse interval 기본값이다(Okta grace period
@@ -70,7 +73,7 @@ class MemberSessionService(
 
     /** 로그인 성공 시 새 세션(새 회전 계열)을 만든다. 부르기 전에 MemberService.holdSessionsIfPasswordUnchanged로 회원을 잠근다. */
     @Transactional
-    fun createSession(memberId: UUID): IssuedSession {
+    fun createSession(memberId: UUID, site: SessionSite = SessionSite.MEMBER): IssuedSession {
         val now = Instant.now()
         val rawAccess = SecureToken.generate()
         val rawRefresh = SecureToken.generate()
@@ -80,20 +83,21 @@ class MemberSessionService(
                 memberId = memberId,
                 accessTokenHash = SecureToken.hash(rawAccess),
                 refreshTokenHash = SecureToken.hash(rawRefresh),
-                accessExpiresAt = now.plus(ACCESS_TOKEN_VALIDITY),
-                refreshExpiresAt = now.plus(REFRESH_TOKEN_VALIDITY),
+                accessExpiresAt = now.plus(site.accessValidity),
+                refreshExpiresAt = now.plus(site.refreshValidity),
                 familyId = UUID.randomUUID(),
+                site = site,
             ),
         )
 
-        return IssuedSession(rawAccess, rawRefresh, REFRESH_TOKEN_VALIDITY.seconds)
+        return IssuedSession(rawAccess, rawRefresh, site.refreshValidity.seconds)
     }
 
     /**
      * POST /auth/refresh. 제시된 refresh 토큰을 소비하고 같은 회전 계열로 새 토큰 쌍을
      * 발급한다. refresh_expires_at은 연장하지 않고 원래 로그인 시점 값을 그대로 물려받는다
      * - 회전해도 세션의 절대 수명(7일)은 늘어나지 않는다. access_expires_at도 그 절대
-     * 수명을 넘지 않도록 상한을 둔다.
+     * 수명을 넘지 않도록 상한을 둔다. 관리자 사이트의 로그인은 쓰는 동안 늘어난다(SessionSite.maxLifetime).
      *
      * consumeRefreshIfActive의 "WHERE revoked_at IS NULL" 조건부 UPDATE로 소비 여부를
      * 원자적으로 확정한다(리포지토리 주석 참고) - 동시에 들어온 두 요청 중 하나만 이길 수
@@ -112,13 +116,19 @@ class MemberSessionService(
      *
      * @param accessTokenHint refresh 요청의 X-Access-Token(FE가 원 요청이 보낸 토큰을 싣는다). 있으면 발급 직전에
      *   그 토큰의 회원이 이 refresh의 회원과 같은지 확인한다(requireSameMember).
+     * @param site 갱신을 요청한 사이트. 다른 사이트에서 만든 refresh면 소비하지 않고 모르는 토큰과 같게 다룬다.
      */
     @Transactional
-    fun rotate(rawRefreshToken: String, accessTokenHint: String? = null): IssuedSession {
+    fun rotate(rawRefreshToken: String, accessTokenHint: String? = null, site: SessionSite = SessionSite.MEMBER): IssuedSession {
         val current =
             memberSessionRepository.findByRefreshTokenHash(SecureToken.hash(rawRefreshToken))
+                ?.takeIf { it.site == site }
                 ?: throw InvalidTokenException(INVALID_REFRESH_MESSAGE)
         memberService.holdSessions(current.memberId)
+
+        if (site.requiredRole != null && memberService.findRole(current.memberId) != site.requiredRole) {
+            throw InvalidTokenException(INVALID_REFRESH_MESSAGE)
+        }
 
         val now = Instant.now()
         if (current.refreshExpiresAt.isBefore(now)) {
@@ -184,19 +194,28 @@ class MemberSessionService(
     private fun issueInFamily(current: TableMemberSession, now: Instant): IssuedSession {
         val rawAccess = SecureToken.generate()
         val rawRefresh = SecureToken.generate()
+        val refreshExpiresAt = nextRefreshExpiresAt(current, now)
         memberSessionRepository.save(
             TableMemberSession(
                 memberId = current.memberId,
                 accessTokenHash = SecureToken.hash(rawAccess),
                 refreshTokenHash = SecureToken.hash(rawRefresh),
-                accessExpiresAt = minOf(now.plus(ACCESS_TOKEN_VALIDITY), current.refreshExpiresAt),
-                refreshExpiresAt = current.refreshExpiresAt,
+                accessExpiresAt = minOf(now.plus(current.site.accessValidity), refreshExpiresAt),
+                refreshExpiresAt = refreshExpiresAt,
                 familyId = current.familyId,
+                site = current.site,
             ),
         )
 
-        val remainingSeconds = Duration.between(now, current.refreshExpiresAt).seconds.coerceAtLeast(0)
+        val remainingSeconds = Duration.between(now, refreshExpiresAt).seconds.coerceAtLeast(0)
         return IssuedSession(rawAccess, rawRefresh, remainingSeconds)
+    }
+
+    private fun nextRefreshExpiresAt(current: TableMemberSession, now: Instant): Instant {
+        val maxLifetime = current.site.maxLifetime ?: return current.refreshExpiresAt
+        val startedAt = memberSessionRepository.findFamilyStartedAt(current.familyId) ?: current.createdAt
+
+        return minOf(now.plus(current.site.refreshValidity), startedAt.plus(maxLifetime))
     }
 
     /**
@@ -205,13 +224,17 @@ class MemberSessionService(
      * 쿠키가 가리키는 행 하나가 아니라 그 계열(= 이 브라우저의 로그인) 전체를 폐기한다 - 회전
      * 유예로 한 계열에 활성 행이 둘 이상일 수 있고, 회전 응답을 못 받은 브라우저는 이미 회전된
      * 행을 가리키는 쿠키로 로그아웃할 수 있다. 다른 기기는 계열이 달라 영향이 없다.
+     *
+     * @return 이번에 로그아웃된 회원. 이미 끝난 로그인이거나 다른 사이트의 쿠키면 null이다.
      */
     @Transactional
-    fun revokeByRefreshToken(rawRefreshToken: String?) {
-        if (rawRefreshToken.isNullOrBlank()) return
-        val session = memberSessionRepository.findByRefreshTokenHash(SecureToken.hash(rawRefreshToken)) ?: return
+    fun revokeByRefreshToken(rawRefreshToken: String?, site: SessionSite = SessionSite.MEMBER): UUID? {
+        if (rawRefreshToken.isNullOrBlank()) return null
+        val session = memberSessionRepository.findByRefreshTokenHash(SecureToken.hash(rawRefreshToken))?.takeIf { it.site == site } ?: return null
         memberService.holdSessions(session.memberId)
-        memberSessionRepository.revokeActiveInFamily(session.familyId, Instant.now())
+        val revoked = memberSessionRepository.revokeActiveInFamily(session.familyId, Instant.now())
+
+        return session.memberId.takeIf { revoked > 0 }
     }
 
     /** 로그아웃(전체 기기)·비밀번호변경·회원탈퇴에서 그 회원의 모든 세션을 끊을 때 쓴다. */
@@ -239,6 +262,8 @@ class MemberSessionService(
         // 역할은 살아 있는 세션일 때만 member에 묻는다(로그인한 요청마다 조회 1번). 회원 행이 없으면 세션도 FK cascade로 함께
         // 지워지므로 null은 오지 않지만, 온다면 모르는 토큰과 같게 다룬다.
         val role = memberService.findRole(session.memberId) ?: return AccessTokenCheck.Invalid
-        return AccessTokenCheck.Valid(session.memberId, session.familyId, role)
+        // 관리자 역할을 거두면 관리자 사이트의 로그인도 바로 끝난다
+        if (session.site.requiredRole != null && role != session.site.requiredRole) return AccessTokenCheck.Invalid
+        return AccessTokenCheck.Valid(session.memberId, session.familyId, role, session.site)
     }
 }

@@ -168,6 +168,9 @@ class MemberService(private val memberRepository: MemberRepository) {
     @Transactional(propagation = Propagation.MANDATORY)
     fun holdSessionsIfPasswordUnchanged(id: UUID, encodedPassword: String): Boolean = memberRepository.lockAndFindPassword(id) == encodedPassword
 
+    /** 지금 탈퇴를 신청한 상태인지. holdSessionsIfPasswordUnchanged로 잠근 뒤에 부르면 겹친 탈퇴 신청도 보인다. */
+    fun isDeletionRequested(id: UUID): Boolean = memberRepository.findDeletionRequestedAtById(id) != null
+
     // 이메일 인증 확인(AuthService.confirmEmailVerification)이 토큰을 소비한 뒤 호출한다.
     @Transactional
     fun markEmailVerified(id: UUID) {

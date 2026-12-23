@@ -11,6 +11,19 @@
 
 ### Added
 
+- `auth` 관리자만 로그인되는 관리자 사이트 로그인 API 추가
+  <details><summary>배경·구현</summary>
+
+  관리자 사이트가 회원과 같은 로그인 API를 불러, 일반 회원도 로그인된 뒤에야 막혔다. `POST /auth/admin/login`·`/refresh`·`/logout`을 따로
+  둔다. 관리자가 아니거나 탈퇴를 신청한 회원은 비밀번호가 맞아도 틀린 것과 똑같은 401을 받고 횟수와 잠금도 같다. 다르게 답하면 그 비밀번호가
+  맞다는 것이 드러난다. 관리자 사이트의 로그인은 35분 동안 갱신하지 않거나 8시간이 지나면 끝난다. 틀린 횟수는 일반 로그인과 따로 세고,
+  메일로 비밀번호를 재설정하면 함께 풀린다. 로그인·실패·로그아웃을 회원 번호와 IP와 함께 새 표 `admin_access_logs`에 남긴다. 일반 사이트의
+  로그인은 그대로다. 계획은 `docs/plans/2026-12-23-admin-login.md`. (`AdminAuthController.kt`(신규), `AdminAuthService.kt`(신규),
+  `SessionSite.kt`(신규), `AdminAccessLogService.kt`(신규), `MemberSessionService.kt`,
+  [PR #341](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/341))
+
+  </details>
+
 - `auth` 관리자 사이트 주소(`admin.linksphere.click`)에서 오는 요청을 허용
   <details><summary>배경·구현</summary>
 
@@ -129,6 +142,16 @@
   </details>
 
 ### Changed
+
+- `auth` 관리자 API는 관리자 사이트에서 로그인했을 때만 허용
+  <details><summary>배경·구현</summary>
+
+  관리자 역할이 있으면 일반 사이트에서 받은 토큰으로도 관리자 API를 부를 수 있었다. 일반 사이트의 로그인은 7일을 가고 접속 기록에도 남지
+  않는다. 로그인마다 어느 사이트에서 만들었는지 남기고(`member_sessions.site`), 관리자 권한은 관리자 사이트의 로그인에만 싣는다. 관리자 역할을
+  거두면 하던 로그인도 다음 요청에서 끝난다. 지금 운영에 관리자 회원이 없어 영향받는 사람은 없다. (`SessionAuthenticationFilter.kt`,
+  `Permission.kt`, [PR #341](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/341))
+
+  </details>
 
 - `fcm` 푸시 알림을 Firebase 등록 토큰 대신 FID로 보냄
   <details><summary>배경·구현</summary>
@@ -363,6 +386,9 @@
 
 ### Migration
 
+- DB: `db/migration/V15__add_site_to_member_sessions.sql`, `V16__create_admin_access_logs.sql`. 병합하면 배포가 승인을 기다린다. `member_sessions`에
+  기본값이 `MEMBER`인 열 하나를 더하고 새 표 하나를 만든다. `member_sessions`와 `members`를 잠깐 잠그고, 5초 안에 못 잠그면 실패로 끝난다. 옛 코드가
+  넣는 행은 기본값을 받아 그대로 동작하고, 코드만 되돌려도 된다. 관리자 앱의 새 로그인 화면은 이 버전이 배포된 뒤에만 나간다.
 - DB: `db/migration/V14__comment_post_memos_user.sql`. 병합하면 배포가 승인을 기다린다. `post_memos.user_id` 열의 설명 글만 바꾼다. 데이터와 구조는
   그대로라 옛 코드에 영향이 없고 되돌릴 것도 없다. 화면(FE)은 이 버전이 배포된 뒤에만 나간다. 거꾸로면 메모 저장이 404로 실패한다.
 - DB: `db/migration/V12__create_feed_bots.sql`, `V13__assign_feed_sources_to_bots.sql`. 병합하면 배포가 승인을 기다린다. 봇 회원 2명과 새 표 `feed_bots`를

@@ -34,7 +34,11 @@ class SessionAuthenticationFilter(private val memberSessionService: MemberSessio
             when (val result = memberSessionService.checkAccessToken(token)) {
                 is AccessTokenCheck.Valid -> {
                     // 권한은 회원 역할에서 온다(MemberRole.permissions) - 컨트롤러의 @PreAuthorize("hasAuthority(...)")가 검사한다.
-                    val authorities = result.role.permissions.map { SimpleGrantedAuthority(it.name) }
+                    // 관리자 권한은 관리자 사이트에서 로그인했을 때만 싣는다 - 일반 사이트의 로그인은 7일을 가고 관리자 로그인 기록에도 남지 않는다.
+                    val authorities =
+                        result.role.permissions
+                            .filter { !it.adminSiteOnly || result.site == SessionSite.ADMIN }
+                            .map { SimpleGrantedAuthority(it.name) }
                     val auth = UsernamePasswordAuthenticationToken(result.memberId.toString(), null, authorities)
                     // details에 familyId를 실어 SecurityUtils.getSessionFamilyId()로 꺼내 쓴다
                     // (FcmTokenController가 토큰 등록 시 사용) - principal은 getUserId()가

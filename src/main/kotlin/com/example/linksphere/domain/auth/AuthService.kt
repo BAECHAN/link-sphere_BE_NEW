@@ -73,6 +73,7 @@ class AuthService(
 
         // 가입한 줄 알고 여러 번 틀린 뒤 가입한 이메일은 이미 잠겨 있을 수 있다. 없던 회원이라 지킬 비밀번호가 없었다
         passwordAttemptLimiter.clearLogin(account.email)
+        passwordAttemptLimiter.clearAdminLogin(account.email)
 
         // 발송(토큰 생성 포함)이 실패해도 가입 자체는 성공해야 한다 - MailClient 자신도
         // 내부에서 예외를 삼키지만, 토큰 저장 등 그 앞단이 실패하는 경우까지 방어한다.
@@ -152,20 +153,18 @@ class AuthService(
 
     @Transactional
     fun login(request: LoginRequest, clientIP: String?): AuthResult {
-        val ipBucket = clientIP?.let { "login-fail:ip:$it" }
-        rateLimitService.requireNotExceeded(ipBucket, LOGIN_FAIL_IP_LIMIT, LOGIN_FAIL_IP_WINDOW)
+        requireLoginFailuresNotExceeded(clientIP)
         val attempt = passwordAttemptLimiter.consumeLogin(request.email)
 
         val member = memberService.findCredentialsByEmailOrNull(request.email)
         if (member == null) {
-            // 대조를 건너뛰면 없는 이메일만 응답이 빨라 가입 여부가 드러난다 - 결과는 쓰지 않는다
-            passwordEncoder.matches(request.password, absentMemberPassword)
-            rateLimitService.recordHit(ipBucket, LOGIN_FAIL_IP_WINDOW)
+            hasMatchingPassword(request.password, null)
+            recordLoginFailure(clientIP)
             throw PasswordAttemptLimiter.wrongPassword(attempt, "Invalid email or password")
         }
 
         if (!isCurrentPassword(request.password, member)) {
-            rateLimitService.recordHit(ipBucket, LOGIN_FAIL_IP_WINDOW)
+            recordLoginFailure(clientIP)
 
             // 비밀번호를 공개한 공유 계정(데모)은 계정 잠금을 걸지 않는다 - 누구나 아는 비밀번호라 잠그면 방문자만 막힌다.
             // IP 버킷은 그대로 기록해 한 IP의 반복 대입은 계속 막는다(MemberRole.sharedCredentials).
@@ -195,6 +194,27 @@ class AuthService(
         val session = memberSessionService.createSession(member.id)
         return AuthResult(session.accessToken, session.refreshToken, session.refreshExpiresInSeconds, deletionCancelled)
     }
+
+    /** 한 IP에서 로그인을 너무 많이 틀렸으면 던진다. 일반 로그인과 관리자 로그인을 합쳐서 센다 - 따로 세면 한 IP가 두 배로 시도한다. */
+    fun requireLoginFailuresNotExceeded(clientIP: String?) {
+        rateLimitService.requireNotExceeded(loginFailIPBucket(clientIP), LOGIN_FAIL_IP_LIMIT, LOGIN_FAIL_IP_WINDOW)
+    }
+
+    @Transactional
+    fun recordLoginFailure(clientIP: String?) {
+        rateLimitService.recordHit(loginFailIPBucket(clientIP), LOGIN_FAIL_IP_WINDOW)
+    }
+
+    /**
+     * [member]의 비밀번호가 맞는지. 회원이 없어도 대조는 한다 - 건너뛰면 없는 이메일만 응답이 빨라 가입 여부가 드러난다.
+     */
+    fun hasMatchingPassword(rawPassword: String, member: MemberCredentials?): Boolean {
+        val matched = passwordEncoder.matches(rawPassword, member?.encodedPassword ?: absentMemberPassword)
+
+        return matched && member != null
+    }
+
+    private fun loginFailIPBucket(clientIP: String?): String? = clientIP?.let { "login-fail:ip:$it" }
 
     // 회전(재사용 탐지 포함)은 MemberSessionService.rotate가 전담한다 - 실패 시
     // InvalidTokenException을 직접 던지므로 여기서 다시 감쌀 필요가 없다.
@@ -244,7 +264,7 @@ class AuthService(
 
     // 대조하는 동안 비밀번호가 바뀌었으면 옛 비밀번호다 - 틀린 것과 똑같이 다룬다. 통과하면 이 트랜잭션이 회원을 잠근 채로 이어진다
     private fun isCurrentPassword(rawPassword: String, member: MemberCredentials): Boolean {
-        if (!passwordEncoder.matches(rawPassword, member.encodedPassword)) {
+        if (!hasMatchingPassword(rawPassword, member)) {
             return false
         }
 

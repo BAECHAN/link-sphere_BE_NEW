@@ -18,6 +18,10 @@ interface MemberRepository : JpaRepository<TableMember, UUID> {
     @Query("SELECT m.role FROM TableMember m WHERE m.id = :id")
     fun findRoleById(@Param("id") id: UUID?): MemberRole?
 
+    // 엔티티로 읽으면 같은 트랜잭션이 앞에서 읽어 둔 옛값이 돌아와 컬럼만 읽는다(MemberService.isDeletionRequested)
+    @Query("SELECT m.deletionRequestedAt FROM TableMember m WHERE m.id = :id")
+    fun findDeletionRequestedAtById(@Param("id") id: UUID?): Instant?
+
     // 회원을 잠그고 지금 저장된 비밀번호 해시를 읽는다(MemberService.holdSessions). 엔티티로 읽으면 앞에서 읽어 둔 옛값이 돌아온다.
     // FOR UPDATE보다 약한 잠금이라, 이 회원의 글·댓글을 INSERT할 때 외래 키 검사가 거는 잠금과는 서로 기다리지 않는다.
     @Query(value = "SELECT password FROM members WHERE id = :id FOR NO KEY UPDATE", nativeQuery = true)
