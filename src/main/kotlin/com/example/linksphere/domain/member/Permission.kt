@@ -12,6 +12,7 @@ enum class Permission(val adminSiteOnly: Boolean = false) {
     ACCOUNT_PASSWORD_CHANGE, // PATCH /auth/account/password
     ACCOUNT_DELETE, // POST /auth/account/deletion
     SESSION_LOGOUT_ALL, // POST /auth/logout-all
+    ADMIN_POST_VIEW(adminSiteOnly = true), // GET /admin/post
     ADMIN_AI_ANALYSIS_VIEW(adminSiteOnly = true), // GET /admin/post/ai-status
     ADMIN_AI_ANALYSIS_RETRY(adminSiteOnly = true), // POST /admin/post/ai-analysis
 }

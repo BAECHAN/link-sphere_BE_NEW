@@ -1,6 +1,7 @@
 package com.example.linksphere.domain.post
 
 import com.example.linksphere.domain.admin.AdminActionService
+import com.example.linksphere.domain.member.MemberService
 import com.example.linksphere.support.PostgresIntegrationTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -29,7 +30,8 @@ import java.util.concurrent.TimeUnit
 // 돌고 끝나면 지운다(PostAIJobConcurrencyIntegrationTest와 같은 방식). 다른 테스트가 남긴 글이 있을 수 있어
 // 이 테스트가 만든 글의 id만 골라 비교한다.
 @PostgresIntegrationTest
-@Import(PostAIAdminService::class, AdminActionService::class)
+// PostAdminIntegrationTest와 같은 목록이라 Spring 환경 하나를 함께 쓴다
+@Import(PostAIAdminService::class, AdminActionService::class, PostAdminService::class, MemberService::class)
 @RecordApplicationEvents
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class PostAIAdminIntegrationTest {
@@ -205,11 +207,12 @@ class PostAIAdminIntegrationTest {
     ): UUID {
         val id = UUID.randomUUID()
         jdbc.update(
-            "INSERT INTO posts (id, user_id, url, title, ai_status, is_private, created_at, ai_requested_at) VALUES (?, ?, ?, '제목', ?, ?, ?, ?)",
+            "INSERT INTO posts (id, user_id, url, title, ai_status, ai_summary, is_private, created_at, ai_requested_at) VALUES (?, ?, ?, '제목', ?, ?, ?, ?, ?)",
             id,
             owner,
             "https://example.com/$id",
             status,
+            if (status == "COMPLETED") "요약" else null,
             isPrivate,
             at(createdAgo),
             requestedAgo?.let { at(it) },

@@ -41,8 +41,8 @@ class PostAIAdminController(private val postAIAdminService: PostAIAdminService) 
 
     @Operation(
         summary = "AI 분석 다시 요청",
-        description = "고른 글(1~10개)의 링크를 다시 읽어 분석하도록 맡긴다. 분석은 응답 뒤에 이어진다. 실패했거나 본문이 없었거나 멈춘 글만 " +
-            "맡기고(requestedIds), 이미 처리 중이거나 분석이 끝났거나 없는 글은 건너뛴다(skippedIds). 실패: 403 ACCESS_DENIED(관리자 사이트의 관리자 로그인이 아님) · " +
+        description = "고른 글(1~10개)의 링크를 다시 읽어 분석하도록 맡긴다. 분석은 응답 뒤에 이어진다. GET /admin/post 의 status 가 " +
+            "FAILED·SUMMARY_MISSING·NOT_ANALYZED·UNREACHABLE·STALLED 인 글만 맡기고(requestedIds), 나머지와 없는 글은 건너뛴다(skippedIds). 실패: 403 ACCESS_DENIED(관리자 사이트의 관리자 로그인이 아님) · " +
             "400 INVALID_INPUT(postIds 가 비었거나 10개를 넘음)",
     )
     @PreAuthorize("hasAuthority('ADMIN_AI_ANALYSIS_RETRY')")

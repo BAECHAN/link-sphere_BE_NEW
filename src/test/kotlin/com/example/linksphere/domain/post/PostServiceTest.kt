@@ -8,6 +8,7 @@ import com.example.linksphere.domain.interaction.PostInteractionAdapter
 import com.example.linksphere.domain.interaction.PostReactionRepository
 import com.example.linksphere.domain.interaction.TableBookmarkFolder
 import com.example.linksphere.domain.linkpreview.LinkPreviewService
+import com.example.linksphere.domain.linkpreview.PageContentFailure
 import com.example.linksphere.domain.linkpreview.SafeUrlValidator
 import com.example.linksphere.domain.linkpreview.UrlMetadata
 import com.example.linksphere.domain.linkpreview.UrlMetadataExtractor
@@ -437,7 +438,9 @@ class PostServiceTest {
         val url = "https://example.com/human-crawl-fail"
         val savedPost = TablePost(id = postId, userId = userId, url = url, title = "제목", isPrivate = false)
 
-        stubMetadataExtraction(url)
+        `when`(urlMetadataExtractor.extract(url)).thenReturn(
+            UrlMetadata("제목", null, null, emptyList(), null, contentFailure = PageContentFailure.SITE_BLOCKED),
+        )
         val savedPostCaptor = ArgumentCaptor.forClass(TablePost::class.java)
         `when`(postRepository.save(savedPostCaptor.capture())).thenReturn(savedPost)
         stubAssemblerResponse(postId)
@@ -445,6 +448,7 @@ class PostServiceTest {
         postService.createPost(userId, PostCreateRequest(url = url))
 
         assertEquals(AIStatus.NONE, savedPostCaptor.value.aiStatus)
+        assertEquals(AIStatusReason.SITE_BLOCKED, savedPostCaptor.value.aiStatusReason)
         verify(eventPublisher, never()).publishEvent(any())
     }
 
@@ -1343,5 +1347,54 @@ class PostServiceTest {
         postService.getPostsByCursor(null, null, "isMyPosts", "  ", null, 10, userId)
 
         verifyNoInteractions(memberService)
+    }
+
+    @Test
+    fun `updatePost 는 회원이 새로 분석하게 하면 관리자가 맡긴 기록과 지난 이유를 지운다`() {
+        fun update(request: PostUpdateRequest, metadata: UrlMetadata): TablePost {
+            val userId = UUID.randomUUID()
+            val postId = UUID.randomUUID()
+            val post = TablePost(
+                id = postId,
+                userId = userId,
+                url = "https://old.example.com",
+                title = "기존 제목",
+                aiStatus = AIStatus.NONE,
+                aiRequestedAt = Instant.EPOCH,
+                aiRetried = true,
+                aiStatusReason = AIStatusReason.CONTENT_TOO_SHORT,
+                aiContentLength = 26,
+            )
+            `when`(postRepository.findById(postId)).thenReturn(Optional.of(post))
+            `when`(postRepository.findByIdForUpdate(postId)).thenReturn(post)
+            `when`(urlMetadataExtractor.extract(request.url ?: post.url)).thenReturn(metadata)
+            `when`(postRepository.save(any())).thenReturn(post)
+            stubAssemblerResponse(postId)
+            postService.updatePost(postId, userId, request)
+            return post
+        }
+
+        val readable = UrlMetadata(title = "새 제목", description = null, ogImage = null, tags = emptyList(), pageContent = "본문")
+        val blocked = readable.copy(pageContent = null, contentFailure = PageContentFailure.SITE_BLOCKED)
+        val newUrl = PostUpdateRequest(url = "https://new.example.com")
+
+        val analyzed = update(newUrl, readable)
+        assertEquals(AIStatus.PENDING, analyzed.aiStatus)
+        assertEquals(false, analyzed.aiRetried)
+        assertEquals(null, analyzed.aiStatusReason)
+        assertEquals(null, analyzed.aiContentLength)
+
+        val unread = update(newUrl, blocked)
+        assertEquals(AIStatus.NONE, unread.aiStatus)
+        assertEquals(false, unread.aiRetried)
+        assertEquals(AIStatusReason.SITE_BLOCKED, unread.aiStatusReason)
+        assertEquals(null, unread.aiContentLength)
+        assertEquals(null, unread.aiRequestedAt)
+
+        // 링크가 그대로이고 본문도 못 읽었으면 관리자가 돌린 결과가 그대로다
+        val titleOnly = update(PostUpdateRequest(title = ""), blocked)
+        assertEquals(true, titleOnly.aiRetried)
+        assertEquals(AIStatusReason.CONTENT_TOO_SHORT, titleOnly.aiStatusReason)
+        assertEquals(26, titleOnly.aiContentLength)
     }
 }

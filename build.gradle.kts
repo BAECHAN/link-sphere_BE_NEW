@@ -331,6 +331,8 @@ tasks.register<Test>("integrationTest") {
     classpath = sourceSets.test.get().runtimeClasspath
     useJUnitPlatform { includeTags("integration") }
     shouldRunAfter(tasks.test)
+    // 설정이 다른 Spring 환경을 30개 넘게 한 프로세스에 띄워 둔다. Gradle의 기본 한도 512MB를 다 채워 메모리 부족으로 실패했다(2026-12-24)
+    maxHeapSize = "1g"
 }
 
 // PR CI(ci.yml "커버리지 보고")가 바뀐 파일의 커버리지를 PR에 보이려고, 단위·통합 테스트의 실행 데이터를 합친 리포트를 만든다.

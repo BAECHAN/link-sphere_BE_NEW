@@ -1,5 +1,7 @@
 package com.example.linksphere.domain.post
 
+import com.example.linksphere.domain.linkpreview.PageContentFailure
+import com.example.linksphere.domain.linkpreview.UrlMetadata
 import com.example.linksphere.global.job.JobPublisher
 import com.example.linksphere.infra.ai.GeminiClient
 import com.example.linksphere.infra.ai.dto.AIAnalysisResult
@@ -104,20 +106,21 @@ class PostAIJobConcurrencyIntegrationTest {
     fun `본문을 읽지 못한 글은 요약을 지우지 않고 본문 없음으로 남긴다`() {
         jdbc.update("UPDATE posts SET ai_summary = '옛 요약' WHERE id = ?", postId)
 
-        assertEquals(true, postAIResultProcessor.markWithoutContent(postId, URL))
+        assertEquals(true, postAIResultProcessor.markWithoutContent(postId, URL, TOO_SHORT))
 
         assertEquals("NONE", row()["ai_status"])
         assertEquals("옛 요약", row()["ai_summary"])
+        assertEquals("CONTENT_TOO_SHORT:26", jdbc.queryForObject("SELECT ai_status_reason || ':' || ai_content_length FROM posts WHERE id = ?", String::class.java, postId))
     }
 
     @Test
     fun `본문을 읽는 사이 링크가 바뀌었거나 분석이 끝난 글은 그대로 둔다`() {
-        assertEquals(false, postAIResultProcessor.markWithoutContent(postId, "https://example.com/old"))
+        assertEquals(false, postAIResultProcessor.markWithoutContent(postId, "https://example.com/old", TOO_SHORT))
         assertEquals("PENDING", row()["ai_status"])
 
         jdbc.update("UPDATE posts SET ai_status = 'COMPLETED' WHERE id = ?", postId)
 
-        assertEquals(false, postAIResultProcessor.markWithoutContent(postId, URL))
+        assertEquals(false, postAIResultProcessor.markWithoutContent(postId, URL, TOO_SHORT))
         assertEquals("COMPLETED", row()["ai_status"])
         assertEquals(null, postAIResultProcessor.findReanalysisTarget(postId))
     }
@@ -398,6 +401,8 @@ class PostAIJobConcurrencyIntegrationTest {
         const val CONTENT = "본문"
         const val LOCK_NOT_AVAILABLE = "55P03" // PostgreSQL lock_not_available
         val TAGS = listOf("크롤링")
+        val TOO_SHORT =
+            UrlMetadata(TITLE, null, null, emptyList(), null, contentFailure = PageContentFailure.CONTENT_TOO_SHORT, contentLength = 26)
         val RESULT = AIAnalysisResult(summary = "요약", tags = listOf("새태그"))
     }
 }

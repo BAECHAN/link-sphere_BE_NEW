@@ -1,5 +1,6 @@
 package com.example.linksphere.domain.post
 
+import com.example.linksphere.domain.linkpreview.UrlMetadata
 import jakarta.persistence.*
 import org.hibernate.annotations.DynamicUpdate
 import org.hibernate.annotations.JdbcTypeCode
@@ -57,4 +58,18 @@ class TablePost(
     var ogImageThumbnail: String? = null,
     // AI 분석을 마지막으로 맡긴 시각. PENDING으로 바꿀 때 함께 채운다. null이면 이 열이 생기기 전에 맡긴 글이라 createdAt으로 본다
     @Column(name = "ai_requested_at") var aiRequestedAt: Instant? = null,
-)
+    // 지금 링크를 관리자가 다시 맡긴 적이 있는지(PostRepository.claimForReanalysis). 회원이 새로 분석하게 하면 false로 돌린다
+    @Column(name = "ai_retried", nullable = false) var aiRetried: Boolean = false,
+    // aiStatus가 그렇게 된 이유와, 이유가 CONTENT_TOO_SHORT일 때 읽은 글자 수. 관리자 화면에만 보인다
+    @Enumerated(EnumType.STRING)
+    @Column(name = "ai_status_reason", length = 30)
+    var aiStatusReason: AIStatusReason? = null,
+    @Column(name = "ai_content_length") var aiContentLength: Int? = null,
+) {
+    /** 본문을 읽지 못해 분석할 수 없음을 이유와 함께 남긴다. */
+    fun markWithoutContent(metadata: UrlMetadata) {
+        aiStatus = AIStatus.NONE
+        aiStatusReason = metadata.contentFailure?.let(AIStatusReason::from)
+        aiContentLength = metadata.contentLength
+    }
+}

@@ -1,5 +1,6 @@
 package com.example.linksphere.domain.post
 
+import com.example.linksphere.domain.linkpreview.UrlMetadata
 import com.example.linksphere.domain.linkpreview.WeakTitleDetector
 import com.example.linksphere.infra.ai.dto.AIAnalysisResult
 import org.springframework.data.repository.findByIdOrNull
@@ -66,7 +67,8 @@ class PostAIResultProcessor(
 
         // 요약은 순수 폴백으로 둔다 — 이미 요약이 있는 글을 백필로 재분석해도 빈 요약이
         // 기존 값을 지우지 않는다(아래 제목·설명 폴백과 동일한 원칙).
-        result.summary?.takeIf { it.isNotBlank() }?.let { post.aiSummary = it }
+        val summary = result.summary?.takeIf { it.isNotBlank() }
+        summary?.let { post.aiSummary = it }
         post.tags = tags
 
         // 크롤링이 건진 값이 있으면 절대 덮지 않는다 — 순수 폴백. 분석하는 사이 사용자가 제목을 고쳤으면 그 제목이 짧아
@@ -85,26 +87,30 @@ class PostAIResultProcessor(
         }
 
         post.aiStatus = AIStatus.COMPLETED
+        post.aiStatusReason = if (summary == null) AIStatusReason.SUMMARY_EMPTY else null
+        post.aiContentLength = null
         postRepository.save(post)
         return PostEmbeddingText.document(post)
     }
 
     /** 실패를 남긴다. 남겼으면 true. */
     @Transactional
-    fun markFailed(postId: UUID, url: String): Boolean {
+    fun markFailed(postId: UUID, url: String, reason: AIStatusReason): Boolean {
         val post = findUnchanged(postId, url) ?: return false
 
         post.aiStatus = AIStatus.FAILED
+        post.aiStatusReason = reason
+        post.aiContentLength = null
         postRepository.save(post)
         return true
     }
 
-    /** 본문을 읽지 못해 분석할 수 없음을 남긴다. 이미 있는 요약은 그대로 둔다. 남겼으면 true. */
+    /** 본문을 읽지 못해 분석할 수 없음을 이유와 함께 남긴다. 이미 있는 요약은 그대로 둔다. 남겼으면 true. */
     @Transactional
-    fun markWithoutContent(postId: UUID, url: String): Boolean {
+    fun markWithoutContent(postId: UUID, url: String, metadata: UrlMetadata): Boolean {
         val post = findUnchanged(postId, url)?.takeIf { it.aiStatus == AIStatus.PENDING } ?: return false
 
-        post.aiStatus = AIStatus.NONE
+        post.markWithoutContent(metadata)
         postRepository.save(post)
         return true
     }

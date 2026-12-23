@@ -1,7 +1,9 @@
 package com.example.linksphere.domain.post
 
 import com.example.linksphere.global.job.JobPublisher
+import com.example.linksphere.infra.ai.GeminiAnswerException
 import com.example.linksphere.infra.ai.GeminiClient
+import com.example.linksphere.infra.ai.GeminiFailure
 import com.example.linksphere.infra.ai.dto.AIAnalysisResult
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -17,6 +19,8 @@ import org.mockito.Mockito.`when`
 import org.mockito.junit.jupiter.MockitoExtension
 import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
+import org.springframework.http.HttpStatus
+import org.springframework.web.client.HttpClientErrorException
 import java.util.Optional
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
@@ -287,5 +291,47 @@ class PostAIServiceTest {
         assertFalse(output.all.contains("비밀-"), output.all)
         assertTrue(output.all.contains("summaryLength: 5, tagCount: 1"), output.all)
         assertTrue(output.all.contains("요약 없이 부분 저장"), output.all)
+    }
+
+    @Test
+    fun `analyzePost는 실패한 이유를 남긴다`() {
+        val failures =
+            mapOf(
+                HttpClientErrorException(HttpStatus.TOO_MANY_REQUESTS) to AIStatusReason.AI_QUOTA_EXCEEDED,
+                GeminiAnswerException(GeminiFailure.REFUSED, "막힘") to AIStatusReason.AI_REFUSED,
+                GeminiAnswerException(GeminiFailure.TRUNCATED, "끊김") to AIStatusReason.AI_TRUNCATED,
+                RuntimeException("시간 초과") to AIStatusReason.AI_ERROR,
+            )
+
+        failures.forEach { (failure, reason) ->
+            val postId = UUID.randomUUID()
+            val target = post(title = "이미 좋은 제목입니다").apply { aiContentLength = 26 }
+            stubPost(postId, target)
+            // supplyAsync는 운영처럼 예외를 CompletionException으로 감싼다
+            `when`(geminiClient.analyzeContentAsync("이미 좋은 제목입니다", null, "본문 내용")).thenReturn(CompletableFuture.supplyAsync { throw failure })
+
+            postAIService.analyzePost(event(postId))
+
+            assertEquals(reason, target.aiStatusReason)
+            assertEquals(null, target.aiContentLength)
+        }
+    }
+
+    @Test
+    fun `analyzePost는 요약이 비었으면 그 이유를 남기고, 요약이 있으면 지난 이유를 지운다`() {
+        val postId = UUID.randomUUID()
+        val target = post(title = "이미 좋은 제목입니다").apply { aiSummary = "기존 요약" }
+        stubPost(postId, target)
+        `when`(geminiClient.analyzeContentAsync("이미 좋은 제목입니다", null, "본문 내용")).thenReturn(
+            CompletableFuture.completedFuture(AIAnalysisResult(summary = null, tags = listOf("새태그"))),
+            CompletableFuture.completedFuture(AIAnalysisResult(summary = "새 요약", tags = emptyList())),
+        )
+
+        postAIService.analyzePost(event(postId))
+        assertEquals(AIStatusReason.SUMMARY_EMPTY, target.aiStatusReason)
+
+        postAIService.analyzePost(event(postId))
+        assertEquals(null, target.aiStatusReason)
+        assertEquals("새 요약", target.aiSummary)
     }
 }

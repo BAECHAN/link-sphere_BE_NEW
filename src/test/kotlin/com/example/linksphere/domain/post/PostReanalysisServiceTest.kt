@@ -1,5 +1,6 @@
 package com.example.linksphere.domain.post
 
+import com.example.linksphere.domain.linkpreview.PageContentFailure
 import com.example.linksphere.domain.linkpreview.UrlMetadata
 import com.example.linksphere.domain.linkpreview.UrlMetadataExtractor
 import com.example.linksphere.global.job.JobPublisher
@@ -50,10 +51,12 @@ class PostReanalysisServiceTest {
     @Test
     fun `본문을 읽지 못하면 분석하지 않고 본문 없음으로 남긴다`() {
         givenPending(posts[0], content = null)
+        val metadata = UrlMetadata("제목", null, null, emptyList(), null, contentFailure = PageContentFailure.SITE_BLOCKED)
+        `when`(urlMetadataExtractor.extract(urlOf(posts[0]))).thenReturn(metadata)
 
         service.reanalyze(listOf(posts[0]))
 
-        verify(postAIResultProcessor).markWithoutContent(posts[0], urlOf(posts[0]))
+        verify(postAIResultProcessor).markWithoutContent(posts[0], urlOf(posts[0]), metadata)
         verifyNoInteractions(postAIService)
     }
 

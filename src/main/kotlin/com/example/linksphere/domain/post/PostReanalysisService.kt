@@ -64,10 +64,11 @@ class PostReanalysisService(
             return
         }
 
-        val content = urlMetadataExtractor.extract(target.url).pageContent
+        val metadata = urlMetadataExtractor.extract(target.url)
+        val content = metadata.pageContent
         if (content == null) {
-            logger.info("[AI] 다시 분석 - 본문을 읽지 못함 - postId: $postId")
-            postAIResultProcessor.markWithoutContent(postId, target.url)
+            logger.info("[AI] 다시 분석 - 본문을 읽지 못함 - postId: $postId, reason: ${metadata.contentFailure}")
+            postAIResultProcessor.markWithoutContent(postId, target.url, metadata)
             return
         }
 

@@ -114,6 +114,11 @@ class PostWriteProcessor(
                 isPrivate = request.isPrivate,
                 idempotencyKey = idempotencyKey,
             )
+
+        if (pageContent == null) {
+            newPost.markWithoutContent(metadata)
+        }
+
         val savedPost = postRepository.save(newPost)
 
         val shouldBookmark = request.bookmark || !request.folderIds.isNullOrEmpty()
@@ -217,10 +222,18 @@ class PostWriteProcessor(
             pageContent != null -> {
                 post.aiStatus = AIStatus.PENDING
                 post.aiRequestedAt = Instant.now()
+                post.aiRetried = false
+                post.aiStatusReason = null
+                post.aiContentLength = null
             }
             // 본문을 못 건진 새 링크는 NONE으로 되돌린다. 제목만 비운 경우엔 기존 상태를
             // 그대로 둔다 - COMPLETED를 NONE으로 강등시키면 백필 러너의 대상 판정이 흔들린다.
-            newUrl != null -> post.aiStatus = AIStatus.NONE
+            newUrl != null && metadata != null -> {
+                post.markWithoutContent(metadata)
+                // 옛 링크를 맡긴 기록이라 새 링크에는 맞지 않는다
+                post.aiRequestedAt = null
+                post.aiRetried = false
+            }
         }
 
         // og 이미지가 바뀌면(주소 변경·빈 og:image 채움) 옛 사본은 새 원본과 맞지 않는다. 같은 트랜잭션에서 사본 주소를 비우고

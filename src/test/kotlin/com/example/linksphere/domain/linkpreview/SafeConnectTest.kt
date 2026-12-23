@@ -1,6 +1,7 @@
 package com.example.linksphere.domain.linkpreview
 
 import com.example.linksphere.infra.youtube.YoutubeVideoClient
+import com.example.linksphere.infra.youtube.dto.YoutubeSnippet
 import com.sun.net.httpserver.HttpServer
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -10,10 +11,14 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
+import org.mockito.Mockito.doReturn
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.spy
+import org.mockito.Mockito.`when`
 import tools.jackson.databind.ObjectMapper
 import java.net.InetSocketAddress
 import java.net.SocketTimeoutException
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /**
@@ -149,5 +154,75 @@ class SafeConnectTest {
         responseHeaders.add("Content-Type", "text/html; charset=utf-8")
         sendResponseHeaders(status, body.size.toLong())
         responseBody.use { it.write(body) }
+    }
+
+    @Test
+    fun `extract는 본문을 얻지 못한 이유를 남긴다`() {
+        val failures =
+            mapOf(
+                401 to PageContentFailure.SITE_BLOCKED,
+                403 to PageContentFailure.SITE_BLOCKED,
+                429 to PageContentFailure.SITE_BLOCKED,
+                404 to PageContentFailure.PAGE_NOT_FOUND,
+                410 to PageContentFailure.PAGE_NOT_FOUND,
+                504 to PageContentFailure.SITE_TIMEOUT,
+                500 to PageContentFailure.SITE_ERROR,
+            )
+        val statuses = failures.keys.iterator()
+        val url = startServer { it.respondHtml(statuses.next(), "<html><body>${"가".repeat(2000)}</body></html>") }
+
+        failures.forEach { (status, failure) -> assertEquals(failure, extractor().extract(url).contentFailure, "$status") }
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.SECONDS)
+    fun `extract는 응답하지 않는 사이트를 시간 초과로 남긴다`() {
+        val release = CountDownLatch(1)
+        val url = startServer { release.await() }
+
+        try {
+            assertEquals(PageContentFailure.SITE_TIMEOUT, extractor().extract(url).contentFailure)
+        } finally {
+            release.countDown()
+        }
+    }
+
+    @Test
+    fun `YouTube는 API로 설명을 확인했을 때만 글자가 모자란 것으로 본다`() {
+        // 서버 IP에는 YouTube가 200으로 빈 껍데기를 준다
+        val page = "<html><head><meta property='og:title' content='영상'><meta property='og:image' content='https://i.ytimg.com/a.jpg'></head></html>"
+        val url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        val shellUrl = startServer { it.respondHtml(200, page) }
+
+        fun extractWith(snippet: YoutubeSnippet?): UrlMetadata {
+            val youtube = mock(YoutubeVideoClient::class.java)
+            val extractor = spy(UrlMetadataExtractor(ObjectMapper(), mock(SafeUrlValidator::class.java), youtube))
+            `when`(youtube.fetchSnippet(url)).thenReturn(snippet)
+            doReturn(extractor().safeConnect(shellUrl)).`when`(extractor).safeConnect(url)
+
+            return extractor.extract(url)
+        }
+
+        val unknown = extractWith(null)
+        val short = extractWith(YoutubeSnippet("영상", " 짧은 설명 ", null))
+
+        assertEquals(PageContentFailure.SITE_ERROR, unknown.contentFailure)
+        assertNull(unknown.contentLength)
+        assertEquals(PageContentFailure.CONTENT_TOO_SHORT, short.contentFailure)
+        assertEquals(5, short.contentLength)
+    }
+
+    @Test
+    fun `extract는 글자가 모자라면 읽은 글자 수를 함께 남기고, 본문이 있으면 이유를 비운다`() {
+        val bodies = listOf("가".repeat(26), "가".repeat(2000)).iterator()
+        val url = startServer { it.respondHtml(200, "<html><body>${bodies.next()}</body></html>") }
+
+        val short = extractor().extract(url)
+        val enough = extractor().extract(url)
+
+        assertEquals(PageContentFailure.CONTENT_TOO_SHORT, short.contentFailure)
+        assertEquals(26, short.contentLength)
+        assertNull(enough.contentFailure)
+        assertNull(enough.contentLength)
     }
 }

@@ -251,7 +251,12 @@ class GeminiClient(
         val text = response?.candidates?.firstOrNull()?.content?.parts?.joinToString("") { it.text }.orEmpty()
         val finishReason = response.finishReason()
 
-        check(finishReason == "STOP") { "Gemini 답이 끝까지 오지 않음 - finishReason: $finishReason, length: ${text.length}" }
+        if (finishReason != "STOP") {
+            throw GeminiAnswerException(
+                GeminiFailure.from(finishReason),
+                "Gemini 답이 끝까지 오지 않음 - finishReason: $finishReason, length: ${text.length}",
+            )
+        }
 
         // Jackson 예외 메시지에는 응답 조각이 들어갈 수 있다. 이 예외는 통째로 로그에 남으므로 원인으로 붙이지 않는다.
         val json = runCatching { jsonReader.readTree(text) }.getOrNull()
