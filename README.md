@@ -461,6 +461,7 @@ supabase:
 
 FCM을 사용하려면 `src/main/resources/firebase-service-account.json` 파일도 추가해야 합니다.
 로컬에서만 쓰는 파일입니다. 없으면 경고만 남기고 알림이 꺼집니다. 운영은 키 없이 인증합니다([docs/DEPLOY.md](docs/DEPLOY.md) 4-2).
+키는 Firebase Console > 프로젝트 설정 > 서비스 계정 > 새 비공개 키 생성에서 받습니다. 옛 키는 2026-12-23에 지워서 쓸 수 없습니다.
 
 ### 2. 실행
 
