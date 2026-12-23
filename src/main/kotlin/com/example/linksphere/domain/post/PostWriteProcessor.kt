@@ -111,6 +111,7 @@ class PostWriteProcessor(
                 categoryIds = categoryIds,
                 ogImage = metadata.ogImage,
                 aiStatus = if (pageContent != null) AIStatus.PENDING else AIStatus.NONE,
+                aiRequestedAt = if (pageContent != null) Instant.now() else null,
                 isPrivate = request.isPrivate,
                 idempotencyKey = idempotencyKey,
             )
@@ -214,7 +215,10 @@ class PostWriteProcessor(
         // 요약이 남는다. URL 변경 경로는 위에서 이미 aiSummary를 리셋했다.
         val pageContent = metadata?.pageContent
         when {
-            pageContent != null -> post.aiStatus = AIStatus.PENDING
+            pageContent != null -> {
+                post.aiStatus = AIStatus.PENDING
+                post.aiRequestedAt = Instant.now()
+            }
             // 본문을 못 건진 새 링크는 NONE으로 되돌린다. 제목만 비운 경우엔 기존 상태를
             // 그대로 둔다 - COMPLETED를 NONE으로 강등시키면 백필 러너의 대상 판정이 흔들린다.
             newUrl != null -> post.aiStatus = AIStatus.NONE

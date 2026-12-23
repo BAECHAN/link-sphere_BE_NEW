@@ -17,6 +17,9 @@ data class PostContentCrawledEvent(
     val url: String? = null,
 )
 
+// 관리자가 AI 분석을 다시 맡겼다(PostAIAdminService). 본문은 아직 읽지 않았다 - PostReanalysisService가 커밋 뒤 듣고 잡에 맡겨 읽는다.
+data class PostReanalysisRequestedEvent(val postIds: List<UUID>)
+
 // 글의 og_image가 바뀌었다(등록·주소 변경·빈 og:image 채움·삭제). OGThumbnailService가 커밋 뒤 듣고 옛 사본을 지운 뒤 새 사본 잡을
 // 맡긴다. 삭제면 ogImage가 null, 새 글이면 previousOGImage가 null이다
 data class PostOGImageChangedEvent(

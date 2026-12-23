@@ -14,6 +14,7 @@ import org.springframework.core.annotation.AnnotatedElementUtils
 import org.springframework.core.type.filter.AnnotationTypeFilter
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.security.core.Authentication
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import java.lang.reflect.AnnotatedElement
 import java.lang.reflect.Method
 import java.lang.reflect.ParameterizedType
 import java.security.Principal
@@ -35,6 +37,7 @@ import kotlin.reflect.jvm.kotlinFunction
  *   엔드포인트는 Security가 인증을 보장하므로 non-null이다
  * - 응답은 `ApiResponse`로 감싼다. data에 이름 없는 `Map`을 쓰지 않는다(OpenAPI 스키마 이름이 생기지 않는다)
  * - `ResponseEntity<ApiResponse<…>>`는 응답 헤더(쿠키·캐시)를 붙이는 엔드포인트만 쓴다
+ * - `/admin`으로 시작하는 엔드포인트에는 `@PreAuthorize`를 붙인다
  * - 본문 status가 201이면 HTTP 상태도 201이다(`@ResponseStatus(HttpStatus.CREATED)`) - 반대도 같다
  *
  * 마지막 두 규칙은 메서드 본문(어떤 상수를 읽고 어떤 빌더 메서드를 부르는지)을 봐야 해서 ArchUnit 임포터로 바이트코드를 본다.
@@ -158,6 +161,26 @@ class ControllerSignatureRulesTest {
                 .map { (controller, method) -> "${controller.simpleName}.${method.name}" }
 
         assertNoViolations(violations, "본문이 필요한 삭제는 POST /<자원>/deletion으로 만든다(예: POST /auth/account/deletion)")
+    }
+
+    // SecurityConfig는 로그인했는지만 본다. 빠뜨리면 모든 회원이 관리자 API를 부를 수 있다
+    @Test
+    fun `admin으로 시작하는 엔드포인트에는 @PreAuthorize가 있다`() {
+        val adminEndpoints = endpoints().filter { (controller, method) -> pathsOf(controller, method).any { it.startsWith("/admin") } }
+        val violations =
+            adminEndpoints
+                .filterNot { (controller, method) ->
+                    method.isAnnotationPresent(PreAuthorize::class.java) || controller.isAnnotationPresent(PreAuthorize::class.java)
+                }.map { (controller, method) -> "${controller.simpleName}.${method.name}" }
+
+        assertTrue(adminEndpoints.isNotEmpty(), "/admin 엔드포인트를 하나도 찾지 못했다 - 경로를 읽는 방법을 확인한다.")
+        assertNoViolations(violations, "@PreAuthorize(\"hasAuthority('ADMIN_…')\")를 붙인다(docs/BE-ARCHITECTURE.md §5 \"역할·권한\")")
+    }
+
+    private fun pathsOf(controller: Class<*>, method: Method): List<String> {
+        fun paths(element: AnnotatedElement) = AnnotatedElementUtils.findMergedAnnotation(element, RequestMapping::class.java)?.path?.toList().orEmpty().ifEmpty { listOf("") }
+
+        return paths(controller).flatMap { base -> paths(method).map { "/" + (base + it).trimStart('/') } }
     }
 
     private fun hasConstraints(type: Class<*>): Boolean = type.declaredFields.any { field ->

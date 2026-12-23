@@ -26,8 +26,8 @@ import java.util.UUID
  * (PostAIBackfillRunner 클래스 주석 참고). title·description을 먼저 덮어써 저장한 뒤에
  * analyzePost를 호출해야 그 안의 WeakTitleDetector 판정이 새 title을 보고 동작한다.
  *
- * OGImageBackfillRunner/PostAIBackfillRunner와 동일하게 dry-run이 기본이며, 관리자 API가
- * 없는 이 코드베이스에서 admin 성격의 작업은 로컬 실행 도구로만 노출한다.
+ * OGImageBackfillRunner/PostAIBackfillRunner와 동일하게 dry-run이 기본이며, 이 작업의
+ * 관리자 API는 없어 로컬 실행 도구로만 노출한다.
  *
  * 실행: ./gradlew bootRun --args='--spring.profiles.active=secret,post-locale-backfill --post-id=<uuid-or-prefix>,<uuid-or-prefix>'
  *      (dry-run, 보고만)

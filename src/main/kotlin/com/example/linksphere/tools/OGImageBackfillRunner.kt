@@ -26,8 +26,8 @@ import java.util.UUID
  * 새 og:image가 실제로 살아있는지는 이 도구가 검증하지 않는다 - 매번 새 HTTP 클라이언트를
  * 두는 대신, dry-run으로 출력된 신규 URL을 --commit 전에 직접 curl로 확인하는 것을 전제로 한다.
  *
- * OrphanImageCleanupRunner/PostAIBackfillRunner와 동일하게 dry-run이 기본이며, 관리자 API가
- * 없는 이 코드베이스에서 admin 성격의 작업은 로컬 실행 도구로만 노출한다.
+ * OrphanImageCleanupRunner/PostAIBackfillRunner와 동일하게 dry-run이 기본이며, 이 작업의
+ * 관리자 API는 없어 로컬 실행 도구로만 노출한다.
  *
  * 실행: ./gradlew bootRun --args='--spring.profiles.active=secret,og-image-backfill --post-id=<uuid>,<uuid>'
  *      (dry-run, 보고만)
