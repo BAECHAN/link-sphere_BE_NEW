@@ -46,6 +46,8 @@ class PostResponseAssemblerTest {
 
     @Mock private lateinit var bookmarkFolderRepository: BookmarkFolderRepository
 
+    @Mock private lateinit var postMemoRepository: PostMemoRepository
+
     private lateinit var assembler: PostResponseAssembler
 
     // 좋아요·북마크는 interaction의 PostInteractionAdapter가 읽는다. 실제 구현에 mock 저장소를 물려 응답에 실리는 값과
@@ -58,6 +60,7 @@ class PostResponseAssemblerTest {
                 postInteractionPort = PostInteractionAdapter(bookmarkRepository, bookmarkFolderItemRepository, bookmarkFolderRepository, postReactionRepository),
                 postCommentPort = postCommentPort,
                 categoryService = categoryService,
+                postMemoRepository = postMemoRepository,
             )
     }
 

@@ -83,7 +83,7 @@ flowchart TD
 | 글 삭제(og 이미지 있음) | (행이 지워짐) | 이전 주소의 사본 지우기 |
 | 비공개 전환, og 이미지가 그대로인 수정 | — | 없음 |
 
-"바뀜"은 앞뒤 공백 값을 null로 보고 비교한다(`PostWriteProcessor.kt:214`). 사본 지우기 실패는 로그만 남기고 요청을 막지 않는다 — 남은
+"바뀜"은 앞뒤 공백 값을 null로 보고 비교한다(`PostWriteProcessor.kt:225`). 사본 지우기 실패는 로그만 남기고 요청을 막지 않는다 — 남은
 파일은 아무 글도 가리키지 않을 뿐이다.
 
 ### 5-2. 늦게 끝난 잡을 버리는 방법
@@ -160,7 +160,7 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
 | null | 사본이 없다(아직 안 만듦, 못 만듦, 줄여도 원본보다 작지 않음, 저장 꺼짐). FE는 `og_image` 원본을 그린다 |
 | `https://linksphere.click/og-thumbnails/…` | 지금 `og_image`로 만든 사본의 절대 주소 |
 
-글 응답(`PostResponse`)은 `ogImage` 옆에 `ogImageThumbnail`(null 허용)을 낸다(`PostResponseAssembler.kt:107`). 공유 미리보기(`/og/post/{id}`),
+글 응답(`PostResponse`)은 `ogImage` 옆에 `ogImageThumbnail`(null 허용)을 낸다(`PostResponseAssembler.kt:120`). 공유 미리보기(`/og/post/{id}`),
 댓글의 링크 카드, 링크 미리보기는 계속 `og_image`를 쓴다.
 
 ## 7. 운영 파라미터
@@ -195,8 +195,8 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
 
 | 순서도 단계 | 파일 | 재배포 필요 |
 | --- | --- | --- |
-| 등록 때 이벤트 | `domain/post/PostWriteProcessor.kt:124` | 예 |
-| 수정 때 비교·사본 주소 비우기·이벤트 | `domain/post/PostWriteProcessor.kt:214-216`, `:237-238` | 예 |
+| 등록 때 이벤트 | `domain/post/PostWriteProcessor.kt:134` | 예 |
+| 수정 때 비교·사본 주소 비우기·이벤트 | `domain/post/PostWriteProcessor.kt:225-227`, `:257-258` | 예 |
 | 삭제 때 이벤트 | `domain/post/PostService.kt:301` | 예 |
 | 커밋 뒤 옛 사본 지우기·잡 맡기기 | `domain/post/OGThumbnailService.kt:68`(`onPostOGImageChanged`) | 예 |
 | 잡 처리기 | `domain/post/OGThumbnailJobHandler.kt` | 예 |
@@ -206,7 +206,7 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
 | 저장 | `global/storage/ThumbnailStorage.kt`, `infra/aws/S3ThumbnailStorage.kt` | 예 |
 | 조회·갱신 쿼리 | `domain/post/PostRepository.kt:116-136` | 예 |
 | 소급 | `domain/post/OGThumbnailBackfillService.kt:44`, `OGThumbnailBackfillJobHandler.kt` | 예 |
-| 응답 필드 | `domain/post/PostDTO.kt:75`, `PostResponseAssembler.kt:107` | 예 |
+| 응답 필드 | `domain/post/PostDTO.kt:82`, `PostResponseAssembler.kt:120` | 예 |
 | FE가 사본을 고르는 곳 | FE `PostCard`(FE 계획 PR 4) | FE 별도 배포 |
 
 **이렇게 고치려면**

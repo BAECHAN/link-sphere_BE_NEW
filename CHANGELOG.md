@@ -11,6 +11,19 @@
 
 ### Added
 
+- `post` 내 글에 나만 보는 메모를 적고 그 메모로 검색
+  <details><summary>배경·구현</summary>
+
+  식당 글을 저장해 두고 `생신`으로 찾았는데 나오지 않았다. 글에 저장된 글자가 식당 이름뿐이었고, 저장한 이유를 적을 칸이 없었다. 글을
+  등록·수정할 때 한 줄 메모(`memo`, 200자)를 받아 새 표 `post_memos`에 둔다. 피드와 북마크함 검색은 보는 사람의 메모도 함께 찾고, 걸린 단어마다
+  제목과 같은 점수를 준다. 메모는 쓴 사람의 응답에만 실리고, 메모로 걸린 글은 `isMemoMatch`로 알린다. 남과 비로그인에게는 메모도, 메모로 찾은
+  글도 나가지 않는다. AI 분석·임베딩·로그에는 넣지 않아 의미 검색으로는 찾지 못한다. 수정에서 `memo`를 안 보내면 그대로 두고 빈 글자를 보내면
+  지운다. 링크를 바꿔도 메모는 남는다. 로그인한 사람의 목록·상세는 조회문이 1개, 검색은 2개 는다. 화면은 FE에서 따로 배포한다. 계획은
+  `docs/plans/2026-12-23-post-memo.md`. (`PostWriteProcessor.kt`, `PostSearchQuery.kt`, `PostResponseAssembler.kt`, `PostMemoRepository.kt`(신규),
+  [PR #336](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/336))
+
+  </details>
+
 - `post` 글 목록에 닉네임이 정확히 같은 작성자의 글만 거르는 author 파라미터 추가
   <details><summary>배경·구현</summary>
 
@@ -292,6 +305,9 @@
 
 ### Migration
 
+- DB: `db/migration/V8__create_post_memos.sql`. 병합하면 배포가 승인을 기다린다. 새 표 `post_memos` 하나만 만든다. 외래 키를 붙이는 동안 `members`와
+  `posts`를 잠깐 잠그고, 5초 안에 못 잠그면 실패로 끝난다. 지금 도는 코드는 이 표를 쓰지 않아 영향이 없다. 코드만 되돌려도 되고, 그때 표는
+  쓰이지 않고 남는다. 화면(FE)은 이 버전이 배포된 뒤에만 나간다. 거꾸로면 적은 메모가 저장되지 않고 사라진다. 되돌릴 때는 FE를 먼저 되돌린다.
 - DB: `db/migration/V5__create_notifications.sql`, `V6__link_notifications_to_comments.sql`, `V7__fill_recent_notifications.sql`. 병합하면 배포가
   승인을 기다린다. 새 표 `notifications`를 만들고 최근 90일의 댓글(2026-12-21 기준 20건)을 읽은 상태로 채운다. 외래 키를 붙이는 동안
   `members`와 `comments`를 잠깐 잠그고, 5초 안에 못 잠그면 실패로 끝난다. 지금 도는 코드는 이 표를 쓰지 않아 영향이 없다. SQL을 실행하고 새

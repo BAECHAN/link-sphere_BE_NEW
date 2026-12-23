@@ -119,8 +119,52 @@ class PostSearchIntegrationTest {
         assertEquals(listOf(backslash), search("\\").content.map { it.id })
     }
 
-    private fun search(keyword: String, after: List<Comparable<*>>? = null, size: Int = 20) = postRepository.findPostsAfter(
-        PostListQuery(currentUserId = null, search = keyword),
+    // 메모는 쓴 사람만 본다 - 남의 검색에 걸리면 글자가 보이지 않아도 메모에 무엇이 적혔는지 드러난다
+    @Test
+    fun `메모에만 있는 단어로 찾으면 쓴 사람에게만 그 글이 나온다`() {
+        val place = insertPost("한빛식당", hoursAgo = 1)
+        val other = UUID.randomUUID()
+        jdbc.update("INSERT INTO members (id) VALUES (?)", other)
+        insertMemo(place, "부모님 생 신 때 갈 곳")
+
+        val mine = search("생신", viewer = owner)
+
+        assertEquals(listOf(place), mine.content.map { it.id })
+        assertEquals(1L, mine.total)
+        assertEquals(emptyList<UUID>(), search("생신", viewer = other).content.map { it.id })
+        assertEquals(emptyList<UUID>(), search("생신", viewer = null).content.map { it.id })
+    }
+
+    @Test
+    fun `메모에 걸린 글은 설명에만 걸린 글보다 먼저 나온다`() {
+        val described = insertPost("제목 하나", hoursAgo = 1)
+        jdbc.update("UPDATE posts SET description = '생신 이야기' WHERE id = ?", described)
+        val noted = insertPost("제목 둘", hoursAgo = 2)
+        insertMemo(noted, "생신")
+
+        assertEquals(listOf(noted, described), search("생신", viewer = owner).content.map { it.id })
+    }
+
+    @Test
+    fun `메모로 걸린 글도 쪽을 넘길 때 빠지거나 겹치지 않는다`() {
+        val expected = (1..5).map { hours -> insertPost("글 $hours", hoursAgo = hours).also { insertMemo(it, if (hours % 2 == 0) "생신 식당" else "생신") } }
+        val found = mutableListOf<UUID?>()
+        var after: List<Comparable<*>>? = null
+
+        do {
+            val page = search("생신 식당", after, size = 2, viewer = owner)
+            found += page.content.map { it.id }
+            after = page.nextKeys
+        } while (after != null)
+
+        // 두 단어가 모두 걸린 글(2·4시간 전)이 먼저다
+        assertEquals(listOf(expected[1], expected[3], expected[0], expected[2], expected[4]), found)
+    }
+
+    private fun insertMemo(post: UUID, content: String) = jdbc.update("INSERT INTO post_memos (user_id, post_id, content) VALUES (?, ?, ?)", owner, post, content)
+
+    private fun search(keyword: String, after: List<Comparable<*>>? = null, size: Int = 20, viewer: UUID? = null) = postRepository.findPostsAfter(
+        PostListQuery(currentUserId = viewer, search = keyword),
         sort = PostListSort.RELEVANCE,
         after = after,
         size = size,

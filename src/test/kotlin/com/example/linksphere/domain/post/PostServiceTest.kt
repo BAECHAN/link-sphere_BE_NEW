@@ -94,6 +94,8 @@ class PostServiceTest {
 
     @Mock private lateinit var postReactionRepository: PostReactionRepository
 
+    @Mock private lateinit var postMemoRepository: PostMemoRepository
+
     private lateinit var postService: PostService
 
     // 글 등록 때의 북마크 저장은 interaction의 PostInteractionAdapter가 맡는다. 실제 구현에 mock 저장소를 물려 "어느 폴더를
@@ -116,7 +118,7 @@ class PostServiceTest {
                 memberService = memberService,
                 linkPreviewService = linkPreviewService,
                 // 등록·수정의 저장 규칙도 실제 구현에 mock 저장소를 물려 예전과 같은 단언으로 본다
-                postWriteProcessor = PostWriteProcessor(postRepository, categoryService, postInteractionPort, postResponseAssembler, eventPublisher, advisoryLock),
+                postWriteProcessor = PostWriteProcessor(postRepository, categoryService, postInteractionPort, postResponseAssembler, eventPublisher, advisoryLock, postMemoRepository),
                 rateLimitService = rateLimitService,
             )
     }

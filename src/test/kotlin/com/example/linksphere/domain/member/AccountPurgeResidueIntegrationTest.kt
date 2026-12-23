@@ -86,6 +86,7 @@ class AccountPurgeResidueIntegrationTest {
             jdbc.update("INSERT INTO post_reactions (user_id, post_id) VALUES (?, ?)", member, post)
             jdbc.update("INSERT INTO comment_reactions (user_id, comment_id) VALUES (?, ?)", member, comment)
             jdbc.update("INSERT INTO post_views (user_id, post_id) VALUES (?, ?)", member, post)
+            jdbc.update("INSERT INTO post_memos (user_id, post_id, content) VALUES (?, ?, 'm')", member, post)
             jdbc.update("INSERT INTO fcm_tokens (user_id, token) VALUES (?, ?)", member, "token-$member")
             jdbc.update("INSERT INTO notifications (id, recipient_id, type, post_id, comment_id, created_at) VALUES (gen_random_uuid(), ?, 'COMMENT', ?, ?, now())", member, post, comment)
             jdbc.update(
@@ -173,7 +174,7 @@ class AccountPurgeResidueIntegrationTest {
 
         // 영구 삭제가 비워야 하는 테이블. 회원 데이터를 담는 테이블이 새로 생기면 여기에 더한다
         private val PURGED_TABLES =
-            listOf("bookmark_folder_items", "bookmark_folders", "bookmarks", "post_reactions", "comment_reactions", "post_views", "fcm_tokens", "notifications")
+            listOf("bookmark_folder_items", "bookmark_folders", "bookmarks", "post_reactions", "comment_reactions", "post_views", "post_memos", "fcm_tokens", "notifications")
 
         // 회원 번호 열의 이름이 user_id가 아닌 테이블
         private val MEMBER_COLUMNS = mapOf("notifications" to "recipient_id")

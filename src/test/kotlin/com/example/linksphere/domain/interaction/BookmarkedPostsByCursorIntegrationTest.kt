@@ -97,6 +97,19 @@ class BookmarkedPostsByCursorIntegrationTest {
         }
     }
 
+    @Test
+    fun `메모에만 있는 단어로 북마크함을 찾으면 내 메모가 붙은 글만 나온다`() {
+        val mine = insertPost("한빛식당", owner = me)
+        bookmark(mine, TIED, inFolder = true)
+        jdbc.update("INSERT INTO bookmarks (user_id, post_id) VALUES (?, ?)", other, mine)
+        jdbc.update("INSERT INTO post_memos (user_id, post_id, content) VALUES (?, ?, '부모님 생신 때 갈 곳')", me, mine)
+
+        val found = bookmarkFolderService.getBookmarkedPostsByCursor(me, "all", null, "생신", null, 20)
+
+        assertEquals(listOf(mine), found.content.map { it.id })
+        assertEquals(0, bookmarkFolderService.getBookmarkedPostsByCursor(other, "all", null, "생신", null, 20).content.size)
+    }
+
     // 검색 중 기본 정렬은 관련도순이다. 점수 식을 SQL로 다시 쓰지 않고, 한 번에 받은 순서와 쪽을 넘긴 순서가 같은지와 걸린 글의 집합을 본다
     @ParameterizedTest
     @ValueSource(strings = ["all", "folder"])
