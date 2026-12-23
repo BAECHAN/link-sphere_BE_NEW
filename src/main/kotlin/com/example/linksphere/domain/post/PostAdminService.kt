@@ -24,8 +24,21 @@ class PostAdminService(
     private val memberService: MemberService,
 ) {
 
-    /** 최신 글부터 준다. [statuses]가 비면 모든 상태인데, [query]가 없을 때는 올릴 때 요약된 글을 뺀다. [page]는 1부터다. */
-    fun getPosts(viewerId: UUID, statuses: List<PostAdminStatus>, query: String?, page: Int, size: Int): PostAdminPageResponse {
+    /**
+     * 최신 글부터 준다. [statuses]가 비면 모든 상태인데, [query]가 없을 때는 올릴 때 요약된 글을 뺀다. [page]는 1부터다.
+     *
+     * [openedAt]은 이 목록을 처음 연 시각(첫 응답의 값)이다. 그 뒤에 다시 맡긴 글은 [statuses]에서 벗어나도 남긴다 - 빠지면 뒤쪽 글이
+     * 당겨져 다음 쪽에서 그만큼을 건너뛴다. [query]가 있으면 쓰지 않는다 - 화면은 검색할 때 상태로 거르지 않아 맡긴 글이 빠지지 않는다.
+     */
+    fun getPosts(
+        viewerId: UUID,
+        statuses: List<PostAdminStatus>,
+        query: String?,
+        page: Int,
+        size: Int,
+        openedAt: Instant? = null,
+    ): PostAdminPageResponse {
+        val listOpenedAt = openedAt ?: Instant.now()
         val stalledBefore = getStalledBefore()
         val pageable = PageRequest.of(page.coerceIn(1, MAX_PAGE) - 1, Paging.coerceSize(size))
         val keyword = query?.trim().orEmpty()
@@ -33,7 +46,7 @@ class PostAdminService(
         val rows =
             if (keyword.isEmpty()) {
                 val shown = statuses.ifEmpty { PostAdminStatus.entries - PostAdminStatus.SUMMARIZED_ON_UPLOAD }
-                postRepository.findAdminRows(shown.map { it.name }, stalledBefore, pageable)
+                postRepository.findAdminRows(shown.map { it.name }, listOpenedAt, stalledBefore, pageable)
             } else {
                 postRepository.searchAdminRows(
                     statuses = statuses.ifEmpty { PostAdminStatus.entries }.map { it.name },
@@ -46,7 +59,7 @@ class PostAdminService(
                 )
             }
 
-        return toPageResponse(rows.content, rows.totalElements, viewerId, stalledBefore)
+        return toPageResponse(rows.content, rows.totalElements, viewerId, stalledBefore, listOpenedAt)
     }
 
     /** 상태와 상관없이 그 글들만 준다. 화면이 맡긴 글의 결과를 확인할 때 쓴다. 지워진 글은 빠진다. */
@@ -58,18 +71,25 @@ class PostAdminService(
         val stalledBefore = getStalledBefore()
         val rows = postRepository.findAdminRowsByIds(ids, stalledBefore)
 
-        return toPageResponse(rows, rows.size.toLong(), viewerId, stalledBefore)
+        return toPageResponse(rows, rows.size.toLong(), viewerId, stalledBefore, Instant.now())
     }
 
     private fun getStalledBefore(): Instant = Instant.now().minus(PostAIAdminService.STALLED_AFTER)
 
-    private fun toPageResponse(rows: List<PostAdminRow>, totalCount: Long, viewerId: UUID, stalledBefore: Instant): PostAdminPageResponse {
+    private fun toPageResponse(
+        rows: List<PostAdminRow>,
+        totalCount: Long,
+        viewerId: UUID,
+        stalledBefore: Instant,
+        openedAt: Instant,
+    ): PostAdminPageResponse {
         val profiles = memberService.findProfiles(rows.filter { it.isVisibleTo(viewerId) }.map { it.userId })
 
         return PostAdminPageResponse(
             content = rows.map { toResponse(it, viewerId, profiles[it.userId]?.nickname) },
             totalCount = totalCount,
             counts = countStatuses(stalledBefore),
+            openedAt = openedAt,
         )
     }
 

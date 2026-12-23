@@ -139,6 +139,53 @@ class PostAdminIntegrationTest {
     }
 
     @Test
+    fun `목록을 연 뒤에 다시 맡긴 글은 다른 쪽을 읽어도 남아 글을 건너뛰지 않는다`() {
+        val statuses = listOf(PostAdminStatus.FAILED)
+        val others = postAdminService.getPosts(admin, statuses, null, 1, 1).totalCount
+        // 다른 테스트의 글보다 앞에 오게 앞날에 올린 글로 만든다
+        val posts = List(25) { insertPost("FAILED", createdAgo = Duration.ofMinutes(it.toLong()).minusDays(1)) }
+
+        val first = postAdminService.getPosts(admin, statuses, null, 1, 10)
+        assertEquals(posts.take(10), first.content.map { it.id })
+        assertEquals(posts.take(10).toSet(), postAIAdminService.retry(admin, posts.take(10)).requestedIds.toSet())
+
+        val second = postAdminService.getPosts(admin, statuses, null, 2, 10, first.openedAt)
+        assertEquals(posts.subList(10, 20), second.content.map { it.id })
+        assertEquals(others + 25, second.totalCount)
+        assertEquals(first.openedAt, second.openedAt)
+        // 상태별 수는 남겨 둔 글과 상관없이 지금 상태를 센다
+        assertEquals(first.counts.failed - 10, second.counts.failed)
+        assertEquals(first.counts.processing + 10, second.counts.processing)
+
+        // 앞쪽으로 돌아가면 맡긴 글이 지금 상태로 보인다
+        val firstAgain = postAdminService.getPosts(admin, statuses, null, 1, 10, first.openedAt)
+        assertEquals(posts.take(10), firstAgain.content.map { it.id })
+        assertEquals(setOf(PostAdminStatus.PROCESSING), firstAgain.content.map { it.status }.toSet())
+
+        // 목록을 새로 열면 빠진다
+        val reopened = postAdminService.getPosts(admin, statuses, null, 1, 10)
+        assertEquals(posts.subList(10, 20), reopened.content.map { it.id })
+        assertEquals(others + 15, reopened.totalCount)
+    }
+
+    @Test
+    fun `목록을 열기 전에 다시 맡긴 글과 회원이 새로 분석하게 한 글은 남기지 않는다`() {
+        val openedAt = now.minus(Duration.ofMinutes(10))
+        val before = insertPost("COMPLETED", summary = "요약", retried = true, requestedAgo = Duration.ofMinutes(11))
+        val after = insertPost("COMPLETED", summary = "요약", retried = true, requestedAgo = Duration.ofMinutes(9))
+        val byMember = insertPost("COMPLETED", summary = "요약", requestedAgo = Duration.ofMinutes(9))
+
+        val listed = generateSequence(1) { it + 1 }
+            .map { postAdminService.getPosts(admin, listOf(PostAdminStatus.FAILED), null, it, 50, openedAt).content }
+            .takeWhile { it.isNotEmpty() }
+            .flatten()
+            .map { it.id }
+            .toList()
+
+        assertEquals(listOf(after), listed.filter { it in setOf(before, after, byMember) })
+    }
+
+    @Test
     fun `글 주소, 제목, 원문 링크, 닉네임으로 찾고 올릴 때 요약된 글도 나온다`() {
         val post = insertPost("COMPLETED", owner = other, title = "React 이야기 $tag", url = "https://example.com/Path-$tag?a=1", summary = "요약")
         insertPost("FAILED", title = "다른 글")
