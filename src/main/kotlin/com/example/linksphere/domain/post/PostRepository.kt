@@ -31,27 +31,6 @@ interface OGThumbnailCandidate {
     val ogImage: String
 }
 
-// 관리자 화면의 한 줄(findUnfinishedAIStatusesAfter). 요약과 본문은 싣지 않는다
-interface PostAIStatusRow {
-    val id: UUID
-    val userId: UUID
-    val url: String
-    val title: String
-
-    // isPrivate로 두면 getter가 isPrivate()라 Spring Data가 별칭 private을 찾아 null이 된다
-    val privatePost: Boolean
-    val aiStatus: AIStatus
-    val aiRequestedAt: Instant?
-    val createdAt: Instant
-}
-
-// staleCount는 before보다 먼저 맡긴 글의 수다(countUnfinishedAIStatuses)
-interface PostAIStatusCount {
-    val aiStatus: AIStatus
-    val count: Long
-    val staleCount: Long
-}
-
 // 글 관리 화면의 한 줄(PostAdminService). 요약은 있는지만 싣는다
 interface PostAdminRow {
     val id: UUID
@@ -59,7 +38,7 @@ interface PostAdminRow {
     val url: String
     val title: String
 
-    // PostAIStatusRow.privatePost와 같은 이유로 isPrivate라고 하지 않는다
+    // isPrivate로 두면 getter가 isPrivate()라 Spring Data가 별칭 private을 찾아 null이 된다
     val privatePost: Boolean
     val status: PostAdminStatus
     val reason: AIStatusReason?
@@ -191,32 +170,6 @@ interface PostRepository :
 
     @Query("SELECT $ADMIN_STATUS AS status, COUNT(p) AS count FROM TablePost p GROUP BY status")
     fun countAdminStatuses(@Param("stalledBefore") stalledBefore: Instant): List<PostAdminStatusCount>
-
-    // 관리자 화면의 목록. 맡긴 시각의 범위(from 이상, before 미만)는 PENDING에만 적용한다 - 멈춘 글과 처리 중인 글을 이것으로 가른다.
-    // 최신 글부터이고, 앞의 상한은 NotificationRepository.findLatestAfter와 같은 이유다.
-    @Query(
-        "SELECT p.id AS id, p.userId AS userId, p.url AS url, p.title AS title, p.isPrivate AS privatePost, p.aiStatus AS aiStatus, " +
-            "p.aiRequestedAt AS aiRequestedAt, p.createdAt AS createdAt FROM TablePost p WHERE p.aiStatus IN :statuses " +
-            "AND (p.aiStatus <> AIStatus.PENDING OR (COALESCE(p.aiRequestedAt, p.createdAt) >= :requestedFrom " +
-            "AND COALESCE(p.aiRequestedAt, p.createdAt) < :requestedBefore)) " +
-            "AND p.createdAt <= :createdAt AND (p.createdAt < :createdAt OR (p.createdAt = :createdAt AND p.id < :id)) " +
-            "ORDER BY p.createdAt DESC, p.id DESC",
-    )
-    fun findUnfinishedAIStatusesAfter(
-        @Param("statuses") statuses: Collection<AIStatus>,
-        @Param("requestedFrom") requestedFrom: Instant,
-        @Param("requestedBefore") requestedBefore: Instant,
-        @Param("createdAt") createdAt: Instant,
-        @Param("id") id: UUID,
-        limit: Limit,
-    ): List<PostAIStatusRow>
-
-    @Query(
-        "SELECT p.aiStatus AS aiStatus, COUNT(p) AS count, " +
-            "SUM(CASE WHEN COALESCE(p.aiRequestedAt, p.createdAt) < :before THEN 1 ELSE 0 END) AS staleCount " +
-            "FROM TablePost p WHERE p.aiStatus <> AIStatus.COMPLETED GROUP BY p.aiStatus",
-    )
-    fun countUnfinishedAIStatuses(@Param("before") before: Instant): List<PostAIStatusCount>
 
     // 크롤링이 "성공"했지만 실제로는 페이지 껍데기를 요약해 aiStatus=COMPLETED로 확정된 글은 위
     // 두 조회에 걸리지 않는다(요약도 있고 상태도 COMPLETED다). 도메인 단위로 통째로 다시 긁기

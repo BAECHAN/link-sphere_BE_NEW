@@ -5,7 +5,6 @@ import com.example.linksphere.domain.member.MemberService
 import com.example.linksphere.support.PostgresIntegrationTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -26,7 +25,7 @@ import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
-// 관리자 화면의 목록과 다시 맡기기를 실제 Postgres로 본다. 겹친 두 요청의 승패는 커밋이 실제로 겹쳐야 보여 테스트 트랜잭션 밖에서
+// 다시 맡기기를 실제 Postgres로 본다. 겹친 두 요청의 승패는 커밋이 실제로 겹쳐야 보여 테스트 트랜잭션 밖에서
 // 돌고 끝나면 지운다(PostAIJobConcurrencyIntegrationTest와 같은 방식). 다른 테스트가 남긴 글이 있을 수 있어
 // 이 테스트가 만든 글의 id만 골라 비교한다.
 @PostgresIntegrationTest
@@ -38,6 +37,8 @@ class PostAIAdminIntegrationTest {
 
     @Autowired private lateinit var postAIAdminService: PostAIAdminService
 
+    @Autowired private lateinit var postAdminService: PostAdminService
+
     @Autowired private lateinit var transactionManager: PlatformTransactionManager
 
     @Autowired private lateinit var jdbc: JdbcTemplate
@@ -48,78 +49,17 @@ class PostAIAdminIntegrationTest {
     private val other = UUID.randomUUID()
     private val now = Instant.now()
 
-    private lateinit var baseline: PostAIStatusCounts
-
     @BeforeEach
     fun seed() {
         listOf(admin, other).forEach {
             jdbc.update("INSERT INTO members (id, email, nickname, password) VALUES (?, ?, ?, 'enc')", it, "$it@example.com", it.toString())
         }
-        baseline = postAIAdminService.getStatusesByCursor(admin, null, null, 1).counts
     }
 
     @AfterEach
     fun cleanUp() {
         jdbc.update("DELETE FROM admin_actions WHERE actor_id = ?", admin)
         listOf(admin, other).forEach { jdbc.update("DELETE FROM members WHERE id = ?", it) }
-    }
-
-    @Test
-    fun `상태마다 나눠 보여 주고 끝난 글은 뺀다`() {
-        val failed = insertPost("FAILED")
-        val none = insertPost("NONE")
-        // 맡긴 시각이 없는 옛 글은 등록 시각으로 본다
-        val stalledByCreation = insertPost("PENDING", createdAgo = Duration.ofHours(2))
-        val stalledByRequest = insertPost("PENDING", createdAgo = Duration.ofDays(9), requestedAgo = Duration.ofMinutes(61))
-        // 오래된 글이라도 방금 맡겼으면 처리 중이다
-        val processing = insertPost("PENDING", createdAgo = Duration.ofDays(9), requestedAgo = Duration.ofMinutes(59))
-        val completed = insertPost("COMPLETED")
-        val mine = setOf(failed, none, stalledByCreation, stalledByRequest, processing, completed)
-
-        fun idsOf(status: PostAIAdminStatus?) = readAll(status).filter { it.id in mine }.associate { it.id to it.status }
-
-        assertEquals(mapOf(failed to PostAIAdminStatus.FAILED), idsOf(PostAIAdminStatus.FAILED))
-        assertEquals(mapOf(none to PostAIAdminStatus.NONE), idsOf(PostAIAdminStatus.NONE))
-        assertEquals(
-            mapOf(stalledByCreation to PostAIAdminStatus.STALLED, stalledByRequest to PostAIAdminStatus.STALLED),
-            idsOf(PostAIAdminStatus.STALLED),
-        )
-        assertEquals(mapOf(processing to PostAIAdminStatus.PROCESSING), idsOf(PostAIAdminStatus.PROCESSING))
-        assertEquals(mine - completed, idsOf(null).keys)
-
-        val counts = postAIAdminService.getStatusesByCursor(admin, PostAIAdminStatus.FAILED, null, 1).counts
-        assertEquals(
-            PostAIStatusCounts(baseline.failed + 1, baseline.none + 1, baseline.stalled + 2, baseline.processing + 1),
-            counts,
-        )
-    }
-
-    @Test
-    fun `최신 글부터 빠짐없이 이어 읽는다`() {
-        val sameTime = Duration.ofMinutes(5)
-        val posts = List(5) { insertPost("FAILED", createdAgo = sameTime) } + insertPost("FAILED", createdAgo = Duration.ofMinutes(1))
-
-        val read = readAll(PostAIAdminStatus.FAILED, size = 2).map { it.id }.filter { it in posts }
-
-        assertEquals(posts.last(), read.first())
-        assertEquals(posts.toSet(), read.toSet())
-        assertEquals(posts.size, read.size)
-    }
-
-    @Test
-    fun `다른 회원의 비공개 글은 제목과 링크를 싣지 않는다`() {
-        val othersPrivate = insertPost("FAILED", owner = other, isPrivate = true)
-        val othersPublic = insertPost("FAILED", owner = other)
-        val myPrivate = insertPost("FAILED", isPrivate = true)
-
-        val rows = readAll(PostAIAdminStatus.FAILED).associateBy { it.id }
-
-        assertNull(rows.getValue(othersPrivate).title)
-        assertNull(rows.getValue(othersPrivate).url)
-        assertEquals(true, rows.getValue(othersPrivate).isPrivate)
-        assertEquals("제목", rows.getValue(othersPublic).title)
-        assertEquals("제목", rows.getValue(myPrivate).title)
-        assertEquals("https://example.com/$myPrivate", rows.getValue(myPrivate).url)
     }
 
     @Test
@@ -144,7 +84,7 @@ class PostAIAdminIntegrationTest {
         assertEquals(listOf(result.requestedIds), events.stream(PostReanalysisRequestedEvent::class.java).toList().map { it.postIds })
 
         // 방금 맡겼으니 오래된 글이라도 처리 중으로 보인다
-        assertEquals(PostAIAdminStatus.PROCESSING, readAll(null).single { it.id == stalled }.status)
+        assertEquals(PostAdminStatus.PROCESSING, postAdminService.getPostsByIds(admin, listOf(stalled)).content.single().status)
     }
 
     @Test
@@ -190,24 +130,15 @@ class PostAIAdminIntegrationTest {
         }
     }
 
-    private fun readAll(status: PostAIAdminStatus?, size: Int = 50): List<PostAIStatusResponse> {
-        val pages = generateSequence(postAIAdminService.getStatusesByCursor(admin, status, null, size)) { page ->
-            page.nextCursor?.let { postAIAdminService.getStatusesByCursor(admin, status, it, size) }
-        }
-
-        return pages.flatMap { it.content }.toList()
-    }
-
     private fun insertPost(
         status: String,
         owner: UUID = admin,
         isPrivate: Boolean = false,
         createdAgo: Duration = Duration.ZERO,
-        requestedAgo: Duration? = null,
     ): UUID {
         val id = UUID.randomUUID()
         jdbc.update(
-            "INSERT INTO posts (id, user_id, url, title, ai_status, ai_summary, is_private, created_at, ai_requested_at) VALUES (?, ?, ?, '제목', ?, ?, ?, ?, ?)",
+            "INSERT INTO posts (id, user_id, url, title, ai_status, ai_summary, is_private, created_at) VALUES (?, ?, ?, '제목', ?, ?, ?, ?)",
             id,
             owner,
             "https://example.com/$id",
@@ -215,7 +146,6 @@ class PostAIAdminIntegrationTest {
             if (status == "COMPLETED") "요약" else null,
             isPrivate,
             at(createdAgo),
-            requestedAgo?.let { at(it) },
         )
         return id
     }

@@ -83,6 +83,8 @@ class PostAdminIntegrationTest {
 
         val added = expected.values.groupingBy { it }.eachCount()
         countsByStatus().forEach { (status, count) -> assertEquals(before.getValue(status) + (added[status] ?: 0), count, "$status") }
+        // 상태를 골라도 상태별 수는 전체를 센다
+        assertEquals(countsByStatus(), countsByStatus(listOf(PostAdminStatus.FAILED)))
 
         // 다시 맡겨지는 글은 화면이 "돌릴 수 있음"으로 보여 준 글과 같다
         val requested = expected.keys.chunked(PostAIAdminService.MAX_RETRY).flatMap { postAIAdminService.retry(admin, it).requestedIds }
@@ -173,7 +175,8 @@ class PostAdminIntegrationTest {
     @Test
     fun `다른 회원의 비공개 글은 글 주소로만 찾아지고 제목, 링크, 닉네임을 싣지 않는다`() {
         val hidden = insertPost("FAILED", owner = other, isPrivate = true, title = "비밀 $tag", url = "https://secret.example.com/$tag")
-        val mine = insertPost("FAILED", isPrivate = true, title = "내 비밀 $tag")
+        val mine = insertPost("FAILED", isPrivate = true, title = "내 비밀 $tag", url = "https://mine.example.com/$tag")
+        val public = insertPost("FAILED", owner = other, title = "공개 $tag", url = "https://public.example.com/$tag")
 
         listOf("비밀 $tag", "secret.example.com/$tag", "작성자$tag").forEach { query ->
             assertEquals(false, hidden in search(query), query)
@@ -193,7 +196,13 @@ class PostAdminIntegrationTest {
 
         val own = postAdminService.getPostsByIds(admin, listOf(mine)).content.single()
         assertEquals("내 비밀 $tag", own.title)
+        assertEquals("https://mine.example.com/$tag", own.url)
         assertEquals("관리자$tag", own.nickname)
+
+        val othersPublic = postAdminService.getPostsByIds(admin, listOf(public)).content.single()
+        assertEquals("공개 $tag", othersPublic.title)
+        assertEquals("https://public.example.com/$tag", othersPublic.url)
+        assertEquals("작성자$tag", othersPublic.nickname)
     }
 
     @Test
@@ -215,7 +224,7 @@ class PostAdminIntegrationTest {
         .flatten()
         .toList()
 
-    private fun countsByStatus(): Map<PostAdminStatus, Long> = postAdminService.getPosts(admin, emptyList(), null, 1, 1).counts.let {
+    private fun countsByStatus(statuses: List<PostAdminStatus> = emptyList()): Map<PostAdminStatus, Long> = postAdminService.getPosts(admin, statuses, null, 1, 1).counts.let {
         mapOf(
             PostAdminStatus.FAILED to it.failed,
             PostAdminStatus.SUMMARY_MISSING to it.summaryMissing,

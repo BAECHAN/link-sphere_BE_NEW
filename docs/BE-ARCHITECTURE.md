@@ -714,7 +714,7 @@ fun getPosts(authentication: Authentication?, ...): ApiResponse<PostPageResponse
 |---|---|---|---|---|
 | `USER` | 4종 전부 | 없음 | false | 데모와 관리자를 뺀 모든 회원(기본값) |
 | `DEMO` | 없음 | 없음 | true | README에 비밀번호를 공개하는 포트폴리오 데모 계정 |
-| `ADMIN` | 4종 전부 | 3종 전부 | false | 관리자 페이지를 쓰는 회원 |
+| `ADMIN` | 4종 전부 | 2종 전부 | false | 관리자 페이지를 쓰는 회원 |
 
 | 권한 | 엔드포인트 |
 |---|---|
@@ -723,7 +723,6 @@ fun getPosts(authentication: Authentication?, ...): ApiResponse<PostPageResponse
 | `ACCOUNT_DELETE` | `POST /auth/account/deletion` |
 | `SESSION_LOGOUT_ALL` | `POST /auth/logout-all` |
 | `ADMIN_POST_VIEW` | `GET /admin/post` |
-| `ADMIN_AI_ANALYSIS_VIEW` | `GET /admin/post/ai-status` |
 | `ADMIN_AI_ANALYSIS_RETRY` | `POST /admin/post/ai-analysis` |
 
 - **로그인은 사이트마다 따로다.** 회원과 비밀번호는 하나지만 일반 사이트(`/auth/login`)와 관리자 사이트(`/auth/admin/login`)가 만드는
