@@ -11,6 +11,20 @@
 
 ### Added
 
+- `post` 관리자가 글마다 AI 분석 상태와 이유를 보고 글을 찾는 API 추가
+  <details><summary>배경·구현</summary>
+
+  관리자 화면에서 다시 분석을 맡겨도 끝난 글이 목록에서 사라져 처리됐는지 알 수 없었다. "본문 없음"은 아직 안 돌린 글과 돌렸는데 읽을 글이
+  없던 글을 함께 뜻했고, 요약만 빈 글 62건은 나오지 않았다. `GET /admin/post`를 더한다. 저장된 값으로 상태 9개를 계산하고, 왜 그 상태인지
+  (사이트가 막음, 글자가 모자람, AI 사용량 한도 등)를 함께 준다. 쪽 번호로 읽고, 글 주소·제목·원문 링크·닉네임으로 찾는다. 다른 회원의 비공개
+  글은 글 주소로만 찾아지고 제목·링크·닉네임을 싣지 않는다. 다시 맡길 수 있는 글은 요약이 빈 글까지 넓어지고, 돌려 봤지만 내용이 모자란 글은
+  빠진다. 이유는 글을 올리거나 고칠 때도 남긴다. 회원이 쓰는 API의 응답은 그대로다. 화면은 관리자 사이트에서 따로 배포한다. 옛
+  `GET /admin/post/ai-status`는 그 뒤에 지운다. 계획은 `docs/plans/2026-12-23-post-management.md`. (`PostAdminService.kt`(신규),
+  `PostRepository.kt`, `AIStatusReason.kt`(신규), `PageContentFailure.kt`(신규), `GeminiFailure.kt`(신규),
+  [PR #343](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/343))
+
+  </details>
+
 - `auth` 관리자만 로그인되는 관리자 사이트 로그인 API 추가
   <details><summary>배경·구현</summary>
 
@@ -386,6 +400,9 @@
 
 ### Migration
 
+- DB: `db/migration/V17__add_post_ai_retry_result.sql`. 병합하면 배포가 승인을 기다린다. `posts`에 열 세 개와 제약 하나를 더하고, 관리자가 다시 맡긴
+  적이 있는 글(2026-12-23 기준 3건)에 표시를 채운다. `posts`를 잠깐 잠그고, 5초 안에 못 잠그면 실패로 끝난다. 옛 코드는 새 열을 쓰지 않아 그대로
+  동작하고, 코드만 되돌려도 된다. 관리자 사이트의 새 화면은 이 버전이 배포된 뒤에만 나간다.
 - DB: `db/migration/V15__add_site_to_member_sessions.sql`, `V16__create_admin_access_logs.sql`. 병합하면 배포가 승인을 기다린다. `member_sessions`에
   기본값이 `MEMBER`인 열 하나를 더하고 새 표 하나를 만든다. `member_sessions`와 `members`를 잠깐 잠그고, 5초 안에 못 잠그면 실패로 끝난다. 옛 코드가
   넣는 행은 기본값을 받아 그대로 동작하고, 코드만 되돌려도 된다. 관리자 앱의 새 로그인 화면은 이 버전이 배포된 뒤에만 나간다.

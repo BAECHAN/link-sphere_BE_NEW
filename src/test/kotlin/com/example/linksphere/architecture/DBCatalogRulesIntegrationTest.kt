@@ -1,6 +1,7 @@
 package com.example.linksphere.architecture
 
 import com.example.linksphere.domain.member.MemberRole
+import com.example.linksphere.domain.post.AIStatusReason
 import com.example.linksphere.support.PostgresIntegrationTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -80,17 +81,20 @@ class DBCatalogRulesIntegrationTest {
     // enum 변환에서 실패한다
     @Test
     fun `회원 역할 제약이 허용하는 값은 MemberRole과 같다`() {
-        val definition =
-            strings(
-                "SELECT pg_get_constraintdef(oid) FROM pg_constraint " +
-                    "WHERE conrelid = 'public.members'::regclass AND conname = 'members_role_check'",
-            ).singleOrNull()
-        val allowed = Regex("'([^']+)'").findAll(definition.orEmpty()).map { it.groupValues[1] }.toSet()
-
         assertEquals(
             MemberRole.entries.map { it.name }.toSet(),
-            allowed,
+            allowedValues("members", "members_role_check"),
             "members_role_check를 새 번호의 SQL 파일에서 고친다(docs/BE-ARCHITECTURE.md \"역할을 추가하려면\")",
+        )
+    }
+
+    // enum에만 있는 값을 저장하면 제약에 걸려 AI 분석 결과가 통째로 저장되지 않는다
+    @Test
+    fun `AI 상태의 이유 제약이 허용하는 값은 AIStatusReason과 같다`() {
+        assertEquals(
+            AIStatusReason.entries.map { it.name }.toSet(),
+            allowedValues("posts", "posts_ai_status_reason_check"),
+            "posts_ai_status_reason_check를 새 번호의 SQL 파일에서 고친다",
         )
     }
 
@@ -102,6 +106,13 @@ class DBCatalogRulesIntegrationTest {
             strings("SELECT relname FROM pg_class WHERE relnamespace = 'flyway'::regnamespace AND relkind NOT IN ('i', 'I')")
 
         assertEquals(setOf("flyway_schema_history"), relations, "SQL 파일에서 표 이름을 public.<표>로 적는다")
+    }
+
+    private fun allowedValues(table: String, constraint: String): Set<String> {
+        val definition =
+            strings("SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid = 'public.$table'::regclass AND conname = '$constraint'").singleOrNull()
+
+        return Regex("'([^']+)'").findAll(definition.orEmpty()).map { it.groupValues[1] }.toSet()
     }
 
     private fun strings(sql: String): Set<String> = jdbc.queryForList(sql.trimIndent(), String::class.java).filterNotNull().toSortedSet()

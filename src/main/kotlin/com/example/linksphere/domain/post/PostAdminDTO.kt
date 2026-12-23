@@ -1,0 +1,58 @@
+package com.example.linksphere.domain.post
+
+import java.time.Instant
+import java.util.UUID
+
+/**
+ * 글 관리 화면이 보는 AI 분석 상태. 저장하지 않고 PostRepository의 ADMIN_STATUS 식이 저장된 값으로 정한다 - 값을 더하면 그 식도 고친다.
+ *
+ * @property retryable 다시 맡길 수 있는지
+ */
+enum class PostAdminStatus(val retryable: Boolean) {
+    FAILED(retryable = true), // AI가 오류로 끝났다
+    SUMMARY_MISSING(retryable = true), // AI가 돌았지만 요약이 비었다. 아직 다시 맡기지 않았다
+    NOT_ANALYZED(retryable = true), // 글을 올릴 때 본문을 읽지 못했다. 아직 다시 맡기지 않았다
+    UNREACHABLE(retryable = true), // 다시 맡겼지만 링크를 열지 못했다
+    STALLED(retryable = true), // 맡긴 지 1시간이 넘도록 끝나지 않았다
+    PROCESSING(retryable = false), // 맡긴 지 1시간이 안 됐다
+    INSUFFICIENT_CONTENT(retryable = false), // 다시 맡겼지만 요약할 내용이 모자랐다. 또 맡겨도 같다
+    COMPLETED(retryable = false), // 다시 맡겨 요약이 만들어졌다
+    SUMMARIZED_ON_UPLOAD(retryable = false), // 글을 올릴 때 요약이 만들어졌다. 검색하거나 이 상태를 지정했을 때만 나온다
+}
+
+data class PostAdminResponse(
+    val id: UUID,
+    // 다른 회원의 비공개 글이면 제목, 링크, 닉네임이 null이다. 탈퇴한 회원의 글도 닉네임이 null이다
+    val title: String?,
+    val url: String?,
+    val nickname: String?,
+    val isPrivate: Boolean,
+    val status: PostAdminStatus,
+    // 그 상태가 된 이유. 이유를 남기기 전에 끝난 글과 이유가 없는 상태는 null이다
+    val reason: AIStatusReason?,
+    // reason이 CONTENT_TOO_SHORT일 때 읽은 글자 수
+    val contentLength: Int?,
+    val hasSummary: Boolean,
+    val createdAt: Instant,
+    // 마지막으로 분석을 맡긴 시각. 기록이 없으면 null이다
+    val requestedAt: Instant?,
+)
+
+data class PostAdminPageResponse(
+    val content: List<PostAdminResponse>,
+    // 조건에 맞는 전체 수
+    val totalCount: Long,
+    // 조건과 상관없이 상태마다 센 전체 수
+    val counts: PostAdminStatusCounts,
+)
+
+data class PostAdminStatusCounts(
+    val failed: Long,
+    val summaryMissing: Long,
+    val notAnalyzed: Long,
+    val unreachable: Long,
+    val stalled: Long,
+    val processing: Long,
+    val insufficientContent: Long,
+    val completed: Long,
+)

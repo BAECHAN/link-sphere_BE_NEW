@@ -1,12 +1,12 @@
 # Link-Sphere BE — 목록 페이지네이션: offset과 cursor 비교
 
-> **문서 성격**: 서사형(설명) — offset을 cursor로 바꾸게 한 실험과 전환된 구조를 기록한다. 지금 BE는 cursor로만 읽는다. FE는 [FE #549](https://github.com/BAECHAN/link-sphere_FE_NEW/pull/549)(2026-11-05 배포)부터 cursor로 요청하고, 그 전에 연 옛 탭이 보내는 `page`는 받지 않고 무시한다(Phase 4, 2026-11-12, §5.1). offset 경로는 실험과 비교 기록으로만 남는다.
+> **문서 성격**: 서사형(설명) — offset을 cursor로 바꾸게 한 실험과 전환된 구조를 기록한다. 회원이 보는 목록은 모두 cursor로만 읽는다. 관리자 사이트의 글 목록만 쪽 번호로 읽는다(§5.1). FE는 [FE #549](https://github.com/BAECHAN/link-sphere_FE_NEW/pull/549)(2026-11-05 배포)부터 cursor로 요청하고, 그 전에 연 옛 탭이 보내는 `page`는 받지 않고 무시한다(Phase 4, 2026-11-12, §5.1). 회원 목록의 offset 경로는 실험과 비교 기록으로만 남는다.
 >
 > **대상 독자**: 이 레포 BE를 처음 보거나, 무한 스크롤 목록을 새로 설계할 때 참고하려는 개발자.
 >
 > **읽고 나면**: 어떤 목록에서 cursor가 이득인지 수치로 말할 수 있고, 새 정렬을 추가하거나 cursor 형식을 바꿀 수 있으며, 실험을 다시 돌리거나 조건을 바꿔 잴 수 있다.
 >
-> **마지막 검토**: 2026-12-23 (`PostController.kt` 줄 번호만 고침). 같은 날 앞서 (§5.1의 그림과 표에 관리자의 AI 상태 목록을 더함). 2026-12-21 (§5.1의 그림과 표 두 개에 알림 목록을 더하고 `CommentService.kt` 줄 번호를 고침). 같은 날 앞서 (`CommentService.kt`의 줄 번호만 고침). 2026-12-20 (Spring Boot 4 이동: Hibernate 버전과 `GeminiClient.kt` 줄 번호만 고침). 2026-12-19 (글 목록 코드의 줄 번호만 고침 — 피드 조회의 인자를 묶음). 같은 날 앞서 (§5.1과 §8의 북마크 줄 번호만 고침). 같은 날 앞서 (§5.1 내 댓글 행과 설명만 고침 — 내 댓글을 읽는 반복문을 `MyCommentFinder`로 옮김). 2026-12-17 (`PostService.kt`·`CommentService.kt`·`PostSearchQuery.kt` 줄 번호만 고침). 2026-12-16 (`PostService.kt`·`PostController.kt`·`CommentRepository.kt` 줄 번호만 고침). 2026-12-16 (`GeminiClient.kt` 줄 번호만 고침). 2026-11-15 (`PostService.kt` 줄 번호만 고침). 2026-11-12 (Phase 4 옛 경로 제거와 운영 확인, `page` 400 코드 제거 반영). 2026-11-05 (Phase 3 FE 전환 반영)
+> **마지막 검토**: 2026-12-24 (§5.1에 쪽 번호로 읽는 관리자 글 목록을 더함). 2026-12-23 (`PostController.kt` 줄 번호만 고침). 같은 날 앞서 (§5.1의 그림과 표에 관리자의 AI 상태 목록을 더함). 2026-12-21 (§5.1의 그림과 표 두 개에 알림 목록을 더하고 `CommentService.kt` 줄 번호를 고침). 같은 날 앞서 (`CommentService.kt`의 줄 번호만 고침). 2026-12-20 (Spring Boot 4 이동: Hibernate 버전과 `GeminiClient.kt` 줄 번호만 고침). 2026-12-19 (글 목록 코드의 줄 번호만 고침 — 피드 조회의 인자를 묶음). 같은 날 앞서 (§5.1과 §8의 북마크 줄 번호만 고침). 같은 날 앞서 (§5.1 내 댓글 행과 설명만 고침 — 내 댓글을 읽는 반복문을 `MyCommentFinder`로 옮김). 2026-12-17 (`PostService.kt`·`CommentService.kt`·`PostSearchQuery.kt` 줄 번호만 고침). 2026-12-16 (`PostService.kt`·`PostController.kt`·`CommentRepository.kt` 줄 번호만 고침). 2026-12-16 (`GeminiClient.kt` 줄 번호만 고침). 2026-11-15 (`PostService.kt` 줄 번호만 고침). 2026-11-12 (Phase 4 옛 경로 제거와 운영 확인, `page` 400 코드 제거 반영). 2026-11-05 (Phase 3 FE 전환 반영)
 
 ## 1. 쉬운 설명
 
@@ -15,7 +15,7 @@
 - **offset**은 "앞에서 100번째 줄부터 읽어 줘"다. 줄 번호로 찾는다.
 - **cursor**는 "책갈피 다음 줄부터 읽어 줘"다. 마지막으로 읽은 줄의 내용으로 찾는다. keyset이라고도 부른다.
 
-읽는 사이에 누가 맨 앞에 줄을 끼워 넣으면 offset은 같은 줄을 또 읽고, 앞쪽 줄을 지우면 한 줄을 건너뛴다. 책갈피는 줄 번호에 기대지 않아서 끼워 넣거나 지워도 흔들리지 않는다. 대신 "37쪽으로 바로 가기"는 못 한다. 이 서비스의 목록은 쪽 번호 없이 이어 붙이는 무한 스크롤이라 그 기능을 쓰지 않는다.
+읽는 사이에 누가 맨 앞에 줄을 끼워 넣으면 offset은 같은 줄을 또 읽고, 앞쪽 줄을 지우면 한 줄을 건너뛴다. 책갈피는 줄 번호에 기대지 않아서 끼워 넣거나 지워도 흔들리지 않는다. 대신 "37쪽으로 바로 가기"는 못 한다. 회원이 보는 목록은 쪽 번호 없이 이어 붙이는 무한 스크롤이라 그 기능을 쓰지 않는다.
 
 ```mermaid
 flowchart TD
@@ -101,9 +101,11 @@ flowchart TD
 | 북마크 | [`BookmarkedPostFinder.kt:39`](../src/main/kotlin/com/example/linksphere/domain/interaction/BookmarkedPostFinder.kt#L39) `findAfter`(북마크는 [`BookmarkRepositoryImpl.kt:20`](../src/main/kotlin/com/example/linksphere/domain/interaction/BookmarkRepositoryImpl.kt#L20) `findBookmarkKeysAfter`, 글 쪽 정렬 키는 [`PostRepositoryImpl.kt:57`](../src/main/kotlin/com/example/linksphere/domain/post/PostRepositoryImpl.kt#L57) `rankVisibleAmong`), [`BookmarkFolderService.kt:217`](../src/main/kotlin/com/example/linksphere/domain/interaction/BookmarkFolderService.kt#L217) | `findBookmarkedPosts`, `getBookmarkedPosts` |
 | 내 댓글 | [`MyCommentFinder.kt:30`](../src/main/kotlin/com/example/linksphere/domain/comment/MyCommentFinder.kt#L30) `findAfter`(댓글은 [`CommentRepository.kt:44`](../src/main/kotlin/com/example/linksphere/domain/comment/CommentRepository.kt#L44) `findMyCommentsFirst`·`findMyCommentsAfter`), [`CommentService.kt:139`](../src/main/kotlin/com/example/linksphere/domain/comment/CommentService.kt#L139) | `findMyComments`, `getMyComments` |
 | 알림 | [`NotificationFinder.kt:24`](../src/main/kotlin/com/example/linksphere/domain/notification/NotificationFinder.kt#L24) `findAfter`, [`NotificationService.kt:65`](../src/main/kotlin/com/example/linksphere/domain/notification/NotificationService.kt#L65) | 없음(2026-12-21에 cursor로 새로 만듦) |
-| 관리자의 AI 상태 | [`PostRepository.kt:120`](../src/main/kotlin/com/example/linksphere/domain/post/PostRepository.kt#L120) `findUnfinishedAIStatusesAfter`, [`PostAIAdminService.kt:47`](../src/main/kotlin/com/example/linksphere/domain/post/PostAIAdminService.kt#L47) | 없음(2026-12-23에 cursor로 새로 만듦) |
+| 관리자의 AI 상태 | [`PostRepository.kt:205`](../src/main/kotlin/com/example/linksphere/domain/post/PostRepository.kt#L205) `findUnfinishedAIStatusesAfter`, [`PostAIAdminService.kt:50`](../src/main/kotlin/com/example/linksphere/domain/post/PostAIAdminService.kt#L50) | 없음(2026-12-23에 cursor로 새로 만듦) |
 
-`page`는 받지 않는다. 다른 모르는 쿼리 파라미터처럼 무시되고 cursor 첫 쪽이 나간다. Phase 4(#196)에서는 숨긴 파라미터로 받아 400으로 끝냈는데, 같은 날 그 코드도 지웠다(#198, 사용자 결정). 지운 이유와 대가는 이렇다.
+**관리자 사이트의 글 목록(`GET /admin/post`)만 offset이다**(2026-12-24, [계획](plans/2026-12-23-post-management.md)). 화면이 이어 붙이는 목록이 아니라 쪽 번호라서 원하는 쪽으로 바로 가야 하는데, cursor로는 못 한다. 대가는 §9.4의 빈틈이다. 보는 사이 글이 늘거나 줄면 다음 쪽에서 한 줄이 겹치거나 빠질 수 있다. 관리자 한 명이 쓰고 글이 495건(2026-12-23)이라 받아들였다. 쪽마다 전체 수를 세고 색인도 따로 없으니 글이 수만 건이 되면 다시 잰다.
+
+회원이 보는 목록은 `page`를 받지 않는다. 다른 모르는 쿼리 파라미터처럼 무시되고 cursor 첫 쪽이 나간다. Phase 4(#196)에서는 숨긴 파라미터로 받아 400으로 끝냈는데, 같은 날 그 코드도 지웠다(#198, 사용자 결정). 지운 이유와 대가는 이렇다.
 
 - **400을 둔 이유.** #549(2026-11-05) 전 FE 번들은 다음 쪽에 `page=NaN`을 보낸다(응답에 `last`·`page`가 없어 `undefined + 1`). 무시하면 매번 첫 쪽을 받는데, 그 번들은 같은 id를 걸러 내 목록이 늘지 않고 끝에 머물러 다음 쪽을 다시 부른다. 실패해야만 자동 요청을 멈추므로, 400이 멈춤 신호였다.
 - **지운 이유.** 그런 탭은 2026-11-05 뒤로 한 번도 이동하지 않은 탭뿐이다(이동하면 새 버전 자동 새로고침이 새 번들로 바꾼다). 사용자가 지금 그런 탭을 쓰는 사람이 없다고 판단했다.

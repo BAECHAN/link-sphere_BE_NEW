@@ -99,7 +99,9 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── PostAIResultProcessor.kt     # 그 분석이 글을 읽고 쓰는 짧은 트랜잭션(저장 직전에 잠그고 다시 읽음)
 │   │   ├── PostWriteProcessor.kt        # 글 등록·수정이 읽고 쓰는 짧은 트랜잭션(크롤링은 그 밖에서, 저장 직전에 다시 확인)
 │   │   ├── AIAnalysisJobHandler.kt      # ai-analysis 잡 처리기(JobHandler)
-│   │   ├── PostAIAdminController.kt / PostAIAdminService.kt / PostAIAdminDTO.kt  # 관리자가 요약 없는 글을 보고 다시 맡김(/admin/post)
+│   │   ├── PostAdminController.kt / PostAdminService.kt / PostAdminDTO.kt  # 관리자의 글 목록·검색과 글마다의 AI 분석 상태(/admin/post)
+│   │   ├── PostAIAdminController.kt / PostAIAdminService.kt / PostAIAdminDTO.kt  # 관리자가 글을 골라 AI 분석을 다시 맡김
+│   │   ├── AIStatusReason.kt            # AI 분석이 그 상태로 끝난 이유(posts.ai_status_reason)
 │   │   ├── PostReanalysisService.kt / PostReanalysisJobHandler.kt  # 다시 맡긴 글의 링크를 읽어 차례로 분석(post-reanalysis 잡)
 │   │   ├── PostResponseAssembler.kt     # 목록·상세 응답 조립(작성자·좋아요·북마크·댓글수 batch fetch)
 │   │   ├── PostCategoryClassifier.kt    # AI 카테고리 분류
@@ -117,6 +119,7 @@ src/main/kotlin/com/example/linksphere/
 │   │   └── TablePost.kt
 │   ├── linkpreview/                     # URL 검증·메타데이터 추출·미리보기 캐시(API는 post/LinkPreviewController)
 │   │   ├── SafeUrlValidator.kt          # SSRF 방어(내부망·해석 불가 URL 거부)
+│   │   ├── PageContentFailure.kt        # 링크에서 본문을 얻지 못한 이유
 │   │   ├── UrlMetadataExtractor.kt      # URL 크롤링 / YouTube 인라인 JSON·oEmbed
 │   │   ├── WeakTitleDetector.kt         # 크롤링한 제목이 URL·사이트명 수준인지 판정
 │   │   ├── LinkPreviewService.kt        # 미리보기 결과 10분 캐시(link_previews, 읽지 못한 결과는 제외)
@@ -407,7 +410,8 @@ Bookmark Folder 섹션 참고.
 
 | Method   | Endpoint                  | 설명                                                                      | 인증 |
 | -------- | ------------------------- | ------------------------------------------------------------------------- | ---- |
-| `GET`    | `/admin/post/ai-status`   | AI 요약이 없는 글 목록과 상태별 수 (cursor, `status` 필터)                | ✅   |
+| `GET`    | `/admin/post`             | 글마다의 AI 분석 상태와 이유, 상태별 수 (쪽 번호, `status`·`query`·`ids`)  | ✅   |
+| `GET`    | `/admin/post/ai-status`   | 옛 화면이 쓰는 목록. 새 화면이 배포되면 지운다                            | ✅   |
 | `POST`   | `/admin/post/ai-analysis` | 고른 글(1~10개)의 AI 분석을 다시 맡긴다                                   | ✅   |
 
 ### 📤 Upload (`/upload`)

@@ -2,6 +2,7 @@ package com.example.linksphere.domain.post
 
 import com.example.linksphere.global.job.JobPublisher
 import com.example.linksphere.infra.ai.GeminiClient
+import com.example.linksphere.infra.ai.GeminiFailure
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -59,7 +60,7 @@ class PostAIService(
             } catch (e: Exception) {
                 logger.error("[AI] 분석 실패 - postId: $postId", e)
 
-                if (!postAIResultProcessor.markFailed(postId, target.url)) {
+                if (!postAIResultProcessor.markFailed(postId, target.url, AIStatusReason.from(GeminiFailure.from(e)))) {
                     logDiscarded(postId)
                 }
 

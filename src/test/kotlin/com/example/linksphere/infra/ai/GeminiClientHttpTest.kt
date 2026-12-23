@@ -415,4 +415,22 @@ class GeminiClientHttpTest {
 
         const val ENGLISH_SUMMARY = "Pull requests let you propose changes to a repository. Reviewers discuss the changes before they are merged."
     }
+
+    // 관리자 화면이 이 구분으로 실패한 이유를 보여 준다
+    @Test
+    fun `쓸 수 있는 답을 받지 못한 이유를 나눈다`() {
+        fun failureOf(vararg given: () -> Unit): GeminiFailure {
+            given.forEach { it() }
+            return GeminiFailure.from(runCatching { service.analyzeContent("제목", null, "본문") }.exceptionOrNull()!!)
+        }
+        val quota = { replies += 429 to """{"error":{"code":429}}""" }
+
+        assertEquals(GeminiFailure.QUOTA_EXCEEDED, failureOf(quota, quota))
+        assertEquals(GeminiFailure.OTHER, failureOf(quota, { replies += 503 to "{}" }))
+        assertEquals(GeminiFailure.TRUNCATED, failureOf({ reply(analysisJson(), finishReason = "MAX_TOKENS") }))
+        assertEquals(GeminiFailure.REFUSED, failureOf({ reply(analysisJson(), finishReason = "RECITATION") }))
+        assertEquals(GeminiFailure.REFUSED, failureOf({ replies += 200 to """{"promptFeedback":{"blockReason":"SAFETY"}}""" }))
+        assertEquals(GeminiFailure.OTHER, failureOf({ reply(analysisJson(), finishReason = "OTHER") }))
+        assertEquals(GeminiFailure.OTHER, failureOf({ reply("평문") }))
+    }
 }

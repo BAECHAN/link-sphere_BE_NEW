@@ -1,0 +1,48 @@
+package com.example.linksphere.domain.post
+
+import com.example.linksphere.global.common.ApiResponse
+import com.example.linksphere.global.common.getUserId
+import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.tags.Tag
+import org.springframework.http.HttpStatus
+import org.springframework.security.access.prepost.PreAuthorize
+import org.springframework.security.core.Authentication
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.RestController
+import java.util.UUID
+
+@Tag(name = "관리자 - 글 관리", description = "글마다 AI 분석이 어떻게 됐는지 보고 글을 찾는다(관리자 전용)")
+@RestController
+@RequestMapping("/admin/post")
+class PostAdminController(private val postAdminService: PostAdminService) {
+
+    @Operation(
+        summary = "글 목록 조회",
+        description = "최신 글부터 page(1부터)·size(최대 50)로 읽는다. status 를 여러 개 주면 그 상태들만 준다. status 와 query 가 모두 없으면 올릴 때 요약된 " +
+            "글(SUMMARIZED_ON_UPLOAD)을 뺀다. query 는 글 주소, 제목, 원문 링크, 닉네임으로 찾는다. ids(최대 50개)를 주면 다른 조건과 상관없이 그 글들만 준다. " +
+            "counts 는 조건과 상관없는 상태별 전체 수다. 다른 회원의 비공개 글은 글 주소로만 찾아지고 title·url·nickname 이 null 이다. " +
+            "실패: 403 ACCESS_DENIED(관리자 사이트의 관리자 로그인이 아님) · 400 INVALID_INPUT(ids 가 50개를 넘음) · 400 INVALID_PATH_VARIABLE(모르는 status 나 잘못된 형식)",
+    )
+    @PreAuthorize("hasAuthority('ADMIN_POST_VIEW')")
+    @GetMapping
+    fun getPosts(
+        @RequestParam(required = false) status: List<PostAdminStatus>?,
+        @RequestParam(required = false) query: String?,
+        @RequestParam(required = false) ids: List<UUID>?,
+        @RequestParam(defaultValue = "1") page: Int,
+        @RequestParam(defaultValue = "10") size: Int,
+        authentication: Authentication,
+    ): ApiResponse<PostAdminPageResponse> {
+        val userId = authentication.getUserId() ?: throw IllegalStateException("User not authenticated")
+        val posts =
+            if (ids.isNullOrEmpty()) {
+                postAdminService.getPosts(userId, status.orEmpty(), query, page, size)
+            } else {
+                postAdminService.getPostsByIds(userId, ids)
+            }
+
+        return ApiResponse(HttpStatus.OK.value(), "글 목록 조회 성공", posts)
+    }
+}

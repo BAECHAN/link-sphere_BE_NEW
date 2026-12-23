@@ -2,6 +2,8 @@ package com.example.linksphere.domain.post
 
 import jakarta.persistence.LockModeType
 import org.springframework.data.domain.Limit
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Modifying
@@ -50,6 +52,56 @@ interface PostAIStatusCount {
     val staleCount: Long
 }
 
+// 글 관리 화면의 한 줄(PostAdminService). 요약은 있는지만 싣는다
+interface PostAdminRow {
+    val id: UUID
+    val userId: UUID
+    val url: String
+    val title: String
+
+    // PostAIStatusRow.privatePost와 같은 이유로 isPrivate라고 하지 않는다
+    val privatePost: Boolean
+    val status: PostAdminStatus
+    val reason: AIStatusReason?
+    val contentLength: Int?
+    val hasSummary: Boolean
+    val requestedAt: Instant?
+    val createdAt: Instant
+}
+
+interface PostAdminStatusCount {
+    val status: PostAdminStatus
+    val count: Long
+}
+
+private const val HAS_SUMMARY = "TRIM(COALESCE(p.aiSummary, '')) <> ''"
+
+// 저장된 값으로 PostAdminStatus를 정하는 식. 목록·상태별 수·다시 맡기기가 함께 써서 서로 어긋나지 않는다. 쓰는 쿼리는
+// :stalledBefore(이보다 먼저 맡겼으면 멈춘 글)를 넘긴다
+private const val ADMIN_STATUS =
+    "(CASE WHEN p.aiStatus = AIStatus.PENDING AND COALESCE(p.aiRequestedAt, p.createdAt) < :stalledBefore THEN 'STALLED' " +
+        "WHEN p.aiStatus = AIStatus.PENDING THEN 'PROCESSING' " +
+        "WHEN p.aiStatus = AIStatus.FAILED THEN 'FAILED' " +
+        "WHEN p.aiStatus = AIStatus.NONE AND p.aiRetried = false THEN 'NOT_ANALYZED' " +
+        "WHEN p.aiStatus = AIStatus.NONE AND p.aiStatusReason = AIStatusReason.CONTENT_TOO_SHORT THEN 'INSUFFICIENT_CONTENT' " +
+        "WHEN p.aiStatus = AIStatus.NONE THEN 'UNREACHABLE' " +
+        "WHEN $HAS_SUMMARY AND p.aiRetried = true THEN 'COMPLETED' " +
+        "WHEN $HAS_SUMMARY THEN 'SUMMARIZED_ON_UPLOAD' " +
+        "WHEN p.aiRetried = true THEN 'INSUFFICIENT_CONTENT' " +
+        "ELSE 'SUMMARY_MISSING' END)"
+
+private const val SELECT_ADMIN_ROW =
+    "SELECT p.id AS id, p.userId AS userId, p.url AS url, p.title AS title, p.isPrivate AS privatePost, $ADMIN_STATUS AS status, " +
+        "p.aiStatusReason AS reason, p.aiContentLength AS contentLength, CASE WHEN $HAS_SUMMARY THEN true ELSE false END AS hasSummary, " +
+        "p.aiRequestedAt AS requestedAt, p.createdAt AS createdAt FROM TablePost p "
+
+private const val LATEST_FIRST = " ORDER BY p.createdAt DESC, p.id DESC"
+
+// 다른 회원의 비공개 글은 글 주소로만 찾는다 - 제목·링크·닉네임으로 나오면 가린 값이 무엇인지 드러난다(사용자 결정)
+private const val ADMIN_SEARCH =
+    "WHERE $ADMIN_STATUS IN :statuses AND (p.id = :postId OR ((p.isPrivate = false OR p.userId = :viewerId) " +
+        "AND (LOWER(p.title) LIKE :pattern ESCAPE '!' OR LOWER(p.url) LIKE :pattern ESCAPE '!' OR p.userId IN :authorIds)))"
+
 interface PostRepository :
     JpaRepository<TablePost, UUID>,
     PostRepositoryCustom {
@@ -97,15 +149,48 @@ interface PostRepository :
 
     fun findAllByAiStatusInAndCreatedAtBefore(aiStatuses: List<AIStatus>, before: Instant): List<TablePost>
 
-    // 관리자가 고른 글을 다시 맡긴다(PostAIAdminService). 실패했거나, 본문이 없었거나, before보다 먼저 맡겨 멈춘 글만 바꾸고 바뀐 행 수를
+    // 관리자가 고른 글을 다시 맡긴다(PostAIAdminService). statuses(PostAdminStatus 이름)에 든 글만 바꾸고 바뀐 행 수를
     // 돌려준다 - 두 번 눌러도 먼저 온 요청만 1을 받는다. 늦은 요청은 먼저 온 쪽의 커밋을 기다렸다가 조건을 다시 본다(READ COMMITTED).
     @Modifying
     @Query(
-        "UPDATE TablePost p SET p.aiStatus = AIStatus.PENDING, p.aiRequestedAt = :now WHERE p.id = :id " +
-            "AND (p.aiStatus IN (AIStatus.FAILED, AIStatus.NONE) " +
-            "OR (p.aiStatus = AIStatus.PENDING AND COALESCE(p.aiRequestedAt, p.createdAt) < :before))",
+        "UPDATE TablePost p SET p.aiStatus = AIStatus.PENDING, p.aiRequestedAt = :now, p.aiRetried = true, " +
+            "p.aiStatusReason = NULL, p.aiContentLength = NULL WHERE p.id = :id AND $ADMIN_STATUS IN :statuses",
     )
-    fun claimForReanalysis(@Param("id") id: UUID, @Param("now") now: Instant, @Param("before") before: Instant): Int
+    fun claimForReanalysis(
+        @Param("id") id: UUID,
+        @Param("now") now: Instant,
+        @Param("stalledBefore") stalledBefore: Instant,
+        @Param("statuses") statuses: Collection<String>,
+    ): Int
+
+    // 글 관리 화면의 목록(PostAdminService). 관리자는 원하는 쪽으로 바로 가야 해서 cursor가 아니라 쪽 번호로 읽는다(docs/PAGINATION.md)
+    @Query(
+        value = "$SELECT_ADMIN_ROW WHERE $ADMIN_STATUS IN :statuses $LATEST_FIRST",
+        countQuery = "SELECT COUNT(p) FROM TablePost p WHERE $ADMIN_STATUS IN :statuses",
+    )
+    fun findAdminRows(
+        @Param("statuses") statuses: Collection<String>,
+        @Param("stalledBefore") stalledBefore: Instant,
+        pageable: Pageable,
+    ): Page<PostAdminRow>
+
+    // postId는 검색어가 글 주소일 때의 id이고 아니면 null이다. pattern은 소문자로 만들어 '!'로 이스케이프한 `%글자%`다
+    @Query(value = "$SELECT_ADMIN_ROW $ADMIN_SEARCH $LATEST_FIRST", countQuery = "SELECT COUNT(p) FROM TablePost p $ADMIN_SEARCH")
+    fun searchAdminRows(
+        @Param("statuses") statuses: Collection<String>,
+        @Param("stalledBefore") stalledBefore: Instant,
+        @Param("viewerId") viewerId: UUID,
+        @Param("postId") postId: UUID?,
+        @Param("pattern") pattern: String,
+        @Param("authorIds") authorIds: Collection<UUID>,
+        pageable: Pageable,
+    ): Page<PostAdminRow>
+
+    @Query("$SELECT_ADMIN_ROW WHERE p.id IN :ids $LATEST_FIRST")
+    fun findAdminRowsByIds(@Param("ids") ids: Collection<UUID>, @Param("stalledBefore") stalledBefore: Instant): List<PostAdminRow>
+
+    @Query("SELECT $ADMIN_STATUS AS status, COUNT(p) AS count FROM TablePost p GROUP BY status")
+    fun countAdminStatuses(@Param("stalledBefore") stalledBefore: Instant): List<PostAdminStatusCount>
 
     // 관리자 화면의 목록. 맡긴 시각의 범위(from 이상, before 미만)는 PENDING에만 적용한다 - 멈춘 글과 처리 중인 글을 이것으로 가른다.
     // 최신 글부터이고, 앞의 상한은 NotificationRepository.findLatestAfter와 같은 이유다.

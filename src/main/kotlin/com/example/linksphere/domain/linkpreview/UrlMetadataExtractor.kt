@@ -65,6 +65,10 @@ data class UrlMetadata(
     val pageContent: String?,
     // 페이지를 읽지 못했다는 표시(오류, 또는 2xx가 아닌 응답에서 쓸 만한 제목도 못 얻음). 이런 결과는 캐시하지 않는다(LinkPreviewService.get)
     val readFailed: Boolean = false,
+    // pageContent가 null인 이유. 저장해 둔 미리보기(TableLinkPreview)에서 꺼낸 결과는 이유를 모르므로 null이다
+    val contentFailure: PageContentFailure? = null,
+    // 이유가 CONTENT_TOO_SHORT일 때 읽은 글자 수
+    val contentLength: Int? = null,
 )
 
 @Component
@@ -85,13 +89,13 @@ class UrlMetadataExtractor(
         // 건너뛴다. 실패(키 없음·videoId 파싱 불가·쿼터 초과·설명 하한 미달)하면
         // null이라 그대로 기존 스크래핑 경로로 떨어진다. 자세한 경위는
         // docs/AI-ASYNC-PROCESSING.md §5.7 참고.
-        if (isYoutubeUrl(url)) {
-            youtubeVideoClient.fetchSnippet(url)?.let { snippet -> toMetadata(url, snippet) }?.let { return it }
-        }
+        val snippet = if (isYoutubeUrl(url)) youtubeVideoClient.fetchSnippet(url) else null
+        snippet?.let { toMetadata(url, it) }?.let { return it }
 
         val response = safeConnect(url)
         val statusCode = response.statusCode()
         val metadata = parseMetadata(response.parse(), url, statusCode)
+            .let { if (isYoutubeUrl(url)) correctYoutubeFailure(it, snippet) else it }
 
         // 2xx가 아니면 이 사이트가 이 요청을 명시적으로 거부했다는 뜻이다. 지금까지 이 분기는
         // 로그를 한 줄도 남기지 않아, techblog.woowahan.com 사고를 로그가 아니라 저장된 Post
@@ -127,7 +131,15 @@ class UrlMetadataExtractor(
         metadata.copy(title = title, ogImage = ogImage?.replace(Regex("^http://"), "https://"), readFailed = readFailed)
     } catch (e: Exception) {
         logger.error("[Crawling] 크롤링 실패: $url", e)
-        UrlMetadata(title = url.take(100), description = null, ogImage = null, tags = emptyList(), pageContent = null, readFailed = true)
+        UrlMetadata(
+            title = url.take(100),
+            description = null,
+            ogImage = null,
+            tags = emptyList(),
+            pageContent = null,
+            readFailed = true,
+            contentFailure = PageContentFailure.from(e),
+        )
     }
 
     /**
@@ -164,13 +176,23 @@ class UrlMetadataExtractor(
         val host = URI(url).host.replace("www.", "")
         if (host.isNotEmpty()) tags.add(host)
 
+        // 에러 페이지 본문은 무슨 내용이든 이 페이지의 내용이 아니다.
+        val pageContent = if (ok) resolvePageContent(doc, videoDetails, description, url) else null
+        val contentFailure =
+            when {
+                pageContent != null -> null
+                ok -> PageContentFailure.CONTENT_TOO_SHORT
+                else -> PageContentFailure.from(statusCode)
+            }
+
         return UrlMetadata(
             title = title,
             description = description,
             ogImage = ogImage,
             tags = tags,
-            // 에러 페이지 본문은 무슨 내용이든 이 페이지의 내용이 아니다.
-            pageContent = if (ok) resolvePageContent(doc, videoDetails, description, url) else null,
+            pageContent = pageContent,
+            contentFailure = contentFailure,
+            contentLength = if (contentFailure == PageContentFailure.CONTENT_TOO_SHORT) bodyTextLength(doc) else null,
         )
     }
 
@@ -195,6 +217,16 @@ class UrlMetadataExtractor(
             tags = listOfNotNull(host.takeIf { it.isNotEmpty() }),
             pageContent = pageContent,
         )
+    }
+
+    /**
+     * YouTube는 서버 IP에 빈 껍데기 페이지를 200으로 주므로(§5.7) 껍데기의 글자 수로는 설명이 짧은지 알 수 없다. API로 설명을
+     * 확인했을 때만 글자가 모자란 것으로 보고, 확인하지 못했으면(한도 초과·삭제된 영상 등) 링크를 열지 못한 것으로 본다.
+     */
+    private fun correctYoutubeFailure(metadata: UrlMetadata, snippet: YoutubeSnippet?): UrlMetadata = when {
+        metadata.contentFailure != PageContentFailure.CONTENT_TOO_SHORT -> metadata
+        snippet == null -> metadata.copy(contentFailure = PageContentFailure.SITE_ERROR, contentLength = null)
+        else -> metadata.copy(contentLength = snippet.description.orEmpty().trim().length)
     }
 
     /**
@@ -232,10 +264,12 @@ class UrlMetadataExtractor(
         // 본문을 못 건진 것은 지금까지 아무 흔적도 남기지 않아(빈 문자열이 정상 본문으로 흘렀다)
         // 가짜 요약이 몇 달간 발견되지 않았다. 폴백 경로로 넘어간 사실은 로그로 남긴다.
         if (fallback == null) {
-            logger.info("[Crawling] 본문 하한 미달 - $url, bodyTextLength=${doc.body().text().trim().length}")
+            logger.info("[Crawling] 본문 하한 미달 - $url, bodyTextLength=${bodyTextLength(doc)}")
         }
         return fallback
     }
+
+    private fun bodyTextLength(doc: Document): Int = doc.body().text().trim().length
 
     // 정규화·상한 방식은 FeedParser.toPlainText와 동일하게 맞춘다 - 서로의 폴백이라 성격을 같게 둔다.
     private fun normalizeContent(raw: String): String? = raw.replace("\\s+".toRegex(), " ").trim()

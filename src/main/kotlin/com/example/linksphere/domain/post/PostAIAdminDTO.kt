@@ -42,6 +42,6 @@ data class PostAIRetryRequest(
 data class PostAIRetryResponse(
     // 다시 맡긴 글
     val requestedIds: List<UUID>,
-    // 이미 처리 중이거나, 분석이 끝났거나, 지워져 건너뛴 글
+    // 다시 맡길 수 있는 상태가 아니거나 지워져 건너뛴 글
     val skippedIds: List<UUID>,
 )

@@ -1,5 +1,6 @@
 package com.example.linksphere.domain.linkpreview
 
+import com.example.linksphere.global.exception.InvalidUrlException
 import com.example.linksphere.infra.youtube.YoutubeVideoClient
 import com.example.linksphere.infra.youtube.dto.YoutubeSnippet
 import org.jsoup.Jsoup
@@ -8,6 +9,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
 import tools.jackson.databind.ObjectMapper
+import java.net.SocketTimeoutException
 
 class UrlMetadataExtractorTest {
 
@@ -358,5 +360,13 @@ class UrlMetadataExtractorTest {
         val url = "https://www.youtube.com/watch?v=abc123"
 
         assertEquals(url, extractor.applyLocaleOverride(url))
+    }
+
+    @Test
+    fun `없는 주소와 시간 초과를 다른 실패와 나눈다`() {
+        assertEquals(PageContentFailure.PAGE_NOT_FOUND, PageContentFailure.from(InvalidUrlException(InvalidUrlException.URL_UNRESOLVABLE, "")))
+        assertEquals(PageContentFailure.SITE_TIMEOUT, PageContentFailure.from(SocketTimeoutException()))
+        assertEquals(PageContentFailure.SITE_ERROR, PageContentFailure.from(InvalidUrlException(InvalidUrlException.URL_NOT_ALLOWED, "")))
+        assertEquals(PageContentFailure.SITE_ERROR, PageContentFailure.from(IllegalStateException()))
     }
 }

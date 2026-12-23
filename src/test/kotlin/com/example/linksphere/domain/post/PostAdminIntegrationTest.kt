@@ -1,0 +1,269 @@
+package com.example.linksphere.domain.post
+
+import com.example.linksphere.domain.admin.AdminActionService
+import com.example.linksphere.domain.member.MemberService
+import com.example.linksphere.global.exception.InvalidInputException
+import com.example.linksphere.support.PostgresIntegrationTest
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.context.annotation.Import
+import org.springframework.jdbc.core.JdbcTemplate
+import java.time.Duration
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
+import java.util.UUID
+
+// 글 관리 화면의 상태 나누기, 쪽 번호, 검색을 실제 Postgres로 본다. 다른 테스트가 남긴 글이 있을 수 있어 이 테스트가 만든 글만 골라 비교한다.
+@PostgresIntegrationTest
+// PostAIAdminIntegrationTest와 같은 목록이라 Spring 환경 하나를 함께 쓴다
+@Import(PostAIAdminService::class, AdminActionService::class, PostAdminService::class, MemberService::class)
+class PostAdminIntegrationTest {
+
+    @Autowired private lateinit var postAdminService: PostAdminService
+
+    @Autowired private lateinit var postAIAdminService: PostAIAdminService
+
+    @Autowired private lateinit var jdbc: JdbcTemplate
+
+    private val admin = UUID.randomUUID()
+    private val other = UUID.randomUUID()
+
+    // 검색어에 다른 테스트의 글이 걸리지 않게 테스트마다 다른 글자를 쓴다
+    private val tag = UUID.randomUUID().toString().take(8)
+    private val now = Instant.now()
+
+    @BeforeEach
+    fun seed() {
+        insertMember(admin, "관리자$tag")
+        insertMember(other, "작성자$tag")
+    }
+
+    @Test
+    fun `저장된 값으로 상태를 나누고, 목록과 상태별 수와 다시 맡기기가 서로 맞는다`() {
+        val before = countsByStatus()
+        val expected =
+            mapOf(
+                insertPost("FAILED", reason = "AI_REFUSED") to PostAdminStatus.FAILED,
+                insertPost("FAILED", summary = "예전 요약", retried = true) to PostAdminStatus.FAILED,
+                insertPost("COMPLETED") to PostAdminStatus.SUMMARY_MISSING,
+                insertPost("COMPLETED", summary = "  ") to PostAdminStatus.SUMMARY_MISSING,
+                insertPost("NONE") to PostAdminStatus.NOT_ANALYZED,
+                insertPost("NONE", reason = "CONTENT_TOO_SHORT") to PostAdminStatus.NOT_ANALYZED,
+                insertPost("NONE", retried = true, reason = "SITE_BLOCKED") to PostAdminStatus.UNREACHABLE,
+                insertPost("NONE", retried = true) to PostAdminStatus.UNREACHABLE,
+                insertPost("NONE", retried = true, summary = "예전 요약", reason = "SITE_TIMEOUT") to PostAdminStatus.UNREACHABLE,
+                insertPost("PENDING", createdAgo = Duration.ofHours(2)) to PostAdminStatus.STALLED,
+                insertPost("PENDING", retried = true, createdAgo = Duration.ofDays(9), requestedAgo = Duration.ofMinutes(61)) to PostAdminStatus.STALLED,
+                insertPost("PENDING", retried = true, createdAgo = Duration.ofDays(9), requestedAgo = Duration.ofMinutes(59)) to PostAdminStatus.PROCESSING,
+                insertPost("NONE", retried = true, reason = "CONTENT_TOO_SHORT", contentLength = 26) to PostAdminStatus.INSUFFICIENT_CONTENT,
+                insertPost("NONE", retried = true, summary = "예전 요약", reason = "CONTENT_TOO_SHORT") to PostAdminStatus.INSUFFICIENT_CONTENT,
+                insertPost("COMPLETED", retried = true, reason = "SUMMARY_EMPTY") to PostAdminStatus.INSUFFICIENT_CONTENT,
+                insertPost("COMPLETED", retried = true, summary = "요약") to PostAdminStatus.COMPLETED,
+                insertPost("COMPLETED", retried = true, summary = "예전 요약", reason = "SUMMARY_EMPTY") to PostAdminStatus.COMPLETED,
+                insertPost("COMPLETED", summary = "요약") to PostAdminStatus.SUMMARIZED_ON_UPLOAD,
+            )
+
+        // 걸러 본 목록마다 그 상태의 글만 나온다
+        PostAdminStatus.entries.forEach { status ->
+            val listed = readAll(status).filter { it.id in expected }
+            assertEquals(expected.filterValues { it == status }.keys, listed.map { it.id }.toSet(), "$status")
+            assertEquals(setOf(status), listed.map { it.status }.toSet(), "$status")
+        }
+
+        // 고르지 않으면 올릴 때 요약된 글만 빠진다
+        assertEquals(
+            expected.filterValues { it != PostAdminStatus.SUMMARIZED_ON_UPLOAD }.keys,
+            readAll().map { it.id }.filter { it in expected }.toSet(),
+        )
+
+        val added = expected.values.groupingBy { it }.eachCount()
+        countsByStatus().forEach { (status, count) -> assertEquals(before.getValue(status) + (added[status] ?: 0), count, "$status") }
+
+        // 다시 맡겨지는 글은 화면이 "돌릴 수 있음"으로 보여 준 글과 같다
+        val requested = expected.keys.chunked(PostAIAdminService.MAX_RETRY).flatMap { postAIAdminService.retry(admin, it).requestedIds }
+        assertEquals(expected.filterValues { it.retryable }.keys, requested.toSet())
+    }
+
+    @Test
+    fun `다시 맡기면 지난 이유를 지우고 처리 중으로 바뀐다`() {
+        val post = insertPost("NONE", retried = false, reason = "CONTENT_TOO_SHORT", contentLength = 26)
+
+        postAIAdminService.retry(admin, listOf(post))
+
+        val row = postAdminService.getPostsByIds(admin, listOf(post)).content.single()
+        assertEquals(PostAdminStatus.PROCESSING, row.status)
+        assertNull(row.reason)
+        assertNull(row.contentLength)
+        assertEquals(true, jdbc.queryForObject("SELECT ai_retried FROM posts WHERE id = ?", Boolean::class.java, post))
+    }
+
+    @Test
+    fun `이유와 글자 수, 요약이 있는지, 닉네임을 싣는다`() {
+        val short = insertPost("NONE", owner = other, retried = true, reason = "CONTENT_TOO_SHORT", contentLength = 26)
+        val failed = insertPost("FAILED", summary = "예전 요약", reason = "AI_QUOTA_EXCEEDED")
+
+        val rows = postAdminService.getPostsByIds(admin, listOf(short, failed)).content.associateBy { it.id }
+
+        assertEquals(AIStatusReason.CONTENT_TOO_SHORT, rows.getValue(short).reason)
+        assertEquals(26, rows.getValue(short).contentLength)
+        assertEquals(false, rows.getValue(short).hasSummary)
+        assertEquals("작성자$tag", rows.getValue(short).nickname)
+        assertEquals(AIStatusReason.AI_QUOTA_EXCEEDED, rows.getValue(failed).reason)
+        assertEquals(true, rows.getValue(failed).hasSummary)
+    }
+
+    @Test
+    fun `쪽 번호로 최신 글부터 나누어 읽고, 없는 쪽이면 빈 목록과 전체 수를 준다`() {
+        val sameTime = Duration.ofMinutes(5)
+        val older = List(4) { insertPost("FAILED", title = "쪽 $tag", createdAgo = sameTime) }
+        val newest = insertPost("FAILED", title = "쪽 $tag", createdAgo = Duration.ofMinutes(1))
+
+        val pages = (1..4).map { postAdminService.getPosts(admin, emptyList(), "쪽 $tag", it, 2) }
+
+        assertEquals(listOf(2, 2, 1, 0), pages.map { it.content.size })
+        assertEquals(listOf(5L, 5L, 5L, 5L), pages.map { it.totalCount })
+        assertEquals(newest, pages.first().content.first().id)
+        assertEquals((older + newest).toSet(), pages.flatMap { it.content }.map { it.id }.toSet())
+
+        // 0 이하는 첫 쪽으로 보고, 터무니없이 큰 쪽도 오류가 아니라 빈 목록이다
+        assertEquals(newest, postAdminService.getPosts(admin, emptyList(), "쪽 $tag", 0, 2).content.first().id)
+        assertEquals(emptyList<PostAdminResponse>(), postAdminService.getPosts(admin, emptyList(), "쪽 $tag", Int.MAX_VALUE, 50).content)
+        assertEquals(emptyList<PostAdminResponse>(), postAdminService.getPosts(admin, emptyList(), null, Int.MAX_VALUE, 50).content)
+    }
+
+    @Test
+    fun `글 주소, 제목, 원문 링크, 닉네임으로 찾고 올릴 때 요약된 글도 나온다`() {
+        val post = insertPost("COMPLETED", owner = other, title = "React 이야기 $tag", url = "https://example.com/Path-$tag?a=1", summary = "요약")
+        insertPost("FAILED", title = "다른 글")
+
+        val queries =
+            listOf(
+                "https://linksphere.click/post/$post",
+                "https://linksphere.click/post/$post?from=feed#comment-1",
+                "linksphere.click/post/$post",
+                " https://linksphere.click/post/${post.toString().uppercase()} ",
+                "react 이야기 $tag",
+                "https://example.com/path-$tag?a=1",
+                "작성자$tag",
+            )
+
+        queries.forEach { assertEquals(listOf(post), search(it), it) }
+        assertEquals(emptyList<UUID>(), search("https://linksphere.click/post/${UUID.randomUUID()}"))
+        assertEquals(emptyList<UUID>(), search(post.toString()))
+        // 상태를 함께 주면 그 안에서 찾는다
+        assertEquals(emptyList<UUID>(), postAdminService.getPosts(admin, listOf(PostAdminStatus.FAILED), "작성자$tag", 1, 10).content.map { it.id })
+    }
+
+    @Test
+    fun `검색어의 퍼센트와 밑줄과 느낌표는 글자 그대로 찾는다`() {
+        val percent = insertPost("FAILED", title = "$tag 100% 할인")
+        val underscore = insertPost("FAILED", title = "$tag snake_case!")
+        insertPost("FAILED", title = "$tag 100점 snakeXcase")
+
+        assertEquals(listOf(percent), search("$tag 100%"))
+        assertEquals(listOf(underscore), search("$tag snake_case!"))
+        assertEquals(emptyList<UUID>(), search("$tag%할인"))
+    }
+
+    @Test
+    fun `다른 회원의 비공개 글은 글 주소로만 찾아지고 제목, 링크, 닉네임을 싣지 않는다`() {
+        val hidden = insertPost("FAILED", owner = other, isPrivate = true, title = "비밀 $tag", url = "https://secret.example.com/$tag")
+        val mine = insertPost("FAILED", isPrivate = true, title = "내 비밀 $tag")
+
+        listOf("비밀 $tag", "secret.example.com/$tag", "작성자$tag").forEach { query ->
+            assertEquals(false, hidden in search(query), query)
+        }
+        assertEquals(listOf(mine), search("비밀 $tag"))
+
+        val found = postAdminService.getPosts(admin, emptyList(), "https://linksphere.click/post/$hidden", 1, 10).content.single()
+        val listed = readAll(PostAdminStatus.FAILED).single { it.id == hidden }
+        val refreshed = postAdminService.getPostsByIds(admin, listOf(hidden)).content.single()
+        listOf(found, listed, refreshed).forEach {
+            assertEquals(hidden, it.id)
+            assertEquals(true, it.isPrivate)
+            assertNull(it.title)
+            assertNull(it.url)
+            assertNull(it.nickname)
+        }
+
+        val own = postAdminService.getPostsByIds(admin, listOf(mine)).content.single()
+        assertEquals("내 비밀 $tag", own.title)
+        assertEquals("관리자$tag", own.nickname)
+    }
+
+    @Test
+    fun `ids를 주면 상태와 상관없이 그 글들만 주고, 50개를 넘으면 거절한다`() {
+        val posts = listOf(insertPost("COMPLETED", summary = "요약"), insertPost("PENDING"), insertPost("FAILED"))
+
+        val page = postAdminService.getPostsByIds(admin, posts + UUID.randomUUID())
+
+        assertEquals(posts.toSet(), page.content.map { it.id }.toSet())
+        assertEquals(3, page.totalCount)
+        assertThrows(InvalidInputException::class.java) { postAdminService.getPostsByIds(admin, List(51) { UUID.randomUUID() }) }
+    }
+
+    private fun search(query: String): List<UUID> = postAdminService.getPosts(admin, emptyList(), query, 1, 50).content.map { it.id }
+
+    private fun readAll(status: PostAdminStatus? = null): List<PostAdminResponse> = generateSequence(1) { it + 1 }
+        .map { postAdminService.getPosts(admin, listOfNotNull(status), null, it, 50).content }
+        .takeWhile { it.isNotEmpty() }
+        .flatten()
+        .toList()
+
+    private fun countsByStatus(): Map<PostAdminStatus, Long> = postAdminService.getPosts(admin, emptyList(), null, 1, 1).counts.let {
+        mapOf(
+            PostAdminStatus.FAILED to it.failed,
+            PostAdminStatus.SUMMARY_MISSING to it.summaryMissing,
+            PostAdminStatus.NOT_ANALYZED to it.notAnalyzed,
+            PostAdminStatus.UNREACHABLE to it.unreachable,
+            PostAdminStatus.STALLED to it.stalled,
+            PostAdminStatus.PROCESSING to it.processing,
+            PostAdminStatus.INSUFFICIENT_CONTENT to it.insufficientContent,
+            PostAdminStatus.COMPLETED to it.completed,
+        )
+    }
+
+    private fun insertMember(id: UUID, nickname: String) {
+        jdbc.update("INSERT INTO members (id, email, nickname, password) VALUES (?, ?, ?, 'enc')", id, "$id@example.com", nickname)
+    }
+
+    private fun insertPost(
+        status: String,
+        owner: UUID = admin,
+        isPrivate: Boolean = false,
+        title: String = "제목",
+        url: String? = null,
+        summary: String? = null,
+        retried: Boolean = false,
+        reason: String? = null,
+        contentLength: Int? = null,
+        createdAgo: Duration = Duration.ZERO,
+        requestedAgo: Duration? = null,
+    ): UUID {
+        val id = UUID.randomUUID()
+        jdbc.update(
+            "INSERT INTO posts (id, user_id, url, title, ai_summary, ai_status, ai_retried, ai_status_reason, ai_content_length, is_private, created_at, " +
+                "ai_requested_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            id,
+            owner,
+            url ?: "https://example.com/$id",
+            title,
+            summary,
+            status,
+            retried,
+            reason,
+            contentLength,
+            isPrivate,
+            at(createdAgo),
+            requestedAgo?.let { at(it) },
+        )
+        return id
+    }
+
+    private fun at(ago: Duration): OffsetDateTime = now.minus(ago).atOffset(ZoneOffset.UTC)
+}

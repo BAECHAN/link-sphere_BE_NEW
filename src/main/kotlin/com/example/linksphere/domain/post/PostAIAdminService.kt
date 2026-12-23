@@ -23,13 +23,13 @@ private val FAR_FUTURE = Instant.parse("9999-12-31T00:00:00Z")
 // 모든 비트가 1이라 Postgres의 uuid 순서에서 가장 뒤다
 private val LAST_ID = UUID(-1L, -1L)
 
-// PostAIBackfillRunner가 처리 중인 글을 피하려고 쓰는 값과 같다
-private val STALLED_AFTER = Duration.ofHours(1)
+// claimForReanalysis는 상태를 이름으로 받는다
+private val RETRYABLE_STATUSES = PostAdminStatus.entries.filter { it.retryable }.map { it.name }
 
 /**
  * 관리자가 AI 요약이 없는 글을 보고 다시 맡긴다. 권한은 PostAIAdminController의 @PreAuthorize가 본다.
  *
- * COMPLETED인데 요약이 빈 글은 목록에 넣지 않는다 - 본문이 거의 없는 페이지에서 일부러 비운 결과다(PostAIService.analyzePost).
+ * 목록은 PostAdminService가 새로 맡았다. 여기 남은 목록은 새 화면이 배포된 뒤 지운다(docs/plans/2026-12-23-post-management.md Phase 3).
  */
 @Service
 @Transactional(readOnly = true)
@@ -42,6 +42,9 @@ class PostAIAdminService(
     companion object {
         // 사용자 결정(docs/plans/2026-12-23-admin-ai-analysis.md)
         const val MAX_RETRY = 10
+
+        // 맡긴 지 이만큼 지나도 안 끝났으면 멈춘 글로 본다. PostAIBackfillRunner가 처리 중인 글을 피하려고 쓰는 값과 같다
+        val STALLED_AFTER: Duration = Duration.ofHours(1)
     }
 
     fun getStatusesByCursor(viewerId: UUID, status: PostAIAdminStatus?, cursor: String?, size: Int): PostAIStatusPageResponse {
@@ -74,7 +77,7 @@ class PostAIAdminService(
         val stalledBefore = now.minus(STALLED_AFTER)
 
         // id 순으로 바꾼다 - 겹친 요청이 같은 글들을 다른 순서로 잠그면 서로 기다린다
-        val (requested, skipped) = postIds.distinct().sorted().partition { postRepository.claimForReanalysis(it, now, stalledBefore) == 1 }
+        val (requested, skipped) = postIds.distinct().sorted().partition { postRepository.claimForReanalysis(it, now, stalledBefore, RETRYABLE_STATUSES) == 1 }
 
         if (requested.isNotEmpty()) {
             adminActionService.record(adminId, AdminActionType.AI_ANALYSIS_RETRY, AdminActionTarget.POST, requested, now)
