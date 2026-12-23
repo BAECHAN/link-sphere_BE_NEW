@@ -18,7 +18,9 @@ import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.security.core.Authentication
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
@@ -39,8 +41,9 @@ import kotlin.reflect.jvm.kotlinFunction
  * - `ResponseEntity<ApiResponse<…>>`는 응답 헤더(쿠키·캐시)를 붙이는 엔드포인트만 쓴다
  * - `/admin`으로 시작하는 엔드포인트에는 `@PreAuthorize`를 붙인다
  * - 본문 status가 201이면 HTTP 상태도 201이다(`@ResponseStatus(HttpStatus.CREATED)`) - 반대도 같다
+ * - 201을 주는 POST는 `Idempotency-Key`를 받거나, 받지 않아도 되는 이유를 `createsWithoutIdempotencyKey`에 적는다
  *
- * 마지막 두 규칙은 메서드 본문(어떤 상수를 읽고 어떤 빌더 메서드를 부르는지)을 봐야 해서 ArchUnit 임포터로 바이트코드를 본다.
+ * `ResponseEntity`와 201 상태 규칙은 메서드 본문(어떤 상수를 읽고 어떤 빌더 메서드를 부르는지)을 봐야 해서 ArchUnit 임포터로 바이트코드를 본다.
  */
 class ControllerSignatureRulesTest {
 
@@ -121,6 +124,32 @@ class ControllerSignatureRulesTest {
             }
 
         assertNoViolations(violations, "본문에 HttpStatus.CREATED를 쓰면 @ResponseStatus(HttpStatus.CREATED)를 붙인다(반대도 같다)")
+    }
+
+    private val createsWithoutIdempotencyKey =
+        mapOf(
+            "AuthController.signup" to "같은 이메일·닉네임으로 또 만들면 유니크 인덱스(members_email_lower_key·members_nickname_lower_key)가 거절한다",
+            "BookmarkFolderController.createBookmarkFolder" to "같은 회원이 같은 이름으로 또 만들면 유니크 제약(uk_bookmark_folders_user_name)이 거절한다",
+            "ImageUploadController.createUpload" to "업로드 주소는 요청마다 새로 주는 것이 맞고, 회원마다 횟수 제한이 있다",
+        )
+
+    // 두 번 누르거나 응답이 끊겨 다시 보낸 등록이 같은 것을 두 개 만들지 않게 한다(docs/BE-ARCHITECTURE.md §7-14)
+    @Test
+    fun `201을 주는 POST는 Idempotency-Key를 받거나 받지 않는 이유가 적혀 있다`() {
+        val withoutKey =
+            endpoints()
+                .filter { (_, method) -> AnnotatedElementUtils.hasAnnotation(method, PostMapping::class.java) }
+                .filter { (_, method) -> AnnotatedElementUtils.findMergedAnnotation(method, ResponseStatus::class.java)?.code == HttpStatus.CREATED }
+                .filterNot { (_, method) -> method.parameters.any { it.getAnnotation(RequestHeader::class.java)?.value == "Idempotency-Key" } }
+                .map { (controller, method) -> "${controller.simpleName}.${method.name}" }
+        val stale = createsWithoutIdempotencyKey.keys - withoutKey.toSet()
+        val violations = (withoutKey - createsWithoutIdempotencyKey.keys) + stale.map { "$it (이유 표에만 있다)" }
+
+        assertNoViolations(
+            violations,
+            "같은 요청이 두 번 오면 둘이 만들어지는 등록은 Idempotency-Key를 받는다. 받지 않아도 되면 createsWithoutIdempotencyKey에 이유를 " +
+                "적고, 없어졌거나 키를 받게 된 엔드포인트는 그 표에서 뺀다(docs/BE-ARCHITECTURE.md §7-14)",
+        )
     }
 
     @Test
