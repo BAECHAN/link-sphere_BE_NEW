@@ -11,6 +11,18 @@
 
 ### Added
 
+- `post` 글을 분석할 때마다 기록을 남기고 관리자의 글 목록에 함께 줌
+  <details><summary>배경·구현</summary>
+
+  `posts`에는 마지막 분석의 결과만 남아, 여러 번 실패한 글과 한 번 실패한 글을 가릴 수 없고 처음에 왜 실패했는지도 사라졌다. 글을 올리거나
+  회원이 고쳐 다시 분석하거나 관리자가 다시 맡길 때마다 새 표 `post_ai_analysis_logs`에 한 행을 만들고, 끝나면 그 행에 결과와 이유를 적는다.
+  맡길 때 만들므로 멈춘 분석도 남는다. `GET /admin/post`가 글마다 `analysisLogs`로 최신부터 준다. 기록에는 제목·링크·회원 id를 담지 않고, 글을
+  지우면 함께 지워진다. 배포한 뒤의 분석부터 쌓인다. 회원이 쓰는 API의 응답은 그대로다. 화면은 관리자 사이트에서 따로 배포한다. 계획은
+  `docs/plans/2026-12-24-post-analysis-logs.md`. (`PostAIAnalysisLogService.kt`(신규), `TablePostAIAnalysisLog.kt`(신규), `PostWriteProcessor.kt`,
+  `PostAIAdminService.kt`, `PostAIResultProcessor.kt`, `PostAdminService.kt`, [PR #348](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/348))
+
+  </details>
+
 - `post` 관리자가 글마다 AI 분석 상태와 이유를 보고 글을 찾는 API 추가
   <details><summary>배경·구현</summary>
 
@@ -424,6 +436,9 @@
 
 ### Migration
 
+- DB: `db/migration/V18__create_post_ai_analysis_logs.sql`. 병합하면 배포가 승인을 기다린다. 새 표 `post_ai_analysis_logs` 하나만 만든다. 외래
+  키를 붙이는 동안 `posts`를 잠깐 잠그고, 5초 안에 못 잠그면 실패로 끝난다. 옛 코드는 새 표를 쓰지 않아 그대로 동작하고, 코드만 되돌려도 된다.
+  관리자 사이트의 기록 화면은 이 버전이 배포된 뒤에만 나간다.
 - DB: `db/migration/V17__add_post_ai_retry_result.sql`. 병합하면 배포가 승인을 기다린다. `posts`에 열 세 개와 제약 하나를 더하고, 관리자가 다시 맡긴
   적이 있는 글(2026-12-23 기준 3건)에 표시를 채운다. `posts`를 잠깐 잠그고, 5초 안에 못 잠그면 실패로 끝난다. 옛 코드는 새 열을 쓰지 않아 그대로
   동작하고, 코드만 되돌려도 된다. 관리자 사이트의 새 화면은 이 버전이 배포된 뒤에만 나간다.

@@ -30,7 +30,7 @@ import java.util.concurrent.TimeUnit
 // 이 테스트가 만든 글의 id만 골라 비교한다.
 @PostgresIntegrationTest
 // PostAdminIntegrationTest와 같은 목록이라 Spring 환경 하나를 함께 쓴다
-@Import(PostAIAdminService::class, AdminActionService::class, PostAdminService::class, MemberService::class)
+@Import(PostAIAdminService::class, PostAIAnalysisLogService::class, AdminActionService::class, PostAdminService::class, MemberService::class)
 @RecordApplicationEvents
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class PostAIAdminIntegrationTest {
@@ -81,6 +81,7 @@ class PostAIAdminIntegrationTest {
         assertEquals("COMPLETED", statusOf(completed))
         assertEquals(expected, actionTargets().toSet())
         assertEquals(expected.size, actionTargets().size)
+        assertEquals(expected.sorted(), analysisLogTargets().sorted())
         assertEquals(listOf(result.requestedIds), events.stream(PostReanalysisRequestedEvent::class.java).toList().map { it.postIds })
 
         // 방금 맡겼으니 오래된 글이라도 처리 중으로 보인다
@@ -119,6 +120,7 @@ class PostAIAdminIntegrationTest {
         assertEquals(posts, results.flatMap { it.requestedIds }.sorted())
         assertEquals(posts, results.flatMap { it.skippedIds }.sorted())
         assertEquals(posts, actionTargets().sorted())
+        assertEquals(posts, analysisLogTargets().sorted())
     }
 
     private fun awaitBlockedRequests(count: Int) {
@@ -153,6 +155,13 @@ class PostAIAdminIntegrationTest {
     private fun at(ago: Duration): OffsetDateTime = now.minus(ago).atOffset(ZoneOffset.UTC)
 
     private fun statusOf(id: UUID): String = jdbc.queryForObject("SELECT ai_status FROM posts WHERE id = ?", String::class.java, id)!!
+
+    private fun analysisLogTargets(): List<UUID> = jdbc.queryForList(
+        "SELECT l.post_id FROM post_ai_analysis_logs l JOIN posts p ON p.id = l.post_id WHERE p.user_id IN (?, ?) AND l.trigger_type = 'ADMIN'",
+        UUID::class.java,
+        admin,
+        other,
+    ).filterNotNull()
 
     private fun actionTargets(): List<UUID> = jdbc.queryForList(
         "SELECT target_id FROM admin_actions WHERE actor_id = ? AND action = 'AI_ANALYSIS_RETRY' AND target_type = 'POST'",

@@ -4,8 +4,8 @@ import com.example.linksphere.domain.linkpreview.PageContentFailure
 import com.example.linksphere.infra.ai.GeminiFailure
 
 /**
- * posts.ai_status가 그렇게 된 이유. 값을 더할 때는 새 번호의 SQL로 CHECK 제약(posts_ai_status_reason_check)도 넓힌다.
- * 둘의 값이 다르면 DBCatalogRulesIntegrationTest가 실패한다.
+ * posts.ai_status가 그렇게 된 이유. 값을 더할 때는 새 번호의 SQL로 CHECK 제약 둘(posts_ai_status_reason_check,
+ * post_ai_analysis_logs_reason_check)도 넓힌다. 값이 다르면 DBCatalogRulesIntegrationTest가 실패한다.
  */
 enum class AIStatusReason {
     // 본문을 읽지 못했다

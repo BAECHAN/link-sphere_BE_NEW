@@ -35,6 +35,7 @@ data class PostReanalysisTarget(
 @Component
 class PostAIResultProcessor(
     private val postRepository: PostRepository,
+    private val postAIAnalysisLogService: PostAIAnalysisLogService,
 ) {
 
     /** 글이 없으면 null. */
@@ -90,6 +91,7 @@ class PostAIResultProcessor(
         post.aiStatusReason = if (summary == null) AIStatusReason.SUMMARY_EMPTY else null
         post.aiContentLength = null
         postRepository.save(post)
+        postAIAnalysisLogService.recordResult(post)
         return PostEmbeddingText.document(post)
     }
 
@@ -102,6 +104,7 @@ class PostAIResultProcessor(
         post.aiStatusReason = reason
         post.aiContentLength = null
         postRepository.save(post)
+        postAIAnalysisLogService.recordResult(post)
         return true
     }
 
@@ -112,6 +115,7 @@ class PostAIResultProcessor(
 
         post.markWithoutContent(metadata)
         postRepository.save(post)
+        postAIAnalysisLogService.recordResult(post)
         return true
     }
 

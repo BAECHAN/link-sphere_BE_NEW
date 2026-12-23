@@ -37,7 +37,7 @@ import java.util.concurrent.CompletableFuture
 // 대역이 불리는 순간 새 트랜잭션(REQUIRES_NEW)으로 커밋해 만든다(CommentPostProcessConcurrencyIntegrationTest와 같은 방식).
 // 두 커밋이 실제로 겹쳐야 하므로 테스트 트랜잭션 밖에서 돌고 끝나면 지운다.
 @PostgresIntegrationTest
-@Import(PostAIService::class, PostAIResultProcessor::class)
+@Import(PostAIService::class, PostAIResultProcessor::class, PostAIAnalysisLogService::class)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class PostAIJobConcurrencyIntegrationTest {
 

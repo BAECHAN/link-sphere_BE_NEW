@@ -97,6 +97,8 @@ class PostServiceTest {
 
     @Mock private lateinit var postMemoRepository: PostMemoRepository
 
+    @Mock private lateinit var postAIAnalysisLogRepository: PostAIAnalysisLogRepository
+
     private lateinit var postService: PostService
 
     // 글 등록 때의 북마크 저장은 interaction의 PostInteractionAdapter가 맡는다. 실제 구현에 mock 저장소를 물려 "어느 폴더를
@@ -119,7 +121,7 @@ class PostServiceTest {
                 memberService = memberService,
                 linkPreviewService = linkPreviewService,
                 // 등록·수정의 저장 규칙도 실제 구현에 mock 저장소를 물려 예전과 같은 단언으로 본다
-                postWriteProcessor = PostWriteProcessor(postRepository, categoryService, postInteractionPort, postResponseAssembler, eventPublisher, advisoryLock, PostMemoService(postMemoRepository, PostLookupService(postRepository))),
+                postWriteProcessor = PostWriteProcessor(postRepository, categoryService, postInteractionPort, postResponseAssembler, eventPublisher, advisoryLock, PostMemoService(postMemoRepository, PostLookupService(postRepository)), PostAIAnalysisLogService(postAIAnalysisLogRepository)),
                 rateLimitService = rateLimitService,
             )
     }
@@ -354,7 +356,7 @@ class PostServiceTest {
         val url = "https://example.com/post"
         stubMetadataExtraction(url)
         stubAssemblerResponse(UUID.randomUUID())
-        `when`(postRepository.save(anyUuid<TablePost>())).thenAnswer { it.arguments[0] }
+        `when`(postRepository.save(anyUuid<TablePost>())).thenReturn(TablePost(id = UUID.randomUUID(), userId = userId, url = url, title = "제목"))
 
         postService.createPost(userId, PostCreateRequest(url = url))
 

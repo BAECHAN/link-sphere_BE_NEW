@@ -22,6 +22,7 @@ private val POST_ADDRESS = Regex("""\S*/post/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-
 class PostAdminService(
     private val postRepository: PostRepository,
     private val memberService: MemberService,
+    private val postAIAnalysisLogService: PostAIAnalysisLogService,
 ) {
 
     /**
@@ -84,9 +85,10 @@ class PostAdminService(
         openedAt: Instant,
     ): PostAdminPageResponse {
         val profiles = memberService.findProfiles(rows.filter { it.isVisibleTo(viewerId) }.map { it.userId })
+        val analysisLogs = postAIAnalysisLogService.findByPostIds(rows.map { it.id }, stalledBefore)
 
         return PostAdminPageResponse(
-            content = rows.map { toResponse(it, viewerId, profiles[it.userId]?.nickname) },
+            content = rows.map { toResponse(it, viewerId, profiles[it.userId]?.nickname, analysisLogs[it.id].orEmpty()) },
             totalCount = totalCount,
             counts = countStatuses(stalledBefore),
             openedAt = openedAt,
@@ -94,7 +96,7 @@ class PostAdminService(
     }
 
     // 다른 회원의 비공개 글은 제목, 링크, 닉네임을 응답에 싣지 않는다(사용자 결정) - 다시 맡기는 데 필요 없다
-    private fun toResponse(row: PostAdminRow, viewerId: UUID, nickname: String?): PostAdminResponse {
+    private fun toResponse(row: PostAdminRow, viewerId: UUID, nickname: String?, analysisLogs: List<PostAIAnalysisLogResponse>): PostAdminResponse {
         val visible = row.isVisibleTo(viewerId)
 
         return PostAdminResponse(
@@ -109,6 +111,7 @@ class PostAdminService(
             hasSummary = row.hasSummary,
             createdAt = row.createdAt,
             requestedAt = row.requestedAt,
+            analysisLogs = analysisLogs,
         )
     }
 
