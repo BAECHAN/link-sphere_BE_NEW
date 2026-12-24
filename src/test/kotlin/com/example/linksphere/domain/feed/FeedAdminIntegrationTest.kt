@@ -213,6 +213,18 @@ class FeedAdminIntegrationTest {
         assertNull(saved["last_error_at"])
     }
 
+    @Test
+    fun `출처를 고쳐도 등록한 시각은 그대로 준다`() {
+        val id = insertSource("출처")
+        detects("$origin/blog", "$origin/feed")
+
+        feedAdminService.updateSource(admin, id, FeedSourceSaveRequest("$origin/blog", "바꾼 이름", otherBot))
+
+        val response = feedAdminService.getFeed().sources.single { it.id == id }
+        assertEquals("바꾼 이름", response.name)
+        assertEquals("2026-12-01T00:00:00Z", response.createdAt.toString())
+    }
+
     // 블로그 주소로 고쳤는데 거기서 찾은 피드가 지금 주소와 같을 때
     @Test
     fun `찾은 주소가 지금과 같고 다른 것도 그대로면 상태를 두고 기록하지 않는다`() {
@@ -303,7 +315,7 @@ class FeedAdminIntegrationTest {
 
     private fun insertSource(name: String, lastError: String? = null): UUID {
         val id = UUID.randomUUID()
-        jdbc.update("INSERT INTO feed_sources (id, name, url, bot_id, last_fetched_at, last_error, last_error_at) VALUES (?, ?, ?, ?, now(), ?, ?::timestamptz)", id, name, "$origin/$id", bot, lastError, lastError?.let { "2026-12-10T00:00:00Z" })
+        jdbc.update("INSERT INTO feed_sources (id, name, url, bot_id, last_fetched_at, last_error, last_error_at, created_at) VALUES (?, ?, ?, ?, now(), ?, ?::timestamptz, '2026-12-01T00:00:00Z')", id, name, "$origin/$id", bot, lastError, lastError?.let { "2026-12-10T00:00:00Z" })
         return id
     }
 

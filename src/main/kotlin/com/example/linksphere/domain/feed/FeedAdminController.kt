@@ -26,7 +26,7 @@ class FeedAdminController(private val feedAdminService: FeedAdminService) {
 
     @Operation(
         summary = "봇과 출처 조회",
-        description = "봇과 출처를 한 번에 모두 준다. 출처의 lastError 는 마지막 수집이 실패한 이유, lastErrorAt 은 그 시각이고 성공하면 둘 다 null 로 돌아간다. lastFetchedAt 은 마지막으로 성공한 시각이라 실패해도 남는다. postCount 는 지워진 글을 뺀 수다. " +
+        description = "봇과 출처를 한 번에 모두 준다. 출처의 lastError 는 마지막 수집이 실패한 이유, lastErrorAt 은 그 시각이고 성공하면 둘 다 null 로 돌아간다. lastFetchedAt 은 마지막으로 성공한 시각이라 실패해도 남는다. createdAt 은 등록한 시각이라 출처를 고쳐도 그대로다. postCount 는 지워진 글을 뺀 수다. " +
             "실패: 403 ACCESS_DENIED(관리자 사이트의 관리자 로그인이 아님)",
     )
     @PreAuthorize("hasAuthority('ADMIN_FEED_VIEW')")

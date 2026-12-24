@@ -112,6 +112,7 @@ class FeedAdminService(
         url = source.url,
         botId = source.botId,
         enabled = source.enabled,
+        createdAt = source.createdAt,
         lastFetchedAt = source.lastFetchedAt,
         lastError = source.lastError,
         lastErrorAt = source.lastErrorAt,
