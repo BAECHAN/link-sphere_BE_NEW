@@ -3,6 +3,7 @@ package com.example.linksphere.domain.feed
 import com.example.linksphere.domain.linkpreview.UrlMetadataExtractor
 import com.example.linksphere.infra.youtube.YoutubeVideoClient
 import org.jsoup.Jsoup
+import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import org.jsoup.parser.Parser
 import org.springframework.stereotype.Component
@@ -19,6 +20,9 @@ data class FeedEntry(
     val publishedAt: Instant? = null,
 )
 
+/** 피드 문서 하나. [title]은 피드에 적힌 이름이고 없으면 null이다. */
+data class Feed(val title: String?, val entries: List<FeedEntry>)
+
 @Component
 class FeedParser(
     private val urlMetadataExtractor: UrlMetadataExtractor,
@@ -34,6 +38,9 @@ class FeedParser(
 
         // RSS는 RFC 1123("Wed, 23 Dec 2026 05:10:10 +0000"), Atom은 ISO 8601("2026-12-23T05:10:10Z")로 적는다
         private val DATE_FORMATS = listOf(DateTimeFormatter.ISO_OFFSET_DATE_TIME, DateTimeFormatter.RFC_1123_DATE_TIME)
+
+        // 차례로 RSS 2.0, Atom, RSS 1.0
+        private val FEED_ROOTS = setOf("rss", "feed", "rdf:rdf")
     }
 
     /**
@@ -59,9 +66,22 @@ class FeedParser(
     }
 
     /** 네트워크 없이 파싱만 검증할 수 있도록 분리한 순수 함수. */
-    fun parse(xml: String): List<FeedEntry> {
-        val doc = Jsoup.parse(xml, "", Parser.xmlParser())
+    fun parse(xml: String): List<FeedEntry> = readEntries(Jsoup.parse(xml, "", Parser.xmlParser()))
 
+    /** 피드 문서가 아니면(HTML 페이지 등) null이다. 글이 없는 피드와 피드가 아닌 문서를 가려야 할 때 쓴다(FeedDetector). */
+    fun parseFeed(text: String): Feed? {
+        val doc = Jsoup.parse(text, "", Parser.xmlParser())
+
+        if (doc.children().firstOrNull()?.normalName() !in FEED_ROOTS) {
+            return null
+        }
+
+        val title = doc.selectFirst("channel > title, feed > title")?.text()?.trim()?.ifEmpty { null }
+
+        return Feed(title, readEntries(doc))
+    }
+
+    private fun readEntries(doc: Document): List<FeedEntry> {
         val rssItems = doc.select("item")
         if (rssItems.isNotEmpty()) {
             return rssItems.mapNotNull(::toRssEntry)

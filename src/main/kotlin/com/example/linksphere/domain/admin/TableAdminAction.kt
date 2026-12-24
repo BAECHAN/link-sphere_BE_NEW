@@ -10,10 +10,18 @@ import java.time.Instant
 import java.util.UUID
 
 /** DB의 admin_actions_action_check와 값이 같아야 한다. */
-enum class AdminActionType { AI_ANALYSIS_RETRY, }
+enum class AdminActionType {
+    AI_ANALYSIS_RETRY,
+    FEED_SOURCE_CREATE,
+    FEED_SOURCE_UPDATE,
+    FEED_SOURCE_ENABLE,
+    FEED_SOURCE_DISABLE,
+    FEED_SOURCE_DELETE,
+    FEED_BOT_TOPIC_UPDATE,
+}
 
 /** DB의 admin_actions_target_type_check와 값이 같아야 한다. */
-enum class AdminActionTarget { POST, }
+enum class AdminActionTarget { POST, FEED_SOURCE, FEED_BOT }
 
 @Entity
 @Table(name = "admin_actions")

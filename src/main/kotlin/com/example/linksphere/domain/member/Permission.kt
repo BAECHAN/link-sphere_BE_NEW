@@ -14,4 +14,6 @@ enum class Permission(val adminSiteOnly: Boolean = false) {
     SESSION_LOGOUT_ALL, // POST /auth/logout-all
     ADMIN_POST_VIEW(adminSiteOnly = true), // GET /admin/post
     ADMIN_AI_ANALYSIS_RETRY(adminSiteOnly = true), // POST /admin/post/ai-analysis
+    ADMIN_FEED_VIEW(adminSiteOnly = true), // GET /admin/feed
+    ADMIN_FEED_MANAGE(adminSiteOnly = true), // /admin/feed 의 나머지(출처 확인·추가·수정·켜고 끄기·삭제, 봇의 관심사)
 }

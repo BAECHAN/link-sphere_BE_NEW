@@ -24,7 +24,13 @@ enum class MemberRole(val permissions: Set<Permission>, val sharedCredentials: B
     // 관리자 페이지를 쓰는 회원. 화면이나 API로는 줄 수 없고 운영 DB에서 SQL로만 준다 - 관리자 계정 하나가 뚫려도 관리자가
     // 늘어나지 않게 하려는 것이다.
     ADMIN(
-        USER.permissions + setOf(Permission.ADMIN_POST_VIEW, Permission.ADMIN_AI_ANALYSIS_RETRY),
+        USER.permissions +
+            setOf(
+                Permission.ADMIN_POST_VIEW,
+                Permission.ADMIN_AI_ANALYSIS_RETRY,
+                Permission.ADMIN_FEED_VIEW,
+                Permission.ADMIN_FEED_MANAGE,
+            ),
         sharedCredentials = false,
     ),
 }

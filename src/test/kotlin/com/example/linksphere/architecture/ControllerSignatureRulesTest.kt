@@ -130,6 +130,7 @@ class ControllerSignatureRulesTest {
         mapOf(
             "AuthController.signup" to "같은 이메일·닉네임으로 또 만들면 유니크 인덱스(members_email_lower_key·members_nickname_lower_key)가 거절한다",
             "BookmarkFolderController.createBookmarkFolder" to "같은 회원이 같은 이름으로 또 만들면 유니크 제약(uk_bookmark_folders_user_name)이 거절한다",
+            "FeedAdminController.createSource" to "같은 주소로 또 만들면 유니크 제약(uk_feed_sources_url)이 거절한다",
             "ImageUploadController.createUpload" to "업로드 주소는 요청마다 새로 주는 것이 맞고, 회원마다 횟수 제한이 있다",
         )
 

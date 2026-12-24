@@ -1,15 +1,21 @@
 package com.example.linksphere.infra.youtube
 
+import com.example.linksphere.infra.youtube.dto.YoutubeChannel
 import com.example.linksphere.infra.youtube.dto.YoutubeVideo
 import com.sun.net.httpserver.HttpServer
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.ValueSource
 import java.net.InetSocketAddress
+import java.net.URLDecoder
 import java.time.Instant
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -130,6 +136,47 @@ class YoutubeVideoClientHttpTest {
 
         assertThrows(IllegalStateException::class.java) { withoutKey.findRecentVideos(CHANNEL_ID) }
         assertTrue(received.isEmpty())
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "https://www.youtube.com/@toss, forHandle=@toss",
+        "https://youtube.com/@toss/videos?view=0, forHandle=@toss",
+        "https://m.youtube.com/@to.ss_-1, forHandle=@to.ss_-1",
+        "https://www.youtube.com/@침착맨, forHandle=@침착맨",
+        "https://www.youtube.com/@%EC%B9%A8%EC%B0%A9%EB%A7%A8, forHandle=@침착맨",
+        "https://m.youtube.com/channel/UC-mOekGSesms0agFntnQang, id=UC-mOekGSesms0agFntnQang",
+        "https://www.youtube.com/channel/UC-mOekGSesms0agFntnQang, id=UC-mOekGSesms0agFntnQang",
+    )
+    fun `채널 주소에서 채널의 id와 이름을 찾는다`(url: String, filter: String) {
+        replies["/channels"] = 200 to """{"items":[{"id":"$CHANNEL_ID","snippet":{"title":"채널 이름"}}]}"""
+
+        assertEquals(YoutubeChannel(CHANNEL_ID, "채널 이름"), client.findChannel(url))
+        val query = URLDecoder.decode(received.single().uri, Charsets.UTF_8).substringAfter("?").split("&")
+        assertTrue(filter in query, received.single().uri)
+        assertEquals(KEY, received.single().key)
+    }
+
+    // 쿼리에 다른 값을 끼워 넣을 수 있는 글자는 이름으로 보지 않는다
+    @ParameterizedTest
+    @ValueSource(
+        strings = [
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "https://www.youtube.com/", "https://www.youtube.com/@", "https://example.com/@toss",
+            "https://www.youtube.com/@toss%26id=UC-mOekGSesms0agFntnQang", "https://www.youtube.com/@%7Bx%7D", "https://notyoutube.com/@toss", "주소 아님",
+        ],
+    )
+    fun `채널 주소가 아니면 부르지 않고 null이다`(url: String) {
+        assertNull(client.findChannel(url))
+        assertTrue(received.isEmpty())
+    }
+
+    @Test
+    fun `그런 채널이 없으면 null이고 요청이 실패하면 예외를 던진다`() {
+        replies["/channels"] = 200 to "{}"
+        assertNull(client.findChannel("https://www.youtube.com/@none"))
+
+        replies["/channels"] = 403 to """{"error":{"code":403}}"""
+        assertThrows(Exception::class.java) { client.findChannel("https://www.youtube.com/@none") }
     }
 
     private companion object {

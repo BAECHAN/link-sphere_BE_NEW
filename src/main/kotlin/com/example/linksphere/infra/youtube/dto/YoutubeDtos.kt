@@ -41,10 +41,16 @@ data class YoutubeSnippet(
     val thumbnailUrl: String?,
 )
 
-// channels.list(part=contentDetails) - 채널이 올린 영상이 모두 든 재생목록의 id를 준다
+// channels.list - part=contentDetails면 채널이 올린 영상이 모두 든 재생목록의 id를, part=snippet이면 채널 이름을 준다
 data class YoutubeChannelsResponse(val items: List<YoutubeChannelItem>?)
 
-data class YoutubeChannelItem(val contentDetails: YoutubeChannelContentDetails?)
+data class YoutubeChannelItem(
+    val contentDetails: YoutubeChannelContentDetails?,
+    val id: String? = null,
+    val snippet: YoutubeChannelSnippet? = null,
+)
+
+data class YoutubeChannelSnippet(val title: String?)
 
 data class YoutubeChannelContentDetails(val relatedPlaylists: YoutubeRelatedPlaylists?)
 
@@ -56,6 +62,12 @@ data class YoutubePlaylistItemsResponse(val items: List<YoutubePlaylistItem>?)
 data class YoutubePlaylistItem(val contentDetails: YoutubePlaylistItemContentDetails?)
 
 data class YoutubePlaylistItemContentDetails(val videoId: String?)
+
+/** 유튜브 채널(YoutubeVideoClient.findChannel). */
+data class YoutubeChannel(
+    val id: String,
+    val title: String?,
+)
 
 /** 채널의 새 영상 하나(YoutubeVideoClient.findRecentVideos). */
 data class YoutubeVideo(

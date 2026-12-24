@@ -354,6 +354,40 @@ class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response)
     }
 
+    @ExceptionHandler(InvalidFeedException::class)
+    fun handleInvalidFeedException(e: InvalidFeedException): ResponseEntity<ErrorResponse> {
+        logger.warn("Invalid feed ({}): {}", e.code, e.message)
+        val response =
+            ErrorResponse(
+                status = HttpStatus.BAD_REQUEST.value(),
+                code = e.code,
+                message = e.message ?: "Invalid feed",
+            )
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response)
+    }
+
+    @ExceptionHandler(FeedSourceNotFoundException::class)
+    fun handleFeedSourceNotFoundException(e: FeedSourceNotFoundException): ResponseEntity<ErrorResponse> {
+        val response =
+            ErrorResponse(
+                status = HttpStatus.NOT_FOUND.value(),
+                code = "FEED_SOURCE_NOT_FOUND",
+                message = e.message ?: "Feed source not found",
+            )
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response)
+    }
+
+    @ExceptionHandler(DuplicateFeedSourceException::class)
+    fun handleDuplicateFeedSourceException(e: DuplicateFeedSourceException): ResponseEntity<ErrorResponse> {
+        val response =
+            ErrorResponse(
+                status = HttpStatus.CONFLICT.value(),
+                code = "DUPLICATE_FEED_SOURCE",
+                message = e.message ?: "Feed source already exists",
+            )
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response)
+    }
+
     @ExceptionHandler(InvalidInputException::class)
     fun handleInvalidInputException(e: InvalidInputException): ResponseEntity<ErrorResponse> {
         logger.warn("Invalid input: {}", e.message)
