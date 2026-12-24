@@ -8,7 +8,7 @@
 > **읽고 나면**: 이 문서만 보고 피드 소스를 추가/제거하거나, 수집 주기·건수를 조정하거나,
 > 버그를 재현·수정할 수 있다 (§9 참고).
 >
-> **마지막 검토**: 2026-12-23(봇 3명, 유튜브 채널, AI로 고르기에 맞춰 1·3·4·5·6·8·9·12·13장을 고침 — [계획](./plans/2026-12-23-interest-bots.md)). 2026-12-21(Stage B 그림의 함수 이름만 고침 — `processFeedItemAll`로 바뀜). 2026-12-17(Stage B 그림과 먼저 읽는 이유만 고침 — 읽은 원문을 캐시 대신 직접 넘김). 2026-12-16(봇이 원문을 먼저 읽는 단계만 더함: 1장, Stage B 그림과 이유, 코드 표). 2026-11-07(운영 파라미터 표의 실행 주기 변경 방법만 고침). 2026-11-06(룰 변경을 infra PR로 한다는 서술만 고침). 2026-11-05(룰 값을 CDK 코드가 기록한다는 서술만 고침). 2026-09-29 (EventBridge 룰이 `account-purge`와 공유되는 사실,
+> **마지막 검토**: 2026-12-24(관리자 API로 출처와 관심사를 고칠 수 있게 된 것에 맞춰 6·8·9장만 고침 — [계획](./plans/2026-12-24-bot-management.md)). 2026-12-23(봇 3명, 유튜브 채널, AI로 고르기에 맞춰 1·3·4·5·6·8·9·12·13장을 고침 — [계획](./plans/2026-12-23-interest-bots.md)). 2026-12-21(Stage B 그림의 함수 이름만 고침 — `processFeedItemAll`로 바뀜). 2026-12-17(Stage B 그림과 먼저 읽는 이유만 고침 — 읽은 원문을 캐시 대신 직접 넘김). 2026-12-16(봇이 원문을 먼저 읽는 단계만 더함: 1장, Stage B 그림과 이유, 코드 표). 2026-11-07(운영 파라미터 표의 실행 주기 변경 방법만 고침). 2026-11-06(룰 변경을 infra PR로 한다는 서술만 고침). 2026-11-05(룰 값을 CDK 코드가 기록한다는 서술만 고침). 2026-09-29 (EventBridge 룰이 `account-purge`와 공유되는 사실,
 > Stage C의 임베딩 생성 단계, 오래된 절 참조 정정 반영)
 
 ## 1. RSS가 뭔가요?
@@ -230,17 +230,21 @@ claim된 주소는 읽지 않는다. 처음에는 10분 캐시(`link_previews`)�
 | 컬럼 | 역할 |
 | --- | --- |
 | `member_id` | 글을 올릴 봇 회원 |
-| `topic` | 관심사. 이 문장을 그대로 AI에 보낸다. 고치면 배포 없이 다음 실행부터 적용된다 |
+| `topic` | 관심사. 이 문장을 그대로 AI에 보낸다. 관리자 API로 고치며(1~300자) 다음 실행부터 적용된다 |
 
 **`feed_sources`** — **"어디서 가져올까"** 목록. 소스 하나가 블로그나 유튜브 채널 하나.
 
 | 컬럼 | 역할 |
 | --- | --- |
 | `name` | 로그·문서에 찍히는 표시명(예: "우아한형제들 기술블로그") |
-| `url` | RSS/Atom 주소. 유튜브 채널은 `https://www.youtube.com/channel/<채널 ID>`로 적는다(`@이름` 주소는 읽지 못한다). `uk_feed_sources_url`로 중복 등록 방지 |
+| `url` | RSS/Atom 주소. 유튜브 채널은 `https://www.youtube.com/channel/<채널 ID>`로 저장한다(수집은 `@이름` 주소를 읽지 못한다. 관리자 API가 채널 ID로 바꿔 저장한다). `uk_feed_sources_url`로 중복 등록 방지 |
 | `bot_id` | 이 출처의 글을 올리는 봇. 출처 하나는 봇 하나에만 속한다 |
 | `enabled` | `false`면 Stage A 순회에서 제외 — 소스 일시중단에 씀 |
-| `last_fetched_at` / `last_error` | 마지막 fetch 시각·실패 사유. 우아한형제들의 403 차단이 여기 기록된다(§10) |
+| `last_fetched_at` / `last_error` | 마지막으로 읽는 데 성공한 시각과 마지막 실패 사유(성공하면 비운다). 우아한형제들의 403 차단이 여기 기록된다(§10). 주소를 바꾸면 둘 다 비운다 |
+
+수집은 읽은 결과 두 칸만 UPDATE로 적고, 그 사이 주소가 바뀌었으면 적지 않는다(`FeedSourceRepository.markFetched`·`markFetchFailed`,
+2026-12-24). 그 전처럼 읽어 둔 엔티티를 `save`하면 줄 전체를 쓰므로, 수집하는 몇십 초 사이에 관리자가 끈 출처가 다시 켜지고 지운 출처가
+되살아난다(재현은 `FeedCrawlResultIntegrationTest`).
 
 **`feed_items`** — **"이미 가져온 적 있나"를 판정하는 원장(ledger)**. 게시글이
 아니다 — 게시글 자체는 `posts` 테이블에 있고, `feed_items`는 봇이 그 URL을 이미
@@ -249,7 +253,7 @@ claim된 주소는 읽지 않는다. 처음에는 10분 캐시(`link_previews`)�
 | 컬럼 | 역할 |
 | --- | --- |
 | `normalized_url` | 중복 판정 키. `uk_feed_items_normalized_url`로 UNIQUE — Stage B의 claim(§13)이 여기 기댄다 |
-| `source_id` | 어느 피드에서 왔는지. 소스가 삭제되면 `NULL`(`ON DELETE SET NULL`) |
+| `source_id` | 어느 피드에서 왔는지. 소스가 삭제되면 `NULL`(`ON DELETE SET NULL`). 그래서 출처를 지우면 그 글이 어느 출처에서 왔는지는 알 수 없게 된다 |
 | `post_id` | 실제로 만들어진 게시글. **nullable** — claim 시점엔 아직 게시글이 없어 `NULL`로 넣고, `createPost` 성공 후 채운다(attachPost, §11). 게시글이 관리자에 의해 삭제돼도 이 행은 `NULL`로 남아 **재수집을 막는다**(§7) |
 
 `normalized_url`은 **판정 키 전용**이다 — `FeedUrlNormalizer`가 만든 값이고,
@@ -288,9 +292,9 @@ nullable + `ON DELETE SET NULL`로 둬서, 봇 글을 관리자가 지워도 원
 | 후보로 보는 기간 | 14일 | `FeedCrawlService.kt:38` `MAX_ENTRY_AGE` |
 | 출처를 읽는 마감 | 50,000ms | `FeedCrawlService.kt:41` `COLLECT_DEADLINE_MILLIS` — 뒤이은 AI 호출(모델 둘, 각각 최대 25초)까지 Lambda 120초 안에 끝나게 다른 배치의 90초보다 짧다 |
 | AI로 고르기 읽기 제한 시간 | 20초 | `GeminiClient.kt:53` |
-| 유튜브에서 빼는 길이 | 180초 이하 | `YoutubeVideoClient.kt:199` `MAX_SHORTS_DURATION` |
-| 봇과 관심사(3명) | `feed_bots` 테이블 | DB (재배포 불필요) |
-| 피드 소스 목록(28개, 1개 비활성) | `feed_sources` 테이블 | DB (`sql/create_feed_sources.sql`과 `V13`이 시딩 기록 — 소스 추가/제거는 이 테이블에 직접 SQL로 한다, 재배포 불필요) |
+| 유튜브에서 빼는 길이 | 180초 이하 | `YoutubeVideoClient.kt:234` `MAX_SHORTS_DURATION` |
+| 봇과 관심사(3명) | `feed_bots` 테이블 | DB. 관심사는 관리자 API로 고친다(재배포 불필요) |
+| 피드 소스 목록(28개, 1개 비활성) | `feed_sources` 테이블 | DB (`sql/create_feed_sources.sql`과 `V13`이 시딩 기록 — 그 뒤의 추가·수정·삭제는 관리자 API로 한다, 재배포 불필요) |
 | 크롤링 본문 최소 길이 | 1,000자 | `UrlMetadataExtractor.kt` `MIN_PAGE_CONTENT_LENGTH` — 이 밑이면 네비·푸터 같은 껍데기로 보고 `null` 처리해 RSS 본문 폴백으로 넘긴다(`docs/AI-ASYNC-PROCESSING.md` §5.5) |
 | 메타 설명(og:description 등) 최소 길이 | 40자 | `UrlMetadataExtractor.kt` `MIN_META_DESCRIPTION_LENGTH` |
 | 크롤링 응답 최대 바이트 | 4MB | `UrlMetadataExtractor.kt` `safeConnect`의 `.maxBodySize(...)` — gzip 해제 후 바이트 기준 |
@@ -337,14 +341,16 @@ PR을 올린다. 병합하면 시험 단계를 거쳐 운영에 적용된다. `a
 | RSS/Atom 파싱, 유튜브 주소 구분 | `domain/feed/FeedParser.kt` |
 | 유튜브 채널의 새 영상 | `infra/youtube/YoutubeVideoClient.kt` `findRecentVideos` |
 | AI로 고르기 | `infra/ai/GeminiClient.kt` `selectFeedItems`, 지시문과 답 형식은 `GeminiPrompts.kt` |
+| 관리자 API(출처·관심사 관리) | `domain/feed/FeedAdminController.kt` → `FeedAdminService.kt`, 추가·수정의 저장은 `FeedSourceWriteProcessor.kt` |
+| 관리자가 넣은 주소에서 피드·채널 찾기 | `domain/feed/FeedDetector.kt`, 유튜브 채널은 `YoutubeVideoClient.findChannel` |
 | 중복 판정 키 생성 | `domain/feed/FeedUrlNormalizer.kt` |
 | self-invoke 페이로드 조립 | `global/job/JobPublisher.kt`(`JobMessage`) → `infra/aws/LambdaJobPublisher.kt` → `infra/aws/LambdaSelfInvoker.kt`(AWS Lambda Invoke API 호출). 받는 쪽은 `domain/feed/FeedItemJobHandler.kt` |
 | Stage B 본체(원문 미리 읽기 → claim → createPost) | `domain/feed/FeedItemProcessor.kt` |
 | 테이블 엔티티·쿼리 | `domain/feed/TableFeedBot.kt`/`TableFeedSource.kt`/`TableFeedItem.kt`, `FeedBotRepository.kt`/`FeedSourceRepository.kt`/`FeedItemRepository.kt` |
 | 로컬 E2E 실행 도구 | `tools/FeedCrawlRunner.kt` |
 | AI 요약 백필(로컬 1회성) | `tools/PostAIBackfillRunner.kt` — 대상 조건·원인은 [AI-ASYNC-PROCESSING.md](./AI-ASYNC-PROCESSING.md) 5.4절 참고 |
-| 테스트 | `src/test/kotlin/.../domain/feed/` — `FeedCrawlServiceTest`·`FeedItemProcessorTest`·`FeedItemTransactionIntegrationTest`·`FeedParserTest`·`FeedUrlNormalizerTest`·`FeedBotMigrationIntegrationTest`. 고르기와 유튜브 요청은 `GeminiClientHttpTest`·`YoutubeVideoClientHttpTest` |
-| 스키마·시딩 | `src/main/resources/sql/create_feed_sources.sql`(최초), `src/main/resources/db/migration/V12`·`V13`(봇 3명과 새 출처) |
+| 테스트 | `src/test/kotlin/.../domain/feed/` — `FeedCrawlServiceTest`·`FeedItemProcessorTest`·`FeedItemTransactionIntegrationTest`·`FeedParserTest`·`FeedUrlNormalizerTest`·`FeedBotMigrationIntegrationTest`·`FeedCrawlResultIntegrationTest`, 관리자 API는 `FeedDetectorTest`·`FeedAdminIntegrationTest`·`FeedAdminSecurityTest`. 고르기와 유튜브 요청은 `GeminiClientHttpTest`·`YoutubeVideoClientHttpTest` |
+| 스키마·시딩 | `src/main/resources/sql/create_feed_sources.sql`(최초), `src/main/resources/db/migration/V12`·`V13`(봇 3명과 새 출처), `V19`(관리자 기록의 종류와 `source_id` 색인) |
 
 전체 파일 트리는 [`README.md`](../README.md)의 `domain/feed/` 절 참고 — 여기서는
 중복하지 않는다.
@@ -353,9 +359,9 @@ PR을 올린다. 병합하면 시험 단계를 거쳐 운영에 적용된다. `a
 
 | 하고 싶은 것 | 방법 |
 | --- | --- |
-| 피드 소스 일시중단 | `UPDATE feed_sources SET enabled = false WHERE url = '…';` — **재배포 불필요** |
-| 피드 소스 추가 | 글을 올릴 봇을 함께 적어 INSERT한다(아래 예시) — **재배포 불필요** |
-| 봇의 관심사 변경 | `feed_bots.topic` UPDATE — **재배포 불필요** |
+| 피드 소스 추가·수정·일시중단·삭제 | 관리자 API(아래). 관리자 사이트의 "봇 관리" 화면용이고, 화면은 이 API가 배포된 뒤에 나간다 — **재배포 불필요** |
+| 봇의 관심사 변경 | 같은 관리자 API — **재배포 불필요** |
+| 봇 새로 만들기 | 회원 계정이 필요해 번호 붙은 SQL로만 한다(`V12` 참고) |
 | 실행 시각 변경 | `link-sphere-infra`의 `FeedCrawlRule` 일정을 고쳐 PR |
 | 수집 건수 조정 | `FeedCrawlService`의 companion object 상수(§8 표) 수정 — 재배포 필요 |
 | 특정 글 재수집 강제 | `feed_items`에서 해당 `normalized_url` 행을 DELETE — 다음 실행 때 새 후보로 다시 잡힌다 |
@@ -363,13 +369,47 @@ PR을 올린다. 병합하면 시험 단계를 거쳐 운영에 적용된다. `a
 | 테스트 실행 | `./gradlew test --tests '*Feed*'`. 지시문을 고쳤으면 진짜 모델로도 본다(`GEMINI_API_KEY`를 넣고 `./gradlew geminiLiveTest`) |
 | 프로덕션에서 수동 1회 실행 | §10의 `aws lambda invoke` 커맨드를 CloudShell에서 실행(로컬 키에는 호출 권한이 없다) |
 
-출처를 더하는 SQL의 예다. 운영 DB 쓰기라 사람이 실행한다. 유튜브 채널 ID는 채널 페이지의 "채널 정보 → 채널 공유 → 채널 ID 복사"로 얻는다.
+### 9.1 관리자 API
 
-```sql
-INSERT INTO feed_sources (id, name, url, bot_id)
-SELECT gen_random_uuid(), '새 채널 유튜브', 'https://www.youtube.com/channel/<채널 ID>', id
-FROM members WHERE nickname = '프론트봇' AND is_bot;
+관리자 사이트로 로그인한 관리자만 부른다(권한은 [`docs/BE-ARCHITECTURE.md`](./BE-ARCHITECTURE.md) §5 "역할·권한"). 바꾼 일은 `admin_actions`에
+한 행씩 남는다.
+
+| 메서드와 경로 | 하는 일 |
+| --- | --- |
+| `GET /admin/feed` | 봇과 출처 전체. 출처마다 상태와 올린 글 수(지워진 글은 뺌)를 함께 준다 |
+| `POST /admin/feed/source/check` | 주소를 읽어 저장될 주소, 이름, 최근 글 제목을 준다. 저장하지 않는다 |
+| `POST /admin/feed/source` | 출처 추가 |
+| `PUT /admin/feed/source/{id}` | 이름, 주소, 봇 수정. 주소가 그대로면 사이트를 읽지 않는다 |
+| `PUT /admin/feed/source/{id}/enabled` | 켜기, 끄기 |
+| `DELETE /admin/feed/source/{id}` | 삭제. 올린 글과 원장은 남아 같은 글을 다시 올리지 않는다 |
+| `PUT /admin/feed/bot/{botId}/topic` | 관심사 수정 |
+
+넣은 주소는 `FeedDetector`가 수집이 읽을 수 있는 주소로 바꾼다. 추가할 때와 주소를 고칠 때 서버가 매번 다시 확인하므로, 확인하지 않은
+주소는 저장되지 않는다.
+
+```mermaid
+flowchart TD
+  A["넣은 주소"] --> Y{"유튜브 주소인가"}
+  Y -->|"/channel/UC… 또는 /@이름"| YA["유튜브 API로 채널과 최근 영상"]
+  Y -->|"유튜브의 다른 주소"| N["FEED_NOT_DETECTED"]
+  Y -->|"아니요"| R["주소 읽기 · safeConnect"]
+  R -->|"접속 실패 · 400 이상"| U["FEED_UNREACHABLE"]
+  R --> F{"피드인가"}
+  F -->|"아니요"| L["페이지에 적힌 첫 피드 주소를 한 번만 더 읽기"]
+  L -->|"없거나 피드가 아님"| N
+  F -->|"예"| E{"글이 있나"}
+  L -->|"피드"| E
+  YA -->|"API 실패"| U
+  YA -->|"그런 채널이 없음"| N
+  YA --> E
+  E -->|"없음 · 3분 넘는 영상 없음"| M["FEED_EMPTY"]
+  E -->|"있음"| OK["저장할 주소 · 이름 · 최근 글 제목"]
 ```
+
+- **내부망 주소**: 넣은 주소, 페이지에 적힌 주소, 옮겨 간 주소를 모두 `SafeUrlValidator`가 검사한다. 회원이 링크를 올릴 때와 같은 검사다.
+  관리자가 정하는 임의의 주소라 허용 목록을 둘 수 없어 내부 주소를 막는 쪽을 쓴다(KISA
+  [소프트웨어 보안약점 진단가이드](https://www.kisa.or.kr/2060204/form?postSeq=9) 2021.11, "서버사이드 요청 위조").
+- **페이지에 피드 주소가 없으면** 추측해 찾지 않는다(`/feed`, `/rss` 등). 피드 주소를 직접 넣는다.
 
 ## 10. 검증 (실제 프로덕션)
 

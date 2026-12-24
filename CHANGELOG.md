@@ -22,6 +22,19 @@
 
   </details>
 
+- `post` 봇이 읽는 출처와 봇의 관심사를 관리하는 관리자 API 추가
+  <details><summary>배경·구현</summary>
+
+  출처를 더하거나 끄고 관심사를 바꾸려면 운영 DB에 SQL을 실행해야 했고, 어느 출처가 막혔는지도 DB를 열어야 보였다. `GET /admin/feed`로 상태를
+  보고, 출처를 추가·수정·켜고 끄기·삭제하고, 관심사를 고친다. 피드 주소뿐 아니라 블로그 주소와 유튜브 채널 주소(`/@이름`)를 넣어도 읽을 주소를
+  찾는다. 서버가 임의 주소로 접속하는 일이라 회원이 링크를 올릴 때와 같은 내부망 검사를 거치고, 읽히지 않는 주소는 이유(`FEED_UNREACHABLE`·
+  `FEED_NOT_DETECTED`·`FEED_EMPTY`)를 알리고 저장하지 않는다. 바꾼 일은 `admin_actions`에 남는다. 회원이 쓰는 API의 응답은 그대로다. 화면은 관리자
+  사이트에서 따로 배포한다. 계획은 `docs/plans/2026-12-24-bot-management.md`. (`FeedAdminController.kt`(신규), `FeedAdminService.kt`(신규),
+  `FeedDetector.kt`(신규), `FeedSourceWriteProcessor.kt`(신규), `YoutubeVideoClient.kt`,
+  [PR #351](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/351))
+
+  </details>
+
 - `post` 글을 분석할 때마다 기록을 남기고 관리자의 글 목록에 함께 줌
   <details><summary>배경·구현</summary>
 
@@ -232,6 +245,15 @@
   </details>
 
 ### Fixed
+
+- `post` 봇이 출처를 읽는 동안 끄거나 고친 값이 되돌아가지 않게 함
+  <details><summary>배경·구현</summary>
+
+  수집은 출처를 모두 읽어 둔 뒤 하나씩 `save`로 결과를 적었다. `save`는 줄 전체를 쓰므로, 그 사이 끈 출처가 다시 켜지고 지운 출처가 되살아난다.
+  지금까지는 출처를 SQL로만 바꿔 겪은 적이 없지만 관리자 API가 생기며 닿는 문제다. 읽은 시각과 오류 두 칸만, 주소가 읽은 그대로일 때만 적는다.
+  (`FeedCrawlService.kt`, `FeedSourceRepository.kt`, [PR #351](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/351))
+
+  </details>
 
 - `post` 닉네임을 여러 개 넣어 검색하면 결과가 0건이던 문제 수정
   <details><summary>배경·구현</summary>
@@ -458,6 +480,9 @@
 
 ### Migration
 
+- DB: `db/migration/V19__allow_feed_admin_actions.sql`. 병합하면 배포가 승인을 기다린다. `admin_actions`의 제약 두 개를 새 값까지 넓히고
+  `feed_items`에 색인 하나를 더한다. 두 표를 잠깐 잠그고, 5초 안에 못 잠그면 실패로 끝난다. 옛 코드는 새 값을 쓰지 않아 그대로 동작하고, 코드만
+  되돌려도 된다. 관리자 사이트의 봇 관리 화면은 이 버전이 배포된 뒤에만 나간다.
 - DB: `db/migration/V18__create_post_ai_analysis_logs.sql`. 병합하면 배포가 승인을 기다린다. 새 표 `post_ai_analysis_logs` 하나만 만든다. 외래
   키를 붙이는 동안 `posts`를 잠깐 잠그고, 5초 안에 못 잠그면 실패로 끝난다. 옛 코드는 새 표를 쓰지 않아 그대로 동작하고, 코드만 되돌려도 된다.
   관리자 사이트의 기록 화면은 이 버전이 배포된 뒤에만 나간다.

@@ -231,7 +231,7 @@ class FeedCrawlServiceTest {
 
         feedCrawlService.collectAndDispatch()
 
-        assertEquals("403", broken.lastError)
+        verify(feedSourceRepository).markFetchFailed(broken.id, broken.url, "403")
         assertEquals(mapOf(botId to listOf("글")), dispatchedTitles())
     }
 

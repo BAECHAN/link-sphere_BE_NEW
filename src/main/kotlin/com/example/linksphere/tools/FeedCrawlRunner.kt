@@ -12,8 +12,8 @@ import org.springframework.stereotype.Component
 
 /**
  * 로컬에서 피드 수집 파이프라인을 검증하는 도구. self-invoke는 Lambda 밖에서 쓸 수 없어 Stage A/B를
- * 거치는 실제 Lambda 경로는 로컬에서 재현할 수 없다 — 이 러너가 유일한 로컬 E2E 경로다. OrphanImageCleanupRunner와 동일하게 dry-run이 기본이며,
- * 피드를 다루는 관리자 API가 아직 없어 로컬 실행 도구로만 노출한다. AI로 고르지 않고(FeedCrawlService) 소스마다 앞의 2건을 본다. 전체 상한이 없어
+ * 거치는 실제 Lambda 경로는 로컬에서 재현할 수 없다 — 이 러너가 유일한 로컬 E2E 경로다. OrphanImageCleanupRunner와 동일하게 dry-run이 기본이다.
+ * 관리자 화면에는 수집을 바로 돌리는 기능이 없어 로컬 실행 도구로만 노출한다. AI로 고르지 않고(FeedCrawlService) 소스마다 앞의 2건을 본다. 전체 상한이 없어
  * --commit이면 켜진 소스 수의 두 배까지 등록한다.
  *
  * 주의: --commit으로 실제 등록하면 등록된 글의 aiStatus가 PENDING에 영구 고착된다 — 도구 프로필은

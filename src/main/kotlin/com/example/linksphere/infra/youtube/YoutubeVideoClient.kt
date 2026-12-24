@@ -1,5 +1,6 @@
 package com.example.linksphere.infra.youtube
 
+import com.example.linksphere.infra.youtube.dto.YoutubeChannel
 import com.example.linksphere.infra.youtube.dto.YoutubeChannelsResponse
 import com.example.linksphere.infra.youtube.dto.YoutubePlaylistItemsResponse
 import com.example.linksphere.infra.youtube.dto.YoutubeSnippet
@@ -23,6 +24,9 @@ import java.time.Instant
 private val VIDEO_ID_REGEX = Regex("[A-Za-z0-9_-]{11}")
 
 private val CHANNEL_ID_REGEX = Regex("UC[A-Za-z0-9_-]{22}")
+
+// 채널 주소의 @이름. 한글 같은 글자도 되지만 주소의 쿼리를 바꿀 수 있는 글자(&, #, %, {)는 받지 않는다
+private val CHANNEL_HANDLE_REGEX = Regex("""@[\p{L}\p{M}\p{N}_.·-]+""")
 
 /**
  * YouTube Data API v3로 영상 설명(snippet.description)과 채널의 새 영상 목록을 가져온다.
@@ -118,6 +122,19 @@ class YoutubeVideoClient(
             .sortedByDescending { it.publishedAt }
     }
 
+    /**
+     * 채널 주소(/channel/UC… 또는 /@이름)가 가리키는 채널을 찾는다. 채널 주소가 아니거나 그런 채널이 없으면 null이다. 한 번에 하루 한도
+     * 10,000 가운데 1을 쓴다. 요청이 실패하면 findRecentVideos처럼 예외를 던진다.
+     */
+    fun findChannel(url: String): YoutubeChannel? {
+        val filter = extractChannelId(url)?.let { "id=$it" } ?: extractHandle(url)?.let { "forHandle=$it" } ?: return null
+        check(apiKey.isNotBlank()) { "YouTube API 키가 없음" }
+
+        val item = get<YoutubeChannelsResponse>("channels?part=snippet&$filter&fields=items(id,snippet(title))")?.items?.firstOrNull()
+
+        return item?.id?.let { YoutubeChannel(it, item.snippet?.title) }
+    }
+
     private inline fun <reified T : Any> get(pathAndQuery: String): T? = restClient
         .get()
         .uri("$baseUrl/$pathAndQuery")
@@ -166,14 +183,32 @@ class YoutubeVideoClient(
     /** 피드 출처에 적은 채널 주소(https://www.youtube.com/channel/UC...)에서 채널 id를 뽑는다. 다른 주소는 null. */
     fun extractChannelId(url: String): String? = runCatching {
         val uri = URI(url.trim())
-        val host = uri.host?.lowercase()?.removePrefix("www.")
 
         uri.path
-            ?.takeIf { host == "youtube.com" && it.startsWith("/channel/") }
+            ?.takeIf { isYoutubeHost(uri.host) && it.startsWith("/channel/") }
             ?.removePrefix("/channel/")
             ?.substringBefore("/")
             ?.takeIf { CHANNEL_ID_REGEX.matches(it) }
     }.getOrNull()
+
+    private fun extractHandle(url: String): String? = runCatching {
+        val uri = URI(url.trim())
+
+        uri.path
+            ?.takeIf { isYoutubeHost(uri.host) }
+            ?.removePrefix("/")
+            ?.substringBefore("/")
+            ?.takeIf { CHANNEL_HANDLE_REGEX.matches(it) }
+    }.getOrNull()
+
+    /** 유튜브 주소인지. 채널이 아닌 영상·재생목록 주소도 true다. */
+    fun isYoutubeUrl(url: String): Boolean = runCatching { isYoutubeHost(URI(url.trim()).host) }.getOrDefault(false)
+
+    private fun isYoutubeHost(host: String?): Boolean {
+        val name = host?.lowercase() ?: return false
+
+        return name == "youtu.be" || name == "youtube.com" || name.endsWith(".youtube.com")
+    }
 
     private fun extractFromYoutubeComPath(uri: URI): String? {
         val path = uri.path ?: return null

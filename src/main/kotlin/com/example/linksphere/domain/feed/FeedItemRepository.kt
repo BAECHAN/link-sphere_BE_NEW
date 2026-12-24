@@ -4,10 +4,21 @@ import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
+import java.time.Instant
 import java.util.UUID
+
+/** 출처 하나로 올린 글(FeedItemRepository.countPostsGroupBySourceId). 지워진 글은 세지 않는다. */
+data class FeedSourcePostCount(val sourceId: UUID, val postCount: Long, val lastPostedAt: Instant)
 
 interface FeedItemRepository : JpaRepository<TableFeedItem, UUID> {
     fun findAllByNormalizedUrlIn(normalizedUrls: Collection<String>): List<TableFeedItem>
+
+    // 원장은 글을 올리는 트랜잭션에서 적어, 적은 시각이 곧 올린 시각이다. 글이 지워지면 post_id가 빈다
+    @Query(
+        "SELECT new com.example.linksphere.domain.feed.FeedSourcePostCount(f.sourceId, COUNT(f), MAX(f.createdAt)) " +
+            "FROM TableFeedItem f WHERE f.sourceId IS NOT NULL AND f.postId IS NOT NULL GROUP BY f.sourceId",
+    )
+    fun countPostsGroupBySourceId(): List<FeedSourcePostCount>
 
     // 이미 처리된 URL이면 0을 반환한다 - BookmarkRepository.insertIgnoreConflict와 동일한 형태.
     // post_id는 아직 게시글이 없는 시점이라 우선 NULL로 claim하고, 생성에 성공하면 attachPost로 채운다.

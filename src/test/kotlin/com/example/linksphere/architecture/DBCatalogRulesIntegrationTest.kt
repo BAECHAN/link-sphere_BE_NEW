@@ -1,5 +1,7 @@
 package com.example.linksphere.architecture
 
+import com.example.linksphere.domain.admin.AdminActionTarget
+import com.example.linksphere.domain.admin.AdminActionType
 import com.example.linksphere.domain.member.MemberRole
 import com.example.linksphere.domain.post.AIStatus
 import com.example.linksphere.domain.post.AIStatusReason
@@ -115,6 +117,20 @@ class DBCatalogRulesIntegrationTest {
         }
     }
 
+    // 기록이 그 일과 한 트랜잭션이라, 제약에 걸리면 관리자가 한 일까지 취소된다
+    @Test
+    fun `관리자 기록의 제약이 허용하는 값은 enum과 같다`() {
+        val expected =
+            mapOf(
+                "admin_actions_action_check" to AdminActionType.entries,
+                "admin_actions_target_type_check" to AdminActionTarget.entries,
+            )
+
+        expected.forEach { (constraint, entries) ->
+            assertEquals(entries.map { it.name }.toSet(), allowedValues("admin_actions", constraint), "$constraint 를 새 번호의 SQL 파일에서 고친다")
+        }
+    }
+
     // Flyway는 실행 기록을 두는 flyway 스키마를 search_path 맨 앞에 넣는다(11.7.2 PostgreSQLConnection.changeCurrentSchemaTo).
     // SQL에 스키마를 적지 않고 CREATE TABLE posts_x라고만 쓰면 public이 아니라 여기에 생긴다
     @Test
@@ -137,8 +153,6 @@ class DBCatalogRulesIntegrationTest {
     companion object {
         private val FOREIGN_KEYS_WITHOUT_INDEX =
             setOf(
-                // 피드 출처를 지우는 코드가 없다
-                "feed_items.source_id",
                 // 탈퇴해도 회원 행은 익명으로 바뀔 뿐 지워지지 않는다(AccountDeletionService.purge)
                 "uploaded_images.member_id",
             )

@@ -188,11 +188,14 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── AdminAccessLogService.kt     # 관리자 사이트의 로그인·로그인 실패·로그아웃 기록
 │   │   ├── AdminAccessLogRepository.kt
 │   │   └── TableAdminAccessLog.kt
-│   ├── feed/                            # RSS 피드 자동 수집 (봇 계정, 컨트롤러 없음)
+│   ├── feed/                            # RSS 피드 자동 수집 (봇 계정)과 봇이 읽는 출처 관리
 │   │   ├── FeedCrawlService.kt          # Stage A: 후보 모으기 → AI로 고르기 → 봇마다 뒷일로 맡김
 │   │   ├── FeedCrawlJobHandler.kt / FeedItemJobHandler.kt  # feed-crawl·feed-item 잡 처리기
 │   │   ├── FeedItemProcessor.kt         # Stage B: 원문 미리 읽기 → claim → createPost (항목당 독립 트랜잭션)
 │   │   ├── FeedParser.kt                # Jsoup xmlParser로 RSS 2.0 / Atom 파싱, 유튜브 채널은 공식 API로
+│   │   ├── FeedAdminController.kt / FeedAdminService.kt  # 관리자의 출처·관심사 관리(/admin/feed)
+│   │   ├── FeedSourceWriteProcessor.kt  # 출처 추가·수정의 짧은 쓰기 트랜잭션
+│   │   ├── FeedDetector.kt              # 관리자가 넣은 주소에서 피드나 유튜브 채널 찾기
 │   │   ├── FeedUrlNormalizer.kt         # 중복 판정용 URL 정규화 (dedupe 키 전용)
 │   │   ├── FeedBotRepository.kt / FeedSourceRepository.kt / FeedItemRepository.kt
 │   │   └── TableFeedBot.kt / TableFeedSource.kt / TableFeedItem.kt
@@ -414,6 +417,13 @@ Bookmark Folder 섹션 참고.
 | -------- | ------------------------- | ------------------------------------------------------------------------- | ---- |
 | `GET`    | `/admin/post`             | 글마다의 AI 분석 상태와 이유, 분석 기록, 상태별 수 (쪽 번호, `sort`·`status`·`query`·`ids`·`openedAt`) | ✅   |
 | `POST`   | `/admin/post/ai-analysis` | 고른 글(1~10개)의 AI 분석을 다시 맡긴다                                   | ✅   |
+| `GET`    | `/admin/feed`             | 봇 전체와 봇이 읽는 출처 전체(상태, 올린 글 수)                           | ✅   |
+| `POST`   | `/admin/feed/source/check` | 주소를 읽어 저장될 피드 주소·이름·최근 글 제목을 확인 (저장 안 함)       | ✅   |
+| `POST`   | `/admin/feed/source`      | 출처 추가 (피드·블로그·유튜브 채널 주소)                                  | ✅   |
+| `PUT`    | `/admin/feed/source/{id}` | 출처의 이름·주소·봇 수정                                                  | ✅   |
+| `PUT`    | `/admin/feed/source/{id}/enabled` | 출처 켜기·끄기                                                    | ✅   |
+| `DELETE` | `/admin/feed/source/{id}` | 출처 삭제 (올린 글은 남음)                                                | ✅   |
+| `PUT`    | `/admin/feed/bot/{botId}/topic` | 봇의 관심사 수정 (1~300자)                                          | ✅   |
 
 ### 📤 Upload (`/upload`)
 
