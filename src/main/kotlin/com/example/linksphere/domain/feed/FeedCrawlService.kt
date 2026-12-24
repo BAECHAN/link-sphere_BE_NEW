@@ -44,7 +44,7 @@ class FeedCrawlService(
     private class Candidate(val source: TableFeedSource, val item: FeedCrawlItem)
 
     // Stage A: 출처에서 후보를 모으고 AI로 골라 봇마다 하나씩 뒷일로 맡긴다. 실제 게시글은 만들지 않는다.
-    // DB 쓰기는 feed_sources.last_fetched_at/last_error 갱신뿐이라 항목별 @Transactional이 필요 없다
+    // DB 쓰기는 feed_sources의 읽은 결과(last_fetched_at·last_error·last_error_at) 갱신뿐이라 항목별 @Transactional이 필요 없다
     // (source 단위 실패 격리는 runCatching으로 충분 - 결과를 적는 UPDATE 자체가 이미 독립 트랜잭션이다).
     fun collectAndDispatch() {
         val bots = feedBotRepository.findAll()
@@ -93,7 +93,7 @@ class FeedCrawlService(
                 feedSourceRepository.markFetched(source.id, source.url, Instant.now())
             }.onFailure { e ->
                 logger.warn("[FeedCrawl] 피드 fetch 실패 - ${source.name}: ${e.message}")
-                feedSourceRepository.markFetchFailed(source.id, source.url, e.message?.take(500) ?: e.javaClass.simpleName)
+                feedSourceRepository.markFetchFailed(source.id, source.url, e.message?.take(500) ?: e.javaClass.simpleName, Instant.now())
             }
         }
 

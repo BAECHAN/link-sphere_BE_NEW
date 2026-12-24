@@ -86,6 +86,7 @@ class FeedAdminIntegrationTest {
         assertEquals(2, response.postCount)
         assertEquals("2026-12-05T00:00:00Z", response.lastPostedAt.toString())
         assertEquals("막힘", response.lastError)
+        assertEquals("2026-12-10T00:00:00Z", response.lastErrorAt.toString())
         assertEquals(0, feed.sources.single { it.id == unused }.postCount)
         assertNull(feed.sources.single { it.id == unused }.lastPostedAt)
     }
@@ -193,6 +194,7 @@ class FeedAdminIntegrationTest {
         val saved = source(id)
         assertEquals(listOf("바꾼 이름", otherBot, "막힘"), listOf(saved["name"], saved["bot_id"], saved["last_error"]))
         assertNotNull(saved["last_fetched_at"])
+        assertNotNull(saved["last_error_at"])
         assertEquals(listOf("FEED_SOURCE_UPDATE FEED_SOURCE $id"), actions())
         verifyNoInteractions(feedDetector)
     }
@@ -208,6 +210,7 @@ class FeedAdminIntegrationTest {
         assertEquals("$origin/feed", saved["url"])
         assertNull(saved["last_fetched_at"])
         assertNull(saved["last_error"])
+        assertNull(saved["last_error_at"])
     }
 
     // 블로그 주소로 고쳤는데 거기서 찾은 피드가 지금 주소와 같을 때
@@ -300,7 +303,7 @@ class FeedAdminIntegrationTest {
 
     private fun insertSource(name: String, lastError: String? = null): UUID {
         val id = UUID.randomUUID()
-        jdbc.update("INSERT INTO feed_sources (id, name, url, bot_id, last_fetched_at, last_error) VALUES (?, ?, ?, ?, now(), ?)", id, name, "$origin/$id", bot, lastError)
+        jdbc.update("INSERT INTO feed_sources (id, name, url, bot_id, last_fetched_at, last_error, last_error_at) VALUES (?, ?, ?, ?, now(), ?, ?::timestamptz)", id, name, "$origin/$id", bot, lastError, lastError?.let { "2026-12-10T00:00:00Z" })
         return id
     }
 

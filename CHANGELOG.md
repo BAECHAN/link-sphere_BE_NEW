@@ -11,6 +11,17 @@
 
 ### Added
 
+- `post` 봇이 읽는 출처마다 마지막 수집이 언제 실패했는지 남김
+  <details><summary>배경·구현</summary>
+
+  수집은 읽는 데 성공했을 때만 시각을 적고 실패하면 이유만 적어, 지금 보이는 실패가 이번 수집의 일인지 지난번 일인지 알 수 없었다.
+  `feed_sources.last_error_at`을 더해 실패한 시각을 이유와 함께 적고, 성공하거나 주소를 바꾸면 함께 비운다. `GET /admin/feed`의 출처에
+  `lastErrorAt`이 늘어난다. `lastFetchedAt`은 지금처럼 마지막으로 성공한 시각이라 실패해도 남는다. 회원이 쓰는 API의 응답은 그대로다. 화면은
+  관리자 사이트에서 따로 배포한다. 계획은 `docs/plans/2026-12-24-bot-management.md`. (`FeedSourceRepository.markFetchFailed`,
+  `FeedSourceWriteProcessor.kt`, `TableFeedSource.kt`, [PR #353](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/353))
+
+  </details>
+
 - `post` 관리자의 글 목록을 올린 날이나 마지막 분석 순서로 줄 세움
   <details><summary>배경·구현</summary>
 
@@ -491,6 +502,8 @@
 
 ### Migration
 
+- DB: `db/migration/V20__add_feed_source_last_error_at.sql`. 병합하면 배포가 승인을 기다린다. `feed_sources`에 비워 둘 수 있는 열 하나를 더한다. 표를
+  잠깐 잠그고, 5초 안에 못 잠그면 실패로 끝난다. 옛 코드는 새 열을 쓰지 않아 그대로 동작하고, 코드만 되돌려도 된다.
 - DB: `db/migration/V19__allow_feed_admin_actions.sql`. 병합하면 배포가 승인을 기다린다. `admin_actions`의 제약 두 개를 새 값까지 넓히고
   `feed_items`에 색인 하나를 더한다. 두 표를 잠깐 잠그고, 5초 안에 못 잠그면 실패로 끝난다. 옛 코드는 새 값을 쓰지 않아 그대로 동작하고, 코드만
   되돌려도 된다. 관리자 사이트의 봇 관리 화면은 이 버전이 배포된 뒤에만 나간다.

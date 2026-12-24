@@ -231,7 +231,7 @@ class FeedCrawlServiceTest {
 
         feedCrawlService.collectAndDispatch()
 
-        verify(feedSourceRepository).markFetchFailed(broken.id, broken.url, "403")
+        verify(feedSourceRepository).markFetchFailed(eqValue(broken.id), eqValue(broken.url), eqValue("403"), anyValue())
         assertEquals(mapOf(botId to listOf("글")), dispatchedTitles())
     }
 
@@ -304,4 +304,6 @@ class FeedCrawlServiceTest {
         @Suppress("UNCHECKED_CAST")
         return null as T
     }
+
+    private fun <T> eqValue(value: T): T = ArgumentMatchers.eq(value) ?: value
 }
