@@ -197,7 +197,7 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
 | --- | --- | --- |
 | 등록 때 이벤트 | `domain/post/PostWriteProcessor.kt:141` | 예 |
 | 수정 때 비교·사본 주소 비우기·이벤트 | `domain/post/PostWriteProcessor.kt:243-245`, `:274-275` | 예 |
-| 삭제 때 이벤트 | `domain/post/PostService.kt:301` | 예 |
+| 삭제 때 이벤트 | `domain/post/PostService.kt:324` | 예 |
 | 커밋 뒤 옛 사본 지우기·잡 맡기기 | `domain/post/OGThumbnailService.kt:68`(`onPostOGImageChanged`) | 예 |
 | 잡 처리기 | `domain/post/OGThumbnailJobHandler.kt` | 예 |
 | 받기·줄이기·크기 비교·저장·조건부 UPDATE | `domain/post/OGThumbnailService.kt:82`(`createThumbnail`), `:113`(크기 비교), `:135`(`fetch`) | 예 |

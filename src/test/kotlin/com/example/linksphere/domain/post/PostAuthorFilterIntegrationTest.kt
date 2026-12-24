@@ -111,6 +111,19 @@ class PostAuthorFilterIntegrationTest {
         assertNull(page.nextCursor)
     }
 
+    // 검색창에 `#chi #lee`를 치면 FE가 쉼표로 이어 보낸다. 빈 값과 앞뒤 공백은 무시한다
+    @Test
+    fun `닉네임 필터에 쉼표로 여러 닉네임을 주면 그중 하나라도 든 회원의 글을 모두 돌려준다`() {
+        assertEquals(listOf(leePost, kimchiPost), feed(nickname = "chi,lee").content.map { it.id })
+        assertEquals(listOf(leePost, kimchiPost), feed(nickname = " chi, ,LEE ").content.map { it.id })
+        assertEquals(listOf(leePost), feed(nickname = "nobody,lee").content.map { it.id })
+    }
+
+    @Test
+    fun `닉네임 필터에 빈 값만 오면 거르지 않는다`() {
+        assertEquals(6, feed(nickname = " , ").content.size)
+    }
+
     // 카드의 작성자 이름을 누르면 FE가 author로 보낸다 - 그 한 사람의 글만 나와야 한다(docs/plans/2026-12-22-post-author-filter.md)
     @Test
     fun `작성자 필터는 대소문자를 가리지 않고 닉네임이 정확히 같은 회원의 글만 돌려준다`() {
@@ -141,9 +154,10 @@ class PostAuthorFilterIntegrationTest {
     }
 
     @Test
-    fun `닉네임 필터와 작성자 필터를 함께 주면 둘 다 맞는 회원의 글만 돌려준다`() {
-        assertEquals(listOf(kimchiPost), feed(nickname = "kim", author = "kimchi").content.map { it.id })
-        assertEquals(emptyList<UUID>(), feed(nickname = "kim", author = "lee").content.map { it.id })
+    fun `닉네임 필터와 작성자 필터를 함께 주면 어느 한쪽에라도 맞는 회원의 글을 모두 돌려준다`() {
+        assertEquals(listOf(leePost, kimchiPost), feed(nickname = "chi", author = "lee").content.map { it.id })
+        assertEquals(listOf(devKimNew, botPost, kimchiPost, devKimOld), feed(nickname = "kim", author = "kimchi").content.map { it.id })
+        assertEquals(listOf(leePost), feed(nickname = "nobody", author = "lee").content.map { it.id })
     }
 
     @Test

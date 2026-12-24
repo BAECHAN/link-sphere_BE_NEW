@@ -222,6 +222,17 @@
 
 ### Fixed
 
+- `post` 닉네임을 여러 개 넣어 검색하면 결과가 0건이던 문제 수정
+  <details><summary>배경·구현</summary>
+
+  검색창에 `#철수 #영희`를 치면 화면은 `nickname=철수,영희`로 보내는데, 이 값을 나누지 않고 닉네임에 "철수,영희"가 든 회원을 찾아 늘 0건이었다.
+  이제 쉼표로 나눠 어느 하나라도 든 회원의 글을 모두 돌려준다. 회원 조회가 닉네임마다 한 번이라 앞 10개까지만 찾는다. 닉네임이 정확히 같은 회원을
+  찾는 `author`와 함께 보내면 전에는 둘 다 맞는 회원만 남겼는데, 이제 두 결과를 합친다. 쉼표만 오면 `category`·`author`처럼 거르지 않는다.
+  요청·응답 모양은 그대로라 화면 배포를 기다리지 않는다. 계획은 `docs/plans/2026-12-24-multi-nickname-search.md`.
+  (`PostService.resolveAuthorFilter`, [PR #347](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/347))
+
+  </details>
+
 - `post` 관리자가 글을 다시 맡기고 다음 쪽으로 가면 글을 건너뛰던 문제 수정
   <details><summary>배경·구현</summary>
 

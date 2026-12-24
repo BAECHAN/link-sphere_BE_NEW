@@ -1340,6 +1340,20 @@ class PostServiceTest {
         verify(postRepository).findPostsAfter(PostListQuery(currentUserId = null, authorIds = emptySet()), PostListSort.LATEST, null, 10)
     }
 
+    // 닉네임마다 member를 한 번씩 조회하므로 앞 10개만 찾는다
+    @Test
+    fun `getPostsByCursor는 닉네임을 앞 10개까지만 찾는다`() {
+        val foundIds = (1..10).associate { "name$it" to UUID.randomUUID() }
+        foundIds.forEach { (name, id) -> `when`(memberService.findIdsByNicknameContaining(name)).thenReturn(setOf(id)) }
+        val query = PostListQuery(currentUserId = null, authorIds = foundIds.values.toSet())
+        `when`(postRepository.findPostsAfter(query, PostListSort.LATEST, null, 10)).thenReturn(KeysetSlice(emptyList()))
+
+        postService.getPostsByCursor(null, null, null, (1..11).joinToString(",") { "name$it" }, null, 10, null)
+
+        verify(postRepository).findPostsAfter(query, PostListSort.LATEST, null, 10)
+        verify(memberService, never()).findIdsByNicknameContaining("name11")
+    }
+
     @Test
     fun `getPostsByCursor는 닉네임이 비었고 봇 제외가 없으면 member에 묻지 않는다`() {
         val userId = UUID.randomUUID()
