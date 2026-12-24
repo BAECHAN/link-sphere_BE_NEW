@@ -42,6 +42,8 @@ data class FeedSourceResponse(
     // 이 출처의 글을 올리는 봇
     val botId: UUID,
     val enabled: Boolean,
+    // 출처를 등록한 시각. 이름이나 주소를 고쳐도 그대로다
+    val createdAt: Instant,
     // 마지막으로 읽는 데 성공한 시각. 아직 읽지 않았으면 null이다
     val lastFetchedAt: Instant?,
     // 마지막 수집이 실패한 이유. 성공하면 null로 돌아간다

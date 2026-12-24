@@ -14,7 +14,9 @@
 - 계획에 없던 변경(보강): 문서와 주석 동기화 — `docs/DATA-PROTECTION.md`의 관리자 기록 행, `FeedCrawlRunner.kt`의 설명, 관리자 기록 표의 칸 설명
 - 대조 뒤 고침: 모바일 유튜브 채널 주소(`m.youtube.com/channel/UC…`)를 거절하던 것
 - 계획에 없던 변경(승인됨): 수집이 실패한 시각도 저장한다(`feed_sources.last_error_at`, #353). 화면에서 언제까지 읽혔고 언제 실패했는지 함께 보여 주려는 것이다
-- 관리자 화면(Phase 2)과 회원 사이트의 스펙 사본(Phase 3)은 다른 PR이다
+- 관리자 화면(Phase 2)은 link-sphere-admin #18, 회원 사이트의 스펙 사본과 문서(Phase 3)는 link-sphere_FE_NEW #890으로 2026-12-24에 배포했다
+- 운영 확인: 2026-12-24에 사용자가 출처 하나를 추가하고 끄기·켜기를 두 번 한 뒤 삭제했다. `admin_actions`에 여섯 줄이 남았고 출처는 다시 28곳이다
+- 대체됨: `docs/plans/2026-12-24-bot-management-list.md`(#355) — "읽기 실패가 맨 위"인 처음 순서를 등록 최신순으로 바꾸고, 정렬·검색과 시간 표시를 더한다
 
 <!-- plan-result:end -->
 

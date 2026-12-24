@@ -25,5 +25,5 @@ class TableFeedSource(
     @Column(name = "last_error", columnDefinition = "text") var lastError: String? = null,
     // lastError가 난 시각. 이 칸이 생기기 전의 오류(2026-12-24 이전)는 null이다
     @Column(name = "last_error_at") var lastErrorAt: Instant? = null,
-    @Column(name = "created_at") val createdAt: Instant? = Instant.now(),
+    @Column(name = "created_at", nullable = false) val createdAt: Instant = Instant.now(),
 )

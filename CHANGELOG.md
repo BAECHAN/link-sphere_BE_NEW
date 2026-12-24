@@ -11,6 +11,16 @@
 
 ### Added
 
+- `post` 관리자의 출처 목록에 등록한 시각을 더함
+  <details><summary>배경·구현</summary>
+
+  관리자 화면이 출처를 상태와 이름으로만 줄 세워, 방금 추가한 출처가 목록 아래쪽에 묻혔다. `GET /admin/feed`의 출처에 `createdAt`이 늘어나
+  화면이 등록한 순서로 보여 줄 수 있다. 출처를 고쳐도 이 값은 바뀌지 않는다. DB는 그대로이고 회원이 쓰는 API의 응답도 그대로다. 화면은 관리자
+  사이트에서 따로 배포한다. 계획은 `docs/plans/2026-12-24-bot-management-list.md`. (`FeedAdminService.kt`, `TableFeedSource.kt`,
+  [PR #355](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/355))
+
+  </details>
+
 - `post` 봇이 읽는 출처마다 마지막 수집이 언제 실패했는지 남김
   <details><summary>배경·구현</summary>
 
