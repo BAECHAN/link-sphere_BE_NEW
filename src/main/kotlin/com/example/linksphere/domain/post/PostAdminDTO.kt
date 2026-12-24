@@ -21,6 +21,14 @@ enum class PostAdminStatus(val retryable: Boolean) {
     SUMMARIZED_ON_UPLOAD(retryable = false), // 글을 올릴 때 요약이 만들어졌다. 검색하거나 이 상태를 지정했을 때만 나온다
 }
 
+/** 글 관리 화면의 정렬. 순서는 PostRepository의 ADMIN_ORDER가 정한다. */
+enum class PostAdminSort {
+    LATEST, // 올린 날 최신순
+    OLDEST, // 올린 날 오래된순
+    ANALYSIS_LATEST, // 마지막 분석 최신순. 분석한 시각이 없는 글은 맨 뒤다
+    ANALYSIS_OLDEST, // 마지막 분석 오래된순. 분석한 시각이 없는 글은 맨 뒤다
+}
+
 data class PostAdminResponse(
     val id: UUID,
     // 다른 회원의 비공개 글이면 제목, 링크, 닉네임이 null이다. 탈퇴한 회원의 글도 닉네임이 null이다

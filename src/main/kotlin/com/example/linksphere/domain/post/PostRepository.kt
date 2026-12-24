@@ -76,6 +76,14 @@ private const val SELECT_ADMIN_ROW =
 
 private const val LATEST_FIRST = " ORDER BY p.createdAt DESC, p.id DESC"
 
+// 고른 정렬(:sort, PostAdminSort 이름)로 줄 세운다. 분석순에서는 목록을 연 뒤에 다시 맡긴 글을 맨 앞에 둔다 - 맡기면 분석 시각이
+// 바뀌어 자리를 옮기는데, 오래된순에서 뒤로 가면 뒤쪽 글이 당겨져 다음 쪽에서 그만큼을 건너뛴다
+private const val ADMIN_ORDER =
+    " ORDER BY CASE WHEN :sort IN ('ANALYSIS_LATEST', 'ANALYSIS_OLDEST') AND p.aiRetried = true AND p.aiRequestedAt >= :openedAt THEN 0 ELSE 1 END, " +
+        "CASE WHEN :sort = 'ANALYSIS_LATEST' THEN p.aiRequestedAt END DESC NULLS LAST, " +
+        "CASE WHEN :sort = 'ANALYSIS_OLDEST' THEN p.aiRequestedAt END ASC NULLS LAST, " +
+        "CASE WHEN :sort = 'OLDEST' THEN p.createdAt END ASC NULLS LAST, p.createdAt DESC, p.id DESC"
+
 // 목록을 연 뒤에 다시 맡긴 글은 상태가 바뀌어도 남긴다(PostAdminService.getPosts)
 private const val ADMIN_LIST = "WHERE ($ADMIN_STATUS IN :statuses OR (p.aiRetried = true AND p.aiRequestedAt >= :openedAt))"
 
@@ -147,18 +155,19 @@ interface PostRepository :
 
     // 글 관리 화면의 목록(PostAdminService). 관리자는 원하는 쪽으로 바로 가야 해서 cursor가 아니라 쪽 번호로 읽는다(docs/PAGINATION.md)
     @Query(
-        value = "$SELECT_ADMIN_ROW $ADMIN_LIST $LATEST_FIRST",
+        value = "$SELECT_ADMIN_ROW $ADMIN_LIST $ADMIN_ORDER",
         countQuery = "SELECT COUNT(p) FROM TablePost p $ADMIN_LIST",
     )
     fun findAdminRows(
         @Param("statuses") statuses: Collection<String>,
         @Param("openedAt") openedAt: Instant,
         @Param("stalledBefore") stalledBefore: Instant,
+        @Param("sort") sort: String,
         pageable: Pageable,
     ): Page<PostAdminRow>
 
     // postId는 검색어가 글 주소일 때의 id이고 아니면 null이다. pattern은 소문자로 만들어 '!'로 이스케이프한 `%글자%`다
-    @Query(value = "$SELECT_ADMIN_ROW $ADMIN_SEARCH $LATEST_FIRST", countQuery = "SELECT COUNT(p) FROM TablePost p $ADMIN_SEARCH")
+    @Query(value = "$SELECT_ADMIN_ROW $ADMIN_SEARCH $ADMIN_ORDER", countQuery = "SELECT COUNT(p) FROM TablePost p $ADMIN_SEARCH")
     fun searchAdminRows(
         @Param("statuses") statuses: Collection<String>,
         @Param("stalledBefore") stalledBefore: Instant,
@@ -166,6 +175,8 @@ interface PostRepository :
         @Param("postId") postId: UUID?,
         @Param("pattern") pattern: String,
         @Param("authorIds") authorIds: Collection<UUID>,
+        @Param("openedAt") openedAt: Instant,
+        @Param("sort") sort: String,
         pageable: Pageable,
     ): Page<PostAdminRow>
 

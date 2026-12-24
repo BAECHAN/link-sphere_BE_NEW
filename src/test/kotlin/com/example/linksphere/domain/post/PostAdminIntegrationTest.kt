@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.JdbcTemplate
@@ -238,6 +240,60 @@ class PostAdminIntegrationTest {
     }
 
     @Test
+    fun `올린 날이나 마지막 분석으로 줄 세우고, 분석한 시각이 없는 글은 어느 방향이든 맨 뒤에 둔다`() {
+        val title = "정렬 $tag"
+        val hours = { it: Long -> Duration.ofHours(it) }
+        val a = insertPost("FAILED", title = title, createdAgo = hours(1), requestedAgo = hours(3))
+        val b = insertPost("FAILED", title = title, createdAgo = hours(2))
+        val c = insertPost("FAILED", title = title, createdAgo = hours(5), requestedAgo = hours(1))
+        val d = insertPost("FAILED", title = title, createdAgo = hours(4), requestedAgo = hours(2))
+        val e = insertPost("FAILED", title = title, createdAgo = hours(6))
+        val expected =
+            mapOf(
+                PostAdminSort.LATEST to listOf(a, b, d, c, e),
+                PostAdminSort.OLDEST to listOf(e, c, d, b, a),
+                PostAdminSort.ANALYSIS_LATEST to listOf(c, d, a, b, e),
+                PostAdminSort.ANALYSIS_OLDEST to listOf(a, d, c, b, e),
+            )
+
+        // 검색과 상태로 거른 목록이 같은 순서이고, 쪽을 나눠도 겹치거나 빠지지 않는다
+        assertEquals(expected, PostAdminSort.entries.associateWith { sort -> readSorted(sort, query = title).map { it.id } })
+        assertEquals(
+            expected,
+            PostAdminSort.entries.associateWith { sort ->
+                readSorted(sort, listOf(PostAdminStatus.FAILED), size = 50).map { it.id }.filter { it in expected.getValue(sort) }
+            },
+        )
+        // 고르지 않으면 올린 날 최신순이다
+        assertEquals(expected.getValue(PostAdminSort.LATEST), search(title))
+    }
+
+    @ParameterizedTest
+    @EnumSource(PostAdminSort::class)
+    fun `어떤 정렬이든 한 쪽을 모두 다시 맡긴 뒤 다음 쪽을 읽으면 이어지는 글이 나온다`(sort: PostAdminSort) {
+        // 다른 테스트의 글보다 앞에 오게 정렬 방향의 끝에 놓는다
+        val far = Duration.ofDays(if (sort == PostAdminSort.OLDEST || sort == PostAdminSort.ANALYSIS_OLDEST) 1000 else -1000)
+        repeat(6) { insertPost("FAILED", title = "이어 읽기 $tag", createdAgo = far.plusMinutes(it.toLong()), requestedAgo = far.plusMinutes(it.toLong())) }
+
+        listOf(null, "이어 읽기 $tag").forEach { query ->
+            val read = { page: Int, openedAt: Instant? ->
+                postAdminService.getPosts(admin, listOf(PostAdminStatus.FAILED).takeIf { query == null }.orEmpty(), query, page, 2, openedAt, sort)
+            }
+            val opened = read(1, null)
+            val before = (1..3).map { page -> read(page, opened.openedAt).content.map { it.id } }
+
+            assertEquals(before[0].toSet(), postAIAdminService.retry(admin, before[0]).requestedIds.toSet())
+            assertEquals(before[1], read(2, opened.openedAt).content.map { it.id }, "$query")
+            assertEquals(before[1].toSet(), postAIAdminService.retry(admin, before[1]).requestedIds.toSet())
+            assertEquals(before[2], read(3, opened.openedAt).content.map { it.id }, "$query")
+            // 맡긴 글은 앞쪽에 남는다
+            assertEquals((before[0] + before[1]).toSet(), (1..2).flatMap { read(it, opened.openedAt).content }.map { it.id }.toSet(), "$query")
+
+            jdbc.update("UPDATE posts SET ai_status = 'FAILED', ai_retried = false, ai_requested_at = created_at WHERE title = ?", "이어 읽기 $tag")
+        }
+    }
+
+    @Test
     fun `글 주소, 제목, 원문 링크, 닉네임으로 찾고 올릴 때 요약된 글도 나온다`() {
         val post = insertPost("COMPLETED", owner = other, title = "React 이야기 $tag", url = "https://example.com/Path-$tag?a=1", summary = "요약")
         insertPost("FAILED", title = "다른 글")
@@ -319,6 +375,12 @@ class PostAdminIntegrationTest {
     }
 
     private fun search(query: String): List<UUID> = postAdminService.getPosts(admin, emptyList(), query, 1, 50).content.map { it.id }
+
+    private fun readSorted(sort: PostAdminSort, statuses: List<PostAdminStatus> = emptyList(), query: String? = null, size: Int = 2): List<PostAdminResponse> = generateSequence(1) { it + 1 }
+        .map { postAdminService.getPosts(admin, statuses, query, it, size, sort = sort).content }
+        .takeWhile { it.isNotEmpty() }
+        .flatten()
+        .toList()
 
     private fun readAll(status: PostAdminStatus? = null): List<PostAdminResponse> = generateSequence(1) { it + 1 }
         .map { postAdminService.getPosts(admin, listOfNotNull(status), null, it, 50).content }

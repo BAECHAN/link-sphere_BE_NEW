@@ -11,6 +11,17 @@
 
 ### Added
 
+- `post` 관리자의 글 목록을 올린 날이나 마지막 분석 순서로 줄 세움
+  <details><summary>배경·구현</summary>
+
+  목록이 올린 날 최신순으로 고정돼, 방금 분석이 끝난 옛 글이 뒤쪽 쪽에 묻혔다. `GET /admin/post`가 `sort`(`LATEST`·`OLDEST`·`ANALYSIS_LATEST`·
+  `ANALYSIS_OLDEST`)를 받는다. 보내지 않으면 지금처럼 올린 날 최신순이다. 분석한 시각이 없는 글은 분석순에서 늘 맨 뒤다. 분석순으로 보다가 글을 다시
+  맡기면 그 글의 자리가 바뀌어 다음 쪽에서 글을 건너뛸 수 있어, 목록을 연 뒤에 맡긴 글은 맨 앞에 둔다. 화면은 관리자 사이트에서 따로 배포한다. 계획은
+  `docs/plans/2026-12-24-post-management-sort.md`. (`PostRepository.findAdminRows`, `PostRepository.searchAdminRows`, `PostAdminService.getPosts`,
+  [PR #350](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/350))
+
+  </details>
+
 - `post` 글을 분석할 때마다 기록을 남기고 관리자의 글 목록에 함께 줌
   <details><summary>배경·구현</summary>
 
