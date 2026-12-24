@@ -38,6 +38,7 @@ class PostWriteProcessor(
     private val eventPublisher: ApplicationEventPublisher,
     private val advisoryLock: AdvisoryLock,
     private val postMemoService: PostMemoService,
+    private val postAIAnalysisLogService: PostAIAnalysisLogService,
 ) {
 
     private val logger = LoggerFactory.getLogger(PostWriteProcessor::class.java)
@@ -120,6 +121,7 @@ class PostWriteProcessor(
         }
 
         val savedPost = postRepository.save(newPost)
+        postAIAnalysisLogService.record(savedPost, PostAIAnalysisTrigger.UPLOAD)
 
         val shouldBookmark = request.bookmark || !request.folderIds.isNullOrEmpty()
         if (shouldBookmark) {
@@ -245,6 +247,11 @@ class PostWriteProcessor(
         }
 
         val savedPost = postRepository.save(post)
+
+        // 새로 맡겼거나, 새 링크의 본문을 읽지 못해 이유를 남긴 수정이다
+        if (pageContent != null || newUrl != null) {
+            postAIAnalysisLogService.record(savedPost, PostAIAnalysisTrigger.EDIT)
+        }
 
         // 메모는 직접 쓴 글이라 링크를 바꿔도 지우지 않는다. 안 보냈으면(null) 그대로 두고, 비워 보냈을 때만 지운다
         request.memo?.let { postMemoService.setMemo(id, userId, it) }

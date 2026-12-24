@@ -37,6 +37,7 @@ import java.util.UUID
 @Import(
     PostService::class,
     PostWriteProcessor::class,
+    PostAIAnalysisLogService::class,
     PostMemoService::class,
     PostLookupService::class,
     PostSearchFlow::class,

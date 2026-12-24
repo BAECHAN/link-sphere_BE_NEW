@@ -1,7 +1,9 @@
 package com.example.linksphere.architecture
 
 import com.example.linksphere.domain.member.MemberRole
+import com.example.linksphere.domain.post.AIStatus
 import com.example.linksphere.domain.post.AIStatusReason
+import com.example.linksphere.domain.post.PostAIAnalysisTrigger
 import com.example.linksphere.support.PostgresIntegrationTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -96,6 +98,21 @@ class DBCatalogRulesIntegrationTest {
             allowedValues("posts", "posts_ai_status_reason_check"),
             "posts_ai_status_reason_check를 새 번호의 SQL 파일에서 고친다",
         )
+    }
+
+    // 글 등록과 분석 결과가 기록과 한 트랜잭션이라, 제약에 걸리면 글까지 저장되지 않는다
+    @Test
+    fun `분석 기록의 제약이 허용하는 값은 enum과 같다`() {
+        val expected =
+            mapOf(
+                "post_ai_analysis_logs_trigger_type_check" to PostAIAnalysisTrigger.entries,
+                "post_ai_analysis_logs_status_check" to AIStatus.entries,
+                "post_ai_analysis_logs_reason_check" to AIStatusReason.entries,
+            )
+
+        expected.forEach { (constraint, entries) ->
+            assertEquals(entries.map { it.name }.toSet(), allowedValues("post_ai_analysis_logs", constraint), "$constraint 를 새 번호의 SQL 파일에서 고친다")
+        }
     }
 
     // Flyway는 실행 기록을 두는 flyway 스키마를 search_path 맨 앞에 넣는다(11.7.2 PostgreSQLConnection.changeCurrentSchemaTo).

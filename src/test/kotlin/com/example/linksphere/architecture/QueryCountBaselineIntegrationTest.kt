@@ -18,6 +18,7 @@ import com.example.linksphere.domain.linkpreview.UrlMetadataExtractor
 import com.example.linksphere.domain.member.MemberService
 import com.example.linksphere.domain.notification.NotificationFinder
 import com.example.linksphere.domain.notification.NotificationService
+import com.example.linksphere.domain.post.PostAIAnalysisLogService
 import com.example.linksphere.domain.post.PostCandidateService
 import com.example.linksphere.domain.post.PostLinkParser
 import com.example.linksphere.domain.post.PostLookupService
@@ -60,6 +61,7 @@ import java.util.UUID
 @Import(
     PostService::class,
     PostWriteProcessor::class,
+    PostAIAnalysisLogService::class,
     PostMemoService::class,
     PostSearchFlow::class,
     PostCandidateService::class,

@@ -19,6 +19,7 @@ private val RETRYABLE_STATUSES = PostAdminStatus.entries.filter { it.retryable }
 class PostAIAdminService(
     private val postRepository: PostRepository,
     private val adminActionService: AdminActionService,
+    private val postAIAnalysisLogService: PostAIAnalysisLogService,
     private val eventPublisher: ApplicationEventPublisher,
 ) {
 
@@ -41,6 +42,7 @@ class PostAIAdminService(
 
         if (requested.isNotEmpty()) {
             adminActionService.record(adminId, AdminActionType.AI_ANALYSIS_RETRY, AdminActionTarget.POST, requested, now)
+            postAIAnalysisLogService.recordRetries(requested, now)
             eventPublisher.publishEvent(PostReanalysisRequestedEvent(requested))
         }
 

@@ -36,9 +36,11 @@ class PostAIServiceTest {
 
     @Mock private lateinit var jobPublisher: JobPublisher
 
+    @Mock private lateinit var postAIAnalysisLogRepository: PostAIAnalysisLogRepository
+
     // 저장 규칙은 PostAIResultProcessor에 있어, 목으로 바꾸지 않고 같은 목 저장소로 만든 실물을 끼운다
     private val postAIService by lazy {
-        PostAIService(postRepository, geminiClient, postCategoryClassifier, jobPublisher, PostAIResultProcessor(postRepository))
+        PostAIService(postRepository, geminiClient, postCategoryClassifier, jobPublisher, PostAIResultProcessor(postRepository, PostAIAnalysisLogService(postAIAnalysisLogRepository)))
     }
 
     private val userId = UUID.randomUUID()
@@ -46,6 +48,7 @@ class PostAIServiceTest {
     // 카테고리를 미리 채워 postCategoryClassifier 경로(분류 폴백)를 건너뛰고
     // 이 테스트가 검증하려는 제목·설명 폴백만 격리해서 본다.
     private fun post(title: String, description: String? = null) = TablePost(
+        id = UUID.randomUUID(),
         userId = userId,
         url = "https://example.com/article",
         title = title,

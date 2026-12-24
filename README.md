@@ -101,6 +101,7 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── AIAnalysisJobHandler.kt      # ai-analysis 잡 처리기(JobHandler)
 │   │   ├── PostAdminController.kt / PostAdminService.kt / PostAdminDTO.kt  # 관리자의 글 목록·검색과 글마다의 AI 분석 상태(/admin/post)
 │   │   ├── PostAIAdminController.kt / PostAIAdminService.kt / PostAIAdminDTO.kt  # 관리자가 글을 골라 AI 분석을 다시 맡김
+│   │   ├── PostAIAnalysisLogService.kt / PostAIAnalysisLogRepository.kt  # 글을 분석할 때마다 남기는 기록(post_ai_analysis_logs)
 │   │   ├── AIStatusReason.kt            # AI 분석이 그 상태로 끝난 이유(posts.ai_status_reason)
 │   │   ├── PostReanalysisService.kt / PostReanalysisJobHandler.kt  # 다시 맡긴 글의 링크를 읽어 차례로 분석(post-reanalysis 잡)
 │   │   ├── PostResponseAssembler.kt     # 목록·상세 응답 조립(작성자·좋아요·북마크·댓글수 batch fetch)
@@ -116,6 +117,7 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── PostMemoRepository.kt        # 나만 보는 메모(post_memos) 저장·삭제·내 메모 읽기
 │   │   ├── PostMemoLimits.kt            # 메모 200자(서비스 검사, 스펙에도 실림)
 │   │   ├── TablePostMemo.kt
+│   │   ├── TablePostAIAnalysisLog.kt
 │   │   └── TablePost.kt
 │   ├── linkpreview/                     # URL 검증·메타데이터 추출·미리보기 캐시(API는 post/LinkPreviewController)
 │   │   ├── SafeUrlValidator.kt          # SSRF 방어(내부망·해석 불가 URL 거부)
@@ -410,7 +412,7 @@ Bookmark Folder 섹션 참고.
 
 | Method   | Endpoint                  | 설명                                                                      | 인증 |
 | -------- | ------------------------- | ------------------------------------------------------------------------- | ---- |
-| `GET`    | `/admin/post`             | 글마다의 AI 분석 상태와 이유, 상태별 수 (쪽 번호, `status`·`query`·`ids`·`openedAt`) | ✅   |
+| `GET`    | `/admin/post`             | 글마다의 AI 분석 상태와 이유, 분석 기록, 상태별 수 (쪽 번호, `status`·`query`·`ids`·`openedAt`) | ✅   |
 | `POST`   | `/admin/post/ai-analysis` | 고른 글(1~10개)의 AI 분석을 다시 맡긴다                                   | ✅   |
 
 ### 📤 Upload (`/upload`)

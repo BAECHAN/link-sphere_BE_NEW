@@ -21,7 +21,7 @@ import java.util.UUID
 // 글 관리 화면의 상태 나누기, 쪽 번호, 검색을 실제 Postgres로 본다. 다른 테스트가 남긴 글이 있을 수 있어 이 테스트가 만든 글만 골라 비교한다.
 @PostgresIntegrationTest
 // PostAIAdminIntegrationTest와 같은 목록이라 Spring 환경 하나를 함께 쓴다
-@Import(PostAIAdminService::class, AdminActionService::class, PostAdminService::class, MemberService::class)
+@Import(PostAIAdminService::class, PostAIAnalysisLogService::class, AdminActionService::class, PostAdminService::class, MemberService::class)
 class PostAdminIntegrationTest {
 
     @Autowired private lateinit var postAdminService: PostAdminService
@@ -89,6 +89,58 @@ class PostAdminIntegrationTest {
         // 다시 맡겨지는 글은 화면이 "돌릴 수 있음"으로 보여 준 글과 같다
         val requested = expected.keys.chunked(PostAIAdminService.MAX_RETRY).flatMap { postAIAdminService.retry(admin, it).requestedIds }
         assertEquals(expected.filterValues { it.retryable }.keys, requested.toSet())
+    }
+
+    // 목록의 상태는 JPQL 식이, 기록의 상태는 PostAIAnalysisLogService가 정한다. 규칙이 갈라지면 같은 분석이 두 가지로 보인다
+    @Test
+    fun `맨 위 기록의 상태는 목록의 상태와 같다`() {
+        val hour = Duration.ofHours(1)
+        val posts =
+            listOf(false, true).flatMap { retried ->
+                AIStatusReason.entries.map { insertLoggedPost("NONE", retried, reason = it.name) } +
+                    insertLoggedPost("NONE", retried) +
+                    insertLoggedPost("FAILED", retried, reason = "AI_REFUSED") +
+                    insertLoggedPost("COMPLETED", retried, reason = "SUMMARY_EMPTY") +
+                    insertLoggedPost("PENDING", retried, requestedAgo = hour.minusMinutes(1)) +
+                    insertLoggedPost("PENDING", retried, requestedAgo = hour.plusMinutes(1))
+            } + insertLoggedPost("COMPLETED", retried = true, summary = "요약")
+        val uploaded = insertLoggedPost("COMPLETED", retried = false, summary = "요약")
+
+        val rows = posts.chunked(50).flatMap { postAdminService.getPostsByIds(admin, it).content }
+
+        assertEquals(posts.size, rows.size)
+        // 올릴 때 요약된 글과 예전 요약이 남은 글을 뺀 모든 상태를 지난다
+        assertEquals(PostAdminStatus.entries.toSet() - PostAdminStatus.SUMMARIZED_ON_UPLOAD, rows.map { it.status }.toSet())
+        rows.forEach { assertEquals(it.status, it.analysisLogs.single().status, "${it.status} ${it.reason}") }
+        // 올릴 때 요약된 글은 목록만 따로 부른다 - 기록에는 무엇 때문에 분석했는지가 함께 있다
+        val uploadedRow = postAdminService.getPostsByIds(admin, listOf(uploaded)).content.single()
+        assertEquals(PostAdminStatus.SUMMARIZED_ON_UPLOAD to PostAdminStatus.COMPLETED, uploadedRow.status to uploadedRow.analysisLogs.single().status)
+    }
+
+    @Test
+    fun `글마다 자기 기록만 최신부터 싣고, 목록과 검색에도 싣는다`() {
+        val post = insertPost("FAILED", title = "기록 $tag")
+        val another = insertPost("FAILED", title = "기록 $tag")
+        val without = insertPost("FAILED", title = "기록 $tag")
+        insertLog(post, "FAILED", "UPLOAD", requestedAgo = Duration.ofDays(3))
+        insertLog(post, "FAILED", "ADMIN", requestedAgo = Duration.ofDays(1))
+        insertLog(post, "PENDING", "EDIT", requestedAgo = Duration.ofDays(2))
+        insertLog(another, "COMPLETED", "EDIT")
+
+        val expected =
+            mapOf(
+                post to listOf(PostAIAnalysisTrigger.ADMIN, PostAIAnalysisTrigger.EDIT, PostAIAnalysisTrigger.UPLOAD),
+                another to listOf(PostAIAnalysisTrigger.EDIT),
+                without to emptyList(),
+            )
+        val lists =
+            listOf(
+                postAdminService.getPosts(admin, emptyList(), "기록 $tag", 1, 10).content,
+                postAdminService.getPostsByIds(admin, listOf(post, another, without)).content,
+                readAll(PostAdminStatus.FAILED).filter { it.id in expected },
+            )
+
+        lists.forEach { rows -> assertEquals(expected, rows.associate { row -> row.id to row.analysisLogs.map { it.trigger } }) }
     }
 
     @Test
@@ -222,6 +274,7 @@ class PostAdminIntegrationTest {
     @Test
     fun `다른 회원의 비공개 글은 글 주소로만 찾아지고 제목, 링크, 닉네임을 싣지 않는다`() {
         val hidden = insertPost("FAILED", owner = other, isPrivate = true, title = "비밀 $tag", url = "https://secret.example.com/$tag")
+        insertLog(hidden, "FAILED", "UPLOAD")
         val mine = insertPost("FAILED", isPrivate = true, title = "내 비밀 $tag", url = "https://mine.example.com/$tag")
         val public = insertPost("FAILED", owner = other, title = "공개 $tag", url = "https://public.example.com/$tag")
 
@@ -239,6 +292,8 @@ class PostAdminIntegrationTest {
             assertNull(it.title)
             assertNull(it.url)
             assertNull(it.nickname)
+            // 기록은 결과와 시각만 있어 가리지 않는다(사용자 결정)
+            assertEquals(listOf(PostAdminStatus.FAILED), it.analysisLogs.map { log -> log.status })
         }
 
         val own = postAdminService.getPostsByIds(admin, listOf(mine)).content.single()
@@ -319,6 +374,25 @@ class PostAdminIntegrationTest {
             requestedAgo?.let { at(it) },
         )
         return id
+    }
+
+    /** 글의 지금 값과 같은 기록 한 건을 함께 만든다. */
+    private fun insertLoggedPost(status: String, retried: Boolean, reason: String? = null, summary: String? = null, requestedAgo: Duration = Duration.ZERO): UUID {
+        val post = insertPost(status, retried = retried, reason = reason, summary = summary, createdAgo = Duration.ofDays(1), requestedAgo = requestedAgo)
+        insertLog(post, status, if (retried) "ADMIN" else "UPLOAD", reason, requestedAgo)
+        return post
+    }
+
+    private fun insertLog(post: UUID, status: String, trigger: String, reason: String? = null, requestedAgo: Duration = Duration.ZERO) {
+        jdbc.update(
+            "INSERT INTO post_ai_analysis_logs (id, post_id, trigger_type, status, reason, requested_at) VALUES (?, ?, ?, ?, ?, ?)",
+            UUID.randomUUID(),
+            post,
+            trigger,
+            status,
+            reason,
+            at(requestedAgo),
+        )
     }
 
     private fun at(ago: Duration): OffsetDateTime = now.minus(ago).atOffset(ZoneOffset.UTC)

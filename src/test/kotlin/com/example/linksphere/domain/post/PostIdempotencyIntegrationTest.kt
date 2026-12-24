@@ -52,6 +52,7 @@ import java.util.concurrent.atomic.AtomicInteger
 @Import(
     PostService::class,
     PostWriteProcessor::class,
+    PostAIAnalysisLogService::class,
     PostMemoService::class,
     PostLookupService::class,
     PostSearchFlow::class,

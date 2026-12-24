@@ -83,7 +83,7 @@ flowchart TD
 | 글 삭제(og 이미지 있음) | (행이 지워짐) | 이전 주소의 사본 지우기 |
 | 비공개 전환, og 이미지가 그대로인 수정 | — | 없음 |
 
-"바뀜"은 앞뒤 공백 값을 null로 보고 비교한다(`PostWriteProcessor.kt:241`). 사본 지우기 실패는 로그만 남기고 요청을 막지 않는다 — 남은
+"바뀜"은 앞뒤 공백 값을 null로 보고 비교한다(`PostWriteProcessor.kt:243`). 사본 지우기 실패는 로그만 남기고 요청을 막지 않는다 — 남은
 파일은 아무 글도 가리키지 않을 뿐이다.
 
 ### 5-2. 늦게 끝난 잡을 버리는 방법
@@ -195,8 +195,8 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
 
 | 순서도 단계 | 파일 | 재배포 필요 |
 | --- | --- | --- |
-| 등록 때 이벤트 | `domain/post/PostWriteProcessor.kt:139` | 예 |
-| 수정 때 비교·사본 주소 비우기·이벤트 | `domain/post/PostWriteProcessor.kt:241-243`, `:267-268` | 예 |
+| 등록 때 이벤트 | `domain/post/PostWriteProcessor.kt:141` | 예 |
+| 수정 때 비교·사본 주소 비우기·이벤트 | `domain/post/PostWriteProcessor.kt:243-245`, `:274-275` | 예 |
 | 삭제 때 이벤트 | `domain/post/PostService.kt:301` | 예 |
 | 커밋 뒤 옛 사본 지우기·잡 맡기기 | `domain/post/OGThumbnailService.kt:68`(`onPostOGImageChanged`) | 예 |
 | 잡 처리기 | `domain/post/OGThumbnailJobHandler.kt` | 예 |

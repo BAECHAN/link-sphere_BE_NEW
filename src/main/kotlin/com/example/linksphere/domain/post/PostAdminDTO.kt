@@ -4,7 +4,8 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * 글 관리 화면이 보는 AI 분석 상태. 저장하지 않고 PostRepository의 ADMIN_STATUS 식이 저장된 값으로 정한다 - 값을 더하면 그 식도 고친다.
+ * 글 관리 화면이 보는 AI 분석 상태. 저장하지 않고 PostRepository의 ADMIN_STATUS 식이 저장된 값으로 정한다. 기록마다의 상태는
+ * PostAIAnalysisLogService가 같은 규칙으로 정한다 - 값을 더하면 둘 다 고친다.
  *
  * @property retryable 다시 맡길 수 있는지
  */
@@ -36,6 +37,18 @@ data class PostAdminResponse(
     val createdAt: Instant,
     // 마지막으로 분석을 맡긴 시각. 기록이 없으면 null이다
     val requestedAt: Instant?,
+    // 분석할 때마다의 기록. 최신부터다. 기록을 남기기 전에 맡긴 분석은 없다
+    val analysisLogs: List<PostAIAnalysisLogResponse>,
+)
+
+data class PostAIAnalysisLogResponse(
+    // 글이 아니라 그 분석이 어떻게 끝났는지
+    val status: PostAdminStatus,
+    val reason: AIStatusReason?,
+    // reason이 CONTENT_TOO_SHORT일 때 읽은 글자 수
+    val contentLength: Int?,
+    val trigger: PostAIAnalysisTrigger,
+    val requestedAt: Instant,
 )
 
 data class PostAdminPageResponse(
