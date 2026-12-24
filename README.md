@@ -416,7 +416,7 @@ Bookmark Folder 섹션 참고.
 | Method   | Endpoint                  | 설명                                                                      | 인증 |
 | -------- | ------------------------- | ------------------------------------------------------------------------- | ---- |
 | `GET`    | `/admin/post`             | 글마다의 AI 분석 상태와 이유, 분석 기록, 상태별 수 (쪽 번호, `sort`·`status`·`query`·`ids`·`openedAt`) | ✅   |
-| `POST`   | `/admin/post/ai-analysis` | 고른 글(1~10개)의 AI 분석을 다시 맡긴다                                   | ✅   |
+| `POST`   | `/admin/post/ai-analysis` | 고른 글(1~50개)의 AI 분석을 다시 맡긴다                                   | ✅   |
 | `GET`    | `/admin/feed`             | 봇 전체와 봇이 읽는 출처 전체(상태, 올린 글 수)                           | ✅   |
 | `POST`   | `/admin/feed/source/check` | 주소를 읽어 저장될 피드 주소·이름·최근 글 제목을 확인 (저장 안 함)       | ✅   |
 | `POST`   | `/admin/feed/source`      | 출처 추가 (피드·블로그·유튜브 채널 주소)                                  | ✅   |
