@@ -26,10 +26,11 @@ class PostAdminService(
 ) {
 
     /**
-     * 최신 글부터 준다. [statuses]가 비면 모든 상태인데, [query]가 없을 때는 올릴 때 요약된 글을 뺀다. [page]는 1부터다.
+     * [sort] 순서로 준다. [statuses]가 비면 모든 상태인데, [query]가 없을 때는 올릴 때 요약된 글을 뺀다. [page]는 1부터다.
      *
      * [openedAt]은 이 목록을 처음 연 시각(첫 응답의 값)이다. 그 뒤에 다시 맡긴 글은 [statuses]에서 벗어나도 남긴다 - 빠지면 뒤쪽 글이
-     * 당겨져 다음 쪽에서 그만큼을 건너뛴다. [query]가 있으면 쓰지 않는다 - 화면은 검색할 때 상태로 거르지 않아 맡긴 글이 빠지지 않는다.
+     * 당겨져 다음 쪽에서 그만큼을 건너뛴다. [query]가 있으면 찾는 데는 쓰지 않고 - 화면은 검색할 때 상태로 거르지 않아 맡긴 글이 빠지지 않는다 -
+     * 분석순으로 줄 세울 때만 쓴다.
      */
     fun getPosts(
         viewerId: UUID,
@@ -38,6 +39,7 @@ class PostAdminService(
         page: Int,
         size: Int,
         openedAt: Instant? = null,
+        sort: PostAdminSort = PostAdminSort.LATEST,
     ): PostAdminPageResponse {
         val listOpenedAt = openedAt ?: Instant.now()
         val stalledBefore = getStalledBefore()
@@ -47,7 +49,7 @@ class PostAdminService(
         val rows =
             if (keyword.isEmpty()) {
                 val shown = statuses.ifEmpty { PostAdminStatus.entries - PostAdminStatus.SUMMARIZED_ON_UPLOAD }
-                postRepository.findAdminRows(shown.map { it.name }, listOpenedAt, stalledBefore, pageable)
+                postRepository.findAdminRows(shown.map { it.name }, listOpenedAt, stalledBefore, sort.name, pageable)
             } else {
                 postRepository.searchAdminRows(
                     statuses = statuses.ifEmpty { PostAdminStatus.entries }.map { it.name },
@@ -56,6 +58,8 @@ class PostAdminService(
                     postId = POST_ADDRESS.matchEntire(keyword)?.let { UUID.fromString(it.groupValues[1]) },
                     pattern = LikePattern.contains(keyword.lowercase()),
                     authorIds = memberService.findIdsByNicknameContaining(keyword),
+                    openedAt = listOpenedAt,
+                    sort = sort.name,
                     pageable = pageable,
                 )
             }

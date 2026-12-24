@@ -67,6 +67,16 @@ class PostAdminSecurityTest {
             .andExpect(jsonPath("$.data.openedAt").value("2026-12-24T01:02:03.456789Z"))
     }
 
+    @Test
+    fun `고른 정렬을 넘긴다`() {
+        tokenFor(MemberRole.ADMIN)
+        `when`(postAdminService.getPosts(memberId, emptyList(), null, 1, 10, sort = PostAdminSort.ANALYSIS_LATEST)).thenReturn(page)
+
+        mockMvc.perform(request().param("sort", "ANALYSIS_LATEST").header("X-Access-Token", "token"))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.data.totalCount").value(7))
+    }
+
     @ParameterizedTest
     @EnumSource(MemberRole::class, names = ["ADMIN"], mode = EnumSource.Mode.EXCLUDE)
     fun `관리자가 아닌 역할은 서비스에 닿기 전에 403 ACCESS_DENIED`(role: MemberRole) {
@@ -90,7 +100,7 @@ class PostAdminSecurityTest {
     }
 
     @Test
-    fun `모르는 상태나 id나 시각이 아닌 값이면 400`() {
+    fun `모르는 상태나 정렬, id나 시각이 아닌 값이면 400`() {
         tokenFor(MemberRole.ADMIN)
 
         listOf(
@@ -98,6 +108,7 @@ class PostAdminSecurityTest {
             request().param("ids", "abc"),
             request().param("page", "abc"),
             request().param("openedAt", "abc"),
+            request().param("sort", "UNKNOWN"),
         ).forEach {
             mockMvc.perform(it.header("X-Access-Token", "token")).andExpect(status().isBadRequest)
         }
