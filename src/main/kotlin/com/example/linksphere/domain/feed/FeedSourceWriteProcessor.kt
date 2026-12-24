@@ -54,6 +54,7 @@ class FeedSourceWriteProcessor(
             source.url = url
             source.lastFetchedAt = null
             source.lastError = null
+            source.lastErrorAt = null
         }
 
         source.name = name

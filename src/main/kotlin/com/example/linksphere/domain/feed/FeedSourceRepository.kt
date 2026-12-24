@@ -22,16 +22,16 @@ interface FeedSourceRepository : JpaRepository<TableFeedSource, UUID> {
     fun findByIdForUpdate(@Param("id") id: UUID): TableFeedSource?
 
     // 수집이 읽은 결과를 적는다(FeedCrawlService). 읽어 둔 엔티티를 save하면 읽는 동안 관리자가 끄거나 고친 값을 옛값으로 덮고 지운 출처를
-    // 되살린다(재현은 FeedCrawlResultIntegrationTest). 그래서 결과 두 칸만, 주소가 읽은 그대로일 때만 쓴다
+    // 되살린다(재현은 FeedCrawlResultIntegrationTest). 그래서 결과 세 칸만, 주소가 읽은 그대로일 때만 쓴다
     @Modifying
     @Transactional
-    @Query("UPDATE TableFeedSource s SET s.lastFetchedAt = :fetchedAt, s.lastError = NULL WHERE s.id = :id AND s.url = :url")
+    @Query("UPDATE TableFeedSource s SET s.lastFetchedAt = :fetchedAt, s.lastError = NULL, s.lastErrorAt = NULL WHERE s.id = :id AND s.url = :url")
     fun markFetched(@Param("id") id: UUID, @Param("url") url: String, @Param("fetchedAt") fetchedAt: Instant): Int
 
     @Modifying
     @Transactional
-    @Query("UPDATE TableFeedSource s SET s.lastError = :error WHERE s.id = :id AND s.url = :url")
-    fun markFetchFailed(@Param("id") id: UUID, @Param("url") url: String, @Param("error") error: String): Int
+    @Query("UPDATE TableFeedSource s SET s.lastError = :error, s.lastErrorAt = :failedAt WHERE s.id = :id AND s.url = :url")
+    fun markFetchFailed(@Param("id") id: UUID, @Param("url") url: String, @Param("error") error: String, @Param("failedAt") failedAt: Instant): Int
 
     /** 켜거나 끈다. 이미 그 상태이거나 없는 출처면 0이다. */
     @Modifying

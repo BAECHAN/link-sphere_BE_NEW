@@ -5,6 +5,7 @@ import com.example.linksphere.infra.ai.GeminiClient
 import com.example.linksphere.support.PostgresIntegrationTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
@@ -16,6 +17,9 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
+import java.sql.Timestamp
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 // 수집이 출처를 읽는 몇 초 사이에 관리자가 그 출처를 고친다. 수집이 읽은 결과를 적을 때 관리자가 바꾼 값을 되돌리지 않는지 실제
@@ -45,7 +49,7 @@ class FeedCrawlResultIntegrationTest {
     fun seed() {
         jdbc.update("INSERT INTO members (id, email, nickname, password) VALUES (?, ?, ?, 'enc')", botId, "$botId@example.com", botId.toString())
         jdbc.update("INSERT INTO feed_bots (member_id, topic) VALUES (?, '관심사')", botId)
-        jdbc.update("INSERT INTO feed_sources (id, name, url, bot_id, last_error) VALUES (?, '소스', ?, ?, '지난 오류')", sourceId, url, botId)
+        jdbc.update("INSERT INTO feed_sources (id, name, url, bot_id, last_error, last_error_at) VALUES (?, '소스', ?, ?, '지난 오류', '2026-12-01T00:00:00Z')", sourceId, url, botId)
     }
 
     @AfterEach
@@ -61,13 +65,17 @@ class FeedCrawlResultIntegrationTest {
 
         assertNotNull(source()["last_fetched_at"])
         assertNull(source()["last_error"])
+        assertNull(source()["last_error_at"])
     }
 
     @Test
-    fun `읽지 못하면 오류만 적고 마지막으로 읽은 시각은 그대로 둔다`() {
+    fun `읽지 못하면 오류와 그 시각만 적고 마지막으로 읽은 시각은 그대로 둔다`() {
+        val before = Instant.now()
+
         crawlWhile { throw IllegalStateException("피드가 HTTP 403로 답함") }
 
         assertEquals("피드가 HTTP 403로 답함", source()["last_error"])
+        assertFalse((source()["last_error_at"] as Timestamp).toInstant().isBefore(before.truncatedTo(ChronoUnit.MILLIS)))
         assertNull(source()["last_fetched_at"])
     }
 
@@ -90,7 +98,7 @@ class FeedCrawlResultIntegrationTest {
     // 옛 주소를 읽은 결과라 새 주소의 상태가 아니다
     @Test
     fun `수집 중에 주소가 바뀌면 결과를 적지 않는다`() {
-        crawlWhile { jdbc.update("UPDATE feed_sources SET url = ?, last_error = NULL WHERE id = ?", "$url/new", sourceId) }
+        crawlWhile { jdbc.update("UPDATE feed_sources SET url = ?, last_error = NULL, last_error_at = NULL WHERE id = ?", "$url/new", sourceId) }
 
         assertEquals("$url/new", source()["url"])
         assertNull(source()["last_fetched_at"])

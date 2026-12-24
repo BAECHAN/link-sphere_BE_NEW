@@ -114,6 +114,7 @@ class FeedAdminService(
         enabled = source.enabled,
         lastFetchedAt = source.lastFetchedAt,
         lastError = source.lastError,
+        lastErrorAt = source.lastErrorAt,
         postCount = posts?.postCount ?: 0,
         lastPostedAt = posts?.lastPostedAt,
     )

@@ -46,6 +46,8 @@ data class FeedSourceResponse(
     val lastFetchedAt: Instant?,
     // 마지막 수집이 실패한 이유. 성공하면 null로 돌아간다
     val lastError: String?,
+    // lastError가 난 시각. 시각을 남기기 전에 난 오류면 null이다
+    val lastErrorAt: Instant?,
     // 이 출처로 올린 글 가운데 지워지지 않은 글의 수
     val postCount: Long,
     val lastPostedAt: Instant?,

@@ -8,7 +8,7 @@
 > **읽고 나면**: 이 문서만 보고 피드 소스를 추가/제거하거나, 수집 주기·건수를 조정하거나,
 > 버그를 재현·수정할 수 있다 (§9 참고).
 >
-> **마지막 검토**: 2026-12-24(관리자 API로 출처와 관심사를 고칠 수 있게 된 것에 맞춰 6·8·9장만 고침 — [계획](./plans/2026-12-24-bot-management.md)). 2026-12-23(봇 3명, 유튜브 채널, AI로 고르기에 맞춰 1·3·4·5·6·8·9·12·13장을 고침 — [계획](./plans/2026-12-23-interest-bots.md)). 2026-12-21(Stage B 그림의 함수 이름만 고침 — `processFeedItemAll`로 바뀜). 2026-12-17(Stage B 그림과 먼저 읽는 이유만 고침 — 읽은 원문을 캐시 대신 직접 넘김). 2026-12-16(봇이 원문을 먼저 읽는 단계만 더함: 1장, Stage B 그림과 이유, 코드 표). 2026-11-07(운영 파라미터 표의 실행 주기 변경 방법만 고침). 2026-11-06(룰 변경을 infra PR로 한다는 서술만 고침). 2026-11-05(룰 값을 CDK 코드가 기록한다는 서술만 고침). 2026-09-29 (EventBridge 룰이 `account-purge`와 공유되는 사실,
+> **마지막 검토**: 2026-12-24(관리자 API로 출처와 관심사를 고칠 수 있게 된 것에 맞춰 6·8·9장을 고치고, 실패한 시각을 남기게 돼 8장의 칸 설명을 고침 — [계획](./plans/2026-12-24-bot-management.md)). 2026-12-23(봇 3명, 유튜브 채널, AI로 고르기에 맞춰 1·3·4·5·6·8·9·12·13장을 고침 — [계획](./plans/2026-12-23-interest-bots.md)). 2026-12-21(Stage B 그림의 함수 이름만 고침 — `processFeedItemAll`로 바뀜). 2026-12-17(Stage B 그림과 먼저 읽는 이유만 고침 — 읽은 원문을 캐시 대신 직접 넘김). 2026-12-16(봇이 원문을 먼저 읽는 단계만 더함: 1장, Stage B 그림과 이유, 코드 표). 2026-11-07(운영 파라미터 표의 실행 주기 변경 방법만 고침). 2026-11-06(룰 변경을 infra PR로 한다는 서술만 고침). 2026-11-05(룰 값을 CDK 코드가 기록한다는 서술만 고침). 2026-09-29 (EventBridge 룰이 `account-purge`와 공유되는 사실,
 > Stage C의 임베딩 생성 단계, 오래된 절 참조 정정 반영)
 
 ## 1. RSS가 뭔가요?
@@ -240,9 +240,10 @@ claim된 주소는 읽지 않는다. 처음에는 10분 캐시(`link_previews`)�
 | `url` | RSS/Atom 주소. 유튜브 채널은 `https://www.youtube.com/channel/<채널 ID>`로 저장한다(수집은 `@이름` 주소를 읽지 못한다. 관리자 API가 채널 ID로 바꿔 저장한다). `uk_feed_sources_url`로 중복 등록 방지 |
 | `bot_id` | 이 출처의 글을 올리는 봇. 출처 하나는 봇 하나에만 속한다 |
 | `enabled` | `false`면 Stage A 순회에서 제외 — 소스 일시중단에 씀 |
-| `last_fetched_at` / `last_error` | 마지막으로 읽는 데 성공한 시각과 마지막 실패 사유(성공하면 비운다). 우아한형제들의 403 차단이 여기 기록된다(§10). 주소를 바꾸면 둘 다 비운다 |
+| `last_fetched_at` | 마지막으로 읽는 데 **성공한** 시각. 실패해도 그대로 남아 언제까지 읽혔는지 알 수 있다 |
+| `last_error` / `last_error_at` | 마지막 실패 사유와 그 시각. 성공하면 둘 다 비운다. 우아한형제들의 403 차단이 여기 기록된다(§10). 시각 칸은 2026-12-24에 더해서 그 전의 실패는 시각이 비어 있다 |
 
-수집은 읽은 결과 두 칸만 UPDATE로 적고, 그 사이 주소가 바뀌었으면 적지 않는다(`FeedSourceRepository.markFetched`·`markFetchFailed`,
+주소를 바꾸면 위 세 칸을 모두 비운다. 수집은 이 세 칸만 UPDATE로 적고, 그 사이 주소가 바뀌었으면 적지 않는다(`FeedSourceRepository.markFetched`·`markFetchFailed`,
 2026-12-24). 그 전처럼 읽어 둔 엔티티를 `save`하면 줄 전체를 쓰므로, 수집하는 몇십 초 사이에 관리자가 끈 출처가 다시 켜지고 지운 출처가
 되살아난다(재현은 `FeedCrawlResultIntegrationTest`).
 
@@ -350,7 +351,7 @@ PR을 올린다. 병합하면 시험 단계를 거쳐 운영에 적용된다. `a
 | 로컬 E2E 실행 도구 | `tools/FeedCrawlRunner.kt` |
 | AI 요약 백필(로컬 1회성) | `tools/PostAIBackfillRunner.kt` — 대상 조건·원인은 [AI-ASYNC-PROCESSING.md](./AI-ASYNC-PROCESSING.md) 5.4절 참고 |
 | 테스트 | `src/test/kotlin/.../domain/feed/` — `FeedCrawlServiceTest`·`FeedItemProcessorTest`·`FeedItemTransactionIntegrationTest`·`FeedParserTest`·`FeedUrlNormalizerTest`·`FeedBotMigrationIntegrationTest`·`FeedCrawlResultIntegrationTest`, 관리자 API는 `FeedDetectorTest`·`FeedAdminIntegrationTest`·`FeedAdminSecurityTest`. 고르기와 유튜브 요청은 `GeminiClientHttpTest`·`YoutubeVideoClientHttpTest` |
-| 스키마·시딩 | `src/main/resources/sql/create_feed_sources.sql`(최초), `src/main/resources/db/migration/V12`·`V13`(봇 3명과 새 출처), `V19`(관리자 기록의 종류와 `source_id` 색인) |
+| 스키마·시딩 | `src/main/resources/sql/create_feed_sources.sql`(최초), `src/main/resources/db/migration/V12`·`V13`(봇 3명과 새 출처), `V19`(관리자 기록의 종류와 `source_id` 색인), `V20`(실패한 시각) |
 
 전체 파일 트리는 [`README.md`](../README.md)의 `domain/feed/` 절 참고 — 여기서는
 중복하지 않는다.
