@@ -193,6 +193,17 @@
 
 ### Changed
 
+- `post` 관리자가 글을 한 번에 50건까지 다시 분석하게 함
+  <details><summary>배경·구현</summary>
+
+  한 번에 10건까지라 다시 돌릴 글 83건을 9번에 나눠 맡겨야 했다. 쉬지 않고 50건을 돌리면 Gemini 무료 등급의 1분 한도를 넘을 수 있어, 분석한
+  글 다음에는 시작한 때부터 4초가 되게 기다린다. 잡이 15초마다 남은 글을 새 잡으로 넘기던 것도 60초로 늘렸다. 15초면 50건에 13번 이어지고, 글이
+  조금만 느려도 Lambda가 재귀 호출로 보고 멈추는 약 16번에 닿는다. 50건은 약 3분 20초가 걸리고 잡은 4번쯤 이어진다(계산값).
+  10건은 약 25초에서 40초로 늘어난다. 화면은 관리자 사이트에서 따로 배포한다. 계획은 `docs/plans/2026-12-24-post-page-size-and-bulk-retry.md`.
+  (`PostReanalysisService.reanalyze`, `PostAIAdminService.MAX_RETRY`, [PR #352](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/352))
+
+  </details>
+
 - `auth` 관리자 API는 관리자 사이트에서 로그인했을 때만 허용
   <details><summary>배경·구현</summary>
 

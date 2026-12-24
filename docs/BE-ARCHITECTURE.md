@@ -44,7 +44,7 @@ flowchart TD
 | 잡(`linksphereJob`) | 누가 보내나 | 처리기(`JobHandler`) → 받는 Service |
 |---|---|---|
 | `ai-analysis` | 글 등록·수정 커밋 뒤 `PostAIService.onPostContentCrawled` → `JobPublisher` | `AIAnalysisJobHandler` → `PostAIService.analyzePost` |
-| `post-reanalysis` | 관리자가 글을 골라 다시 맡긴 커밋 뒤(`PostAIAdminService.retry`) `PostReanalysisService.onPostReanalysisRequested` → `JobPublisher`. 시작한 지 15초가 지나면 남은 글을 같은 잡으로 다시 맡긴다 | `PostReanalysisJobHandler` → `PostReanalysisService.reanalyze` → 글마다 `PostAIService.analyzePost` |
+| `post-reanalysis` | 관리자가 글을 골라 다시 맡긴 커밋 뒤(`PostAIAdminService.retry`) `PostReanalysisService.onPostReanalysisRequested` → `JobPublisher`. 시작한 지 60초가 지나면 남은 글을 같은 잡으로 다시 맡긴다 | `PostReanalysisJobHandler` → `PostReanalysisService.reanalyze` → 글마다 `PostAIService.analyzePost` |
 | `comment-postprocess` | 댓글 등록·답글 커밋 뒤, 수정은 다시 크롤링할 외부 링크가 있을 때만(링크가 바뀌었거나 크롤링으로 얻은 저장값이 없을 때) 그 커밋 뒤 `CommentPostProcessService.onCommentPostProcess` → `JobPublisher` | `CommentPostProcessJobHandler` → `CommentPostProcessService.notifyAndUpdateLinkMetadata`(FCM 알림·링크 프리뷰) |
 | `feed-crawl` | EventBridge `link-sphere-feed-crawl` 룰 | `FeedCrawlJobHandler` → `FeedCrawlService.collectAndDispatch`(후보 모으기 → `GeminiClient.selectFeedItems`로 고르기) → `JobPublisher` |
 | `feed-item` | `FeedCrawlService`(봇마다 하나) | `FeedItemJobHandler` → `FeedCrawlService.processFeedItemAll` → 항목마다 `FeedItemProcessor.prefetch`(원문 미리 읽기)·`processFeedItem` → `PostService.createPost` → 다시 `ai-analysis` |

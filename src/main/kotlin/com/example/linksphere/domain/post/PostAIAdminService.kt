@@ -24,8 +24,8 @@ class PostAIAdminService(
 ) {
 
     companion object {
-        // 사용자 결정(docs/plans/2026-12-23-admin-ai-analysis.md)
-        const val MAX_RETRY = 10
+        // 관리자 화면이 한 쪽에 보여 주는 최대 수와 같다 - 보이는 글을 모두 골라 맡긴다(사용자 결정, docs/plans/2026-12-24-post-page-size-and-bulk-retry.md)
+        const val MAX_RETRY = 50
 
         // 맡긴 지 이만큼 지나도 안 끝났으면 멈춘 글로 본다. PostAIBackfillRunner가 처리 중인 글을 피하려고 쓰는 값과 같다
         val STALLED_AFTER: Duration = Duration.ofHours(1)

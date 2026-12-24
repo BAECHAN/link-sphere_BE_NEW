@@ -78,11 +78,23 @@ class PostAIAdminSecurityTest {
         verifyNoInteractions(postAIAdminService)
     }
 
+    // 관리자 화면이 한 쪽에 보여 주는 최대 수다
     @Test
-    fun `다시 맡길 글이 없거나 10개를 넘으면 400`() {
+    fun `한 번에 50개까지 맡길 수 있다`() {
+        tokenFor(MemberRole.ADMIN)
+        val postIds = List(50) { UUID.randomUUID() }
+        `when`(postAIAdminService.retry(memberId, postIds)).thenReturn(PostAIRetryResponse(postIds, emptyList()))
+
+        mockMvc.perform(retryRequest(postIds).header("X-Access-Token", "token"))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.data.requestedIds.length()").value(50))
+    }
+
+    @Test
+    fun `다시 맡길 글이 없거나 50개를 넘으면 400`() {
         tokenFor(MemberRole.ADMIN)
 
-        listOf(retryRequest(emptyList()), retryRequest(List(11) { UUID.randomUUID() })).forEach { request ->
+        listOf(retryRequest(emptyList()), retryRequest(List(51) { UUID.randomUUID() })).forEach { request ->
             mockMvc.perform(request.header("X-Access-Token", "token")).andExpect(status().isBadRequest)
         }
 
