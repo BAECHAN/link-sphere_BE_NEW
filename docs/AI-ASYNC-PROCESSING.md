@@ -574,8 +574,8 @@ flowchart TD
     F --> H["pageContent 채워짐"]
     G --> I["pageContent = null<br/>resolvePageContent 1번 분기 실패"]
 
-    H --> J["aiStatus = PENDING<br/>PostWriteProcessor.kt:113"]
-    I --> K["aiStatus = NONE<br/>PostWriteProcessor.kt:113"]
+    H --> J["aiStatus = PENDING<br/>PostWriteProcessor.kt:114"]
+    I --> K["aiStatus = NONE<br/>PostWriteProcessor.kt:114"]
 
     J --> L["PostContentCrawledEvent 발행"]
     K --> M["이벤트 발행 안 함<br/>= Gemini 호출 자체가 없음<br/>그래서 에러 로그도 없었다"]
@@ -605,9 +605,9 @@ Data API 없이도 스크래핑이 그대로 성공하므로 왕복도 쿼터도
 | API 미활성 | 403 `SERVICE_DISABLED` | 〃 |
 | 쿼터 초과 | 403 `quotaExceeded` | 〃 |
 | 비공개·삭제·오타 ID | **200 + `items: []`**(404가 아니다) | `firstOrNull() == null` → null |
-| videoId 없는 URL(playlist, `@handle`) | 호출 안 함 | `extractVideoId` → null |
+| videoId 없는 URL(playlist, `@handle`) | 호출 안 함 | `findVideoId` → null |
 
-videoId는 `YoutubeVideoClient.extractVideoId`가 `watch?v=`·`youtu.be/`·`shorts|embed|live/`·
+videoId는 `YoutubeVideoUrl.findVideoId`가 `watch?v=`·`youtu.be/`·`shorts|embed|live/`·
 `m.`/`music.` 서브도메인을 지원하고 `?si=`·`&list=`·`&t=` 같은 추적/부가 파라미터는 무시한다.
 `description`은 항상 `null`로 둔다 — 정상 시절 YouTube 글(운영 API 실측 6건)도 `description`이
 전부 `null`이었고, 여기서 채우면 카드 UI가 달라지는 시각적 변경이 되기 때문이다.

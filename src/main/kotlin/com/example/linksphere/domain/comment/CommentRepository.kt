@@ -16,6 +16,14 @@ interface PostCommentCount {
     val count: Long
 }
 
+// 댓글과 저장해 둔 링크 카드(findYoutubeLinkCards)
+interface CommentLinkCard {
+    val id: UUID
+    val linkUrl: String
+    val linkDescription: String?
+    val linkOGImage: String?
+}
+
 interface CommentRepository : JpaRepository<TableComment, UUID> {
 
     // 댓글을 잠그고 최신 값을 읽는다(PostRepository.findByIdForUpdate 선례). 수정·삭제와 답글 등록(부모)이 쓴다 - 겹친 요청은 앞의
@@ -137,4 +145,12 @@ interface CommentRepository : JpaRepository<TableComment, UUID> {
         @Param("description") description: String?,
         @Param("ogImage") ogImage: String?,
     ): Int
+
+    // 유튜브 정보를 새로 확인할 링크 카드(CommentVideoRefreshService). 아직 크롤링하지 않은 댓글(제목 null)은 뒷일이 채운다.
+    // 영상 주소가 맞는지는 부르는 쪽이 주소를 풀어 본다
+    @Query(
+        "SELECT c.id AS id, c.linkUrl AS linkUrl, c.linkDescription AS linkDescription, c.linkOGImage AS linkOGImage FROM TableComment c " +
+            "WHERE LOWER(c.linkUrl) LIKE '%youtu%' AND c.linkTitle IS NOT NULL ORDER BY c.createdAt, c.id",
+    )
+    fun findYoutubeLinkCards(): List<CommentLinkCard>
 }

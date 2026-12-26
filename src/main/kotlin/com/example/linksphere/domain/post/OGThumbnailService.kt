@@ -4,6 +4,7 @@ import com.example.linksphere.domain.linkpreview.UrlMetadataExtractor
 import com.example.linksphere.global.exception.InvalidUrlException
 import com.example.linksphere.global.job.JobPublisher
 import com.example.linksphere.global.storage.ThumbnailStorage
+import com.example.linksphere.infra.youtube.YoutubeVideoUrl
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.event.TransactionPhase
@@ -27,6 +28,7 @@ sealed interface OGThumbnailResult {
  * 흐름: PostWriteProcessor가 og_image를 바꾼 트랜잭션에서 사본 주소를 비우고 [PostOGImageChangedEvent]를 낸다 → 커밋 뒤
  * [onPostOGImageChanged]가 옛 사본을 지우고 잡 `og-thumbnail`을 맡긴다 → [OGThumbnailJobHandler]가 [createThumbnail]을 부른다.
  * 소급은 [OGThumbnailBackfillService]가 같은 [createThumbnail]을 차례로 부른다. 줄인 결과가 원본보다 작지 않으면 사본을 두지 않는다.
+ * 유튜브 그림도 사본을 두지 않는다 - 유튜브 규정이 그림을 바꾸지 말라고 하고, 영상의 그림이 바뀌어도 사본은 옛 그림이다(docs/YOUTUBE-DATA.md).
  *
  * 사본은 원본과 같은 순간을 가리켜야 한다. 컬럼은 저장 직전에 og_image가 잡을 맡길 때와 같을 때만 채우고(조건부 UPDATE), 아니면
  * 막 올린 사본을 지운다 - 주소를 바꾼 뒤 늦게 도착한 옛 잡이 새 글에 옛 그림을 붙이지 않게 한다.
@@ -70,7 +72,7 @@ class OGThumbnailService(
             EXTENSIONS.forEach { extension -> deleteQuietly(thumbnailName(event.postId, previous, extension)) }
         }
 
-        val ogImage = event.ogImage?.takeIf { it.isNotBlank() } ?: return
+        val ogImage = event.ogImage?.takeIf { it.isNotBlank() && !YoutubeVideoUrl.isThumbnail(it) } ?: return
         jobPublisher.publish(OGThumbnailJobHandler.JOB_NAME, OGThumbnailJobEvent(event.postId, ogImage), "postId: ${event.postId}")
     }
 
@@ -93,6 +95,11 @@ class OGThumbnailService(
     private fun buildAndStore(postId: UUID, ogImage: String): OGThumbnailResult {
         if (!thumbnailStorage.enabled) {
             return OGThumbnailResult.NotStored("storage-off")
+        }
+
+        // 소급(OGThumbnailBackfillService)과 배포 순간 이미 맡겨진 잡은 유튜브 그림으로도 여기까지 온다
+        if (YoutubeVideoUrl.isThumbnail(ogImage)) {
+            return OGThumbnailResult.NotStored("youtube")
         }
 
         val source =

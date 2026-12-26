@@ -65,6 +65,10 @@ class TablePost(
     @Column(name = "ai_status_reason", length = 30)
     var aiStatusReason: AIStatusReason? = null,
     @Column(name = "ai_content_length") var aiContentLength: Int? = null,
+    // 유튜브에서 마지막으로 받은 영상 제목과 그 시각(docs/YOUTUBE-DATA.md). title이 videoTitle과 같으면 유튜브 제목이라 새 제목으로
+    // 바꾸고, 다르면 회원이 직접 쓴 제목이라 두고 본다. 유튜브 영상이 아니면 둘 다 null이다
+    @Column(name = "video_title", columnDefinition = "text") var videoTitle: String? = null,
+    @Column(name = "video_checked_at") var videoCheckedAt: Instant? = null,
 ) {
     /** 본문을 읽지 못해 분석할 수 없음을 이유와 함께 남긴다. */
     fun markWithoutContent(metadata: UrlMetadata) {

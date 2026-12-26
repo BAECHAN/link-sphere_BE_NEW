@@ -76,6 +76,11 @@ class PostAIResultProcessor(
         // 빈약해 보여도 그대로 둔다.
         if (target.titleIsWeak && post.title == target.title && !result.title.isNullOrBlank()) {
             post.title = result.title
+
+            // 유튜브 영상이면 회원이 직접 쓴 제목으로 보이지 않게 함께 맞춘다. 다음 확인 때 유튜브 제목으로 바뀐다(PostVideoRefreshService)
+            if (post.videoTitle != null) {
+                post.videoTitle = result.title
+            }
         }
 
         if (post.description.isNullOrBlank() && !result.description.isNullOrBlank()) {

@@ -21,7 +21,7 @@ data class PostContentCrawledEvent(
 data class PostReanalysisRequestedEvent(val postIds: List<UUID>)
 
 // 글의 og_image가 바뀌었다(등록·주소 변경·빈 og:image 채움·삭제). OGThumbnailService가 커밋 뒤 듣고 옛 사본을 지운 뒤 새 사본 잡을
-// 맡긴다. 삭제면 ogImage가 null, 새 글이면 previousOGImage가 null이다
+// 맡긴다. 삭제면 ogImage가 null, 새 글이면 previousOGImage가 null이다. 유튜브 그림의 옛 사본만 없앨 때는 둘이 같다(PostVideoRefreshService)
 data class PostOGImageChangedEvent(
     val postId: UUID,
     val previousOGImage: String?,

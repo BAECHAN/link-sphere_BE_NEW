@@ -35,4 +35,8 @@ interface LinkPreviewRepository : JpaRepository<TableLinkPreview, String> {
         @Param("pageContent") pageContent: String?,
         @Param("fetchedAt") fetchedAt: Instant?,
     )
+
+    @Modifying
+    @Query("DELETE FROM TableLinkPreview p WHERE p.fetchedAt < :cutoff")
+    fun deleteByFetchedAtBefore(@Param("cutoff") cutoff: Instant): Int
 }

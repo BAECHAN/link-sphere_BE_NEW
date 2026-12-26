@@ -7,6 +7,7 @@ import com.example.linksphere.domain.feed.FeedCrawlItem
 import com.example.linksphere.domain.feed.FeedCrawlJobHandler
 import com.example.linksphere.domain.feed.FeedItemJobEvent
 import com.example.linksphere.domain.feed.FeedItemJobHandler
+import com.example.linksphere.domain.linkrefresh.YoutubeRefreshJobHandler
 import com.example.linksphere.domain.post.AIAnalysisJobHandler
 import com.example.linksphere.domain.post.OGThumbnailBackfillJobHandler
 import com.example.linksphere.domain.post.OGThumbnailJobHandler
@@ -58,6 +59,12 @@ class JobWiringTest {
             listOf("og-thumbnail", "og-thumbnail-backfill"),
             listOf(OGThumbnailJobHandler.JOB_NAME, OGThumbnailBackfillJobHandler.JOB_NAME),
         )
+    }
+
+    // 4일마다 도는 룰의 대상이 이 이름을 보낸다(link-sphere-infra lib/baseline-stack.ts, 2026-12-26)
+    @Test
+    fun `유튜브 정보를 새로 확인하는 잡 이름은 youtube-refresh다`() {
+        assertEquals("youtube-refresh", YoutubeRefreshJobHandler.JOB_NAME)
     }
 
     // 관리자가 다시 맡긴 글의 잡(2026-12-23). 시간이 지나면 같은 이름과 모양으로 스스로 다시 맡긴다

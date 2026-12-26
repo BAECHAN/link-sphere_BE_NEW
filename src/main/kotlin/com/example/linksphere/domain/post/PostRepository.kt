@@ -25,6 +25,12 @@ interface VisiblePostPreview {
     val ogImage: String?
 }
 
+// 글과 그 링크(findYoutubeLinks)
+interface PostLink {
+    val id: UUID
+    val url: String
+}
+
 // 소급 대상 한 건(findOGThumbnailCandidatesAfter)
 interface OGThumbnailCandidate {
     val id: UUID
@@ -190,6 +196,11 @@ interface PostRepository :
     // 두 조회에 걸리지 않는다(요약도 있고 상태도 COMPLETED다). 도메인 단위로 통째로 다시 긁기
     // 위한 조회로, PostAIBackfillRunner의 --url-like 인자에서만 쓴다.
     fun findAllByUrlContainingIgnoreCase(fragment: String): List<TablePost>
+
+    // 유튜브 정보를 새로 확인할 글(PostVideoRefreshService). 영상 주소가 맞는지는 부르는 쪽이 주소를 풀어 본다. 잡이 마감에 걸려도 늘 같은
+    // 글이 밀리지 않게 확인한 지 오래된 글부터 돌려준다
+    @Query("SELECT p.id AS id, p.url AS url FROM TablePost p WHERE LOWER(p.url) LIKE '%youtu%' ORDER BY p.videoCheckedAt NULLS FIRST, p.id")
+    fun findYoutubeLinks(): List<PostLink>
 
     // 장애 조사 문서·PR 본문에는 개인정보 노출을 피하려 postId 앞 8자만 남기는 관례가 있다
     // (docs/AI-ASYNC-PROCESSING.md §5.9). PostLocaleBackfillRunner의 --post-id가 그 접두어만으로도

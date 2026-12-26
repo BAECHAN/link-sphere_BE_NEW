@@ -8,7 +8,7 @@
 > **읽고 나면**: 사본이 언제 생기고 지워지는지 말할 수 있고, 크기·상한 값을 바꾸거나 사본이 없는 글의 이유를 로그로 찾고, 기존 글
 > 소급을 다시 돌릴 수 있다(§8).
 >
-> **마지막 검토**: 2026-12-24 (줄 번호만 고침). 2026-12-23 (`PostRepository.kt`·`PostWriteProcessor.kt`·`PostDTO.kt` 줄 번호만 고침). 2026-12-21 (받는 함수의 이름 `onPostOGImageChanged`와 `PostDTO.kt` 줄 번호만 고침). 2026-12-20 (`application.yml`·`UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-12-19 (`PostService.kt` 줄 번호만 고침). 2026-12-17 (`PostService.kt`·`UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-12-16 (흐름 그림의 클래스 이름과 `PostWriteProcessor.kt`·`PostService.kt`·`PostRepository.kt` 줄 번호만 고침). 2026-12-15 (§10 본문 미리 읽기 설명과 §8의 `UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-11-26 (원본보다 작을 때만 사본을 두는 규칙, 2026-11-25 운영 소급 결과)
+> **마지막 검토**: 2026-12-26 (§1 그림, §5-1, §5-3만 고침 — 유튜브 그림은 사본을 만들지 않음. 줄 번호도 맞춤). 2026-12-24 (줄 번호만 고침). 2026-12-23 (`PostRepository.kt`·`PostWriteProcessor.kt`·`PostDTO.kt` 줄 번호만 고침). 2026-12-21 (받는 함수의 이름 `onPostOGImageChanged`와 `PostDTO.kt` 줄 번호만 고침). 2026-12-20 (`application.yml`·`UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-12-19 (`PostService.kt` 줄 번호만 고침). 2026-12-17 (`PostService.kt`·`UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-12-16 (흐름 그림의 클래스 이름과 `PostWriteProcessor.kt`·`PostService.kt`·`PostRepository.kt` 줄 번호만 고침). 2026-12-15 (§10 본문 미리 읽기 설명과 §8의 `UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-11-26 (원본보다 작을 때만 사본을 두는 규칙, 2026-11-25 운영 소급 결과)
 
 ## 1. 쉬운 설명
 
@@ -26,7 +26,7 @@ flowchart TD
   B --> C["PostOGImageChangedEvent<br/>(이전 주소, 새 주소)"]
   C --> D["커밋 뒤 OGThumbnailService.onPostOGImageChanged<br/>이전 주소의 사본 이름 두 개(jpg·png) 지우기"]
   D -->|"새 주소 있음"| E["JobPublisher.publish('og-thumbnail')<br/>운영: Lambda 비동기 self-invoke"]
-  D -->|"새 주소 없음(삭제)"| Z["끝"]
+  D -->|"새 주소 없음(삭제) · 유튜브 그림"| Z["끝"]
   E --> F["OGThumbnailJobHandler → createThumbnail"]
   F --> G["원본 받기 safeConnectImage<br/>리다이렉트마다 주소 검증 · 10초 · 8MB"]
   G -->|"2xx · image/*"| H["OGThumbnailResizer<br/>머리로 픽셀 수 확인 → 풀기 → 960×540 덮게 줄이기<br/>투명하면 PNG, 아니면 JPEG 0.8"]
@@ -80,10 +80,11 @@ flowchart TD
 | --- | --- | --- |
 | 글 등록(og 이미지 있음) | — | 잡 `og-thumbnail` |
 | 글 수정에서 og 이미지 주소가 바뀜(빈 값 → 채움, 바뀜, 비워짐) | 사본 주소 비우기 | 이전 주소의 사본 지우기, 새 주소가 있으면 잡 |
+| 유튜브 그림(2026-12-26) | 전에 만든 사본이 있으면 4일마다 도는 잡이 주소 비우기 | 그 사본 지우기. 새 잡은 맡기지 않는다 |
 | 글 삭제(og 이미지 있음) | (행이 지워짐) | 이전 주소의 사본 지우기 |
 | 비공개 전환, og 이미지가 그대로인 수정 | — | 없음 |
 
-"바뀜"은 앞뒤 공백 값을 null로 보고 비교한다(`PostWriteProcessor.kt:243`). 사본 지우기 실패는 로그만 남기고 요청을 막지 않는다 — 남은
+"바뀜"은 앞뒤 공백 값을 null로 보고 비교한다(`PostWriteProcessor.kt:247`). 사본 지우기 실패는 로그만 남기고 요청을 막지 않는다 — 남은
 파일은 아무 글도 가리키지 않을 뿐이다.
 
 ### 5-2. 늦게 끝난 잡을 버리는 방법
@@ -92,8 +93,8 @@ flowchart TD
 
 - **이름에 원본 주소가 들어간다**: `<글 id>-<원본 주소 SHA-256 앞 12자>.<jpg|png>`. 원본이 바뀌면 이름도 바뀌어, 한 번 올린 이름의
   내용은 바뀌지 않는다(그래서 `immutable` 캐시를 단다). 같은 잡이 두 번 돌아도 같은 이름을 덮어쓴다.
-- **저장 직전에 원본을 다시 본다**: 컬럼은 `UPDATE … WHERE id = :id AND og_image = :ogImage`(`PostRepository.kt:234`)로만 채운다.
-  0행이면 그 사이 주소가 바뀌었거나 글이 지워진 것이라 막 올린 사본을 지운다(`OGThumbnailService.kt:121`). 수정 트랜잭션이 사본
+- **저장 직전에 원본을 다시 본다**: 컬럼은 `UPDATE … WHERE id = :id AND og_image = :ogImage`(`PostRepository.kt:245`)로만 채운다.
+  0행이면 그 사이 주소가 바뀌었거나 글이 지워진 것이라 막 올린 사본을 지운다(`OGThumbnailService.kt:128`). 수정 트랜잭션이 사본
   주소를 비우는 UPDATE가 행 잠금을 잡고 있으면 잡의 UPDATE는 기다렸다가 커밋된 새 `og_image`로 조건을 다시 본다(Postgres READ
   COMMITTED의 UPDATE 재확인 — 이 문서에서 원문을 인용하지 않았다).
 - 옛 사본은 컬럼 값이 아니라 이전 주소로 이름을 다시 계산해 지운다. 수정이 글을 읽은 뒤 커밋하기 전에 A 잡이 사본을 올렸으면
@@ -103,6 +104,8 @@ flowchart TD
 
 ### 5-3. 받기와 줄이기 규칙
 
+- **유튜브 그림은 받지 않는다**(`YoutubeVideoUrl.isThumbnail`, 2026-12-26). 유튜브 규정이 그림을 바꾸지 말라고 하고, 사본은 영상의 그림이
+  바뀌어도 옛 그림이다([YOUTUBE-DATA.md](./YOUTUBE-DATA.md) §5-1). 소급이나 이미 맡겨진 잡이 불러도 이유 `youtube`로 끝난다.
 - **받기**(`UrlMetadataExtractor.safeConnectImage`): 리다이렉트를 직접 따라가며 매번 `SafeUrlValidator`로 검증한다. 공개 주소가 응답으로
   내부 주소를 가리키는 우회를 막는다. 본문은 8MB+1바이트까지만 읽고 8MB를 넘으면 버린다. 2xx이고 `Content-Type`이 `image/`로
   시작할 때만 다음으로 간다.
@@ -112,7 +115,7 @@ flowchart TD
 - **크기**: 배율 `min(1, max(960/가로, 540/세로))`. 카드가 16:9 가운데를 잘라 그리므로 960×540을 덮는 가장 작은 크기이고, 작은 원본은
   키우지 않는다. 절반씩 여러 번 줄여 한 번에 크게 줄일 때의 계단 현상을 줄인다.
 - **형식**: 실제로 투명한 픽셀이 하나라도 있으면 PNG, 아니면 JPEG 품질 0.8. 원본 형식과 상관없이 늘 다시 인코딩한다. GIF는 첫 장면만 쓴다.
-- **크기 비교**(`OGThumbnailService.kt:113`, 2026-11-26): 줄인 결과가 받은 원본보다 작을 때만 올린다. 같거나 크면 올리지 않고
+- **크기 비교**(`OGThumbnailService.kt:120`, 2026-11-26): 줄인 결과가 받은 원본보다 작을 때만 올린다. 같거나 크면 올리지 않고
   `not-smaller`로 끝내며, 그 글·그 원본 주소의 사본 이름 두 개(jpg·png)를 지운다 — 다시 판단받는 글(§8)에 남은 옛 사본이다.
   원본을 그대로 올리지는 않는다(늘 다시 인코딩한 JPEG·PNG만 올린다).
   - 커지는 이유: 줄일 픽셀이 없는 작은 원본(YouTube `hqdefault.jpg` 480×360 등)은 다시 인코딩만 남는데, 이미 잘 압축된 원본보다
@@ -170,9 +173,9 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
 | 덮을 크기 960×540 | `OGThumbnailResizer.kt:30-31`(`TARGET_WIDTH`·`TARGET_HEIGHT`) |
 | 픽셀 수 상한 5천만 | `OGThumbnailResizer.kt:34`(`MAX_PIXELS`) |
 | JPEG 품질 0.8 | `OGThumbnailResizer.kt:36`(`JPEG_QUALITY`) |
-| 원본 상한 8MB | `OGThumbnailService.kt:46`(`MAX_SOURCE_BYTES`) |
-| 원본 받기 한도 10초(Jsoup `timeout`, 조금씩 흘리는 서버면 더 걸릴 수 있다 §10) | `OGThumbnailService.kt:49`(`FETCH_TIMEOUT_MILLIS`) |
-| 사본 캐시 헤더 `public, max-age=31536000, immutable` | `OGThumbnailService.kt:52`(`CACHE_CONTROL`) |
+| 원본 상한 8MB | `OGThumbnailService.kt:48`(`MAX_SOURCE_BYTES`) |
+| 원본 받기 한도 10초(Jsoup `timeout`, 조금씩 흘리는 서버면 더 걸릴 수 있다 §10) | `OGThumbnailService.kt:51`(`FETCH_TIMEOUT_MILLIS`) |
+| 사본 캐시 헤더 `public, max-age=31536000, immutable` | `OGThumbnailService.kt:54`(`CACHE_CONTROL`) |
 | S3 호출 한도 10초 | `S3ThumbnailStorage.kt:48`(`apiCallTimeout`) |
 | 저장 구현·버킷·리전·접두어·공개 주소 | `application.yml:106-116`(`app.og-thumbnail`), 운영의 `s3`는 `LambdaHandler.kt:103` |
 | 소급 한 번의 건수(기본 1)·시작점 | 잡 입력 `limit`·`cursor`(`OGThumbnailBackfillJobHandler.kt:19-20`) |
@@ -195,16 +198,16 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
 
 | 순서도 단계 | 파일 | 재배포 필요 |
 | --- | --- | --- |
-| 등록 때 이벤트 | `domain/post/PostWriteProcessor.kt:141` | 예 |
-| 수정 때 비교·사본 주소 비우기·이벤트 | `domain/post/PostWriteProcessor.kt:243-245`, `:274-275` | 예 |
+| 등록 때 이벤트 | `domain/post/PostWriteProcessor.kt:143` | 예 |
+| 수정 때 비교·사본 주소 비우기·이벤트 | `domain/post/PostWriteProcessor.kt:247-249`, `:278-279` | 예 |
 | 삭제 때 이벤트 | `domain/post/PostService.kt:324` | 예 |
-| 커밋 뒤 옛 사본 지우기·잡 맡기기 | `domain/post/OGThumbnailService.kt:68`(`onPostOGImageChanged`) | 예 |
+| 커밋 뒤 옛 사본 지우기·잡 맡기기 | `domain/post/OGThumbnailService.kt:70`(`onPostOGImageChanged`) | 예 |
 | 잡 처리기 | `domain/post/OGThumbnailJobHandler.kt` | 예 |
-| 받기·줄이기·크기 비교·저장·조건부 UPDATE | `domain/post/OGThumbnailService.kt:82`(`createThumbnail`), `:113`(크기 비교), `:135`(`fetch`) | 예 |
+| 받기·줄이기·크기 비교·저장·조건부 UPDATE | `domain/post/OGThumbnailService.kt:84`(`createThumbnail`), `:120`(크기 비교), `:142`(`fetch`) | 예 |
 | 안전 연결(이미지용) | `domain/linkpreview/UrlMetadataExtractor.kt:358`(`safeConnectImage`), `:379`(리다이렉트 검증 루프) | 예 |
 | 줄이기·형식 | `domain/post/OGThumbnailResizer.kt:44`(`resize`) | 예 |
 | 저장 | `global/storage/ThumbnailStorage.kt`, `infra/aws/S3ThumbnailStorage.kt` | 예 |
-| 조회·갱신 쿼리 | `domain/post/PostRepository.kt:226-246` | 예 |
+| 조회·갱신 쿼리 | `domain/post/PostRepository.kt:237-257` | 예 |
 | 소급 | `domain/post/OGThumbnailBackfillService.kt:44`, `OGThumbnailBackfillJobHandler.kt` | 예 |
 | 응답 필드 | `domain/post/PostDTO.kt:91`, `PostResponseAssembler.kt:120` | 예 |
 | FE가 사본을 고르는 곳 | FE `PostCard`(FE 계획 PR 4) | FE 별도 배포 |

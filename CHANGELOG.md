@@ -11,6 +11,19 @@
 
 ### Added
 
+- `post` 유튜브에서 받은 제목을 4일마다 새로 확인하고 사라진 영상의 정보를 지움
+  <details><summary>배경·구현</summary>
+
+  유튜브 규정은 API로 받은 데이터를 30일 안에 새로 받거나 지우라고 하는데, 글을 올릴 때 받은 제목을 계속 두고 있었다. 새 잡
+  `youtube-refresh`가 글과 댓글의 유튜브 영상을 한꺼번에 다시 확인한다. 제목이 바뀌었으면 맞추고, 직접 쓴 제목은 그대로 둔다. 삭제되거나
+  비공개가 된 영상이면 글은 남기고 제목을 "볼 수 없는 영상이에요"로 바꾸며, 그림·설명·AI 요약·태그를 지운다. 메모·댓글·북마크·카테고리는 남는다.
+  유튜브에 묻지 못했거나 절반이 넘게 없다고 하면 아무것도 바꾸지 않는다. API 응답의 모양은 그대로다. 잡은 `link-sphere-infra`의 룰에 대상을
+  더해야 돌기 시작한다. 구조는 `docs/YOUTUBE-DATA.md`, 계획은 `docs/plans/2026-12-26-youtube-data-refresh.md`.
+  (`YoutubeRefreshService.kt`(신규), `PostVideoRefreshService.kt`(신규), `CommentVideoRefreshService.kt`(신규), `YoutubeVideoUrl.kt`(신규),
+  `YoutubeVideoClient.findSnippets`, `PostWriteProcessor.kt`, [PR #356](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/356))
+
+  </details>
+
 - `post` 관리자의 출처 목록에 등록한 시각을 더함
   <details><summary>배경·구현</summary>
 
@@ -213,6 +226,22 @@
   </details>
 
 ### Changed
+
+- `post` 유튜브 그림의 축소 사본을 만들지 않고 목록에서도 원본을 그림
+  <details><summary>배경·구현</summary>
+
+  유튜브 규정이 그림을 바꾸지 말라고 하고, 사본은 영상의 그림이 바뀌어도 옛 그림이다. 2026-12-26에 유튜브 글 182건 가운데 사본이 있는 것은
+  14건이었다. 있던 사본은 `youtube-refresh` 잡이 지운다. (`OGThumbnailService.kt`, [PR #356](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/356))
+
+  </details>
+
+- `post` 하루가 지난 링크 미리보기를 지움
+  <details><summary>배경·구현</summary>
+
+  미리보기는 10분만 쓰는데 지우는 코드가 없어 `link_previews`에 쌓였다. 4일마다 도는 `account-purge` 잡이 하루 지난 행을 지운다.
+  (`LinkPreviewService.purgeExpired`, `AccountPurgeJobHandler.kt`, [PR #356](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/356))
+
+  </details>
 
 - `post` 관리자가 글을 한 번에 50건까지 다시 분석하게 함
   <details><summary>배경·구현</summary>
@@ -512,6 +541,9 @@
 
 ### Migration
 
+- DB: `db/migration/V21__add_post_video_title.sql`. 병합하면 배포가 승인을 기다린다. `posts`에 비워 둘 수 있는 열 두 개를 더하고, 미리보기 기록이
+  남아 있는 유튜브 글에 받은 제목을 채운다. `posts`를 잠깐 잠그고, 5초 안에 못 잠그면 실패로 끝난다. 옛 코드는 새 열을 쓰지 않아 그대로
+  동작하고, 코드만 되돌려도 된다.
 - DB: `db/migration/V20__add_feed_source_last_error_at.sql`. 병합하면 배포가 승인을 기다린다. `feed_sources`에 비워 둘 수 있는 열 하나를 더한다. 표를
   잠깐 잠그고, 5초 안에 못 잠그면 실패로 끝난다. 옛 코드는 새 열을 쓰지 않아 그대로 동작하고, 코드만 되돌려도 된다.
 - DB: `db/migration/V19__allow_feed_admin_actions.sql`. 병합하면 배포가 승인을 기다린다. `admin_actions`의 제약 두 개를 새 값까지 넓히고
