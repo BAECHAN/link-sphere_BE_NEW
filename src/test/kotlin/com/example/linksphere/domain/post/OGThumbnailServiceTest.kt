@@ -211,6 +211,26 @@ class OGThumbnailServiceTest {
         verify(jobPublisher).publish(OGThumbnailJobHandler.JOB_NAME, OGThumbnailJobEvent(postId, new), "postId: $postId")
     }
 
+    // 유튜브 규정이 그림을 바꾸지 말라고 한다(docs/YOUTUBE-DATA.md)
+    @Test
+    fun `유튜브 그림이면 옛 사본만 지우고 새 사본 잡을 맡기지 않는다`() {
+        val youtube = "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"
+
+        service().onPostOGImageChanged(PostOGImageChangedEvent(postId, previousOGImage = youtube, ogImage = youtube))
+
+        val hash = sha256Hex(youtube).take(12)
+        assertEquals(listOf("$postId-$hash.jpg", "$postId-$hash.png"), storage.deletes)
+        verifyNoInteractions(jobPublisher)
+    }
+
+    @Test
+    fun `이미 맡겨진 잡이나 소급이 유튜브 그림으로 불러도 받지 않는다`() {
+        val result = service().createThumbnail(postId, "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg")
+
+        assertEquals(OGThumbnailResult.NotStored("youtube"), result)
+        verifyNoInteractions(postRepository)
+    }
+
     // 지우기는 본 요청(삭제·수정)을 막지 않는다 - SupabaseStorageClient.deleteObjectsByPublicUrls 선례
     @Test
     fun `옛 사본 지우기가 실패해도 예외를 내지 않고 새 사본 잡을 맡긴다`() {

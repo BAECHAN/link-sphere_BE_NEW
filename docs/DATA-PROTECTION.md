@@ -8,7 +8,7 @@
 > **읽고 나면**: 이메일 컬럼을 왜 암호화하지 않는지 설명할 수 있고, 언제 다시 검토해야 하는지 알며, 로그 가림·행 삭제·보존
 > 기간·중복 검사 한도를 고칠 수 있다.
 >
-> **마지막 검토**: 2026-12-24 (§5-2의 관리자 작업 기록 행만 고침 — 대상에 봇의 출처와 봇을 더함). 같은 날 앞서 (§5-2에 글의 분석 기록 `post_ai_analysis_logs`만 더함). 2026-12-23 (§5-2에 관리자 사이트 접속 기록 `admin_access_logs`를 더하고 §5-3의 접속기록 문장과 §6의 키 표만 고침). 같은 날 앞서 (§5-2의 나만 보는 메모 행만 고침 — 남의 글에도 적을 수 있게 됨). 같은 날 앞서 (§5-2에 관리자 작업 기록 `admin_actions`만 더함). 같은 날 앞서 (§5-2에 나만 보는 메모 `post_memos` 행만 더함). 같은 날 앞서 (§5-1 2026-12-21 덧붙임에 옛 버전 272개를 지운 것만 더함). 2026-12-21 (§1 그림, §5-2, §7, §8의 행 삭제에 서버에 저장하는 알림함 `notifications`를 더함). 같은 날 앞서 (§5-2 "FCM 토큰" 행에 값이 FID로 바뀐 것만 더함). 2026-12-21 (Spring Boot 4 이동: "기능 자체" 목록의 버전 표기만 고침). 2026-12-21 (§5-1 덧붙임과 §5-3 앱의 DB 비밀번호 행에 환경변수에서 비밀값이 빠진 것만 반영). 2026-12-20 (§5-1에 운영 비밀값 이전 덧붙임과 §5-3에 앱의 DB 비밀번호 행만 더함). 2026-12-20 (§6 레이트리밋 키에 댓글 한도만 더함). 2026-12-17 (§5-2·§5-3·§6·§7·§8에 비밀번호 실패 기록 `password_attempts`를 더하고 그 줄 번호만 고침). 2026-12-16 (§6 레이트리밋 키와 §7 행 보존의 줄 번호만 고침 — 비밀번호 시도 키를 더함). 2026-12-16 (§5-3에 AI 분석 로그 행만 더함). 2026-12-16 (§5-2 업로드 기록이 지워지는 때만 고침). 2026-12-16 (§5-3에 로그인 응답 시간 행만 더함). 2026-12-15 (§9 운영 재확인 결과만 더함). 2026-11-11 (조회 기록 키와 레이트리밋 행 보존 서술, 행 삭제 주기의 룰 이름만 고침). 2026-11-10 (`LambdaHandler.kt` 줄 번호만 고침). 2026-11-06 로그 보존 기간을 바꾸는 경로만 고침. 2026-11-05 최초 작성
+> **마지막 검토**: 2026-12-26 (§7에 링크 미리보기 보존만 더함). 2026-12-24 (§5-2의 관리자 작업 기록 행만 고침 — 대상에 봇의 출처와 봇을 더함). 같은 날 앞서 (§5-2에 글의 분석 기록 `post_ai_analysis_logs`만 더함). 2026-12-23 (§5-2에 관리자 사이트 접속 기록 `admin_access_logs`를 더하고 §5-3의 접속기록 문장과 §6의 키 표만 고침). 같은 날 앞서 (§5-2의 나만 보는 메모 행만 고침 — 남의 글에도 적을 수 있게 됨). 같은 날 앞서 (§5-2에 관리자 작업 기록 `admin_actions`만 더함). 같은 날 앞서 (§5-2에 나만 보는 메모 `post_memos` 행만 더함). 같은 날 앞서 (§5-1 2026-12-21 덧붙임에 옛 버전 272개를 지운 것만 더함). 2026-12-21 (§1 그림, §5-2, §7, §8의 행 삭제에 서버에 저장하는 알림함 `notifications`를 더함). 같은 날 앞서 (§5-2 "FCM 토큰" 행에 값이 FID로 바뀐 것만 더함). 2026-12-21 (Spring Boot 4 이동: "기능 자체" 목록의 버전 표기만 고침). 2026-12-21 (§5-1 덧붙임과 §5-3 앱의 DB 비밀번호 행에 환경변수에서 비밀값이 빠진 것만 반영). 2026-12-20 (§5-1에 운영 비밀값 이전 덧붙임과 §5-3에 앱의 DB 비밀번호 행만 더함). 2026-12-20 (§6 레이트리밋 키에 댓글 한도만 더함). 2026-12-17 (§5-2·§5-3·§6·§7·§8에 비밀번호 실패 기록 `password_attempts`를 더하고 그 줄 번호만 고침). 2026-12-16 (§6 레이트리밋 키와 §7 행 보존의 줄 번호만 고침 — 비밀번호 시도 키를 더함). 2026-12-16 (§5-3에 AI 분석 로그 행만 더함). 2026-12-16 (§5-2 업로드 기록이 지워지는 때만 고침). 2026-12-16 (§5-3에 로그인 응답 시간 행만 더함). 2026-12-15 (§9 운영 재확인 결과만 더함). 2026-11-11 (조회 기록 키와 레이트리밋 행 보존 서술, 행 삭제 주기의 룰 이름만 고침). 2026-11-10 (`LambdaHandler.kt` 줄 번호만 고침). 2026-11-06 로그 보존 기간을 바꾸는 경로만 고침. 2026-11-05 최초 작성
 
 ## 1. 쉬운 설명
 
@@ -174,6 +174,7 @@ flowchart LR
 | 레이트리밋 행 보존 | 1일 | `global/ratelimit/RateLimitService.kt:41` | 가장 긴 창(조회 기록 24시간)과 같다. 삭제 조건이 "창 시작이 1일보다 오래됨"이라 끝난 창만 지워진다. 더 긴 창을 쓰면 늘린다 |
 | 비밀번호 실패 기록 보존 | 30일 | `domain/member/PasswordAttemptLimiter.kt:31` | 우리가 정한 값. 가입하지 않은 이메일의 해시가 계속 쌓이지 않게 한다. 회원의 잠금은 지우지 않는다(지우면 저절로 풀린다) |
 | 알림 보존 | 90일 | `domain/notification/NotificationService.kt:23` | 사용자 결정(2026-12-21). GitHub 알림이 저장하지 않은 것을 [3개월 두는 것](https://docs.github.com/en/subscriptions-and-notifications/concepts/about-notifications)을 참고했다 |
+| 링크 미리보기 보존 | 1일 | `domain/linkpreview/LinkPreviewService.kt:26` | 10분이 지나면 아무도 읽지 않는다. 유튜브에서 받은 값을 30일 넘게 두지 않으려고 지운다([`YOUTUBE-DATA.md`](./YOUTUBE-DATA.md)) |
 | 행 삭제 주기 | 4일 | `link-sphere-feed-crawl` EventBridge 룰의 `account-purge` 타겟(레포 밖, [`DEPLOY.md`](./DEPLOY.md) 10장) | 새 룰 없이 기존 잡에 얹었다. 그래서 최대 약 5일 |
 | 중복 검사 한도 | IP당 1시간 60회 | `domain/auth/AuthController.kt:57-58` | 계측값이 아닌 판단. 링크 미리보기 한도와 같은 값이고 FE는 500ms 디바운스로 호출한다 |
 | 로그 보존 | 90일 | CloudWatch 설정(레포 밖). 그룹 4개: `/aws/lambda/link-sphere-api`, `/aws/lambda/link-sphere-be-lambda`, `/aws/apprunner/link-sphere-be/c09223138fad464093519b142e13daf3/application`, 같은 경로의 `/service` | 사고를 늦게 발견해도 볼 수 있는 기간으로 잡은 판단. 지난 로그는 되돌릴 수 없다 |
@@ -184,7 +185,7 @@ flowchart LR
 | --- | --- |
 | 로그 가림 | `global/common/EmailMaskingLogCustomizer.kt`, 등록은 `LambdaHandler.kt:106` |
 | TLS 강제 | `LambdaHandler.kt:107` |
-| 행 삭제 | `RateLimitService.purgeExpired`(`:90`) → `RateLimitRepository.deleteOlderThan`, `PasswordAttemptLimiter.purgeExpired`(`:76`) → `PasswordAttemptRepository.deleteStale`, `NotificationService.purgeExpired`(`:110`) → `NotificationRepository.deleteByCreatedAtBefore`. 셋 다 `domain/auth/AccountPurgeJobHandler.kt:25`가 부른다 |
+| 행 삭제 | `RateLimitService.purgeExpired`(`:90`) → `RateLimitRepository.deleteOlderThan`, `PasswordAttemptLimiter.purgeExpired`(`:76`) → `PasswordAttemptRepository.deleteStale`, `NotificationService.purgeExpired`(`:110`) → `NotificationRepository.deleteByCreatedAtBefore`. 셋 다 `domain/auth/AccountPurgeJobHandler.kt:28`가 부른다 |
 | 중복 검사 한도 | `AuthController.checkEmailAvailability` |
 | 임시 조회 권한 | Supabase, SQL은 [`DEPLOY.md`](./DEPLOY.md) 12장 |
 

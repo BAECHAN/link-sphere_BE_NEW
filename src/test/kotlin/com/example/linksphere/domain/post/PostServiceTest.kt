@@ -1143,6 +1143,65 @@ class PostServiceTest {
         verifyNoInteractions(urlMetadataExtractor)
     }
 
+    // 직접 쓴 제목과 유튜브 제목을 나중에 가리려고 받은 제목을 따로 남긴다(PostVideoRefreshService)
+    @ParameterizedTest
+    @CsvSource(
+        "https://youtu.be/dQw4w9WgXcQ, 유튜브 제목",
+        "https://www.youtube.com/@handle, ",
+        "https://example.com/a, ",
+    )
+    fun `createPost는 유튜브 영상이면 제목을 직접 써도 받은 제목과 시각을 남긴다`(url: String, videoTitle: String?) {
+        `when`(linkPreviewService.findFresh(url)).thenReturn(metadataOf("유튜브 제목"))
+        val savedPostCaptor = ArgumentCaptor.forClass(TablePost::class.java)
+        val postId = UUID.randomUUID()
+        `when`(postRepository.save(savedPostCaptor.capture())).thenReturn(TablePost(id = postId, userId = UUID.randomUUID(), url = url, title = "내 제목"))
+        stubAssemblerResponse(postId)
+
+        postService.createPost(UUID.randomUUID(), PostCreateRequest(url = url, title = "내 제목"))
+
+        val saved = savedPostCaptor.value
+        assertEquals("내 제목", saved.title)
+        assertEquals(videoTitle, saved.videoTitle)
+        assertEquals(videoTitle != null, saved.videoCheckedAt != null)
+    }
+
+    @ParameterizedTest
+    @CsvSource("https://youtu.be/aaaaaaaaaaa, 새 제목", "https://example.com/a, ")
+    fun `updatePost는 링크를 바꾸면 새 링크 기준으로 받은 제목을 남기거나 비운다`(newUrl: String, videoTitle: String?) {
+        val post = youtubePost(title = "옛 제목", videoTitle = "옛 제목")
+        stubUpdate(post)
+        `when`(urlMetadataExtractor.extract(newUrl)).thenReturn(metadataOf("새 제목"))
+
+        postService.updatePost(post.id!!, post.userId, PostUpdateRequest(url = newUrl))
+
+        assertEquals(videoTitle, post.videoTitle)
+        assertEquals(videoTitle != null, post.videoCheckedAt != null)
+    }
+
+    @Test
+    fun `updatePost는 제목을 비워 다시 읽으면 받은 제목도 맞추고 직접 쓰면 그대로 둔다`() {
+        val post = youtubePost(title = "내 제목", videoTitle = "옛 제목")
+        stubUpdate(post)
+        `when`(urlMetadataExtractor.extract(post.url)).thenReturn(metadataOf("새 제목"))
+
+        postService.updatePost(post.id!!, post.userId, PostUpdateRequest(title = "다른 내 제목"))
+        assertEquals("다른 내 제목" to "옛 제목", post.title to post.videoTitle)
+
+        postService.updatePost(post.id!!, post.userId, PostUpdateRequest(title = ""))
+        assertEquals("새 제목" to "새 제목", post.title to post.videoTitle)
+    }
+
+    private fun metadataOf(title: String) = UrlMetadata(title = title, description = null, ogImage = null, tags = emptyList(), pageContent = null)
+
+    private fun youtubePost(title: String, videoTitle: String) = TablePost(id = UUID.randomUUID(), userId = UUID.randomUUID(), url = "https://youtu.be/dQw4w9WgXcQ", title = title, videoTitle = videoTitle)
+
+    private fun stubUpdate(post: TablePost) {
+        `when`(postRepository.findById(post.id!!)).thenReturn(Optional.of(post))
+        `when`(postRepository.findByIdForUpdate(post.id!!)).thenReturn(post)
+        `when`(postRepository.save(post)).thenReturn(post)
+        stubAssemblerResponse(post.id!!)
+    }
+
     @Test
     fun `previewLink는 이메일 미인증 회원이면 URL 검증·크롤링 전에 EmailNotVerifiedException을 던진다`() {
         val userId = UUID.randomUUID()

@@ -21,6 +21,9 @@ class LinkPreviewService(
         // 미리보기를 보고 제목·카테고리를 고른 뒤 등록하기까지 충분하고, 그사이 페이지가
         // 바뀌어 낡은 결과가 저장될 위험은 작게 유지하는 길이(계획 문서 PR2 참고).
         val FRESH_FOR: Duration = Duration.ofMinutes(10)
+
+        // FRESH_FOR가 지난 행은 아무도 읽지 않는다. 유튜브에서 받은 정보를 30일 넘게 두지 않으려고 지운다(docs/YOUTUBE-DATA.md)
+        val RETENTION: Duration = Duration.ofDays(1)
     }
 
     /** 10분 이내 미리보기 결과가 있으면 돌려주고, 없으면 null(호출부가 직접 크롤링한다). */
@@ -54,4 +57,7 @@ class LinkPreviewService(
         )
         return metadata
     }
+
+    @Transactional
+    fun purgeExpired(now: Instant = Instant.now()): Int = linkPreviewRepository.deleteByFetchedAtBefore(now.minus(RETENTION))
 }

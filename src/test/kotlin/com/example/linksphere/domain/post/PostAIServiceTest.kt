@@ -89,6 +89,20 @@ class PostAIServiceTest {
         assertEquals("AI가 지은 제목", target.title)
     }
 
+    // 맞추지 않으면 다음 확인 때 회원이 직접 쓴 제목으로 보인다(PostVideoRefreshService)
+    @Test
+    fun `analyzePost는 유튜브 영상의 제목을 AI 제목으로 바꾸면 받은 제목도 함께 맞춘다`() {
+        val postId = UUID.randomUUID()
+        val target = post(title = "https://example.com/article").apply { videoTitle = title }
+        stubPost(postId, target)
+        `when`(geminiClient.analyzeContentAsync("", null, "본문 내용"))
+            .thenReturn(CompletableFuture.completedFuture(AIAnalysisResult(summary = "요약", tags = emptyList(), title = "AI가 지은 제목")))
+
+        postAIService.analyzePost(event(postId))
+
+        assertEquals("AI가 지은 제목", target.videoTitle)
+    }
+
     @Test
     fun `analyzePost는 제목이 정상이면 AI 제목이 있어도 바꾸지 않는다`() {
         val postId = UUID.randomUUID()

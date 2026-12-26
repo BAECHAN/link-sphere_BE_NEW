@@ -3,6 +3,7 @@ package com.example.linksphere.infra.youtube
 import com.example.linksphere.infra.youtube.dto.YoutubeChannel
 import com.example.linksphere.infra.youtube.dto.YoutubeChannelsResponse
 import com.example.linksphere.infra.youtube.dto.YoutubePlaylistItemsResponse
+import com.example.linksphere.infra.youtube.dto.YoutubeRawSnippet
 import com.example.linksphere.infra.youtube.dto.YoutubeSnippet
 import com.example.linksphere.infra.youtube.dto.YoutubeVideo
 import com.example.linksphere.infra.youtube.dto.YoutubeVideoItem
@@ -16,12 +17,6 @@ import java.net.URI
 import java.net.http.HttpClient
 import java.time.Duration
 import java.time.Instant
-
-// watch/shorts/embed/live 경로 뒤에 오는 실제 videoId 형태. 이 검증을 통과한 값만 API에
-// 보낸다 - (a) 쿼터를 헛되이 쓰지 않고 (b) 사용자 입력 문자열이 그대로 API URL에 보간되는
-// 경로를 차단한다(호출 호스트가 googleapis.com 고정이라 SSRF 자체는 성립하지 않지만,
-// 인젝션 방지 차원에서 형식을 못박는다).
-private val VIDEO_ID_REGEX = Regex("[A-Za-z0-9_-]{11}")
 
 private val CHANNEL_ID_REGEX = Regex("UC[A-Za-z0-9_-]{22}")
 
@@ -61,7 +56,7 @@ class YoutubeVideoClient(
      */
     fun fetchSnippet(url: String): YoutubeSnippet? {
         if (apiKey.isBlank()) return null
-        val videoId = extractVideoId(url) ?: return null
+        val videoId = YoutubeVideoUrl.findVideoId(url) ?: return null
 
         return try {
             val response =
@@ -123,6 +118,26 @@ class YoutubeVideoClient(
     }
 
     /**
+     * 영상 여러 개의 지금 제목과 썸네일을 영상 id별로 돌려준다. 삭제되거나 비공개가 된 영상은 결과에 없다. 50개마다 하루 한도 10,000
+     * 가운데 1을 쓴다. 설명은 받지 않아 null이다.
+     *
+     * 부르는 쪽이 결과에 없는 영상의 정보를 지우므로, 요청이 하나라도 실패하면 받은 것까지 버리고 예외를 던진다.
+     */
+    fun findSnippets(videoIds: Collection<String>): Map<String, YoutubeSnippet> {
+        check(apiKey.isNotBlank()) { "YouTube API 키가 없음" }
+
+        return videoIds
+            .distinct()
+            .chunked(MAX_VIDEOS)
+            .flatMap { ids ->
+                val response = get<YoutubeVideosResponse>("videos?part=snippet&id=${ids.joinToString(",")}&fields=items(id,snippet(title,thumbnails))")
+
+                response?.items.orEmpty()
+            }.mapNotNull { item -> item.id?.let { id -> item.snippet?.let { id to toSnippet(it) } } }
+            .toMap()
+    }
+
+    /**
      * 채널 주소(/channel/UC… 또는 /@이름)가 가리키는 채널을 찾는다. 채널 주소가 아니거나 그런 채널이 없으면 null이다. 한 번에 하루 한도
      * 10,000 가운데 1을 쓴다. 요청이 실패하면 findRecentVideos처럼 예외를 던진다.
      */
@@ -155,30 +170,15 @@ class YoutubeVideoClient(
     // 삭제·비공개 영상은 404가 아니라 200 + items:[] 로 온다.
     internal fun parseSnippet(response: YoutubeVideosResponse?): YoutubeSnippet? {
         val raw = response?.items?.firstOrNull()?.snippet ?: return null
+
+        return toSnippet(raw)
+    }
+
+    private fun toSnippet(raw: YoutubeRawSnippet): YoutubeSnippet {
         val thumbnailUrl = raw.thumbnails?.high?.url ?: raw.thumbnails?.medium?.url ?: raw.thumbnails?.default?.url
 
         return YoutubeSnippet(title = raw.title, description = raw.description, thumbnailUrl = thumbnailUrl)
     }
-
-    /**
-     * watch/youtu.be/shorts/embed/live 형태에서 videoId만 뽑는다. FeedUrlNormalizer와
-     * 같은 이유로 정규식 한 방이 아니라 URI 파싱을 쓴다 - `?si=`·`&list=`·`&t=` 같은
-     * 추적/부가 파라미터가 섞여도 깨지지 않는다. playlist·`@handle` 등 videoId가 없는
-     * URL은 null.
-     */
-    internal fun extractVideoId(url: String): String? = runCatching {
-        val uri = URI(url.trim())
-        val host = uri.host?.lowercase()?.removePrefix("www.") ?: return@runCatching null
-
-        val candidate =
-            when {
-                host == "youtu.be" -> uri.path?.trim('/')?.substringBefore("/")
-                host == "youtube.com" || host.endsWith(".youtube.com") -> extractFromYoutubeComPath(uri)
-                else -> null
-            }
-
-        candidate?.takeIf { VIDEO_ID_REGEX.matches(it) }
-    }.getOrNull()
 
     /** 피드 출처에 적은 채널 주소(https://www.youtube.com/channel/UC...)에서 채널 id를 뽑는다. 다른 주소는 null. */
     fun extractChannelId(url: String): String? = runCatching {
@@ -210,25 +210,8 @@ class YoutubeVideoClient(
         return name == "youtu.be" || name == "youtube.com" || name.endsWith(".youtube.com")
     }
 
-    private fun extractFromYoutubeComPath(uri: URI): String? {
-        val path = uri.path ?: return null
-        return when {
-            path == "/watch" -> queryParam(uri, "v")
-            path.startsWith("/shorts/") -> path.removePrefix("/shorts/").substringBefore("/")
-            path.startsWith("/embed/") -> path.removePrefix("/embed/").substringBefore("/")
-            path.startsWith("/live/") -> path.removePrefix("/live/").substringBefore("/")
-            else -> null
-        }
-    }
-
-    private fun queryParam(uri: URI, name: String): String? = (uri.rawQuery ?: "")
-        .split("&")
-        .map { it.split("=", limit = 2) }
-        .firstOrNull { it.getOrNull(0) == name }
-        ?.getOrNull(1)
-
     private companion object {
-        // API가 한 번에 주는 최대다. 쇼츠를 많이 올리는 채널에서도 긴 영상이 남게 한다
+        // API가 한 번에 주고받는 최대다. 쇼츠를 많이 올리는 채널에서도 긴 영상이 남게 한다
         const val MAX_VIDEOS = 50
 
         val MAX_SHORTS_DURATION: Duration = Duration.ofSeconds(180)

@@ -96,6 +96,7 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── PostInteractionPort.kt       # 글 응답의 좋아요·북마크와 글 등록 때의 북마크 저장을 묻는 약속(interaction이 구현)
 │   │   ├── PostEvents.kt                # 글이 알리는 이벤트(본문을 새로 읽음·og 이미지 바뀜·삭제 직전)
 │   │   ├── PostAIService.kt             # AI 분석 비동기 처리
+│   │   ├── PostVideoRefreshService.kt   # 유튜브 영상 글의 제목을 새로 맞추거나 사라진 영상의 정보를 비움(docs/YOUTUBE-DATA.md)
 │   │   ├── PostAIResultProcessor.kt     # 그 분석이 글을 읽고 쓰는 짧은 트랜잭션(저장 직전에 잠그고 다시 읽음)
 │   │   ├── PostWriteProcessor.kt        # 글 등록·수정이 읽고 쓰는 짧은 트랜잭션(크롤링은 그 밖에서, 저장 직전에 다시 확인)
 │   │   ├── AIAnalysisJobHandler.kt      # ai-analysis 잡 처리기(JobHandler)
@@ -119,12 +120,15 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── TablePostMemo.kt
 │   │   ├── TablePostAIAnalysisLog.kt
 │   │   └── TablePost.kt
+│   ├── linkrefresh/                     # 유튜브에서 받은 정보를 4일마다 새로 확인(youtube-refresh 잡, docs/YOUTUBE-DATA.md)
+│   │   ├── YoutubeRefreshJobHandler.kt
+│   │   └── YoutubeRefreshService.kt
 │   ├── linkpreview/                     # URL 검증·메타데이터 추출·미리보기 캐시(API는 post/LinkPreviewController)
 │   │   ├── SafeUrlValidator.kt          # SSRF 방어(내부망·해석 불가 URL 거부)
 │   │   ├── PageContentFailure.kt        # 링크에서 본문을 얻지 못한 이유
 │   │   ├── UrlMetadataExtractor.kt      # URL 크롤링 / YouTube 인라인 JSON·oEmbed
 │   │   ├── WeakTitleDetector.kt         # 크롤링한 제목이 URL·사이트명 수준인지 판정
-│   │   ├── LinkPreviewService.kt        # 미리보기 결과 10분 캐시(link_previews, 읽지 못한 결과는 제외)
+│   │   ├── LinkPreviewService.kt        # 미리보기 결과 10분 캐시(link_previews, 읽지 못한 결과는 제외). 하루 지난 것은 account-purge 잡이 지움
 │   │   ├── LinkPreviewRepository.kt
 │   │   └── TableLinkPreview.kt
 │   ├── comment/                         # 댓글 도메인
@@ -136,6 +140,7 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── CommentImageService.kt       # 댓글 본문에 든 이미지 파일 정리(다른 댓글이나 아바타가 쓰면 남김)
 │   │   ├── MyCommentFinder.kt           # 내 댓글을 cursor로 읽음(볼 수 있는 원글의 제목은 post에 물음)
 │   │   ├── CommentLimits.kt             # 댓글 이미지 5장·본문 6,000바이트(서비스 검사, 스펙에도 실림)
+│   │   ├── CommentVideoRefreshService.kt # 유튜브 링크 카드의 제목을 새로 맞추거나 사라진 영상의 카드를 비움
 │   │   ├── CommentPostProcessService.kt # 커밋 뒤 뒷일(잡): FCM 알림·링크 프리뷰
 │   │   ├── CommentPostProcessJobHandler.kt # comment-postprocess 잡 처리기
 │   │   ├── TableComment.kt
@@ -263,8 +268,9 @@ src/main/kotlin/com/example/linksphere/
     │   └── S3ThumbnailStorage.kt        # ThumbnailStorage 구현(app.og-thumbnail.storage=s3) — FE 버킷 og-thumbnails/
     ├── mail/
     │   └── MailClient.kt                # AWS SES 메일 발송(실패해도 로그만, fail-open)
-    ├── youtube/                         # YouTube Data API v3로 영상 설명 보강
+    ├── youtube/                         # YouTube Data API v3로 영상·채널 정보 받기
     │   ├── YoutubeVideoClient.kt
+    │   ├── YoutubeVideoUrl.kt           # 주소에서 영상 id 뽑기, 유튜브 그림 주소인지 보기
     │   └── dto/
     └── fcm/
         ├── AwsWorkloadIdentity.kt       # 키 없이 AWS 역할로 Google에 인증(운영, docs/DEPLOY.md 4-2)
@@ -647,6 +653,7 @@ SnapStart 체크포인트 **이전**(`companion object init`)에 읽기 전용 �
 - [`docs/PAGINATION.md`](docs/PAGINATION.md) — 목록 페이지네이션: offset과 cursor를 합성 데이터로 비교한 실험, 전환된 cursor 구조와 판단 근거
 - [`docs/DATA-PROTECTION.md`](docs/DATA-PROTECTION.md) — 개인정보 보호 정책: 이메일 컬럼을 암호화하지 않기로 한 근거와 실제 유출 지점 보완
 - [`docs/OG-THUMBNAIL.md`](docs/OG-THUMBNAIL.md) — 피드 카드용 og 이미지 사본: 글을 쓸 때 서버가 줄인 사본을 만들어 두는 흐름, 늦게 온 잡을 버리는 방법, 기존 글 소급
+- [`docs/YOUTUBE-DATA.md`](docs/YOUTUBE-DATA.md) — 유튜브에서 받은 정보: 30일 규정, 4일마다 새로 확인하고 사라진 영상의 정보를 지우는 방법, 직접 쓴 제목을 지키는 방법
 
 **절차** — "이럴 땐 이렇게 한다"
 

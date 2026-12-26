@@ -1,6 +1,7 @@
 package com.example.linksphere.infra.youtube
 
 import com.example.linksphere.infra.youtube.dto.YoutubeChannel
+import com.example.linksphere.infra.youtube.dto.YoutubeSnippet
 import com.example.linksphere.infra.youtube.dto.YoutubeVideo
 import com.sun.net.httpserver.HttpServer
 import org.junit.jupiter.api.AfterEach
@@ -19,13 +20,14 @@ import java.net.URLDecoder
 import java.time.Instant
 import java.util.concurrent.CopyOnWriteArrayList
 
-/** 채널의 새 영상을 읽는 요청을 로컬 HttpServer로 본다(GeminiClientHttpTest와 같은 방식). */
+/** 채널의 새 영상과 영상 여러 개의 정보를 읽는 요청을 로컬 HttpServer로 본다(GeminiClientHttpTest와 같은 방식). */
 class YoutubeVideoClientHttpTest {
 
     private class Received(val uri: String, val key: String?)
 
     private val received = CopyOnWriteArrayList<Received>()
     private val replies = mutableMapOf<String, Pair<Int, String>>()
+    private var failAfter = Int.MAX_VALUE
     private lateinit var server: HttpServer
     private lateinit var client: YoutubeVideoClient
 
@@ -34,7 +36,7 @@ class YoutubeVideoClientHttpTest {
         server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.createContext("/") { exchange ->
             received += Received(exchange.requestURI.toString(), exchange.requestHeaders.getFirst("X-Goog-Api-Key"))
-            val (status, body) = replies.getValue(exchange.requestURI.path)
+            val (status, body) = if (received.size > failAfter) 403 to "{}" else replies.getValue(exchange.requestURI.path)
             val bytes = body.toByteArray()
             exchange.responseHeaders.add("Content-Type", "application/json; charset=UTF-8")
             exchange.sendResponseHeaders(status, bytes.size.toLong())
@@ -177,6 +179,49 @@ class YoutubeVideoClientHttpTest {
 
         replies["/channels"] = 403 to """{"error":{"code":403}}"""
         assertThrows(Exception::class.java) { client.findChannel("https://www.youtube.com/@none") }
+    }
+
+    @Test
+    fun `영상 여러 개의 제목과 썸네일을 id별로 돌려주고 없는 영상은 뺀다`() {
+        replies["/videos"] =
+            200 to """{"items":[{"id":"video-a","snippet":{"title":"제목 A","thumbnails":{"high":{"url":"https://i.ytimg.com/vi/video-a/hqdefault.jpg"}}}}]}"""
+
+        val snippets = client.findSnippets(listOf("video-a", "deleted", "video-a"))
+
+        assertEquals(mapOf("video-a" to YoutubeSnippet("제목 A", null, "https://i.ytimg.com/vi/video-a/hqdefault.jpg")), snippets)
+        assertTrue(received.single().uri.contains("id=video-a,deleted&"), received.single().uri)
+    }
+
+    // API가 한 번에 50개까지만 받는다
+    @ParameterizedTest
+    @CsvSource("50, 50", "51, 50 1", "101, 50 50 1")
+    fun `영상은 50개씩 나눠 묻는다`(count: Int, expected: String) {
+        replies["/videos"] = 200 to """{"items":[]}"""
+
+        client.findSnippets((1..count).map { "video-$it" })
+
+        assertEquals(expected.split(" ").map { it.toInt() }, received.map { it.uri.substringAfter("id=").substringBefore("&").split(",").size })
+    }
+
+    // 결과에 없는 영상은 정보를 지우므로 실패를 "없는 영상"으로 돌려주면 안 된다
+    @Test
+    fun `뒤의 묶음만 실패해도 예외를 던지고 키는 헤더로만 보낸다`() {
+        replies["/videos"] = 200 to """{"items":[]}"""
+        failAfter = 1
+
+        val error = assertThrows(Exception::class.java) { client.findSnippets((1..51).map { "video-$it" }) }
+
+        assertEquals(listOf(KEY, KEY), received.map { it.key })
+        assertTrue(received.none { it.uri.contains(KEY) })
+        assertFalse(error.stackTraceToString().contains(KEY))
+    }
+
+    @Test
+    fun `키가 없으면 영상 정보를 묻지 않고 예외를 던진다`() {
+        val withoutKey = YoutubeVideoClient(apiKey = "", baseUrl = "http://127.0.0.1:${server.address.port}")
+
+        assertThrows(IllegalStateException::class.java) { withoutKey.findSnippets(listOf("video-a")) }
+        assertTrue(received.isEmpty())
     }
 
     private companion object {

@@ -7,6 +7,7 @@ import com.example.linksphere.global.common.AdvisoryLock
 import com.example.linksphere.global.exception.DuplicatePostException
 import com.example.linksphere.global.exception.ForbiddenException
 import com.example.linksphere.global.exception.PostNotFoundException
+import com.example.linksphere.infra.youtube.YoutubeVideoUrl
 import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.data.repository.findByIdOrNull
@@ -115,6 +116,7 @@ class PostWriteProcessor(
                 isPrivate = request.isPrivate,
                 idempotencyKey = idempotencyKey,
             )
+        newPost.recordVideoTitle(metadata)
 
         if (pageContent == null) {
             newPost.markWithoutContent(metadata)
@@ -199,6 +201,7 @@ class PostWriteProcessor(
         if (newUrl != null && metadata != null) {
             // URL이 바뀌면 기존 메타데이터·AI 요약은 옛 링크 기준이라 통째로 무의미하다 - 전부 덮는다.
             post.url = newUrl
+            post.recordVideoTitle(metadata)
             post.description = metadata.description
             post.tags = metadata.tags.toMutableList()
             post.ogImage = metadata.ogImage
@@ -212,6 +215,7 @@ class PostWriteProcessor(
             // 제목이 빈약한 페이지는 본문·썸네일도 못 긁히는 같은 껍데기 페이지라, 여기서 전면
             // 덮어쓰기를 하면 제목 하나 고치려다 설명·태그·AI 요약을 함께 잃는다. 비어 있는
             // 칸만 채우는 순수 폴백으로 둔다(PostAIService의 폴백 원칙과 동일).
+            if (recrawledTitle != null) post.recordVideoTitle(metadata)
             if (post.description.isNullOrBlank()) post.description = metadata.description
             if (post.ogImage.isNullOrBlank()) post.ogImage = metadata.ogImage
         }
@@ -283,6 +287,14 @@ class PostWriteProcessor(
         if (post.userId != userId) throw ForbiddenException("You are not the owner of this post")
 
         return post
+    }
+
+    /** 유튜브 영상이면 받은 제목과 시각을 남겨 나중에 직접 쓴 제목과 가리고(PostVideoRefreshService), 아니면 비운다. */
+    private fun TablePost.recordVideoTitle(metadata: UrlMetadata) {
+        val isVideo = YoutubeVideoUrl.findVideoId(url) != null
+
+        videoTitle = if (isVideo) metadata.title else null
+        videoCheckedAt = if (isVideo) Instant.now() else null
     }
 
     private fun String?.blankToNull(): String? = this?.takeIf { it.isNotBlank() }
