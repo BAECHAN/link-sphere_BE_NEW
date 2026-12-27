@@ -225,4 +225,55 @@ class SafeConnectTest {
         assertNull(enough.contentFailure)
         assertNull(enough.contentLength)
     }
+
+    @Test
+    fun `extract는 상한보다 긴 제목과 설명을 줄이고 말줄임표를 붙인다`() {
+        val url = startServer { it.respondHtml(200, ogPage(title = "가".repeat(301), description = "나".repeat(1_001))) }
+
+        val metadata = extractor().extract(url)
+
+        assertEquals("가".repeat(299) + "…", metadata.title)
+        assertEquals("나".repeat(999) + "…", metadata.description)
+    }
+
+    @Test
+    fun `extract는 상한과 같은 길이의 제목과 설명, 그림 주소를 그대로 둔다`() {
+        val title = "가".repeat(300)
+        val description = "나".repeat(1_000)
+        val image = "https://example.com/".padEnd(2_048, 'a')
+        val url = startServer { it.respondHtml(200, ogPage(title, description, image)) }
+
+        val metadata = extractor().extract(url)
+
+        assertEquals(title, metadata.title)
+        assertEquals(description, metadata.description)
+        assertEquals(image, metadata.ogImage)
+    }
+
+    @Test
+    fun `extract는 너무 긴 그림 주소만 버리고 제목과 설명은 남긴다`() {
+        val url = startServer { it.respondHtml(200, ogPage("제목", "설명", "https://example.com/".padEnd(2_049, 'a'))) }
+
+        val metadata = extractor().extract(url)
+
+        assertNull(metadata.ogImage)
+        assertEquals("제목", metadata.title)
+        assertEquals("설명", metadata.description)
+    }
+
+    // 이모지는 Char 두 개라 자르는 자리에 걸리면 반쪽이 남아 깨진 글자로 저장된다
+    @Test
+    fun `extract는 자르는 자리에 걸린 이모지를 반으로 나누지 않는다`() {
+        val url = startServer { it.respondHtml(200, ogPage(title = "가".repeat(298) + "😀".repeat(5), description = "설명")) }
+
+        assertEquals("가".repeat(298) + "…", extractor().extract(url).title)
+    }
+
+    private fun ogPage(title: String, description: String, image: String = "https://example.com/a.png") = """
+        <html><head>
+          <meta property="og:title" content="$title">
+          <meta property="og:description" content="$description">
+          <meta property="og:image" content="$image">
+        </head></html>
+    """.trimIndent()
 }

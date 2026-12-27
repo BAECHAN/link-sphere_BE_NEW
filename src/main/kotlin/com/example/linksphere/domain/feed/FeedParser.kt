@@ -1,5 +1,6 @@
 package com.example.linksphere.domain.feed
 
+import com.example.linksphere.domain.linkpreview.LinkPreviewLimits
 import com.example.linksphere.domain.linkpreview.UrlMetadataExtractor
 import com.example.linksphere.infra.youtube.YoutubeVideoClient
 import org.jsoup.Jsoup
@@ -91,7 +92,7 @@ class FeedParser(
     }
 
     private fun toRssEntry(item: Element): FeedEntry? {
-        val title = item.selectFirst("title")?.text()?.trim().orEmpty()
+        val title = titleOf(item)
         val link = item.selectFirst("link")?.text()?.trim().orEmpty()
         // Jsoup 셀렉터는 네임스페이스 구분자로 ':' 대신 '|'를 쓴다 - <content:encoded>를 고르려면
         // "content|encoded". 태그명 자체가 "content:encoded"라 아래 Atom의 select("content")와는
@@ -104,7 +105,7 @@ class FeedParser(
     // Atom은 링크가 텍스트가 아니라 <link href="..."> 속성에 있고, rel별로 여러 개(alternate/self 등)일
     // 수 있다. rel이 없거나 "alternate"인 것을 원문 링크로 취급한다.
     private fun toAtomEntry(entry: Element): FeedEntry? {
-        val title = entry.selectFirst("title")?.text()?.trim().orEmpty()
+        val title = titleOf(entry)
         val link =
             entry.select("link")
                 .firstOrNull { it.attr("rel").let { rel -> rel.isEmpty() || rel == "alternate" } }
@@ -115,6 +116,13 @@ class FeedParser(
         // updated는 글을 고칠 때마다 바뀌므로 published가 있으면 그것을 쓴다
         val publishedAt = (entry.selectFirst("published") ?: entry.selectFirst("updated"))?.text()?.let(::parseDate)
         return if (title.isNotEmpty() && link.isNotEmpty()) FeedEntry(title, link, content, publishedAt) else null
+    }
+
+    // 봇은 이 제목을 그대로 글 제목으로 쓴다(FeedItemProcessor)
+    private fun titleOf(element: Element): String {
+        val title = element.selectFirst("title")?.text()?.trim().orEmpty()
+
+        return LinkPreviewLimits.truncate(title, LinkPreviewLimits.MAX_TITLE_LENGTH)
     }
 
     private fun parseDate(text: String): Instant? = DATE_FORMATS.firstNotNullOfOrNull { format ->

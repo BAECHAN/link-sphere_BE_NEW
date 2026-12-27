@@ -307,6 +307,18 @@
 
 ### Fixed
 
+- `post` 링크에서 가져온 제목·설명·그림 주소에 길이 상한을 둠
+  <details><summary>배경·구현</summary>
+
+  외부 페이지에서 읽은 본문은 5,000자에서 잘랐지만 제목·설명·그림 주소는 길이를 보지 않고 저장했다. 비정상적으로 긴 값이 저장되면 그 글이
+  든 목록의 응답까지 커진다. 이제 제목은 300자, 설명은 1,000자까지 두고 넘으면 끝에 `…`를 붙인다. 그림 주소는 자르면 열리지 않아
+  2,048자를 넘으면 그림이 없는 글로 저장한다. 글 등록·수정, 작성 중 미리보기, 댓글의 링크 카드, 봇이 피드에서 읽은 제목이 대상이고 직접 쓴
+  제목은 그대로다. 지금 저장된 글에는 상한을 넘는 것이 없어 고치지 않는다. API 응답의 모양과 DB는 그대로다. 계획은
+  `docs/plans/2026-12-27-link-metadata-length-limit.md`. (`LinkPreviewLimits.kt`(신규), `UrlMetadataExtractor.extract`, `FeedParser.kt`,
+  [PR #357](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/357))
+
+  </details>
+
 - `post` 봇이 출처를 읽는 동안 끄거나 고친 값이 되돌아가지 않게 함
   <details><summary>배경·구현</summary>
 

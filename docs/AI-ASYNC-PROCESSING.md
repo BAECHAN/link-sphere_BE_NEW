@@ -569,7 +569,7 @@ flowchart TD
     C -->|"9/8 이후 Lambda"| E["200 OK · 본문 94자 빈 셸<br/>og:* 조차 없음"]
 
     D --> F["shortDescription 확보<br/>수천 자"]
-    E --> G["youtubeVideoDetails 실패<br/>UrlMetadataExtractor.kt:291"]
+    E --> G["youtubeVideoDetails 실패<br/>UrlMetadataExtractor.kt:302"]
 
     F --> H["pageContent 채워짐"]
     G --> I["pageContent = null<br/>resolvePageContent 1번 분기 실패"]
