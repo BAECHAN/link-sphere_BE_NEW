@@ -307,6 +307,18 @@
 
 ### Fixed
 
+- `post` 느리게 답하는 사이트를 합쳐서 10초까지만 기다리고 링크 미리보기에 1분 한도를 둠
+  <details><summary>배경·구현</summary>
+
+  링크를 읽을 때 요청마다 5초 제한을 뒀지만, 운영 JAR에 jsoup의 새 연결 코드가 빠져 있어 천천히 답하는 사이트를 그보다 오래 기다렸다. 주소가
+  넘어갈 때마다 5초를 새로 주기도 했다. 새 연결 코드 4개를 JAR 루트에 담아 요청 하나를 5초에 끊고, 넘어간 주소까지 합쳐 10초를 넘으면
+  그만둔다. 글 등록·수정, 댓글 링크, RSS 수집, 썸네일 원본 받기에 모두 적용된다. 읽지 못한 링크도 지금처럼 등록된다. 미리보기는 1시간 60번에
+  더해 회원당 1분 5번까지만 받고, 넘으면 429 `RATE_LIMIT_EXCEEDED`를 준다. API 응답의 모양과 DB는 그대로다. 계획은
+  `docs/plans/2026-12-27-link-fetch-deadline.md`. (`UrlMetadataExtractor.kt`, `LinkPreviewController.kt`, `OGThumbnailService.kt`,
+  `build.gradle.kts`, [PR #358](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/358))
+
+  </details>
+
 - `post` 링크에서 가져온 제목·설명·그림 주소에 길이 상한을 둠
   <details><summary>배경·구현</summary>
 
