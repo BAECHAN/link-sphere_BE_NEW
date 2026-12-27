@@ -129,6 +129,7 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── UrlMetadataExtractor.kt      # URL 크롤링 / YouTube 인라인 JSON·oEmbed
 │   │   ├── WeakTitleDetector.kt         # 크롤링한 제목이 URL·사이트명 수준인지 판정
 │   │   ├── LinkPreviewService.kt        # 미리보기 결과 10분 캐시(link_previews, 읽지 못한 결과는 제외). 하루 지난 것은 account-purge 잡이 지움
+│   │   ├── LinkPreviewLimits.kt         # 읽은 제목·설명·그림 주소의 길이 상한과 줄이는 함수
 │   │   ├── LinkPreviewRepository.kt
 │   │   └── TableLinkPreview.kt
 │   ├── comment/                         # 댓글 도메인

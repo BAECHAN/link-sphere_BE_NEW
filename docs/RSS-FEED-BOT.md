@@ -8,7 +8,7 @@
 > **읽고 나면**: 이 문서만 보고 피드 소스를 추가/제거하거나, 수집 주기·건수를 조정하거나,
 > 버그를 재현·수정할 수 있다 (§9 참고).
 >
-> **마지막 검토**: 2026-12-26(12장의 유튜브 30일 규정 항목만 고침 — 새로 확인하는 잡이 생김). 2026-12-24(6장의 칸 설명과 9.1장의 `GET /admin/feed` 설명에 등록한 시각만 더함). 같은 날(관리자 API로 출처와 관심사를 고칠 수 있게 된 것에 맞춰 6·8·9장을 고치고, 실패한 시각을 남기게 돼 6장의 칸 설명을 고침 — [계획](./plans/2026-12-24-bot-management.md)). 2026-12-23(봇 3명, 유튜브 채널, AI로 고르기에 맞춰 1·3·4·5·6·8·9·12·13장을 고침 — [계획](./plans/2026-12-23-interest-bots.md)). 2026-12-21(Stage B 그림의 함수 이름만 고침 — `processFeedItemAll`로 바뀜). 2026-12-17(Stage B 그림과 먼저 읽는 이유만 고침 — 읽은 원문을 캐시 대신 직접 넘김). 2026-12-16(봇이 원문을 먼저 읽는 단계만 더함: 1장, Stage B 그림과 이유, 코드 표). 2026-11-07(운영 파라미터 표의 실행 주기 변경 방법만 고침). 2026-11-06(룰 변경을 infra PR로 한다는 서술만 고침). 2026-11-05(룰 값을 CDK 코드가 기록한다는 서술만 고침). 2026-09-29 (EventBridge 룰이 `account-purge`와 공유되는 사실,
+> **마지막 검토**: 2026-12-27(설정값 표에 제목·설명·그림 주소의 길이 상한만 더함). 2026-12-26(12장의 유튜브 30일 규정 항목만 고침 — 새로 확인하는 잡이 생김). 2026-12-24(6장의 칸 설명과 9.1장의 `GET /admin/feed` 설명에 등록한 시각만 더함). 같은 날(관리자 API로 출처와 관심사를 고칠 수 있게 된 것에 맞춰 6·8·9장을 고치고, 실패한 시각을 남기게 돼 6장의 칸 설명을 고침 — [계획](./plans/2026-12-24-bot-management.md)). 2026-12-23(봇 3명, 유튜브 채널, AI로 고르기에 맞춰 1·3·4·5·6·8·9·12·13장을 고침 — [계획](./plans/2026-12-23-interest-bots.md)). 2026-12-21(Stage B 그림의 함수 이름만 고침 — `processFeedItemAll`로 바뀜). 2026-12-17(Stage B 그림과 먼저 읽는 이유만 고침 — 읽은 원문을 캐시 대신 직접 넘김). 2026-12-16(봇이 원문을 먼저 읽는 단계만 더함: 1장, Stage B 그림과 이유, 코드 표). 2026-11-07(운영 파라미터 표의 실행 주기 변경 방법만 고침). 2026-11-06(룰 변경을 infra PR로 한다는 서술만 고침). 2026-11-05(룰 값을 CDK 코드가 기록한다는 서술만 고침). 2026-09-29 (EventBridge 룰이 `account-purge`와 공유되는 사실,
 > Stage C의 임베딩 생성 단계, 오래된 절 참조 정정 반영)
 
 ## 1. RSS가 뭔가요?
@@ -299,6 +299,9 @@ nullable + `ON DELETE SET NULL`로 둬서, 봇 글을 관리자가 지워도 원
 | 피드 소스 목록(28개, 1개 비활성) | `feed_sources` 테이블 | DB (`sql/create_feed_sources.sql`과 `V13`이 시딩 기록 — 그 뒤의 추가·수정·삭제는 관리자 API로 한다, 재배포 불필요) |
 | 크롤링 본문 최소 길이 | 1,000자 | `UrlMetadataExtractor.kt` `MIN_PAGE_CONTENT_LENGTH` — 이 밑이면 네비·푸터 같은 껍데기로 보고 `null` 처리해 RSS 본문 폴백으로 넘긴다(`docs/AI-ASYNC-PROCESSING.md` §5.5) |
 | 메타 설명(og:description 등) 최소 길이 | 40자 | `UrlMetadataExtractor.kt` `MIN_META_DESCRIPTION_LENGTH` |
+| 제목 최대 길이 | 300자 | `LinkPreviewLimits.kt` `MAX_TITLE_LENGTH` — 피드에서 읽은 제목(`FeedParser`)과 원문 페이지의 제목(`UrlMetadataExtractor.extract`)에 함께 쓴다. 넘으면 끝에 `…`를 붙여 300자로 줄인다 |
+| 설명 최대 길이 | 1,000자 | `LinkPreviewLimits.kt` `MAX_DESCRIPTION_LENGTH` — 넘으면 제목처럼 줄인다 |
+| 그림 주소 최대 길이 | 2,048자 | `LinkPreviewLimits.kt` `MAX_IMAGE_URL_LENGTH` — 자르면 열리지 않으므로 넘으면 그림이 없는 글로 저장한다 |
 | 크롤링 응답 최대 바이트 | 4MB | `UrlMetadataExtractor.kt` `safeConnect`의 `.maxBodySize(...)` — gzip 해제 후 바이트 기준 |
 | 크롤링 요청 언어 | `ko-KR,ko;q=0.9,en-US;q=0.8,en;q=0.7` | `UrlMetadataExtractor.kt` `safeConnect`의 `Accept-Language` 헤더 — Lambda가 도쿄 IP라 이게 없으면 IP로 지역을 판별하는 사이트가 일본어판을 내려준다(`docs/AI-ASYNC-PROCESSING.md` §5.9) |
 

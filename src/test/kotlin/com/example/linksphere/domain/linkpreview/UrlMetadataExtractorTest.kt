@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.`when`
 import tools.jackson.databind.ObjectMapper
 import java.net.SocketTimeoutException
 
@@ -330,6 +331,17 @@ class UrlMetadataExtractorTest {
         val metadata = extractor.toMetadata("https://youtu.be/abc123", snippet)
 
         assertEquals(5000, metadata!!.pageContent!!.length)
+    }
+
+    @Test
+    fun `extract는 YouTube API로 받은 긴 제목도 줄인다`() {
+        val url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        val youtube = mock(YoutubeVideoClient::class.java)
+        `when`(youtube.fetchSnippet(url)).thenReturn(YoutubeSnippet("가".repeat(301), "설명".repeat(30), null))
+
+        val metadata = UrlMetadataExtractor(ObjectMapper(), mock(SafeUrlValidator::class.java), youtube).extract(url)
+
+        assertEquals("가".repeat(299) + "…", metadata.title)
     }
 
     @Test

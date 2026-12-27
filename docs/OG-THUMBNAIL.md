@@ -204,7 +204,7 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
 | 커밋 뒤 옛 사본 지우기·잡 맡기기 | `domain/post/OGThumbnailService.kt:70`(`onPostOGImageChanged`) | 예 |
 | 잡 처리기 | `domain/post/OGThumbnailJobHandler.kt` | 예 |
 | 받기·줄이기·크기 비교·저장·조건부 UPDATE | `domain/post/OGThumbnailService.kt:84`(`createThumbnail`), `:120`(크기 비교), `:142`(`fetch`) | 예 |
-| 안전 연결(이미지용) | `domain/linkpreview/UrlMetadataExtractor.kt:358`(`safeConnectImage`), `:379`(리다이렉트 검증 루프) | 예 |
+| 안전 연결(이미지용) | `domain/linkpreview/UrlMetadataExtractor.kt:369`(`safeConnectImage`), `:390`(리다이렉트 검증 루프) | 예 |
 | 줄이기·형식 | `domain/post/OGThumbnailResizer.kt:44`(`resize`) | 예 |
 | 저장 | `global/storage/ThumbnailStorage.kt`, `infra/aws/S3ThumbnailStorage.kt` | 예 |
 | 조회·갱신 쿼리 | `domain/post/PostRepository.kt:237-257` | 예 |

@@ -84,7 +84,18 @@ class UrlMetadataExtractor(
 
     private val logger = LoggerFactory.getLogger(UrlMetadataExtractor::class.java)
 
-    fun extract(url: String): UrlMetadata = try {
+    /** [url]의 제목·설명·그림 주소를 읽는다. 남의 페이지가 정한 값이라 돌려주기 전에 길이를 맞춘다([LinkPreviewLimits]). */
+    fun extract(url: String): UrlMetadata {
+        val metadata = readMetadata(url)
+
+        return metadata.copy(
+            title = LinkPreviewLimits.truncate(metadata.title, LinkPreviewLimits.MAX_TITLE_LENGTH),
+            description = metadata.description?.let { LinkPreviewLimits.truncate(it, LinkPreviewLimits.MAX_DESCRIPTION_LENGTH) },
+            ogImage = metadata.ogImage?.takeIf { it.length <= LinkPreviewLimits.MAX_IMAGE_URL_LENGTH },
+        )
+    }
+
+    private fun readMetadata(url: String): UrlMetadata = try {
         // YouTube면 Data API를 1순위로 시도한다 - 성공하면 아래 스크래핑을 통째로
         // 건너뛴다. 실패(키 없음·videoId 파싱 불가·쿼터 초과·설명 하한 미달)하면
         // null이라 그대로 기존 스크래핑 경로로 떨어진다. 자세한 경위는

@@ -182,6 +182,18 @@ class FeedParserTest {
         assertEquals(5000, entries[0].content!!.length)
     }
 
+    // 봇은 이 제목을 그대로 글 제목으로 쓴다(FeedItemProcessor)
+    @Test
+    fun `RSS와 Atom의 긴 제목을 300자로 줄이고 말줄임표를 붙인다`() {
+        val title = "가".repeat(301)
+        val rss = "<rss><channel><item><title>$title</title><link>https://example.com/1</link></item></channel></rss>"
+        val atom = "<feed><entry><title>$title</title><link href=\"https://example.com/2\"/></entry></feed>"
+
+        val expected = "가".repeat(299) + "…"
+        assertEquals(expected, parser.parse(rss).single().title)
+        assertEquals(expected, parser.parse(atom).single().title)
+    }
+
     @Test
     fun `본문 엘리먼트가 없으면 content는 null이다`() {
         val rss =
