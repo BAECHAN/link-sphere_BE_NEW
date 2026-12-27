@@ -1,5 +1,6 @@
 package com.example.linksphere.domain.post
 
+import com.example.linksphere.domain.linkpreview.PageContentFailure
 import com.example.linksphere.domain.linkpreview.UrlMetadataExtractor
 import com.example.linksphere.global.exception.InvalidUrlException
 import com.example.linksphere.global.job.JobPublisher
@@ -10,7 +11,6 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.event.TransactionPhase
 import org.springframework.transaction.event.TransactionalEventListener
 import java.io.IOException
-import java.net.SocketTimeoutException
 import java.net.URI
 import java.security.MessageDigest
 import java.util.UUID
@@ -47,7 +47,7 @@ class OGThumbnailService(
         // Mastodon 미디어 첨부 상한(LIMIT)과 같다. 실측 최대 원본 4.8MB를 덮는다
         private const val MAX_SOURCE_BYTES = 8 * 1024 * 1024
 
-        // 원본 받기 한도(UrlMetadataExtractor.safeConnectImage, Jsoup timeout - 조금씩 흘리는 서버면 더 걸릴 수 있다). 8MB도 여유 있게 받는 값이다
+        // 원본 받기 한도(UrlMetadataExtractor.safeConnectImage, 넘어간 주소와 본문까지 합친 시간). 8MB도 여유 있게 받는 값이다
         private const val FETCH_TIMEOUT_MILLIS = 10_000
 
         // 이름에 원본 주소 해시가 들어가 원본이 바뀌면 이름도 바뀐다 - 한 번 올린 이름의 내용은 바뀌지 않는다
@@ -145,10 +145,9 @@ class OGThumbnailService(
                 urlMetadataExtractor.safeConnectImage(ogImage, MAX_SOURCE_BYTES + 1, FETCH_TIMEOUT_MILLIS)
             } catch (e: InvalidUrlException) {
                 return Fetched.Failed("url-rejected")
-            } catch (e: SocketTimeoutException) {
-                return Fetched.Failed("timeout")
             } catch (e: IOException) {
-                return Fetched.Failed("fetch-error")
+                // 시간 초과는 응답이 시작되기 전과 본문을 받는 중에 예외 종류가 달라, 두 가지를 함께 아는 분류를 쓴다
+                return Fetched.Failed(if (PageContentFailure.from(e) == PageContentFailure.SITE_TIMEOUT) "timeout" else "fetch-error")
             } catch (e: IllegalStateException) {
                 // 리다이렉트가 너무 많거나 Location이 없다(UrlMetadataExtractor.followValidatedRedirects)
                 return Fetched.Failed("redirect-error")

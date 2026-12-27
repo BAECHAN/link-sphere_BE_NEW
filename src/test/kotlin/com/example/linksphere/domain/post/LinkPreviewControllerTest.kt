@@ -6,6 +6,8 @@ import com.example.linksphere.global.ratelimit.RateLimitService
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.doThrow
 import org.mockito.Mockito.inOrder
+import org.mockito.Mockito.never
+import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.Mockito.`when`
 import org.springframework.beans.factory.annotation.Autowired
@@ -58,6 +60,7 @@ class LinkPreviewControllerTest {
             .andExpect(jsonPath("$.data.ogImage").value("https://example.com/og.png"))
 
         val order = inOrder(rateLimitService, postService)
+        order.verify(rateLimitService).consume("link-preview-burst:member:$MEMBER_ID", 5, Duration.ofMinutes(1))
         order.verify(rateLimitService).consume("link-preview:member:$MEMBER_ID", 60, Duration.ofHours(1))
         order.verify(postService).previewLink(UUID.fromString(MEMBER_ID), url)
     }
@@ -73,6 +76,22 @@ class LinkPreviewControllerTest {
             .andExpect(jsonPath("$.code").value("RATE_LIMIT_EXCEEDED"))
             .andExpect(header().string("Retry-After", "120"))
 
+        verifyNoInteractions(postService)
+    }
+
+    // 1분 한도에 막힌 시도가 한 시간 몫까지 쓰면, 잠깐 몰아 쓴 회원이 한 시간 내내 막힐 수 있다
+    @Test
+    @WithMockUser(username = MEMBER_ID)
+    fun `previewLink는 1분 한도를 넘으면 한 시간 몫을 쓰지 않고 429를 준다`() {
+        doThrow(RateLimitExceededException("Too many requests", retryAfterSeconds = 30))
+            .`when`(rateLimitService).consume("link-preview-burst:member:$MEMBER_ID", 5, Duration.ofMinutes(1))
+
+        mockMvc.perform(get("/link-preview").param("url", "https://example.com/preview"))
+            .andExpect(status().isTooManyRequests)
+            .andExpect(jsonPath("$.code").value("RATE_LIMIT_EXCEEDED"))
+            .andExpect(header().string("Retry-After", "30"))
+
+        verify(rateLimitService, never()).consume("link-preview:member:$MEMBER_ID", 60, Duration.ofHours(1))
         verifyNoInteractions(postService)
     }
 

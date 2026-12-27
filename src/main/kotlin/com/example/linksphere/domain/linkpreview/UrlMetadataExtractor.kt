@@ -9,9 +9,11 @@ import org.springframework.stereotype.Component
 import tools.jackson.databind.DeserializationFeature
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.ObjectMapper
+import java.net.SocketTimeoutException
 import java.net.URI
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
+import java.time.Duration
 
 private const val USER_AGENT =
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
@@ -22,6 +24,11 @@ private const val USER_AGENT =
 // 지금처럼 영어를 받게 한다.
 private const val ACCEPT_LANGUAGE = "ko-KR,ko;q=0.9,en-US;q=0.8,en;q=0.7"
 private const val MAX_REDIRECTS = 5
+
+// safeConnect의 시간 한도. 사이트를 읽는 동안 Lambda 동시 실행 자리(계정 전체 10개) 하나를 쓰므로, 주소를 여러 번 넘기거나 천천히
+// 답하는 사이트가 오래 붙잡지 못하게 합친 한도를 따로 둔다(2026-12-27 사용자 결정, docs/plans/2026-12-27-link-fetch-deadline.md).
+private const val REQUEST_TIMEOUT_MILLIS = 5_000
+private const val TOTAL_TIMEOUT_MILLIS = 10_000
 
 // og 이미지 원본을 받을 때(safeConnectImage). JDK ImageIO가 읽는 형식만 적는다
 private const val IMAGE_ACCEPT = "image/jpeg,image/png,image/gif;q=0.9,*/*;q=0.5"
@@ -332,14 +339,20 @@ class UrlMetadataExtractor(
      * Jsoup의 자동 리다이렉트를 끄고 직접 따라가면서, 매 홉마다 SafeUrlValidator로 재검증한다.
      * 공개 URL이 응답에서 사설 IP로 리다이렉트하는 SSRF 우회를 막기 위함이다.
      *
+     * 요청 하나는 [REQUEST_TIMEOUT_MILLIS], 넘어간 주소까지 합치면 [TOTAL_TIMEOUT_MILLIS]까지만 기다린다. 본문을 받는 시간도 든다.
+     *
      * FeedParser가 RSS/Atom 피드를 가져올 때도 이 검증된 로직을 그대로 재사용한다.
      */
-    fun safeConnect(url: String): org.jsoup.Connection.Response = followValidatedRedirects(url, ::applyLocaleOverride) { currentUrl ->
+    fun safeConnect(url: String): org.jsoup.Connection.Response = followValidatedRedirects(
+        url,
+        TOTAL_TIMEOUT_MILLIS,
+        ::applyLocaleOverride,
+    ) { currentUrl, remainingMillis ->
         Jsoup.connect(currentUrl)
             .userAgent(USER_AGENT)
             .referrer("http://google.com")
             .header("Accept-Language", ACCEPT_LANGUAGE)
-            .timeout(5000)
+            .timeout(minOf(REQUEST_TIMEOUT_MILLIS, remainingMillis))
             // YouTube watch 페이지 HTML이 실측 1.3~1.4MB고, Jsoup 기본 상한 2MB는 여유가
             // 1.5배뿐인 데다, 넘어도 예외 없이 조용히 잘린다. 이 상한은 gzip 해제 후
             // 바이트에 적용된다.
@@ -360,20 +373,19 @@ class UrlMetadataExtractor(
     /**
      * og 이미지 원본을 받는다(사본 잡, domain/post/OGThumbnailService). [safeConnect]와 같은 홉별 재검증을 거치고, 이미지에 맞게
      * 본문 상한·시간 한도만 따로 준다 - [safeConnect]의 4MB 상한은 넘으면 조용히 잘려 이미지가 깨진다. 본문도 여기서 다 받는다:
-     * [timeoutMillis]는 Jsoup `timeout`이라 한 바이트씩 흘리는 서버도 끝없이 붙잡지 않는다. 다만 딱 그 시간에 끊기지는 않는다 -
-     * 1초 한도에 200ms마다 조금씩 보내는 서버는 2.9초에 끝났다(SafeConnectTest).
+     * [timeoutMillis]는 넘어간 주소와 본문까지 합친 한도라 한 바이트씩 흘리는 서버도 그 시간을 넘겨 붙잡지 못한다.
      *
      * 본문이 [maxBodyBytes]를 넘으면 그 길이에서 잘린다. 넘었는지는 호출하는 쪽이 상한+1을 넘겨 길이로 가린다. 언어 접두어
      * 강제([applyLocaleOverride])는 HTML 페이지용이라 하지 않는다.
      */
     fun safeConnectImage(url: String, maxBodyBytes: Int, timeoutMillis: Int): org.jsoup.Connection.Response {
         val response =
-            followValidatedRedirects(url, { it }) { currentUrl ->
+            followValidatedRedirects(url, timeoutMillis, { it }) { currentUrl, remainingMillis ->
                 Jsoup.connect(currentUrl)
                     .userAgent(USER_AGENT)
                     // 형식을 고르는 CDN이 WebP·AVIF(JDK가 읽지 못한다)를 주지 않게 읽을 수 있는 형식을 먼저 적는다
                     .header("Accept", IMAGE_ACCEPT)
-                    .timeout(timeoutMillis)
+                    .timeout(remainingMillis)
                     .maxBodySize(maxBodyBytes)
                     .followRedirects(false)
                     .ignoreContentType(true)
@@ -388,19 +400,29 @@ class UrlMetadataExtractor(
 
     /**
      * Jsoup의 자동 리다이렉트를 끄고([execute]가 `followRedirects(false)`로 요청한다) 직접 따라가면서, 매 홉마다 SafeUrlValidator로
-     * 재검증한다. [rewrite]는 매 홉(최초 요청 포함)의 주소를 검증 전에 바꾼다.
+     * 재검증한다. [rewrite]는 매 홉(최초 요청 포함)의 주소를 검증 전에 바꾼다. [totalTimeoutMillis]는 모든 홉을 합친 한도이고,
+     * [execute]는 그중 남은 시간을 받는다. 주소를 IP로 바꾸는 시간(validate)도 세지만 도중에 끊지는 못한다.
      */
     private inline fun followValidatedRedirects(
         url: String,
+        totalTimeoutMillis: Int,
         rewrite: (String) -> String,
-        execute: (String) -> org.jsoup.Connection.Response,
+        execute: (String, Int) -> org.jsoup.Connection.Response,
     ): org.jsoup.Connection.Response {
+        val startedAt = System.nanoTime()
         var currentUrl = url
         var hop = 0
         while (true) {
             currentUrl = rewrite(currentUrl)
             safeUrlValidator.validate(currentUrl)
-            val response = execute(currentUrl)
+            val remainingMillis = totalTimeoutMillis - Duration.ofNanos(System.nanoTime() - startedAt).toMillis().toInt()
+
+            // Jsoup은 timeout 0을 "제한 없음"으로 읽는다
+            if (remainingMillis <= 0) {
+                throw SocketTimeoutException("Total timeout ${totalTimeoutMillis}ms exceeded: $url")
+            }
+
+            val response = execute(currentUrl, remainingMillis)
 
             if (response.statusCode() !in 300..399) return response
 
@@ -435,8 +457,8 @@ class UrlMetadataExtractor(
         val encodedUrl = URLEncoder.encode(url, StandardCharsets.UTF_8)
         val oembedUrl = "https://www.youtube.com/oembed?url=$encodedUrl&format=json"
         // 타임아웃을 안 주면 Jsoup 기본값 30초다 - 등록 요청 경로에서 그만큼 매달릴 수 있어
-        // safeConnect와 같은 5초로 맞춘다.
-        val json = Jsoup.connect(oembedUrl).ignoreContentType(true).timeout(5000).execute().body()
+        // safeConnect의 요청 하나와 같은 5초로 맞춘다. safeConnect의 합친 한도 밖이다(상대가 YouTube뿐이다).
+        val json = Jsoup.connect(oembedUrl).ignoreContentType(true).timeout(REQUEST_TIMEOUT_MILLIS).execute().body()
         val node = jsonReader.readTree(json)
         mapOf(
             "title" to (node.get("title")?.asString("") ?: ""),

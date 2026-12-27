@@ -22,6 +22,7 @@ import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.net.InetSocketAddress
 import java.net.URI
+import java.net.http.HttpTimeoutException
 import java.security.MessageDigest
 import java.util.Random
 import java.util.UUID
@@ -157,6 +158,16 @@ class OGThumbnailServiceTest {
         assertEquals(OGThumbnailResult.NotStored("url-rejected"), service().createThumbnail(postId, ogImage))
         assertEquals(1, requests.get())
         assertEquals(emptyList<FakeThumbnailStorage.Put>(), storage.puts)
+    }
+
+    // 응답이 시작되기 전에 시간이 다 되면 본문을 받다 끊길 때(SocketTimeoutException)와 예외 종류가 다르다. 이유는 같게 남아야 한다
+    @Test
+    fun `응답이 시작되기 전에 시간이 다 되어도 이유를 timeout으로 남긴다`() {
+        val slowExtractor = mock(UrlMetadataExtractor::class.java) { throw HttpTimeoutException("request timed out") }
+        val service = OGThumbnailService(postRepository, slowExtractor, storage, jobPublisher)
+
+        assertEquals(OGThumbnailResult.NotStored("timeout"), service.createThumbnail(postId, "https://example.com/og.png"))
+        verifyNoInteractions(postRepository)
     }
 
     @Test

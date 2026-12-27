@@ -1,3 +1,4 @@
+import org.gradle.kotlin.dsl.support.serviceOf
 import java.util.jar.JarFile
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
@@ -38,7 +39,24 @@ val shadowAppendedFiles = listOf(
 // 로컬 개발에서만 쓰는 Firebase 서비스 계정 키 파일(git 제외). 운영은 키 없이 인증한다(docs/DEPLOY.md 4-2).
 val firebaseKeyFile = "firebase-service-account.json"
 
+// jsoup은 연결 코드가 두 벌이다. Java 11부터 쓰는 새 코드(java.net.http)는 timeout이 요청 하나의 전체 시간이고, 기본 코드
+// (HttpURLConnection)는 읽을 때마다 다시 세서 천천히 답하는 사이트를 훨씬 오래 기다린다. 새 코드는 META-INF/versions/11에 있는데 fat JAR은
+// 그 폴더를 뺀다(아래 exclude). jsoup은 이 클래스를 이름으로 찾아 있으면 쓰므로, 필요한 클래스만 JAR 루트에 옮겨 담는다.
+val extractJsoupVersionedClasses = tasks.register<Sync>("extractJsoupVersionedClasses") {
+    description = "jsoup의 Java 11용 연결 클래스를 fat JAR 루트에 담을 수 있게 풀어 둔다."
+    val runtimeClasspath = configurations.named("productionRuntimeClasspath")
+    val archives = project.serviceOf<ArchiveOperations>()
+
+    from(runtimeClasspath.map { files -> files.filter { it.name.startsWith("jsoup-") }.map { archives.zipTree(it) } }) {
+        include("META-INF/versions/11/org/**")
+        eachFile { path = path.removePrefix("META-INF/versions/11/") }
+        includeEmptyDirs = false
+    }
+    into(layout.buildDirectory.dir("jsoup-versioned"))
+}
+
 tasks.withType<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar> {
+    from(extractJsoupVersionedClasses)
     archiveClassifier.set("all")
     manifest {
         attributes["Main-Class"] = "com.example.linksphere.LinkSphereBeApplicationKt"
@@ -102,10 +120,11 @@ tasks.withType<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar> {
 // - META-INF/services/**와 shadowAppendedFiles가 의존성 JAR들의 같은 파일 줄(주석·빈 줄 제외)을 모두 담았다
 // - Multi-Release 속성이 없다(addMultiReleaseAttribute = false)
 // - META-INF/versions/ 아래 파일이 없다(위 속성을 꺼서 쓰지 않는데 압축을 풀면 약 11MB다)
+// - jsoup의 버전별 클래스가 JAR 루트에 있다(위 extractJsoupVersionedClasses. 빠져도 오류 없이 시간 제한만 느슨해진다)
 // - Netty 클래스가 없다(아래 firebase-admin의 exclude. 쓰지 않는데 압축을 풀면 약 7MB다)
 // - Firebase 서비스 계정 키 파일이 없다(운영은 키 없이 인증한다. JAR을 받을 수 있는 사람이 키까지 얻지 않게 한다)
 tasks.register("verifyShadowJar") {
-    description = "shadowJar가 만든 JAR의 중복 항목·병합 파일·Multi-Release 속성·버전별 클래스·Netty·Firebase 키 파일을 확인한다."
+    description = "shadowJar가 만든 JAR의 중복 항목·병합 파일·Multi-Release 속성·버전별 클래스·jsoup 새 연결 클래스·Netty·Firebase 키 파일을 확인한다."
     group = "verification"
     val fatJar = tasks.named<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>("shadowJar").flatMap { it.archiveFile }
     val dependencyJars: FileCollection = configurations.productionRuntimeClasspath.get()
@@ -127,6 +146,17 @@ tasks.register("verifyShadowJar") {
                 zip.entries().asSequence().filter { isMergedEntry(it.name) }.forEach { entry ->
                     expected.getOrPut(entry.name) { mutableSetOf() }.addAll(meaningfulLines(zip, entry))
                 }
+            }
+        }
+
+        // 버전별 클래스의 루트 경로 → 내용. 11이 아닌 버전 폴더가 생겨도 여기서 어긋나 드러난다
+        val jsoupClasses = mutableMapOf<String, ByteArray>()
+
+        dependencyJars.filter { it.name.startsWith("jsoup-") }.forEach { jar ->
+            ZipFile(jar).use { zip ->
+                zip.entries().asSequence()
+                    .filter { !it.isDirectory && it.name.matches(Regex("META-INF/versions/\\d+/org/.+")) }
+                    .forEach { jsoupClasses["org/" + it.name.substringAfter("/org/")] = zip.getInputStream(it).readBytes() }
             }
         }
 
@@ -156,6 +186,19 @@ tasks.register("verifyShadowJar") {
                 problems += "META-INF/versions/ 아래에 쓰지 않는 파일이 ${versioned}개 있다"
             }
 
+            if (jsoupClasses.isEmpty()) {
+                problems += "jsoup JAR에서 버전별 클래스를 찾지 못했다(구성이 바뀌었으면 시간 제한이 그대로인지 다시 확인한다)"
+            }
+
+            val missingJsoup =
+                jsoupClasses.filterNot { (name, bytes) ->
+                    jar.getJarEntry(name)?.let { jar.getInputStream(it).readBytes().contentEquals(bytes) } ?: false
+                }.keys
+
+            if (missingJsoup.isNotEmpty()) {
+                problems += "jsoup의 버전별 클래스 ${missingJsoup.size}개가 루트에 없거나 다르다(예: ${missingJsoup.first()})"
+            }
+
             val netty = jar.entries().asSequence().count { it.name.startsWith("io/netty/") && !it.isDirectory }
 
             if (netty > 0) {
@@ -171,7 +214,7 @@ tasks.register("verifyShadowJar") {
             throw GradleException("Shadow JAR 검사 실패 ${problems.size}건:\n" + problems.joinToString("\n"))
         }
 
-        logger.lifecycle("Shadow JAR 검사 통과: 병합 파일 ${expected.size}개, 중복 항목 없음, Multi-Release 없음, 버전별 클래스 없음, Netty 없음, Firebase 키 파일 없음")
+        logger.lifecycle("Shadow JAR 검사 통과: 병합 파일 ${expected.size}개, 중복 항목 없음, Multi-Release 없음, 버전별 클래스 없음, jsoup 새 연결 클래스 ${jsoupClasses.size}개, Netty 없음, Firebase 키 파일 없음")
     }
 }
 

@@ -16,10 +16,12 @@ import org.mockito.Mockito.mock
 import org.mockito.Mockito.spy
 import org.mockito.Mockito.`when`
 import tools.jackson.databind.ObjectMapper
+import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.SocketTimeoutException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * safeConnect가 실제로 보내는 요청 헤더를 검증한다. 로컬 HttpServer를 띄우고 붙어서, 목이 아니라
@@ -87,6 +89,33 @@ class SafeConnectTest {
         assertThrows(SocketTimeoutException::class.java) {
             extractor.safeConnectImage(baseUrl, maxBodyBytes = 1024, timeoutMillis = 1000).bodyAsBytes()
         }
+    }
+
+    // 요청마다 시간을 새로 주면 주소를 여러 번 넘기는 사이트가 그 배수만큼 붙잡는다. 요청 하나(400ms)는 한도(1초) 안이고 넷을 합치면 넘는다
+    @Test
+    @Timeout(10, unit = TimeUnit.SECONDS)
+    fun `safeConnectImage의 시간 한도는 넘어간 주소까지 합친 값이다`() {
+        val requests = AtomicInteger()
+        val baseUrl =
+            startServer { exchange ->
+                Thread.sleep(400)
+
+                if (requests.incrementAndGet() < 4) {
+                    exchange.responseHeaders.add("Location", "/next")
+                    exchange.sendResponseHeaders(302, -1)
+                } else {
+                    exchange.sendResponseHeaders(200, -1)
+                }
+
+                exchange.close()
+            }
+
+        val error =
+            assertThrows(IOException::class.java) {
+                extractor().safeConnectImage(baseUrl, maxBodyBytes = 1024, timeoutMillis = 1000)
+            }
+
+        assertEquals(PageContentFailure.SITE_TIMEOUT, PageContentFailure.from(error))
     }
 
     // safeConnect의 4MB 상한처럼 넘으면 조용히 잘린다 - 호출하는 쪽이 상한+1을 넘겨 "넘었는지"를 길이로 가린다

@@ -8,7 +8,7 @@
 > **읽고 나면**: 사본이 언제 생기고 지워지는지 말할 수 있고, 크기·상한 값을 바꾸거나 사본이 없는 글의 이유를 로그로 찾고, 기존 글
 > 소급을 다시 돌릴 수 있다(§8).
 >
-> **마지막 검토**: 2026-12-26 (§1 그림, §5-1, §5-3만 고침 — 유튜브 그림은 사본을 만들지 않음. 줄 번호도 맞춤). 2026-12-24 (줄 번호만 고침). 2026-12-23 (`PostRepository.kt`·`PostWriteProcessor.kt`·`PostDTO.kt` 줄 번호만 고침). 2026-12-21 (받는 함수의 이름 `onPostOGImageChanged`와 `PostDTO.kt` 줄 번호만 고침). 2026-12-20 (`application.yml`·`UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-12-19 (`PostService.kt` 줄 번호만 고침). 2026-12-17 (`PostService.kt`·`UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-12-16 (흐름 그림의 클래스 이름과 `PostWriteProcessor.kt`·`PostService.kt`·`PostRepository.kt` 줄 번호만 고침). 2026-12-15 (§10 본문 미리 읽기 설명과 §8의 `UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-11-26 (원본보다 작을 때만 사본을 두는 규칙, 2026-11-25 운영 소급 결과)
+> **마지막 검토**: 2026-12-27 (받는 시간 한도가 넘어간 주소까지 합친 값이 된 것에 맞춰 상수 표, §10, §11과 줄 번호만 고침). 2026-12-26 (§1 그림, §5-1, §5-3만 고침 — 유튜브 그림은 사본을 만들지 않음. 줄 번호도 맞춤). 2026-12-24 (줄 번호만 고침). 2026-12-23 (`PostRepository.kt`·`PostWriteProcessor.kt`·`PostDTO.kt` 줄 번호만 고침). 2026-12-21 (받는 함수의 이름 `onPostOGImageChanged`와 `PostDTO.kt` 줄 번호만 고침). 2026-12-20 (`application.yml`·`UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-12-19 (`PostService.kt` 줄 번호만 고침). 2026-12-17 (`PostService.kt`·`UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-12-16 (흐름 그림의 클래스 이름과 `PostWriteProcessor.kt`·`PostService.kt`·`PostRepository.kt` 줄 번호만 고침). 2026-12-15 (§10 본문 미리 읽기 설명과 §8의 `UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-11-26 (원본보다 작을 때만 사본을 두는 규칙, 2026-11-25 운영 소급 결과)
 
 ## 1. 쉬운 설명
 
@@ -174,7 +174,7 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
 | 픽셀 수 상한 5천만 | `OGThumbnailResizer.kt:34`(`MAX_PIXELS`) |
 | JPEG 품질 0.8 | `OGThumbnailResizer.kt:36`(`JPEG_QUALITY`) |
 | 원본 상한 8MB | `OGThumbnailService.kt:48`(`MAX_SOURCE_BYTES`) |
-| 원본 받기 한도 10초(Jsoup `timeout`, 조금씩 흘리는 서버면 더 걸릴 수 있다 §10) | `OGThumbnailService.kt:51`(`FETCH_TIMEOUT_MILLIS`) |
+| 원본 받기 한도 10초(넘어간 주소와 본문까지 합친 시간 §10) | `OGThumbnailService.kt:51`(`FETCH_TIMEOUT_MILLIS`) |
 | 사본 캐시 헤더 `public, max-age=31536000, immutable` | `OGThumbnailService.kt:54`(`CACHE_CONTROL`) |
 | S3 호출 한도 10초 | `S3ThumbnailStorage.kt:48`(`apiCallTimeout`) |
 | 저장 구현·버킷·리전·접두어·공개 주소 | `application.yml:106-116`(`app.og-thumbnail`), 운영의 `s3`는 `LambdaHandler.kt:103` |
@@ -204,7 +204,7 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
 | 커밋 뒤 옛 사본 지우기·잡 맡기기 | `domain/post/OGThumbnailService.kt:70`(`onPostOGImageChanged`) | 예 |
 | 잡 처리기 | `domain/post/OGThumbnailJobHandler.kt` | 예 |
 | 받기·줄이기·크기 비교·저장·조건부 UPDATE | `domain/post/OGThumbnailService.kt:84`(`createThumbnail`), `:120`(크기 비교), `:142`(`fetch`) | 예 |
-| 안전 연결(이미지용) | `domain/linkpreview/UrlMetadataExtractor.kt:369`(`safeConnectImage`), `:390`(리다이렉트 검증 루프) | 예 |
+| 안전 연결(이미지용) | `domain/linkpreview/UrlMetadataExtractor.kt:381`(`safeConnectImage`), `:406`(리다이렉트 검증 루프) | 예 |
 | 줄이기·형식 | `domain/post/OGThumbnailResizer.kt:44`(`resize`) | 예 |
 | 저장 | `global/storage/ThumbnailStorage.kt`, `infra/aws/S3ThumbnailStorage.kt` | 예 |
 | 조회·갱신 쿼리 | `domain/post/PostRepository.kt:237-257` | 예 |
@@ -253,9 +253,11 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
 
 ## 10. 시행착오
 
-- **Jsoup 한도는 정확히 그 시간에 끊지 않는다**: 한도 1초에 200ms마다 조금씩 보내는 서버를 붙이면 2.9초 만에 `SocketTimeoutException`으로
-  끝났다(`SafeConnectTest`). 끝없이 붙잡히지는 않지만 한도보다 늦을 수 있다. 소급 마감(90초)과 Lambda 타임아웃(120초) 사이의 여유는
-  이 점을 안고 있다(§11).
+- **받는 시간 한도가 로컬과 운영에서 달랐다**(2026-12-27에 고침): jsoup 1.24.1은 연결 코드가 두 벌이고, 요청 전체의 시간을 재는 새 코드는
+  JAR의 버전별 폴더에 있다. 운영 JAR은 그 폴더를 빼서 읽을 때마다 시간을 다시 세는 옛 코드로 돌았다. 지금은 새 코드를 JAR 루트에 담고
+  ([DEPLOY.md](./DEPLOY.md) "jsoup의 버전별 클래스만 루트에 담는 이유"), 넘어간 주소까지 합친 시간을 센다. 주소를 IP로 바꾸는 시간은 세지만
+  도중에 끊지는 못한다. 시간 초과 예외는 응답이 시작되기 전이면 `HttpTimeoutException`, 본문을 받는 중이면 `SocketTimeoutException`이라
+  `PageContentFailure.from`으로 함께 `timeout`에 넣는다.
 - **본문을 읽다 난 입출력 오류는 감싸져 나온다**: Jsoup은 응답 본문을 읽는 중 난 `IOException`을 `UncheckedIOException`으로 감싼다.
   그러면 `timeout`·`fetch-error`로 나눌 수 없어, `safeConnectImage`가 감싸지 않고 던지는 `readFully()`로 본문을 미리 읽는다. 처음에는
   `bufferUp()`으로 읽고 감싼 것을 벗겼는데, Jsoup 1.24.1이 그 메서드를 없애 바꿨다(#236).
@@ -266,7 +268,7 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
 
 ## 11. 남은 것
 
-- **마지막 한 건이 최악이면 120초를 넘을 수 있다**: 마감 직전에 시작한 글이 받기(10초, 실제로는 더 길 수 있음 §10) + 줄이기 + 올리기
+- **마지막 한 건이 최악이면 120초를 넘을 수 있다**: 마감 직전에 시작한 글이 받기(10초) + 줄이기 + 올리기
   (10초) + 늦은 잡 지우기(10초)를 모두 꽉 채우면 Lambda 타임아웃에 걸린다. 그러면 요약 로그가 없다 — 같은 cursor로 다시 부르면 이미
   사본이 생긴 글은 조회에서 빠지므로 이어서 처리된다. 2026-11-25 운영 소급(8번 호출)에서는 일어나지 않았다.
 - **EXIF 방향을 반영하지 않는다**: 휴대폰 사진처럼 EXIF 회전값이 있는 JPEG는 사본이 원본과 다르게 누워 보일 수 있다. og 이미지에서 본
