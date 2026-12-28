@@ -11,7 +11,9 @@ import java.util.UUID
 @Component
 class UploadedImageUrls(@Value("\${app.image-upload.public-base-url}") private val baseUrl: String) {
 
-    private val idInText = Regex(Regex.escape(baseUrl) + "([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})")
+    // www나 http로 적어도 같은 파일이 열린다. 우리가 주는 주소는 아니지만 회원이 본문에서 고쳐 적을 수 있다
+    private val idInText = Regex("https?://(?:www\\.)?" + Regex.escape(baseUrl.substringAfter("://")) + "([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})")
+    private val imageUrl = Regex(idInText.pattern + "(?:_\\d+)?\\.webp")
 
     fun urlOf(id: UUID): String = "$baseUrl$id.webp"
 
@@ -20,4 +22,7 @@ class UploadedImageUrls(@Value("\${app.image-upload.public-base-url}") private v
 
     /** 글에 든 이미지 id. 주소 뒤에 다른 글자가 붙었거나 크기별 사본(`_800`)의 주소여도 찾는다. */
     fun idsIn(text: String): List<UUID> = idInText.findAll(text).map { UUID.fromString(it.groupValues[1]) }.toList()
+
+    /** 이미지 하나의 주소인가. 크기별 사본의 주소도 맞고, 다른 글자와 붙어 있으면 아니다. */
+    fun isImageUrl(url: String): Boolean = imageUrl.matches(url)
 }

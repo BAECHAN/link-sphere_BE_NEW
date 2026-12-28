@@ -13,7 +13,13 @@ import java.util.UUID
 
 internal val URL_REGEX = Regex("""https?://\S+""")
 
-/** 댓글 본문에 든 이미지 파일을 지워도 되는지 판단하고 지운다. 다른 댓글이나 회원 아바타가 쓰는 파일은 남긴다. */
+/** 댓글 본문을 글자와 우리가 올린 이미지 주소로 나눈 것. */
+data class CommentContent(val text: String, val imageUrls: List<String>)
+
+/**
+ * 댓글 본문에 든 이미지 파일을 지워도 되는지 판단하고 지운다. 다른 댓글이나 회원 아바타가 쓰는 파일은 남긴다. 운영자가 댓글을 완전히 지울
+ * 때만 모두 지운다(deleteAllImages).
+ */
 @Service
 @Transactional(readOnly = true)
 class CommentImageService(
@@ -42,11 +48,25 @@ class CommentImageService(
     }
 
     /**
+     * 본문에 든 우리 이미지를 다른 댓글이나 회원 아바타가 써도 모두 지운다. 운영자가 불법촬영물을 완전히 지울 때만 쓴다
+     * (CommentModerationService.delete). 쓰던 곳에는 깨진 이미지가 남는다. 커밋 이후에 지우는 이유는 deleteUnusedImages와 같다.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    fun deleteAllImages(content: String) {
+        // 크기별 사본(`<id>_800.webp`)의 주소를 붙여 넣은 이미지까지 지운다. 화면의 "이미지 주소 복사"가 사본의 주소를 준다
+        val imageUrls = (extractManagedImageUrls(content) + uploadedImageUrls.idsIn(content).map(uploadedImageUrls::urlOf)).distinct()
+
+        if (imageUrls.isNotEmpty()) {
+            deleteImagesAfterCommit(imageUrls)
+        }
+    }
+
+    /**
      * 게시글이 지워지기 직전에 호출된다(CommentPostEventListener가 PostDeletingEvent를 듣는다). comments.post_id FK가 ON DELETE CASCADE라 DB에서는
      * 게시글과 함께 자동으로 지워지지만, 그 댓글들에 딸린 스토리지 이미지는 별도로
      * 정리해야 하므로 게시글이 실제로 삭제되기 전에 댓글 내용을 읽어 URL을 추출해둔다.
      * 실제 스토리지 삭제는 deleteUnusedImages와 동일한 이유로 커밋 이후로 미룬다 -
-     * 글 삭제(PostService.deletePost)가 실패해 롤백되면 게시글·댓글은
+     * 글 삭제(PostDeleteFlow)가 실패해 롤백되면 게시글·댓글은
      * DB에 그대로 남았는데 파일만 사라진 상태가 되는 걸 막는다.
      */
     fun deleteImagesForPost(postId: UUID) {
@@ -66,6 +86,17 @@ class CommentImageService(
 
     /** 우리가 올린 이미지의 주소인가. 검사를 거친 새 이미지(FE 버킷 uploads/)와 그 전에 올린 이미지(Supabase)가 함께 있다. */
     fun isManagedImage(url: String): Boolean = supabaseStorageClient.isManagedUrl(url) || uploadedImageUrls.idOf(url) != null
+
+    /**
+     * 관리자 화면이 사진을 바로 그리지 않고 링크로 보이게, 본문에서 우리 이미지 주소를 빼고 따로 준다. 다른 글자와 붙어 있거나 다른 주소에 든
+     * 것은 빼지 않는다 - 빼면 운영자가 그 글자를 보지 못한다.
+     */
+    fun separateImages(content: String): CommentContent {
+        val imageUrls = URL_REGEX.findAll(content).map { it.value }.filter { supabaseStorageClient.isImageUrl(it) || uploadedImageUrls.isImageUrl(it) }.toList()
+        val text = URL_REGEX.replace(content) { if (it.value in imageUrls) "" else it.value }
+
+        return CommentContent(text = text.trim(), imageUrls = imageUrls)
+    }
 
     private fun extractManagedImageUrls(content: String): List<String> = URL_REGEX.findAll(content)
         .map { it.value }

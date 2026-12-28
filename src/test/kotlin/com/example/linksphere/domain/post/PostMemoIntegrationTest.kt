@@ -46,6 +46,7 @@ import java.util.UUID
     CommentCountAdapter::class,
     CategoryService::class,
     MemberService::class,
+    PostDeleteFlow::class,
 )
 class PostMemoIntegrationTest {
 

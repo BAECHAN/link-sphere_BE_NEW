@@ -145,7 +145,7 @@ class SessionAuthenticationFilterTest {
 
     // 컨트롤러 @PreAuthorize("hasAuthority(...)")가 이 권한 목록으로 판정한다(MemberRole.permissions)
     @Test
-    fun `유효한 토큰이면 회원 역할의 권한을 authorities로 싣는다 - USER는 계정 권한 4종, DEMO는 없음`() {
+    fun `유효한 토큰이면 회원 역할의 권한을 authorities로 싣는다 - USER는 계정 권한 4종과 신고, DEMO는 없음`() {
         val request = MockHttpServletRequest()
         request.addHeader("X-Access-Token", "user-token")
         `when`(memberSessionService.checkAccessToken("user-token"))
@@ -154,7 +154,7 @@ class SessionAuthenticationFilterTest {
         filter.doFilter(request, MockHttpServletResponse(), filterChain)
 
         assertEquals(
-            setOf("ACCOUNT_PROFILE_UPDATE", "ACCOUNT_PASSWORD_CHANGE", "ACCOUNT_DELETE", "SESSION_LOGOUT_ALL"),
+            setOf("ACCOUNT_PROFILE_UPDATE", "ACCOUNT_PASSWORD_CHANGE", "ACCOUNT_DELETE", "SESSION_LOGOUT_ALL", "REPORT_CREATE"),
             SecurityContextHolder.getContext().authentication!!.authorities.map { it.authority }.toSet(),
         )
 

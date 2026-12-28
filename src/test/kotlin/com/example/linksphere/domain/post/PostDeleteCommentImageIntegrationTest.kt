@@ -2,6 +2,7 @@ package com.example.linksphere.domain.post
 
 import com.example.linksphere.domain.category.CategoryService
 import com.example.linksphere.domain.comment.CommentCountAdapter
+import com.example.linksphere.domain.comment.CommentDeleteFlow
 import com.example.linksphere.domain.comment.CommentImageService
 import com.example.linksphere.domain.comment.CommentPostEventListener
 import com.example.linksphere.domain.comment.CommentService
@@ -44,7 +45,7 @@ import java.util.UUID
  * 순서는 PostServiceTest가 본다.
  */
 @PostgresIntegrationTest
-@Import(PostService::class, PostWriteProcessor::class, PostAIAnalysisLogService::class, PostMemoService::class, PostSearchFlow::class, PostResponseAssembler::class, PostInteractionAdapter::class, CommentService::class, NotificationService::class, NotificationFinder::class, NotificationCommentAdapter::class, CommentImageService::class, MyCommentFinder::class, CommentCountAdapter::class, CommentPostEventListener::class, PostLookupService::class, PostLinkParser::class, UploadedImageUrls::class, CategoryService::class, MemberService::class)
+@Import(PostService::class, PostWriteProcessor::class, PostAIAnalysisLogService::class, PostMemoService::class, PostSearchFlow::class, PostResponseAssembler::class, PostInteractionAdapter::class, CommentService::class, NotificationService::class, NotificationFinder::class, NotificationCommentAdapter::class, CommentImageService::class, MyCommentFinder::class, CommentCountAdapter::class, CommentPostEventListener::class, PostLookupService::class, PostLinkParser::class, UploadedImageUrls::class, CategoryService::class, MemberService::class, PostDeleteFlow::class, CommentDeleteFlow::class)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class PostDeleteCommentImageIntegrationTest {
 

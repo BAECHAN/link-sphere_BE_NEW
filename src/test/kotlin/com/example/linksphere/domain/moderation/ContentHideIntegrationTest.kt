@@ -1,15 +1,11 @@
 package com.example.linksphere.domain.moderation
 
-import com.example.linksphere.domain.admin.AdminActionService
 import com.example.linksphere.domain.comment.CommentModerationService
-import com.example.linksphere.domain.member.MemberService
 import com.example.linksphere.domain.post.HideReason
-import com.example.linksphere.domain.post.PostLookupService
 import com.example.linksphere.domain.post.PostModerationService
-import com.example.linksphere.global.common.AdvisoryLock
+import com.example.linksphere.global.common.SupabaseStorageClient
 import com.example.linksphere.global.exception.CommentNotFoundException
 import com.example.linksphere.global.exception.PostNotFoundException
-import com.example.linksphere.support.PostgresIntegrationTest
 import jakarta.persistence.EntityManager
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
@@ -18,21 +14,15 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.test.context.bean.override.mockito.MockitoBean
+import java.sql.Timestamp
+import java.time.Duration
+import java.time.Instant
 import java.util.UUID
 
 /** 숨기고 되돌릴 때 글과 댓글의 칸, 숨긴 기록, 관리자 기록이 함께 바뀌는지 실제 Postgres로 본다. */
-@PostgresIntegrationTest
-@Import(
-    ContentHideService::class,
-    PostModerationService::class,
-    CommentModerationService::class,
-    PostLookupService::class,
-    MemberService::class,
-    AdminActionService::class,
-    AdvisoryLock::class,
-)
+@ModerationIntegrationTest
 class ContentHideIntegrationTest {
 
     @Autowired private lateinit var contentHideService: ContentHideService
@@ -44,6 +34,8 @@ class ContentHideIntegrationTest {
     @Autowired private lateinit var entityManager: EntityManager
 
     @Autowired private lateinit var jdbc: JdbcTemplate
+
+    @MockitoBean private lateinit var supabaseStorageClient: SupabaseStorageClient
 
     private val admin = UUID.randomUUID()
     private val author = UUID.randomUUID()
@@ -142,6 +134,49 @@ class ContentHideIntegrationTest {
         assertEquals(setOf(post), postModerationService.filterExistingIds(listOf(post, UUID.randomUUID())))
         assertEquals(setOf(comment), commentModerationService.filterExistingIds(listOf(comment, deleted, UUID.randomUUID())))
         assertEquals(emptySet<UUID>(), postModerationService.filterExistingIds(emptyList()) + commentModerationService.filterExistingIds(emptyList()))
+    }
+
+    // 회원에게는 숨겨져 있는 동안과 그 뒤 최대 1년이라고 알린다. 잡이 4일마다 돌아 360일로 둔다
+    @ParameterizedTest
+    @EnumSource(ModerationTarget::class)
+    fun `숨긴 기록은 되돌린 지 360일이 지났거나, 숨긴 지 360일이 지났고 대상이 없으면 지운다`(type: ModerationTarget) {
+        val now = Instant.now()
+        val over = Duration.ofDays(360).plusSeconds(1)
+        val under = Duration.ofDays(359)
+        val alive = { insertTarget(type, author) }
+        val gone = { UUID.randomUUID() }
+        val kept =
+            listOf(
+                insertHide(type, alive(), hiddenAt = now.minus(over)),
+                insertHide(type, alive(), hiddenAt = now.minus(over), restoredAt = now.minus(under)),
+                insertHide(type, gone(), hiddenAt = now.minus(under)),
+            )
+        insertHide(type, alive(), hiddenAt = now.minus(over), restoredAt = now.minus(over))
+        insertHide(type, gone(), hiddenAt = now.minus(over))
+        // 답글이 있어 자리만 남은 댓글도 지워진 것이다
+        if (type == ModerationTarget.COMMENT) {
+            insertHide(type, insertComment(author, deleted = true), hiddenAt = now.minus(over))
+        }
+
+        contentHideService.purgeExpired(now)
+        entityManager.flush()
+
+        assertEquals(kept.toSet(), jdbc.queryForList("SELECT id FROM content_hides", UUID::class.java).filterNotNull().toSet())
+    }
+
+    private fun insertHide(type: ModerationTarget, target: UUID, hiddenAt: Instant, restoredAt: Instant? = null): UUID {
+        val id = UUID.randomUUID()
+        jdbc.update(
+            "INSERT INTO content_hides (id, target_type, target_id, author_id, reason, created_at, restored_at) VALUES (?, ?, ?, ?, 'SPAM', ?, ?)",
+            id,
+            type.name,
+            target,
+            author,
+            Timestamp.from(hiddenAt),
+            restoredAt?.let(Timestamp::from),
+        )
+
+        return id
     }
 
     private fun hide(type: ModerationTarget, target: UUID, reason: HideReason, note: String? = null) {

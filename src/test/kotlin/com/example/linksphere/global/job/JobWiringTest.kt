@@ -1,6 +1,5 @@
 package com.example.linksphere.global.job
 
-import com.example.linksphere.domain.auth.AccountPurgeJobHandler
 import com.example.linksphere.domain.comment.CommentPostProcessEvent
 import com.example.linksphere.domain.comment.CommentPostProcessJobHandler
 import com.example.linksphere.domain.feed.FeedCrawlItem
@@ -14,6 +13,7 @@ import com.example.linksphere.domain.post.OGThumbnailJobHandler
 import com.example.linksphere.domain.post.PostContentCrawledEvent
 import com.example.linksphere.domain.post.PostReanalysisJobHandler
 import com.example.linksphere.domain.post.PostReanalysisRequestedEvent
+import com.example.linksphere.domain.purge.AccountPurgeJobHandler
 import com.example.linksphere.domain.upload.OrphanImageGCJobHandler
 import com.tngtech.archunit.core.importer.ClassFileImporter
 import com.tngtech.archunit.core.importer.ImportOption

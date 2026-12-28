@@ -11,6 +11,25 @@
 
 ### Added
 
+- `post` 회원이 글과 댓글을 신고하고 운영자가 보고 처리하는 API 추가
+  <details><summary>배경·구현</summary>
+
+  회원이 문제 있는 글이나 댓글을 보아도 알릴 길이 없었다. `POST /report`가 이유 아홉 가지와 설명을 받아, 신고할 때의 글자와 함께 저장한다.
+  이메일을 인증한 회원이 남의 글과 댓글을 하루 20건까지 신고하고, 같은 글은 처리될 때까지 한 번이다. 데모 계정은 신고할 수 없다.
+  `GET /report/pending`은 처리하지 않은 내 신고를 준다. 관리자는 `GET /admin/report`에서 같은 글의 신고를 카드 하나로 본다. 숨기면 그 글의 신고도
+  함께 닫히고, 그대로 두려면 `POST /admin/report/dismissal`로 신고만 닫는다. 불법촬영물이면 `DELETE /admin/post/{postId}`와
+  `DELETE /admin/comment/{commentId}`로 사진 파일까지 지우며 되돌릴 수 없다. 신고 목록을 열 때마다 관리자 접속 기록에 남긴다.
+
+  신고는 1년, 신고할 때의 글자는 90일이 지나면 지운다. 기한 없이 두던 숨긴 기록과 관리자 접속 기록도 1년쯤 지나면 지운다. 4일마다 도는 잡
+  `account-purge`가 함께 지우고, 잡의 이름과 AWS 설정은 그대로다. 매일 도는 백업은 숨긴 댓글의 사진을 더는 찾지 않는다. 화면은 관리자 사이트와 회원
+  사이트에서 따로 배포하므로 이 변경만으로 회원에게 달라지는 것은 없다. 결과를 회원에게 알리는 알림은 다음 PR에서 더한다. 구조와 운영자가 지킬 것은
+  `docs/CONTENT-MODERATION.md`, 계획은 `docs/plans/2026-12-26-report-and-hide.md`. (`ReportService.kt`(신규), `ReportAdminService.kt`(신규),
+  `ModerationTargetAssembler.kt`(신규), `ContentHideService.kt`, `PostDeleteFlow.kt`(신규), `CommentDeleteFlow.kt`(신규),
+  `CommentImageService.kt`, `AdminAccessLogService.kt`, `domain/purge/AccountPurgeJobHandler.kt`(`domain/auth`에서 옮김), `db-backup.yml`,
+  [PR #362](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/362))
+
+  </details>
+
 - `auth` 로그인·로그아웃과 막힌 요청을 앱 로그에 남김
   <details><summary>배경·구현</summary>
 
@@ -620,6 +639,10 @@
 
 ### Migration
 
+- DB: `db/migration/V34__create_content_reports.sql`, `V35__allow_report_actions.sql`, `V36__allow_report_view_access.sql`. 병합하면 배포가 승인을
+  기다린다. 신고를 저장할 표 하나를 만들고, `admin_actions`와 `admin_access_logs`가 받는 값을 넓힌다. 외래 키를 붙이는 동안 `members`를, 제약을 바꾸는
+  동안 관리자 표 둘을 잠깐 잠그고, 5초 안에 못 잠그면 실패로 끝난다. 실패한 파일은 통째로 취소되고 앞 파일은 남으니 다시 실행하면 이어서 돈다.
+  옛 코드는 새 표와 새 값을 쓰지 않아 그대로 동작하고, 코드만 되돌려도 된다. 되돌려 둔 동안에는 보관 기간이 지난 신고가 지워지지 않는다.
 - DB: `db/migration/V30__add_post_hidden_columns.sql`, `V31__add_comment_hidden_columns.sql`, `V32__create_content_hides.sql`,
   `V33__allow_content_hide_actions.sql`. 병합하면 배포가 승인을 기다린다. `posts`와 `comments`에 숨긴 이유와 쓴 사람에게도 가릴지를 적는 열을 두 개씩
   더하고, 숨긴 기록을 남길 표 하나를 만들고, `admin_actions`가 받는 값을 넓힌다. 표를 하나씩 잠깐 잠그고, 5초 안에 못 잠그면 실패로 끝난다.

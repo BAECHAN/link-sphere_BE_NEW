@@ -13,11 +13,12 @@ enum class MemberRole(val permissions: Set<Permission>, val sharedCredentials: B
             Permission.ACCOUNT_PASSWORD_CHANGE,
             Permission.ACCOUNT_DELETE,
             Permission.SESSION_LOGOUT_ALL,
+            Permission.REPORT_CREATE,
         ),
         sharedCredentials = false,
     ),
 
-    // README에 비밀번호를 공개하는 포트폴리오 데모 계정. 글·댓글은 쓸 수 있지만 계정 설정은 바꾸지 못한다. 비밀번호가
+    // README에 비밀번호를 공개하는 포트폴리오 데모 계정. 글·댓글은 쓸 수 있지만 계정 설정을 바꾸거나 신고하지 못한다. 비밀번호가
     // 공개라 로그인 실패로 이메일을 잠그지 않고(AuthService.login) 재설정 메일도 보내지 않는다(PasswordResetService).
     DEMO(emptySet(), sharedCredentials = true),
 

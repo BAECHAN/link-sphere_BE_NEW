@@ -10,9 +10,6 @@ import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 import java.util.UUID
 
-// 이보다 뒤쪽은 어차피 비어 있다. offset이 Int를 넘으면 Spring Data가 예외를 던진다
-private const val MAX_PAGE = 1_000_000
-
 // 글 주소(https://…/post/<id>)만 넣은 검색어
 private val POST_ADDRESS = Regex("""\S*/post/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:[/?#]\S*)?""", RegexOption.IGNORE_CASE)
 
@@ -43,7 +40,7 @@ class PostAdminService(
     ): PostAdminPageResponse {
         val listOpenedAt = openedAt ?: Instant.now()
         val stalledBefore = getStalledBefore()
-        val pageable = PageRequest.of(page.coerceIn(1, MAX_PAGE) - 1, Paging.coerceSize(size))
+        val pageable = PageRequest.of(Paging.coercePage(page) - 1, Paging.coerceSize(size))
         val keyword = query?.trim().orEmpty()
 
         val rows =

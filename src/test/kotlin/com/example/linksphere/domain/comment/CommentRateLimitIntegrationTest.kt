@@ -49,6 +49,7 @@ import java.util.UUID
     PostLinkParser::class,
     UploadedImageUrls::class,
     RateLimitService::class,
+    CommentDeleteFlow::class,
 )
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class CommentRateLimitIntegrationTest {

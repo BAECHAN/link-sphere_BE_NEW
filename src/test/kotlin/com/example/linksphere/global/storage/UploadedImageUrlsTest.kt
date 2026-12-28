@@ -23,6 +23,7 @@ class UploadedImageUrlsTest {
         strings = [
             "https://linksphere.click/uploads/0f8fad5b-d9cb-469f-a165-70867728950e_800.webp",
             "https://linksphere.click/uploads/0f8fad5b-d9cb-469f-a165-70867728950e.webp?a=1",
+            "https://www.linksphere.click/uploads/0f8fad5b-d9cb-469f-a165-70867728950e.webp",
             "https://linksphere.click/uploads/a.webp",
             "https://linksphere.click/post/0f8fad5b-d9cb-469f-a165-70867728950e",
             "https://evil.example/?u=https://linksphere.click/uploads/0f8fad5b-d9cb-469f-a165-70867728950e.webp",
@@ -37,5 +38,12 @@ class UploadedImageUrlsTest {
         val other = UUID.randomUUID()
 
         assertEquals(listOf(id, other), urls.idsIn("(${urls.urlOf(id)}), 그리고 https://linksphere.click/uploads/${other}_800.webp"))
+    }
+
+    // 같은 파일이 열리는 주소다. 회원이 본문에서 고쳐 적을 수 있다
+    @ParameterizedTest
+    @ValueSource(strings = ["https://www.linksphere.click/uploads/", "http://linksphere.click/uploads/"])
+    fun `글에서는 www나 http로 적은 주소에서도 id를 찾는다`(otherBaseUrl: String) {
+        assertEquals(listOf(id), urls.idsIn("$otherBaseUrl$id.webp"))
     }
 }

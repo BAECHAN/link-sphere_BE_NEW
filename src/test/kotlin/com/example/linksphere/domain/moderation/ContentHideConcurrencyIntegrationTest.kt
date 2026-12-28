@@ -1,27 +1,16 @@
 package com.example.linksphere.domain.moderation
 
-import com.example.linksphere.domain.admin.AdminActionService
-import com.example.linksphere.domain.comment.CommentImageService
-import com.example.linksphere.domain.comment.CommentModerationService
 import com.example.linksphere.domain.comment.CommentRepository
 import com.example.linksphere.domain.comment.CommentService
 import com.example.linksphere.domain.comment.MyCommentFinder
-import com.example.linksphere.domain.comment.NotificationCommentAdapter
-import com.example.linksphere.domain.member.MemberService
-import com.example.linksphere.domain.notification.NotificationFinder
-import com.example.linksphere.domain.notification.NotificationService
 import com.example.linksphere.domain.post.HideReason
 import com.example.linksphere.domain.post.PostLinkParser
-import com.example.linksphere.domain.post.PostLookupService
-import com.example.linksphere.domain.post.PostModerationService
 import com.example.linksphere.domain.post.PostRepository
-import com.example.linksphere.global.common.AdvisoryLock
 import com.example.linksphere.global.common.SupabaseStorageClient
 import com.example.linksphere.global.exception.CommentNotFoundException
+import com.example.linksphere.global.exception.PostHiddenException
 import com.example.linksphere.global.exception.PostNotFoundException
 import com.example.linksphere.global.ratelimit.RateLimitService
-import com.example.linksphere.global.storage.UploadedImageUrls
-import com.example.linksphere.support.PostgresIntegrationTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -46,34 +35,22 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 
 /**
- * 숨기기가 다른 요청과 겹쳐도 숨김이 풀리지 않고, 어느 쪽도 뜻밖에 실패하지 않는지 실제 Postgres로 본다. 먼저 시작한 요청이 커밋하기 전에
+ * 숨기기와 신고가 다른 요청과 겹쳐도 숨김이 풀리거나 처리 전인 신고가 남지 않고, 어느 쪽도 뜻밖에 실패하지 않는지 실제 Postgres로 본다. 먼저 시작한 요청이 커밋하기 전에
  * 다른 스레드에서 겹치는 요청을 보내고, 끝나거나 잠금을 기다리기 시작하면 먼저 시작한 쪽을 커밋한다. 두 커밋이 실제로 겹쳐야 하므로
  * 테스트 트랜잭션 밖에서 돌고 끝나면 지운다(CommentDeleteConcurrencyIntegrationTest와 같은 방식).
  */
-@PostgresIntegrationTest
-@Import(
-    ContentHideService::class,
-    PostModerationService::class,
-    CommentModerationService::class,
-    AdminActionService::class,
-    AdvisoryLock::class,
-    CommentService::class,
-    CommentImageService::class,
-    MyCommentFinder::class,
-    NotificationService::class,
-    NotificationFinder::class,
-    NotificationCommentAdapter::class,
-    PostLookupService::class,
-    PostLinkParser::class,
-    UploadedImageUrls::class,
-    MemberService::class,
-)
+@ModerationIntegrationTest
+@Import(CommentService::class, MyCommentFinder::class, PostLinkParser::class)
 @TestPropertySource(properties = ["app.frontend.url=https://linksphere.click"])
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Timeout(30)
 class ContentHideConcurrencyIntegrationTest {
 
     @Autowired private lateinit var contentHideService: ContentHideService
+
+    @Autowired private lateinit var reportService: ReportService
+
+    @Autowired private lateinit var reportAdminService: ReportAdminService
 
     @Autowired private lateinit var commentService: CommentService
 
@@ -91,12 +68,13 @@ class ContentHideConcurrencyIntegrationTest {
 
     private val admin = UUID.randomUUID()
     private val author = UUID.randomUUID()
+    private val reporter = UUID.randomUUID()
     private val post = UUID.randomUUID()
     private val comment = UUID.randomUUID()
 
     @BeforeEach
     fun seed() {
-        mapOf(admin to "ADMIN", author to "USER").forEach { (id, role) ->
+        mapOf(admin to "ADMIN", author to "USER", reporter to "USER").forEach { (id, role) ->
             jdbc.update("INSERT INTO members (id, email, nickname, role, email_verified) VALUES (?, ?, ?, ?, true)", id, "$id@example.com", id.toString(), role)
         }
         jdbc.update("INSERT INTO posts (id, user_id, url, title) VALUES (?, ?, 'https://example.com', '처음 제목')", post, author)
@@ -105,9 +83,10 @@ class ContentHideConcurrencyIntegrationTest {
 
     @AfterEach
     fun cleanUp() {
+        jdbc.update("DELETE FROM content_reports WHERE author_id = ?", author)
         jdbc.update("DELETE FROM content_hides WHERE author_id = ?", author)
         jdbc.update("DELETE FROM admin_actions WHERE actor_id = ?", admin)
-        jdbc.update("DELETE FROM members WHERE id IN (?, ?)", admin, author)
+        jdbc.update("DELETE FROM members WHERE id IN (?, ?, ?)", admin, author, reporter)
     }
 
     @ParameterizedTest
@@ -233,6 +212,64 @@ class ContentHideConcurrencyIntegrationTest {
         assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM comments WHERE id = ?", Int::class.java, comment))
     }
 
+    @ParameterizedTest
+    @EnumSource(ModerationTarget::class)
+    fun `신고하는 사이 숨기면 그 신고까지 닫힌다`(type: ModerationTarget) {
+        val target = targetOf(type)
+
+        val failure = overlap({ report(type, target) }) { hide(type, target) }
+
+        assertNull(failure)
+        assertEquals(listOf("HIDDEN"), resolutionsOf(target))
+    }
+
+    // 앞의 숨기기가 끝나기 전에는 아직 보이는 글이다 - 대상을 잠그지 않으면 신고가 저장돼 처리 전으로 남는다
+    @ParameterizedTest
+    @EnumSource(ModerationTarget::class)
+    fun `숨기는 사이 신고하면 볼 수 없는 것으로 답하고 신고가 남지 않는다`(type: ModerationTarget) {
+        val target = targetOf(type)
+
+        val failure = overlap({ hide(type, target) }) { report(type, target) }
+
+        assertEquals(if (type == ModerationTarget.POST) PostHiddenException::class else CommentNotFoundException::class, failure?.let { it::class })
+        assertEquals(emptyList<String>(), resolutionsOf(target))
+    }
+
+    @ParameterizedTest
+    @EnumSource(ModerationTarget::class)
+    fun `완전히 지우는 사이 신고하면 없는 것으로 답하고 신고가 남지 않는다`(type: ModerationTarget) {
+        val target = targetOf(type)
+
+        val failure = overlap({ contentHideService.delete(admin, type, target) }) { report(type, target) }
+
+        assertEquals(if (type == ModerationTarget.POST) PostNotFoundException::class else CommentNotFoundException::class, failure?.let { it::class })
+        assertEquals(emptyList<String>(), resolutionsOf(target))
+    }
+
+    @Test
+    fun `같은 신고를 두 번 함께 보내도 한 건이고 둘 다 성공한다`() {
+        val failure = overlap({ report(ModerationTarget.POST, post) }) { report(ModerationTarget.POST, post) }
+
+        assertNull(failure)
+        assertEquals(listOf("처리 전"), resolutionsOf(post))
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = [true, false])
+    fun `두 탭에서 숨기기와 문제없음을 함께 누르면 먼저 누른 쪽의 결과로 한 번만 닫힌다`(hideFirst: Boolean) {
+        report(ModerationTarget.POST, post)
+        val reportIds = jdbc.queryForList("SELECT id FROM content_reports WHERE target_id = ?", UUID::class.java, post).filterNotNull()
+        val hide = { hide(ModerationTarget.POST, post) }
+        val dismiss = { reportAdminService.dismiss(admin, reportIds) }
+
+        val failure = if (hideFirst) overlap(hide, dismiss) else overlap(dismiss, hide)
+
+        assertNull(failure)
+        assertEquals(listOf(if (hideFirst) "HIDDEN" else "NO_VIOLATION"), resolutionsOf(post))
+        assertEquals("SPAM", hiddenReasonOf(ModerationTarget.POST, post))
+        assertEquals(if (hideFirst) 1 else 2, actionCountOf(post))
+    }
+
     /** first의 트랜잭션이 끝나기 전에 second를 다른 스레드에서 보낸다. second가 던진 예외를 돌려주고, 성공했으면 null이다. */
     private fun overlap(first: () -> Unit, second: () -> Unit): Throwable? {
         lateinit var overlapping: CompletableFuture<Void>
@@ -251,6 +288,12 @@ class ContentHideConcurrencyIntegrationTest {
             Thread.sleep(20)
         }
     }
+
+    private fun targetOf(type: ModerationTarget): UUID = if (type == ModerationTarget.POST) post else comment
+
+    private fun report(type: ModerationTarget, target: UUID) = reportService.report(reporter, ReportRequest(type, target, ReportReason.SPAM))
+
+    private fun resolutionsOf(target: UUID): List<String> = jdbc.queryForList("SELECT coalesce(resolution, '처리 전') FROM content_reports WHERE target_id = ?", String::class.java, target).filterNotNull()
 
     private fun hide(type: ModerationTarget, target: UUID, reason: HideReason = HideReason.SPAM) = contentHideService.hide(admin, type, target, ContentHideRequest(reason))
 

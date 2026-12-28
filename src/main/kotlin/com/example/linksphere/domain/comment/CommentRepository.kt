@@ -1,5 +1,6 @@
 package com.example.linksphere.domain.comment
 
+import com.example.linksphere.domain.post.HideReason
 import jakarta.persistence.LockModeType
 import org.springframework.data.domain.Limit
 import org.springframework.data.jpa.repository.JpaRepository
@@ -14,6 +15,17 @@ import java.util.UUID
 interface PostCommentCount {
     val postId: UUID
     val count: Long
+}
+
+// 신고된 댓글의 지금 상태(CommentModerationService.findStates)
+interface CommentStateRow {
+    val id: UUID
+    val postId: UUID
+    val content: String
+
+    // isDeleted로 두지 않는 이유는 PostAdminRow.privatePost와 같다
+    val deleted: Boolean
+    val hiddenReason: HideReason?
 }
 
 // 댓글과 저장해 둔 링크 카드(findYoutubeLinkCards)
@@ -156,7 +168,7 @@ interface CommentRepository : JpaRepository<TableComment, UUID> {
     )
     fun updateHidden(@Param("id") id: UUID, @Param("reason") reason: String, @Param("hiddenFromAuthor") hiddenFromAuthor: Boolean): Int
 
-    // 지운 댓글도 비운다 - 답글이 있어 자리만 남길 때 CommentService.deleteComment가 부른다
+    // 지운 댓글도 비운다 - 답글이 있어 자리만 남길 때 CommentDeleteFlow가 부른다
     @Modifying
     @Query(value = "UPDATE comments SET hidden_reason = NULL, hidden_from_author = false WHERE id = :id AND hidden_reason IS NOT NULL", nativeQuery = true)
     fun clearHidden(@Param("id") id: UUID): Int
@@ -167,6 +179,12 @@ interface CommentRepository : JpaRepository<TableComment, UUID> {
 
     @Query("SELECT c.id FROM TableComment c WHERE c.id IN :ids AND c.isDeleted = false")
     fun findExistingIds(@Param("ids") ids: Collection<UUID>): Set<UUID>
+
+    @Query(
+        "SELECT c.id AS id, c.postId AS postId, c.content AS content, c.isDeleted AS deleted, c.hiddenReason AS hiddenReason " +
+            "FROM TableComment c WHERE c.id IN :ids",
+    )
+    fun findStates(@Param("ids") ids: Collection<UUID>): List<CommentStateRow>
 
     // 유튜브 정보를 새로 확인할 링크 카드(CommentVideoRefreshService). 아직 크롤링하지 않은 댓글(제목 null)은 뒷일이 채운다.
     // 영상 주소가 맞는지는 부르는 쪽이 주소를 풀어 본다
