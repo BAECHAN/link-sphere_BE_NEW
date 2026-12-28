@@ -22,8 +22,8 @@ import java.util.UUID
 class PostLookupService(private val postRepository: PostRepository) {
 
     /**
-     * 글이 있고 viewerId가 볼 수 있는지 확인한 뒤 작성자 id를 돌려준다. 없거나 볼 수 없으면 둘 다 PostNotFoundException이다 -
-     * 남의 비공개 글은 존재 자체를 숨긴다(PostVisibility). viewerId가 null이면 비로그인이다.
+     * 글이 있고 viewerId가 볼 수 있는지 확인한 뒤 작성자 id를 돌려준다. 없는 글과 남의 비공개 글은 똑같이 PostNotFoundException이고(존재
+     * 자체를 숨긴다), 운영자가 숨긴 글은 PostHiddenException이다(PostVisibility). viewerId가 null이면 비로그인이다.
      */
     fun requireVisible(postId: UUID, viewerId: UUID?): UUID {
         val post = postRepository.findByIdOrNull(postId) ?: throw PostNotFoundException(postId)

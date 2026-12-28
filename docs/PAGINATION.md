@@ -6,7 +6,7 @@
 >
 > **읽고 나면**: 어떤 목록에서 cursor가 이득인지 수치로 말할 수 있고, 새 정렬을 추가하거나 cursor 형식을 바꿀 수 있으며, 실험을 다시 돌리거나 조건을 바꿔 잴 수 있다.
 >
-> **마지막 검토**: 2026-12-29 (줄 번호만 고침). 2026-12-24 (§5.1에 관리자 글 목록의 정렬을 더함). 같은 날 앞서 (`PostService.kt`·`PostController.kt` 줄 번호만 고침). 같은 날 앞서 (§5.1에 관리자가 다시 맡긴 글을 목록에 남기는 방법을 더함). 같은 날 앞서 (§5.1의 그림과 표에서 지운 관리자의 AI 상태 목록을 뺌). 같은 날 앞서 (§5.1에 쪽 번호로 읽는 관리자 글 목록을 더함). 2026-12-23 (`PostController.kt` 줄 번호만 고침). 같은 날 앞서 (§5.1의 그림과 표에 관리자의 AI 상태 목록을 더함). 2026-12-21 (§5.1의 그림과 표 두 개에 알림 목록을 더하고 `CommentService.kt` 줄 번호를 고침). 같은 날 앞서 (`CommentService.kt`의 줄 번호만 고침). 2026-12-20 (Spring Boot 4 이동: Hibernate 버전과 `GeminiClient.kt` 줄 번호만 고침). 2026-12-19 (글 목록 코드의 줄 번호만 고침 — 피드 조회의 인자를 묶음). 같은 날 앞서 (§5.1과 §8의 북마크 줄 번호만 고침). 같은 날 앞서 (§5.1 내 댓글 행과 설명만 고침 — 내 댓글을 읽는 반복문을 `MyCommentFinder`로 옮김). 2026-12-17 (`PostService.kt`·`CommentService.kt`·`PostSearchQuery.kt` 줄 번호만 고침). 2026-12-16 (`PostService.kt`·`PostController.kt`·`CommentRepository.kt` 줄 번호만 고침). 2026-12-16 (`GeminiClient.kt` 줄 번호만 고침). 2026-11-15 (`PostService.kt` 줄 번호만 고침). 2026-11-12 (Phase 4 옛 경로 제거와 운영 확인, `page` 400 코드 제거 반영). 2026-11-05 (Phase 3 FE 전환 반영)
+> **마지막 검토**: 2026-12-29 (`PostService.kt`·`PostController.kt`·`CommentService.kt` 줄 번호만 고침). 같은 날 앞서 (줄 번호만 고침). 2026-12-24 (§5.1에 관리자 글 목록의 정렬을 더함). 같은 날 앞서 (`PostService.kt`·`PostController.kt` 줄 번호만 고침). 같은 날 앞서 (§5.1에 관리자가 다시 맡긴 글을 목록에 남기는 방법을 더함). 같은 날 앞서 (§5.1의 그림과 표에서 지운 관리자의 AI 상태 목록을 뺌). 같은 날 앞서 (§5.1에 쪽 번호로 읽는 관리자 글 목록을 더함). 2026-12-23 (`PostController.kt` 줄 번호만 고침). 같은 날 앞서 (§5.1의 그림과 표에 관리자의 AI 상태 목록을 더함). 2026-12-21 (§5.1의 그림과 표 두 개에 알림 목록을 더하고 `CommentService.kt` 줄 번호를 고침). 같은 날 앞서 (`CommentService.kt`의 줄 번호만 고침). 2026-12-20 (Spring Boot 4 이동: Hibernate 버전과 `GeminiClient.kt` 줄 번호만 고침). 2026-12-19 (글 목록 코드의 줄 번호만 고침 — 피드 조회의 인자를 묶음). 같은 날 앞서 (§5.1과 §8의 북마크 줄 번호만 고침). 같은 날 앞서 (§5.1 내 댓글 행과 설명만 고침 — 내 댓글을 읽는 반복문을 `MyCommentFinder`로 옮김). 2026-12-17 (`PostService.kt`·`CommentService.kt`·`PostSearchQuery.kt` 줄 번호만 고침). 2026-12-16 (`PostService.kt`·`PostController.kt`·`CommentRepository.kt` 줄 번호만 고침). 2026-12-16 (`GeminiClient.kt` 줄 번호만 고침). 2026-11-15 (`PostService.kt` 줄 번호만 고침). 2026-11-12 (Phase 4 옛 경로 제거와 운영 확인, `page` 400 코드 제거 반영). 2026-11-05 (Phase 3 FE 전환 반영)
 
 ## 1. 쉬운 설명
 
@@ -97,9 +97,9 @@ flowchart TD
 
 | 목록 | cursor 경로 | Phase 4에서 지운 옛 경로 |
 | --- | --- | --- |
-| 피드·검색 | [`PostRepositoryImpl.kt:17`](../src/main/kotlin/com/example/linksphere/domain/post/PostRepositoryImpl.kt#L17) `findPostsAfter`, [`PostService.kt:126`](../src/main/kotlin/com/example/linksphere/domain/post/PostService.kt#L126) | `findPosts`, `getAllPosts` |
+| 피드·검색 | [`PostRepositoryImpl.kt:17`](../src/main/kotlin/com/example/linksphere/domain/post/PostRepositoryImpl.kt#L17) `findPostsAfter`, [`PostService.kt:129`](../src/main/kotlin/com/example/linksphere/domain/post/PostService.kt#L129) | `findPosts`, `getAllPosts` |
 | 북마크 | [`BookmarkedPostFinder.kt:39`](../src/main/kotlin/com/example/linksphere/domain/interaction/BookmarkedPostFinder.kt#L39) `findAfter`(북마크는 [`BookmarkRepositoryImpl.kt:20`](../src/main/kotlin/com/example/linksphere/domain/interaction/BookmarkRepositoryImpl.kt#L20) `findBookmarkKeysAfter`, 글 쪽 정렬 키는 [`PostRepositoryImpl.kt:57`](../src/main/kotlin/com/example/linksphere/domain/post/PostRepositoryImpl.kt#L57) `rankVisibleAmong`), [`BookmarkFolderService.kt:217`](../src/main/kotlin/com/example/linksphere/domain/interaction/BookmarkFolderService.kt#L217) | `findBookmarkedPosts`, `getBookmarkedPosts` |
-| 내 댓글 | [`MyCommentFinder.kt:30`](../src/main/kotlin/com/example/linksphere/domain/comment/MyCommentFinder.kt#L30) `findAfter`(댓글은 [`CommentRepository.kt:52`](../src/main/kotlin/com/example/linksphere/domain/comment/CommentRepository.kt#L52) `findMyCommentsFirst`·`findMyCommentsAfter`), [`CommentService.kt:139`](../src/main/kotlin/com/example/linksphere/domain/comment/CommentService.kt#L139) | `findMyComments`, `getMyComments` |
+| 내 댓글 | [`MyCommentFinder.kt:30`](../src/main/kotlin/com/example/linksphere/domain/comment/MyCommentFinder.kt#L30) `findAfter`(댓글은 [`CommentRepository.kt:52`](../src/main/kotlin/com/example/linksphere/domain/comment/CommentRepository.kt#L52) `findMyCommentsFirst`·`findMyCommentsAfter`), [`CommentService.kt:143`](../src/main/kotlin/com/example/linksphere/domain/comment/CommentService.kt#L143) | `findMyComments`, `getMyComments` |
 | 알림 | [`NotificationFinder.kt:24`](../src/main/kotlin/com/example/linksphere/domain/notification/NotificationFinder.kt#L24) `findAfter`, [`NotificationService.kt:65`](../src/main/kotlin/com/example/linksphere/domain/notification/NotificationService.kt#L65) | 없음(2026-12-21에 cursor로 새로 만듦) |
 
 **관리자 사이트의 글 목록(`GET /admin/post`)만 offset이다**(2026-12-24, [계획](plans/2026-12-23-post-management.md)). 화면이 이어 붙이는 목록이 아니라 쪽 번호라서 원하는 쪽으로 바로 가야 하는데, cursor로는 못 한다. 대가는 §9.4의 빈틈이다. 보는 사이 회원이 글을 올리거나 지우거나, 목록을 열기 전에 맡긴 분석이 끝나 상태가 바뀌면 다음 쪽에서 그 수만큼 겹치거나 빠질 수 있다. 관리자 한 명이 쓰고 글이 495건(2026-12-23)이라 받아들였다. 관리자가 글을 다시 맡겨서 생기는 빈틈은 막는다([계획](plans/2026-12-24-post-management-paging.md)). 맡긴 글은 상태가 바뀌어 걸러 보던 목록에서 빠지므로, 한 쪽 10건을 맡기면 다음 쪽에서 10건을 건너뛰었다. 응답에 목록을 연 시각 `openedAt`을 싣고, 화면이 다른 쪽을 읽을 때 그대로 돌려보내면 그 뒤에 맡긴 글을 조건에 더한다. 순서는 `sort`로 고른다(올린 날·마지막 분석의 최신순과 오래된순, [계획](plans/2026-12-24-post-management-sort.md)). 분석순에서는 맡긴 글의 분석 시각이 바뀌어 자리를 옮기므로, `openedAt` 뒤에 맡긴 글을 맨 앞에 두어 뒤쪽 글의 자리가 당겨지지 않게 한다. 쪽마다 전체 수를 세고 색인도 따로 없으니 글이 수만 건이 되면 다시 잰다.
@@ -196,7 +196,7 @@ flowchart TD
 
 | 값 | 현재 | 위치 |
 | --- | --- | --- |
-| 쪽 크기 기본값 | 10 | [`PostController.kt:98`](../src/main/kotlin/com/example/linksphere/domain/post/PostController.kt#L98) |
+| 쪽 크기 기본값 | 10 | [`PostController.kt:99`](../src/main/kotlin/com/example/linksphere/domain/post/PostController.kt#L99) |
 | 쪽 크기 상한 | 50 | [`Paging.kt:12`](../src/main/kotlin/com/example/linksphere/global/common/Paging.kt#L12) |
 | 임베딩 호출 제한 | IP당 10분 60회. `semantic=false` cursor면 쓰지 않음 | [`PostController.kt:37-38`](../src/main/kotlin/com/example/linksphere/domain/post/PostController.kt#L37-L38) |
 | 점수 키 단위 | 10,000(소수 넷째 자리까지 본다) | [`PostSearchQuery.kt:62`](../src/main/kotlin/com/example/linksphere/domain/post/PostSearchQuery.kt#L62) |
@@ -219,7 +219,7 @@ flowchart TD
 | "이 키 다음부터" 조건식 | [`SeekPredicate.kt`](../src/main/kotlin/com/example/linksphere/global/common/SeekPredicate.kt) |
 | WHERE 형태·파생 테이블 형태 조회 | [`KeysetQuery.kt`](../src/main/kotlin/com/example/linksphere/global/common/KeysetQuery.kt) |
 | 정렬별 키 구성 | [`PostRepositoryCustom.kt:59`](../src/main/kotlin/com/example/linksphere/domain/post/PostRepositoryCustom.kt#L59) `PostListSort`, [`BookmarkRepositoryCustom.kt:36`](../src/main/kotlin/com/example/linksphere/domain/interaction/BookmarkRepositoryCustom.kt#L36) `BookmarkListSort` |
-| 검색 상태 이어 가기 | [`PostService.kt:126`](../src/main/kotlin/com/example/linksphere/domain/post/PostService.kt#L126), [`BookmarkFolderService.kt:217`](../src/main/kotlin/com/example/linksphere/domain/interaction/BookmarkFolderService.kt#L217). 공통 흐름은 [`PostSearchFlow.kt:36`](../src/main/kotlin/com/example/linksphere/domain/post/PostSearchFlow.kt#L36) |
+| 검색 상태 이어 가기 | [`PostService.kt:129`](../src/main/kotlin/com/example/linksphere/domain/post/PostService.kt#L129), [`BookmarkFolderService.kt:217`](../src/main/kotlin/com/example/linksphere/domain/interaction/BookmarkFolderService.kt#L217). 공통 흐름은 [`PostSearchFlow.kt:36`](../src/main/kotlin/com/example/linksphere/domain/post/PostSearchFlow.kt#L36) |
 | 끝까지 읽기·SQL 형태 테스트 | [`CursorPaginationIntegrationTest.kt`](../src/test/kotlin/com/example/linksphere/domain/post/CursorPaginationIntegrationTest.kt) |
 
 | 하고 싶은 일 | 방법 | 재배포 |

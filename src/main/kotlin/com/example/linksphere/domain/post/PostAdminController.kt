@@ -26,6 +26,7 @@ class PostAdminController(private val postAdminService: PostAdminService) {
             "글(SUMMARIZED_ON_UPLOAD)을 뺀다. query 는 글 주소, 제목, 원문 링크, 닉네임으로 찾는다. ids(최대 50개)를 주면 다른 조건과 상관없이 그 글들만 준다. " +
             "다른 쪽을 읽을 때 응답의 openedAt 을 그대로 보내면, 그 뒤에 다시 맡긴 글은 상태가 바뀌어도 목록에 남아 쪽이 밀리지 않는다. 분석순에서는 그 글들이 맨 앞에 온다. query 와 함께 주면 분석순의 순서에만 쓴다. " +
             "counts 는 조건과 상관없는 상태별 전체 수다. analysisLogs 는 그 글을 분석할 때마다의 기록이고 최신부터다. 다른 회원의 비공개 글은 글 주소로만 찾아지고 title·url·nickname 이 null 이다. " +
+            "hiddenReason 은 운영자가 숨긴 이유이고 숨기지 않은 글은 null 이다. " +
             "실패: 403 ACCESS_DENIED(관리자 사이트의 관리자 로그인이 아님) · 400 INVALID_INPUT(ids 가 50개를 넘음) · 400 INVALID_PATH_VARIABLE(모르는 status·sort 나 잘못된 형식)",
     )
     @PreAuthorize("hasAuthority('ADMIN_POST_VIEW')")

@@ -331,6 +331,7 @@ class PostAdminIntegrationTest {
     fun `다른 회원의 비공개 글은 글 주소로만 찾아지고 제목, 링크, 닉네임을 싣지 않는다`() {
         val hidden = insertPost("FAILED", owner = other, isPrivate = true, title = "비밀 $tag", url = "https://secret.example.com/$tag")
         insertLog(hidden, "FAILED", "UPLOAD")
+        jdbc.update("UPDATE posts SET hidden_reason = 'SPAM' WHERE id = ?", hidden)
         val mine = insertPost("FAILED", isPrivate = true, title = "내 비밀 $tag", url = "https://mine.example.com/$tag")
         val public = insertPost("FAILED", owner = other, title = "공개 $tag", url = "https://public.example.com/$tag")
 
@@ -350,6 +351,8 @@ class PostAdminIntegrationTest {
             assertNull(it.nickname)
             // 기록은 결과와 시각만 있어 가리지 않는다(사용자 결정)
             assertEquals(listOf(PostAdminStatus.FAILED), it.analysisLogs.map { log -> log.status })
+            // 숨긴 뒤 비공개로 바뀐 글도 되돌릴 수 있게 숨긴 이유는 가리지 않는다
+            assertEquals(HideReason.SPAM, it.hiddenReason)
         }
 
         val own = postAdminService.getPostsByIds(admin, listOf(mine)).content.single()

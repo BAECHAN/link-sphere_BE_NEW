@@ -16,4 +16,6 @@ enum class Permission(val adminSiteOnly: Boolean = false) {
     ADMIN_AI_ANALYSIS_RETRY(adminSiteOnly = true), // POST /admin/post/ai-analysis
     ADMIN_FEED_VIEW(adminSiteOnly = true), // GET /admin/feed
     ADMIN_FEED_MANAGE(adminSiteOnly = true), // /admin/feed 의 나머지(출처 확인·추가·수정·켜고 끄기·삭제, 봇의 관심사)
+    ADMIN_REPORT_VIEW(adminSiteOnly = true), // 신고와 이의 조회. 쓰는 엔드포인트는 신고 기능과 함께 생긴다(docs/plans/2026-12-26-report-and-hide.md Phase 2)
+    ADMIN_REPORT_MANAGE(adminSiteOnly = true), // PUT·DELETE /admin/post/{postId}/hide, /admin/comment/{commentId}/hide
 }

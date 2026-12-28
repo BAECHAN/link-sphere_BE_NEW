@@ -69,6 +69,14 @@ class TablePost(
     // 바꾸고, 다르면 회원이 직접 쓴 제목이라 두고 본다. 유튜브 영상이 아니면 둘 다 null이다
     @Column(name = "video_title", columnDefinition = "text") var videoTitle: String? = null,
     @Column(name = "video_checked_at") var videoCheckedAt: Instant? = null,
+    // 운영자가 숨긴 이유(null이면 숨기지 않은 글)와, 글쓴이에게도 보이지 않게 하는지. 누가 볼 수 있는지는 PostVisibility가 정한다.
+    // 쓰기는 PostRepository의 네이티브 UPDATE로만 한다 - embedding과 같은 이유로 insertable/updatable=false다: 글을 읽어 둔
+    // 채 save하는 경로가 그 사이 숨긴 글을 옛 값(null)으로 풀지 않는다.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "hidden_reason", length = 20, insertable = false, updatable = false)
+    val hiddenReason: HideReason? = null,
+    @Column(name = "hidden_from_author", nullable = false, insertable = false, updatable = false)
+    val hiddenFromAuthor: Boolean = false,
 ) {
     /** 본문을 읽지 못해 분석할 수 없음을 이유와 함께 남긴다. */
     fun markWithoutContent(metadata: UrlMetadata) {

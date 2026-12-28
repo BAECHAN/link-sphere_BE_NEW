@@ -4,8 +4,10 @@ import com.example.linksphere.domain.admin.AdminAccessType
 import com.example.linksphere.domain.admin.AdminActionTarget
 import com.example.linksphere.domain.admin.AdminActionType
 import com.example.linksphere.domain.member.MemberRole
+import com.example.linksphere.domain.moderation.ModerationTarget
 import com.example.linksphere.domain.post.AIStatus
 import com.example.linksphere.domain.post.AIStatusReason
+import com.example.linksphere.domain.post.HideReason
 import com.example.linksphere.domain.post.PostAIAnalysisTrigger
 import com.example.linksphere.support.PostgresIntegrationTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -140,6 +142,22 @@ class DBCatalogRulesIntegrationTest {
             allowedValues("admin_access_logs", "admin_access_logs_event_check"),
             "admin_access_logs_event_check를 새 번호의 SQL 파일에서 고친다",
         )
+    }
+
+    // 숨긴 이유는 세 표에 함께 저장한다. 한 곳이라도 값이 모자라면 그 이유로는 숨길 수 없다
+    @Test
+    fun `숨긴 기록의 제약이 허용하는 값은 enum과 같다`() {
+        val expected =
+            listOf(
+                Triple("posts", "posts_hidden_reason_check", HideReason.entries),
+                Triple("comments", "comments_hidden_reason_check", HideReason.entries),
+                Triple("content_hides", "content_hides_reason_check", HideReason.entries),
+                Triple("content_hides", "content_hides_target_type_check", ModerationTarget.entries),
+            )
+
+        expected.forEach { (table, constraint, entries) ->
+            assertEquals(entries.map { it.name }.toSet(), allowedValues(table, constraint), "$constraint 를 새 번호의 SQL 파일에서 고친다")
+        }
     }
 
     // Flyway는 실행 기록을 두는 flyway 스키마를 search_path 맨 앞에 넣는다(11.7.2 PostgreSQLConnection.changeCurrentSchemaTo).

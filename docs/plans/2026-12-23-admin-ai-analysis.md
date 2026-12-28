@@ -16,6 +16,7 @@
 - 계획에 없던 변경(보강): 문서 동기화 — `ACCOUNT-DELETION.md`, `DATA-PROTECTION.md`, `DEPLOY.md`, `OG-THUMBNAIL.md`, `PAGINATION.md`
 - 대체됨: Phase 2·3은 link-sphere-admin [`docs/plans/2026-12-23-admin-site.md`](https://github.com/BAECHAN/link-sphere-admin/blob/main/docs/plans/2026-12-23-admin-site.md)(#340)가 대신한다 — 화면을 이 앱의 `/admin`이 아니라 `admin.linksphere.click`의 별도 앱으로 만들고, 평소 쓰는 계정 대신 전용 관리자 계정을 쓴다
 - 대체됨: "한 번에 최대 10건"은 [`2026-12-24-post-page-size-and-bulk-retry.md`](2026-12-24-post-page-size-and-bulk-retry.md)(#352)에서 50건으로 늘렸다. 새 글을 시작하지 않는 기준도 15초에서 60초로 바꿨다
+- 남은 것 중 끝난 것: 회원 정보를 보는 기능보다 먼저 하기로 한 고시의 접근 권한·접속기록 조항 확인은 [`2026-12-26-report-and-hide.md`](2026-12-26-report-and-hide.md)(#359)를 세우며 했다. 관리자 권한을 준 내역을 남기는 자리는 [`DATA-PROTECTION.md`](../DATA-PROTECTION.md) §5-4다
 
 <!-- plan-result:end -->
 

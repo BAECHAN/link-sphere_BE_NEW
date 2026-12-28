@@ -62,6 +62,7 @@ class PostWriteProcessor(
 
         // 키를 먼저 본다 - 같은 키의 요청이 먼저 끝났으면 그 글이 곧 이 요청의 결과다. 아래 시간 창에 걸려 409가 되면 안 된다.
         postRepository.findByUserIdAndIdempotencyKey(userId, idempotencyKey)?.let {
+            PostVisibility.requireVisible(it, userId, it.id!!)
             return postResponseAssembler.toResponse(it, userId)
         }
 
@@ -285,6 +286,8 @@ class PostWriteProcessor(
     private fun TablePost?.requireOwnedBy(userId: UUID, id: UUID): TablePost {
         val post = this ?: throw PostNotFoundException(id)
         if (post.userId != userId) throw ForbiddenException("You are not the owner of this post")
+        // 글쓴이에게도 숨긴 글(TablePost.hiddenFromAuthor)은 고칠 수 없다 - 응답에 글 전체가 실려, 조회만 막으면 이 길로 읽힌다
+        PostVisibility.requireVisible(post, userId, id)
 
         return post
     }

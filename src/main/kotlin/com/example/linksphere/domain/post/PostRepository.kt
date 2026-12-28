@@ -46,6 +46,7 @@ interface PostAdminRow {
 
     // isPrivate로 두면 getter가 isPrivate()라 Spring Data가 별칭 private을 찾아 null이 된다
     val privatePost: Boolean
+    val hiddenReason: HideReason?
     val status: PostAdminStatus
     val reason: AIStatusReason?
     val contentLength: Int?
@@ -76,7 +77,7 @@ private const val ADMIN_STATUS =
         "ELSE 'SUMMARY_MISSING' END)"
 
 private const val SELECT_ADMIN_ROW =
-    "SELECT p.id AS id, p.userId AS userId, p.url AS url, p.title AS title, p.isPrivate AS privatePost, $ADMIN_STATUS AS status, " +
+    "SELECT p.id AS id, p.userId AS userId, p.url AS url, p.title AS title, p.isPrivate AS privatePost, p.hiddenReason AS hiddenReason, $ADMIN_STATUS AS status, " +
         "p.aiStatusReason AS reason, p.aiContentLength AS contentLength, CASE WHEN $HAS_SUMMARY THEN true ELSE false END AS hasSummary, " +
         "p.aiRequestedAt AS requestedAt, p.createdAt AS createdAt FROM TablePost p "
 
@@ -115,28 +116,28 @@ interface PostRepository :
 
     fun findAllByUserIdInAndAiSummaryIsNull(userIds: Collection<UUID>): List<TablePost>
 
-    // "내 댓글" 목록이 원글 제목을 묻는다(PostLookupService.findVisibleTitles). 공개 조건은 PostVisibility·목록 쿼리와 같다 -
-    // 댓글을 단 뒤 원글이 비공개로 바뀌면 남의 글 제목이 새지 않게 여기서 뺀다. 빈 목록으로 부르지 않는다.
-    @Query("SELECT p.id AS id, p.title AS title FROM TablePost p WHERE p.id IN :ids AND (p.isPrivate = false OR p.userId = :viewerId)")
+    // "내 댓글" 목록이 원글 제목을 묻는다(PostLookupService.findVisibleTitles). 볼 수 있는 조건은 PostVisibility를 쓴다 -
+    // 댓글을 단 뒤 원글이 비공개로 바뀌거나 숨겨지면 남의 글 제목이 새지 않게 여기서 뺀다. 빈 목록으로 부르지 않는다.
+    @Query("SELECT p.id AS id, p.title AS title FROM TablePost p WHERE p.id IN :ids AND ${PostVisibility.VISIBLE_CONDITION}")
     fun findVisibleTitles(@Param("ids") ids: Collection<UUID>, @Param("viewerId") viewerId: UUID): List<VisiblePostTitle>
 
-    // 댓글의 링크 카드가 우리 글 주소의 제목·설명·썸네일을 묻는다(PostLookupService.findVisiblePreviews). 공개 조건은 위와 같다 -
-    // 댓글을 쓴 뒤 그 글이 비공개로 바뀌면 여기서 빠진다. 빈 목록으로 부르지 않는다.
+    // 댓글의 링크 카드가 우리 글 주소의 제목·설명·썸네일을 묻는다(PostLookupService.findVisiblePreviews). 볼 수 있는 조건은 위와 같다 -
+    // 댓글을 쓴 뒤 그 글이 비공개로 바뀌거나 숨겨지면 여기서 빠진다. 빈 목록으로 부르지 않는다.
     @Query(
         "SELECT p.id AS id, p.title AS title, p.description AS description, p.ogImage AS ogImage FROM TablePost p " +
-            "WHERE p.id IN :ids AND (p.isPrivate = false OR p.userId = :viewerId)",
+            "WHERE p.id IN :ids AND ${PostVisibility.VISIBLE_CONDITION}",
     )
     fun findVisiblePreviews(@Param("ids") ids: Collection<UUID>, @Param("viewerId") viewerId: UUID): List<VisiblePostPreview>
 
-    // 비로그인이 보는 댓글의 링크 카드다 - 공개 글만 나간다(목록 쿼리 PostRepositoryImpl이 비로그인을 따로 가르는 것과 같다). 빈 목록으로 부르지 않는다.
+    // 비로그인이 보는 댓글의 링크 카드다 - 누구에게나 보이는 글만 나간다. 빈 목록으로 부르지 않는다.
     @Query(
         "SELECT p.id AS id, p.title AS title, p.description AS description, p.ogImage AS ogImage FROM TablePost p " +
-            "WHERE p.id IN :ids AND p.isPrivate = false",
+            "WHERE p.id IN :ids AND ${PostVisibility.PUBLIC_CONDITION}",
     )
     fun findPublicPreviews(@Param("ids") ids: Collection<UUID>): List<VisiblePostPreview>
 
-    // 북마크함이 최신순·오래된순으로 읽은 글 가운데 보이는 것만 남긴다(PostCandidateService.findVisibleIds). 공개 조건은 위와 같다. 빈 목록으로 부르지 않는다.
-    @Query("SELECT p.id FROM TablePost p WHERE p.id IN :ids AND (p.isPrivate = false OR p.userId = :viewerId)")
+    // 북마크함이 최신순·오래된순으로 읽은 글 가운데 보이는 것만 남긴다(PostCandidateService.findVisibleIds). 볼 수 있는 조건은 위와 같다. 빈 목록으로 부르지 않는다.
+    @Query("SELECT p.id FROM TablePost p WHERE p.id IN :ids AND ${PostVisibility.VISIBLE_CONDITION}")
     fun findVisibleIds(@Param("ids") ids: Collection<UUID>, @Param("viewerId") viewerId: UUID): List<UUID>
 
     fun findByUserIdAndIdempotencyKey(userId: UUID, idempotencyKey: UUID): TablePost?
@@ -243,6 +244,24 @@ interface PostRepository :
     @Transactional
     @Query(value = "UPDATE posts SET og_image_thumbnail = :thumbnail WHERE id = :id AND og_image = :ogImage", nativeQuery = true)
     fun updateOGImageThumbnailIfOGImage(@Param("id") id: UUID, @Param("ogImage") ogImage: String, @Param("thumbnail") thumbnail: String): Int
+
+    // 글을 숨기고 되돌린다(PostModerationService). 숨김 두 칸도 insertable/updatable=false라 아래 두 네이티브 UPDATE로만 쓴다. 바뀐 행 수를
+    // 돌려준다 - 0이면 이미 숨겼거나(되돌렸거나) 없는 글이다. 숨기기와 되돌리기가 겹치면 앞의 커밋을 기다리지 않고 0을 주므로 부르는
+    // 쪽이 대상을 먼저 잠근다(ContentHideService)
+    @Modifying
+    @Query(value = "UPDATE posts SET hidden_reason = :reason, hidden_from_author = :hiddenFromAuthor WHERE id = :id AND hidden_reason IS NULL", nativeQuery = true)
+    fun updateHidden(@Param("id") id: UUID, @Param("reason") reason: String, @Param("hiddenFromAuthor") hiddenFromAuthor: Boolean): Int
+
+    @Modifying
+    @Query(value = "UPDATE posts SET hidden_reason = NULL, hidden_from_author = false WHERE id = :id AND hidden_reason IS NOT NULL", nativeQuery = true)
+    fun clearHidden(@Param("id") id: UUID): Int
+
+    // 엔티티로 읽으면 영속성 컨텍스트에 남아, 위 UPDATE 뒤에도 그 옛값을 보게 된다
+    @Query("SELECT p.userId FROM TablePost p WHERE p.id = :id")
+    fun findUserIdById(@Param("id") id: UUID): UUID?
+
+    @Query("SELECT p.id FROM TablePost p WHERE p.id IN :ids")
+    fun findExistingIds(@Param("ids") ids: Collection<UUID>): Set<UUID>
 
     // 소급 대상: og 이미지가 있는데 사본이 없는 글을 id 순으로 cursor 뒤부터(OGThumbnailBackfillService). 못 만든 글도 null로 남지만
     // cursor가 지나가면 다시 읽지 않아 소급이 끝난다

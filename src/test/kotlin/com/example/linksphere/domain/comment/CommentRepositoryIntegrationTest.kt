@@ -37,6 +37,7 @@ class CommentRepositoryIntegrationTest {
     private val mineOnOthersPublic = UUID.randomUUID()
     private val mineOnOthersPrivate = UUID.randomUUID()
     private val myTombstone = UUID.randomUUID()
+    private val mineHiddenFromMe = UUID.randomUUID()
     private val othersComment = UUID.randomUUID()
 
     @BeforeEach
@@ -53,9 +54,12 @@ class CommentRepositoryIntegrationTest {
         insertComment(mineOnMyPrivate, myPrivate, author = me, createdAt = at(11))
         insertComment(mineOnMyPublic, myPublic, author = me, createdAt = at(11))
 
-        // 가장 최신인 댓글 3개 - 남의 비공개 글에 단 내 댓글은 이 쿼리에서는 나오고(Service가 뺀다), 톰스톤과 남의 댓글은 빠져야 한다
+        // 가장 최신인 댓글 4개 - 남의 비공개 글에 단 내 댓글은 이 쿼리에서는 나오고(Service가 뺀다), 톰스톤과 쓴 사람에게도 숨긴 댓글,
+        // 남의 댓글은 빠져야 한다
         insertComment(mineOnOthersPrivate, othersPrivate, author = me, createdAt = at(12))
         insertComment(myTombstone, othersPublic, author = me, createdAt = at(12), isDeleted = true)
+        insertComment(mineHiddenFromMe, othersPublic, author = me, createdAt = at(12))
+        jdbc.update("UPDATE comments SET hidden_reason = 'SPAM', hidden_from_author = true WHERE id = ?", mineHiddenFromMe)
         insertComment(othersComment, myPublic, author = other, createdAt = at(12))
     }
 

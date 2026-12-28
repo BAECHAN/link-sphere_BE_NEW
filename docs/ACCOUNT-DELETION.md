@@ -11,7 +11,7 @@
 > 수정하거나, 유예 만료 정리 배치의 실행 주기를 바꾸거나, 버그를 재현·수정할 수
 > 있다(§8 참고).
 >
-> **마지막 검토**: 2026-12-29 (줄 번호만 고침). 2026-12-23 (§8의 "영구 삭제 때 개인 전용 데이터 삭제" 행에 남이 적은 메모가 남는 것만 더함). 같은 날 앞서 (퍼지 배치 데드라인을 함께 쓰는 배치에서 피드 크롤링을 빼고 `MemberRepository.kt` 줄 번호만 고침). 같은 날 앞서 (제재 기능이 없다는 항목의 역할 목록에 `ADMIN`만 더함). 같은 날 앞서 (맨 앞 그림과 §8의 "영구 삭제 때 개인 전용 데이터 삭제" 행에 나만 보는 메모를 더함). 2026-12-22 ("닉네임 검색에서 제외" 행에 작성자 정확 일치 함수만 더함 — 글 목록에 `author` 필터를 더함). 2026-12-21 (맨 앞 그림과 §8의 "영구 삭제 때 개인 전용 데이터 삭제" 행에 받은 알림을 더함). 같은 날 앞서 ("게시글 작성자 표시" 행의 함수 이름만 고침 — `PostResponseAssembler`의 여러 개짜리 함수 이름이 복수형으로 돌아감). 2026-12-20 ("게시글 작성자 표시" 행의 함수 이름만 고침 — `PostResponseAssembler`의 함수 이름이 바뀜). 2026-12-19 ("닉네임 검색에서 제외"의 위치만 고침 — 글 조회가 회원 테이블을 직접 읽지 않게 된 뒤 남아 있던 옛 위치). 2026-12-17 (`MemberService.kt` 줄 번호만 고침). 같은 날 앞서 (§5-2, §11의 R4 항목과 유예 중 동시 로그인 항목, §5-3·§7·§8의 줄 번호만 고침 — 탈퇴 신청과 로그인을 한 번에 하나씩 처리). 같은 날 앞서 (§5-3·§8의 줄 번호, 비밀번호 실패 기록, 탈퇴 신청의 잠금만 고침). 2026-12-16 (§5-3·§8의 줄 번호, 로그인 실패 카운터 서술, 탈퇴 신청의 시도 제한만 고침). 2026-12-16 (§5-3·§8의 `AuthService` 줄 번호만 고침). 2026-11-16 (§5-3·§8의 `AuthService`·`MemberService`·`MemberRepository`·`PasswordResetService` 줄 번호만 고침 — auth가 회원을 전용 객체로만 읽게 함). 같은 날 앞서 (§5-3·§7·§8의 탈퇴 서비스 위치와 줄 번호만 고침 — 탈퇴 로직을 member로 옮기고 다른 패키지의 데이터는 이벤트를 듣는 쪽이 지우게 함). 2026-11-11 (레이트리밋 행 삭제 조건 표현만 고침). 2026-11-10 (`LambdaHandler.kt` 줄 번호만 고침). 2026-11-05 (퍼지 뒤 남는 사본·레이트리밋 행 삭제 반영. §5-3 재가입 정책 2026-11-02, 최초 작성 2026-09-29)
+> **마지막 검토**: 2026-12-29 (§8의 "영구 삭제 때 개인 전용 데이터 삭제" 행에 숨긴 기록이 남는 것을 더하고 `MemberService.kt` 줄 번호만 고침). 같은 날 앞서 (줄 번호만 고침). 2026-12-23 (§8의 "영구 삭제 때 개인 전용 데이터 삭제" 행에 남이 적은 메모가 남는 것만 더함). 같은 날 앞서 (퍼지 배치 데드라인을 함께 쓰는 배치에서 피드 크롤링을 빼고 `MemberRepository.kt` 줄 번호만 고침). 같은 날 앞서 (제재 기능이 없다는 항목의 역할 목록에 `ADMIN`만 더함). 같은 날 앞서 (맨 앞 그림과 §8의 "영구 삭제 때 개인 전용 데이터 삭제" 행에 나만 보는 메모를 더함). 2026-12-22 ("닉네임 검색에서 제외" 행에 작성자 정확 일치 함수만 더함 — 글 목록에 `author` 필터를 더함). 2026-12-21 (맨 앞 그림과 §8의 "영구 삭제 때 개인 전용 데이터 삭제" 행에 받은 알림을 더함). 같은 날 앞서 ("게시글 작성자 표시" 행의 함수 이름만 고침 — `PostResponseAssembler`의 여러 개짜리 함수 이름이 복수형으로 돌아감). 2026-12-20 ("게시글 작성자 표시" 행의 함수 이름만 고침 — `PostResponseAssembler`의 함수 이름이 바뀜). 2026-12-19 ("닉네임 검색에서 제외"의 위치만 고침 — 글 조회가 회원 테이블을 직접 읽지 않게 된 뒤 남아 있던 옛 위치). 2026-12-17 (`MemberService.kt` 줄 번호만 고침). 같은 날 앞서 (§5-2, §11의 R4 항목과 유예 중 동시 로그인 항목, §5-3·§7·§8의 줄 번호만 고침 — 탈퇴 신청과 로그인을 한 번에 하나씩 처리). 같은 날 앞서 (§5-3·§8의 줄 번호, 비밀번호 실패 기록, 탈퇴 신청의 잠금만 고침). 2026-12-16 (§5-3·§8의 줄 번호, 로그인 실패 카운터 서술, 탈퇴 신청의 시도 제한만 고침). 2026-12-16 (§5-3·§8의 `AuthService` 줄 번호만 고침). 2026-11-16 (§5-3·§8의 `AuthService`·`MemberService`·`MemberRepository`·`PasswordResetService` 줄 번호만 고침 — auth가 회원을 전용 객체로만 읽게 함). 같은 날 앞서 (§5-3·§7·§8의 탈퇴 서비스 위치와 줄 번호만 고침 — 탈퇴 로직을 member로 옮기고 다른 패키지의 데이터는 이벤트를 듣는 쪽이 지우게 함). 2026-11-11 (레이트리밋 행 삭제 조건 표현만 고침). 2026-11-10 (`LambdaHandler.kt` 줄 번호만 고침). 2026-11-05 (퍼지 뒤 남는 사본·레이트리밋 행 삭제 반영. §5-3 재가입 정책 2026-11-02, 최초 작성 2026-09-29)
 
 ## 1. 쉬운 설명
 
@@ -136,7 +136,7 @@ Context 절 참고). 한국 개인정보보호법의 "지체 없이 파기" 원�
 
 - 가입은 옛 행을 찾지 않고 늘 새 행을 만든다(`domain/member/MemberService.kt:41`,
   id는 `domain/member/TableMember.kt:13`의 `@GeneratedValue` UUID).
-- 이메일로 회원을 찾는 곳은 가입 중복 확인(`MemberService.kt:24,199`)·로그인
+- 이메일로 회원을 찾는 곳은 가입 중복 확인(`MemberService.kt:24,200`)·로그인
   (`domain/auth/AuthService.kt:160`)·관리자 사이트 로그인(`domain/auth/AdminAuthService.kt:48`)·인증 메일 재발송(`AuthService.kt:100`)·비밀번호
   재설정(`domain/auth/PasswordResetService.kt:57`)뿐이다. 퍼지가 옛 행의 이메일을
   `deleted-<id>@deleted.invalid`로 바꾸므로(`domain/member/AccountDeletionService.kt:83`) 어느
@@ -257,7 +257,7 @@ AND deleted_at IS NULL` 조건)도 같은 파일에 있다.
 | 퍼지 때 관리자의 패스키·복구 코드 삭제 | `domain/auth/SessionMemberEventListener.kt`(`MemberPurgedEvent`를 듣는다). 관리자가 아니면 지울 행이 없다 | 예 |
 | 경합 처리용 조건부 UPDATE 3개 | `domain/member/MemberRepository.kt:52-72`(`findIdsPendingPurge`·`cancelDeletionRequest`·`claimForPurge`) | 예 |
 | 유예 만료 확정 + 실제 익명화(2단계) | `domain/member/AccountDeletionService.kt`의 `purge` — 회원 행을 익명화한 뒤 `MemberPurgedEvent`를 낸다 | 예 |
-| 영구 삭제 때 개인 전용 데이터 삭제 | 위 두 리스너 + `domain/interaction/InteractionMemberEventListener.kt`(폴더 아이템 → 폴더 → 북마크, 글 좋아요), `domain/comment/CommentMemberEventListener.kt`(댓글 좋아요), `domain/post/PostMemberEventListener.kt`(조회 기록, 나만 보는 메모. 그 회원의 글에 남이 적은 메모는 글과 함께 남는다), `domain/notification/NotificationMemberEventListener.kt`(받은 알림. 그 회원이 쓴 댓글로 남이 받은 알림은 "탈퇴한 사용자"로 남는다). 하나가 실패하면 그 회원의 삭제 전체가 되돌려진다 | 예 |
+| 영구 삭제 때 개인 전용 데이터 삭제 | 위 두 리스너 + `domain/interaction/InteractionMemberEventListener.kt`(폴더 아이템 → 폴더 → 북마크, 글 좋아요), `domain/comment/CommentMemberEventListener.kt`(댓글 좋아요), `domain/post/PostMemberEventListener.kt`(조회 기록, 나만 보는 메모. 그 회원의 글에 남이 적은 메모는 글과 함께 남는다), `domain/notification/NotificationMemberEventListener.kt`(받은 알림. 그 회원이 쓴 댓글로 남이 받은 알림은 "탈퇴한 사용자"로 남는다). 운영자가 그 회원의 글이나 댓글을 숨긴 기록(`content_hides`)은 지우지 않는다([`DATA-PROTECTION.md`](./DATA-PROTECTION.md) §5-2). 하나가 실패하면 그 회원의 삭제 전체가 되돌려진다 | 예 |
 | 배치 진입점(회원별 트랜잭션 분리) | `domain/member/AccountPurgeService.kt`(잡 처리기 `AccountPurgeJobHandler`는 auth에 있다) | 예 |
 | EventBridge → Lambda 진입점 | `LambdaHandler.kt:238-241, 333`(`"account-purge"` case) | 예 |
 | 남에게 보이는 표시(공개 기준) | `domain/member/TableMember.kt:52-59`(`isWithdrawn`·`publicNickname`·`publicImage`) | 예 |

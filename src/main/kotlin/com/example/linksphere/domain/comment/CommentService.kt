@@ -27,6 +27,10 @@ import java.util.UUID
 
 private const val DELETED_COMMENT_CONTENT = "삭제된 댓글입니다."
 
+// 운영자가 숨긴 댓글을 볼 수 없는 사람에게 내용과 쓴 사람 대신 보내는 값. 지운 댓글과 달리 누가 썼는지도 알리지 않는다
+private const val HIDDEN_COMMENT_CONTENT = "운영자가 숨긴 댓글이에요."
+private val HIDDEN_COMMENT_AUTHOR = CommentAuthor(UUID(0, 0), nickname = "", image = null)
+
 // 내 댓글 목록은 정렬이 하나뿐이다. cursor에 담는 키는 findMyCommentsAfter의 인자 순서와 맞춘다
 private const val MY_COMMENTS_SORT = "LATEST"
 private val MY_COMMENTS_KEYS = listOf(CursorKeyType.TIME, CursorKeyType.ID)
@@ -107,7 +111,7 @@ class CommentService(
                     profiles[comment.userId]?.let { authorOf(it) }
                         ?: CommentAuthor(UUID.randomUUID(), DELETED_MEMBER_NICKNAME, null) // Should not happen with consistent DB
 
-                toResponse(comment, author, isLiked = userLikes.contains(comment.id), likeCount = likeCounts[comment.id] ?: 0, linkedPosts = linkedPosts)
+                toResponse(comment, author, currentUserId, isLiked = userLikes.contains(comment.id), likeCount = likeCounts[comment.id] ?: 0, linkedPosts = linkedPosts)
             }
 
         // Reconstruct hierarchy
@@ -245,8 +249,8 @@ class CommentService(
 
         val finalContent = buildFinalContent(content, images)
 
-        // 지운 댓글에는 답글을 달 수 없다. 이미 등록된 답글을 다시 보낸 요청이면 그 답글을 돌려준다(응답만 못 받은 경우).
-        if (parent.isDeleted) {
+        // 지운 댓글과 숨긴 댓글에는 답글을 달 수 없다. 이미 등록된 답글을 다시 보낸 요청이면 그 답글을 돌려준다(응답만 못 받은 경우).
+        if (parent.isDeleted || parent.hiddenReason != null) {
             val registered = idempotencyKey?.let { commentRepository.findByUserIdAndIdempotencyKey(userId, it) }
                 ?: throw CommentNotFoundException(parentId)
 
@@ -291,7 +295,7 @@ class CommentService(
 
     /**
      * 댓글 좋아요 상태를 지정한다(liked=true면 추가, false면 취소) - 같은 요청을 여러 번 보내거나 동시에 보내도 결과가 같다(멱등).
-     * 삭제된 댓글·볼 수 없는 글의 댓글은 거절한다(requireCommentLikeable).
+     * 삭제된 댓글·숨긴 댓글·볼 수 없는 글의 댓글은 거절한다(requireCommentLikeable).
      */
     @Transactional
     fun setCommentLike(commentId: UUID, userId: UUID, liked: Boolean): Boolean {
@@ -315,6 +319,10 @@ class CommentService(
         // 비공개 글 검증 뒤에 확인해야 한다 - 순서를 바꾸면 남의 비공개 글의 삭제된 댓글에
         // 404 대신 400이 나가면서 "그 댓글이 존재한다"는 사실이 새어나간다.
         if (comment.isDeleted) throw InvalidInputException("삭제된 댓글에는 좋아요를 누를 수 없습니다.")
+
+        if (comment.hiddenReason != null) {
+            throw InvalidInputException("숨긴 댓글에는 좋아요를 누를 수 없습니다.")
+        }
     }
 
     @Transactional
@@ -325,6 +333,11 @@ class CommentService(
 
         if (comment.userId != userId) {
             throw ForbiddenException("Not authorized to delete this comment")
+        }
+
+        // 쓴 사람에게도 숨긴 댓글(TableComment.hiddenFromAuthor)은 없는 댓글로 답한다
+        if (comment.isHiddenFrom(userId)) {
+            throw CommentNotFoundException(commentId)
         }
 
         commentImageService.deleteUnusedImages(commentId, previousContent = comment.content, newContent = "")
@@ -340,6 +353,8 @@ class CommentService(
             comment.isDeleted = true
             comment.updatedAt = Instant.now()
             commentRepository.save(comment)
+            // 남긴 자리는 지운 댓글로만 다룬다 - 비우지 않으면 숨긴 이유가 댓글에 기한 없이 남는다
+            commentRepository.clearHidden(commentId)
         } else {
             commentRepository.delete(comment)
         }
@@ -364,6 +379,10 @@ class CommentService(
 
         if (comment.userId != userId) {
             throw ForbiddenException("Not authorized to update this comment")
+        }
+
+        if (comment.isHiddenFrom(userId)) {
+            throw CommentNotFoundException(commentId)
         }
 
         if (comment.isDeleted) {
@@ -462,6 +481,7 @@ class CommentService(
     private fun toCommentResponse(comment: TableComment, member: MemberProfile) = toResponse(
         comment,
         authorOf(member),
+        viewerId = member.id,
         isLiked = false,
         likeCount = 0,
         linkedPosts = findLinkedPosts(listOf(comment), member.id),
@@ -469,10 +489,13 @@ class CommentService(
 
     private fun authorOf(member: MemberProfile) = CommentAuthor(member.id, member.nickname ?: DELETED_MEMBER_NICKNAME, member.image)
 
-    // 댓글에 붙은 우리 글 주소의 글을 viewerId가 볼 수 있는 것만 한 번에 읽는다(글 id -> 카드 정보). 삭제된 댓글은 링크 카드를
+    // 숨긴 댓글은 쓴 사람에게만 보인다. 데모 계정이 쓴 것은 쓴 사람에게도 보이지 않는다(글의 PostVisibility와 같은 규칙)
+    private fun TableComment.isHiddenFrom(viewerId: UUID?): Boolean = hiddenReason != null && (userId != viewerId || hiddenFromAuthor)
+
+    // 댓글에 붙은 우리 글 주소의 글을 viewerId가 볼 수 있는 것만 한 번에 읽는다(글 id -> 카드 정보). 삭제된 댓글과 숨긴 댓글은 링크 카드를
     // 싣지 않으므로 묻지 않고, 우리 글 주소가 하나도 없으면 post가 DB를 보지 않는다
     private fun findLinkedPosts(comments: List<TableComment>, viewerId: UUID?): Map<UUID, PostLinkPreview> {
-        val postIds = comments.filterNot { it.isDeleted }.mapNotNull { it.linkUrl?.let(postLinkParser::postIdOf) }.distinct()
+        val postIds = comments.filterNot { it.isDeleted || it.isHiddenFrom(viewerId) }.mapNotNull { it.linkUrl?.let(postLinkParser::postIdOf) }.distinct()
 
         return postLookupService.findVisiblePreviews(postIds, viewerId)
     }
@@ -506,24 +529,37 @@ class CommentService(
 
     // 목록·단건이 함께 쓰는 변환. 삭제된(톰스톤) 댓글은 본문을 안내 문구로 바꾸고 좋아요·링크 미리보기를 싣지 않는다 - 삭제와
     // 좋아요가 동시에 일어난 경쟁 상황의 잔여값이 표현 계층까지 새지 않도록 여기서도 명시적으로 0/false로 고정한다.
+    // 숨긴 댓글도 볼 수 없는 사람에게는 같은 칸을 비우고 쓴 사람까지 가린다.
     private fun toResponse(
         comment: TableComment,
         author: CommentAuthor,
+        viewerId: UUID?,
         isLiked: Boolean,
         likeCount: Int,
         linkedPosts: Map<UUID, PostLinkPreview>,
-    ) = CommentResponse(
-        id = comment.id,
-        content = if (comment.isDeleted) DELETED_COMMENT_CONTENT else comment.content,
-        isDeleted = comment.isDeleted,
-        createdAt = comment.createdAt,
-        author = author,
-        isLiked = !comment.isDeleted && isLiked,
-        likeCount = if (comment.isDeleted) 0 else likeCount,
-        linkMetadata = if (comment.isDeleted) {
-            null
-        } else {
-            comment.linkUrl?.let { toLinkMetadata(comment, it, linkedPosts) }
-        },
-    )
+    ): CommentResponse {
+        val isHiddenFromViewer = comment.isHiddenFrom(viewerId)
+        val isBlank = comment.isDeleted || isHiddenFromViewer
+
+        return CommentResponse(
+            id = comment.id,
+            content = when {
+                comment.isDeleted -> DELETED_COMMENT_CONTENT
+                isHiddenFromViewer -> HIDDEN_COMMENT_CONTENT
+                else -> comment.content
+            },
+            isDeleted = comment.isDeleted,
+            createdAt = comment.createdAt,
+            author = if (isHiddenFromViewer) HIDDEN_COMMENT_AUTHOR else author,
+            isLiked = !isBlank && isLiked,
+            likeCount = if (isBlank) 0 else likeCount,
+            linkMetadata = if (isBlank) {
+                null
+            } else {
+                comment.linkUrl?.let { toLinkMetadata(comment, it, linkedPosts) }
+            },
+            isHidden = comment.hiddenReason != null,
+            hiddenReason = comment.hiddenReason.takeUnless { isHiddenFromViewer },
+        )
+    }
 }

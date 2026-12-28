@@ -13,6 +13,8 @@
 - 계획에 없던 변경(보강): 관리자 API의 기존 권한 테스트가 관리자 사이트의 로그인을 쓰게 하고, 탈퇴 뒤에도 남기는 표 목록에 `admin_access_logs`를 더했다
 - 계획에 없던 변경(보강): 문서 동기화 — `ACCOUNT-DELETION.md`와 `PostAIAdminController`의 API 설명
 - 위치: 본문의 "관리자 사이트 계획"은 link-sphere-admin [`docs/plans/2026-12-23-admin-site.md`](https://github.com/BAECHAN/link-sphere-admin/blob/main/docs/plans/2026-12-23-admin-site.md)에 있다
+- 대체됨(일부): "2단계 인증은 회원 정보를 보여 주는 기능보다 먼저 만든다"는 [`2026-12-26-report-and-hide.md`](2026-12-26-report-and-hide.md)(#359)에서 신고와 글·댓글 숨기기를 먼저 만드는 것으로 바꿨다(사용자 결정). 신고 화면의 회원 정보는 닉네임만 보인다. 실제로는 2단계 인증이 [`2026-12-28-admin-passkey-login.md`](2026-12-28-admin-passkey-login.md)(#360)로 먼저 병합돼, 신고 화면이 나갈 때는 이미 있다
+- 대체됨(일부): 함께 정하기로 한 "접속기록을 보는 화면, 점검 주기"도 같은 계획(#359)에서 만들지 않기로 했다. 의심되는 일이 있으면 읽기 전용 계정으로 조회한다. 지우는 기능은 같은 계획의 2번째 PR에서 1년으로 만든다
 
 <!-- plan-result:end -->
 

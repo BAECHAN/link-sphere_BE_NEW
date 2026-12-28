@@ -11,6 +11,21 @@
 
 ### Added
 
+- `post` 운영자가 글과 댓글을 숨기고 되돌리는 관리자 API 추가
+  <details><summary>배경·구현</summary>
+
+  문제 있는 글이나 댓글을 내릴 방법이 SQL뿐이었다. `PUT`·`DELETE /admin/post/{postId}/hide`와 `/admin/comment/{commentId}/hide`를 더한다. 숨긴 글은
+  쓴 사람에게만 이유와 함께 보이고, 다른 사람에게는 목록·검색·북마크·알림함에서 빠지며 주소로 열면 404 `POST_HIDDEN`(권리 침해면
+  `POST_HIDDEN_FOR_RIGHTS`)이다. 숨긴 댓글은 다른 사람에게 자리만 남아, 본문은 안내 문구로 바뀌고 이름·사진·링크 카드·좋아요는 비어
+  나간다. 이미 간 "새 댓글" 알림에는 원래 본문이 아직 남고, 알림을 고치는 PR에서 지운다. 고쳐도 저절로 풀리지 않는다. 비밀번호가 공개된 데모
+  계정이 쓴 글과 댓글은 숨기면 그 계정에도 보이지 않는다. 회원 응답에는 글의 `hiddenReason`과 댓글의 `isHidden`·`hiddenReason`이 늘고, 이미
+  있던 칸은 그대로다. 숨기는 화면은 관리자 사이트에서 따로 배포하므로 이 변경만으로 회원에게 달라지는 것은 없다. 구조와 운영자가 지킬 것은
+  `docs/CONTENT-MODERATION.md`, 계획은 `docs/plans/2026-12-26-report-and-hide.md`. (`domain/moderation/`(신규), `PostVisibility.kt`,
+  `PostRepository.kt`, `PostRepositoryImpl.kt`, `PostModerationService.kt`(신규), `CommentModerationService.kt`(신규), `CommentService.kt`,
+  `PostHiddenException.kt`(신규), [PR #359](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/359))
+
+  </details>
+
 - `auth` 관리자 로그인에 패스키 확인과 접속 주소 제한을 더함
   <details><summary>배경·구현</summary>
 
@@ -590,6 +605,12 @@
 
 ### Migration
 
+- DB: `db/migration/V30__add_post_hidden_columns.sql`, `V31__add_comment_hidden_columns.sql`, `V32__create_content_hides.sql`,
+  `V33__allow_content_hide_actions.sql`. 병합하면 배포가 승인을 기다린다. `posts`와 `comments`에 숨긴 이유와 쓴 사람에게도 가릴지를 적는 열을 두 개씩
+  더하고, 숨긴 기록을 남길 표 하나를 만들고, `admin_actions`가 받는 값을 넓힌다. 표를 하나씩 잠깐 잠그고, 5초 안에 못 잠그면 실패로 끝난다.
+  실패한 파일은 통째로 취소되고 앞 파일은 남으니 다시 실행하면 이어서 돈다. `V30`은 끝에 `posts`의 통계를 다시 낸다. 새 열에 통계가 없으면
+  피드 첫 쪽이 색인을 쓰지 않는다. 옛 코드는 새 열을 쓰지 않아 그대로 동작한다. 글이나 댓글을 하나라도 숨긴 뒤에는 이 코드보다 앞으로 되돌리지 않는다.
+  숨긴 것이 다시 보인다.
 - DB: `db/migration/V26__create_admin_passkeys.sql`, `V27__create_admin_recovery_codes.sql`, `V28__create_admin_allowed_networks.sql`,
   `V29__allow_passkey_access_logs.sql`. 병합하면 배포가 승인을 기다린다. 새 표 세 개를 만들고, 허용 주소에는 지금까지 관리자 로그인에 성공한 주소를
   넣고, `admin_access_logs`의 제약을 새 값까지 넓힌다. `members`와 `admin_access_logs`를 잠깐 잠그고, 5초 안에 못 잠그면 실패로 끝난다. 옛 코드는 새

@@ -104,7 +104,7 @@ class PostRepositoryImpl : PostRepositoryCustom {
                     predicates.add(PostSearchQuery.searchPredicate(cb, root, searchTokens, semanticMatches, memoMatches))
                 }
 
-                predicates.add(cb.or(cb.equal(root.get<Boolean>("isPrivate"), false), cb.equal(root.get<UUID>("userId"), viewerId)))
+                predicates.add(PostVisibility.visiblePredicate(cb, root, viewerId))
 
                 KeysetSpec(listOfNotNull(firstKey, SeekKey(root.get<UUID>("id"), descending = false)), predicates)
             }
@@ -183,16 +183,7 @@ class PostRepositoryImpl : PostRepositoryCustom {
             predicates.add(if (query.currentUserId != null) cb.equal(root.get<Boolean>("isPrivate"), true) else cb.disjunction())
         }
 
-        // --- Visibility Filter ---
-        // 1. Show if is_private is false (Public)
-        // 2. OR show if userId matches currentUserId (Owner)
-        val publicPredicate = cb.equal(root.get<Boolean>("isPrivate"), false)
-        if (query.currentUserId != null) {
-            val ownerPredicate = cb.equal(root.get<UUID>("userId"), query.currentUserId)
-            predicates.add(cb.or(publicPredicate, ownerPredicate))
-        } else {
-            predicates.add(publicPredicate)
-        }
+        predicates.add(PostVisibility.visiblePredicate(cb, root, query.currentUserId))
 
         return predicates
     }
