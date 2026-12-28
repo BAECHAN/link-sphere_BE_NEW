@@ -1,5 +1,6 @@
 package com.example.linksphere.architecture
 
+import com.example.linksphere.domain.admin.AdminAccessType
 import com.example.linksphere.domain.admin.AdminActionTarget
 import com.example.linksphere.domain.admin.AdminActionType
 import com.example.linksphere.domain.member.MemberRole
@@ -129,6 +130,16 @@ class DBCatalogRulesIntegrationTest {
         expected.forEach { (constraint, entries) ->
             assertEquals(entries.map { it.name }.toSet(), allowedValues("admin_actions", constraint), "$constraint 를 새 번호의 SQL 파일에서 고친다")
         }
+    }
+
+    // 기록이 로그인과 한 트랜잭션이라, 제약에 걸리면 관리자가 로그인할 수 없다
+    @Test
+    fun `관리자 접속 기록의 제약이 허용하는 값은 AdminAccessType과 같다`() {
+        assertEquals(
+            AdminAccessType.entries.map { it.name }.toSet(),
+            allowedValues("admin_access_logs", "admin_access_logs_event_check"),
+            "admin_access_logs_event_check를 새 번호의 SQL 파일에서 고친다",
+        )
     }
 
     // Flyway는 실행 기록을 두는 flyway 스키마를 search_path 맨 앞에 넣는다(11.7.2 PostgreSQLConnection.changeCurrentSchemaTo).

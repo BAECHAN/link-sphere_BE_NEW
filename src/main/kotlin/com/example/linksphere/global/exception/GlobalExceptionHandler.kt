@@ -295,6 +295,40 @@ class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response)
     }
 
+    @ExceptionHandler(InvalidPasskeyException::class)
+    fun handleInvalidPasskeyException(e: InvalidPasskeyException): ResponseEntity<ErrorResponse> {
+        val response =
+            ErrorResponse(
+                status = HttpStatus.UNAUTHORIZED.value(),
+                code = "INVALID_PASSKEY",
+                message = e.message ?: "Invalid passkey",
+            )
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response)
+    }
+
+    @ExceptionHandler(InvalidRecoveryCodeException::class)
+    fun handleInvalidRecoveryCodeException(e: InvalidRecoveryCodeException): ResponseEntity<ErrorResponse> {
+        val response =
+            ErrorResponse(
+                status = HttpStatus.UNAUTHORIZED.value(),
+                code = "INVALID_RECOVERY_CODE",
+                message = e.message ?: "Invalid recovery code",
+            )
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response)
+    }
+
+    @ExceptionHandler(AdminNetworkNotAllowedException::class)
+    fun handleAdminNetworkNotAllowedException(e: AdminNetworkNotAllowedException): ResponseEntity<ErrorResponse> {
+        val response =
+            ErrorResponse(
+                status = HttpStatus.FORBIDDEN.value(),
+                code = "ADMIN_NETWORK_NOT_ALLOWED",
+                message = e.message ?: "This network is not allowed",
+                clientNetwork = e.clientNetwork,
+            )
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response)
+    }
+
     @ExceptionHandler(RateLimitExceededException::class)
     fun handleRateLimitExceededException(e: RateLimitExceededException): ResponseEntity<ErrorResponse> {
         val response =

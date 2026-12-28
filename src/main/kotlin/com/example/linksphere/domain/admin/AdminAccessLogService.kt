@@ -32,6 +32,16 @@ class AdminAccessLogService(private val adminAccessLogRepository: AdminAccessLog
         save(AdminAccessType.LOGOUT, memberId, clientIP)
     }
 
+    @Transactional
+    fun recordPasskeyRegistration(memberId: UUID, clientIP: String?) {
+        save(AdminAccessType.PASSKEY_REGISTERED, memberId, clientIP)
+    }
+
+    @Transactional
+    fun recordRecovery(memberId: UUID, clientIP: String?) {
+        save(AdminAccessType.RECOVERY_CODE_USED, memberId, clientIP)
+    }
+
     private fun save(event: AdminAccessType, memberId: UUID?, clientIP: String?) {
         adminAccessLogRepository.save(TableAdminAccessLog(event = event, memberId = memberId, clientIP = clientIP, createdAt = Instant.now()))
     }

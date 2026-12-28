@@ -94,6 +94,13 @@ app:
     # (docs/DEPLOY.md 참고). 커스텀 도메인(linksphere.click) 확정 후 기본값을 이걸로
     # 바꿈(2026-09-29).
     url: https://linksphere.click
+  admin:
+    # 관리자 사이트의 주소. 패스키가 이 주소에 묶이므로 바꾸면 등록한 패스키를 쓸 수 없다. 로컬에서 관리자 사이트를 이 BE에 붙이려면
+    # APP_ADMIN_URL=http://localhost:<포트>로 덮어쓴다
+    url: https://admin.linksphere.click
+    # 허용한 인터넷 주소(admin_allowed_networks)에서만 관리자 로그인을 받는다. CloudFront를 거치지 않는 로컬에서는 주소를 알 수 없어
+    # APP_ADMIN_NETWORK_RESTRICTION=false로 끈다. 운영에서는 끄지 않는다
+    network-restriction: true
   mail:
     # SES에서 검증된 발신 주소. 비어있으면 MailClient가 발송을 건너뛴다(fail-open) -
     # 도메인 확정 전까지는 Lambda 환경변수 APP_MAIL_FROM으로 개별 검증한 주소를 설정한다.

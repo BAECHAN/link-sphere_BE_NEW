@@ -10,7 +10,7 @@ import java.time.Instant
 import java.util.UUID
 
 /** DB의 admin_access_logs_event_check와 값이 같아야 한다. */
-enum class AdminAccessType { LOGIN, LOGIN_FAILED, LOGOUT }
+enum class AdminAccessType { LOGIN, LOGIN_FAILED, LOGOUT, PASSKEY_REGISTERED, RECOVERY_CODE_USED }
 
 @Entity
 @Table(name = "admin_access_logs")

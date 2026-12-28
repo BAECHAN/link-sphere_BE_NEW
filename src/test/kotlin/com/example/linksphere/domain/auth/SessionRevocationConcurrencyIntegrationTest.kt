@@ -27,6 +27,7 @@ import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 import org.springframework.security.crypto.password.PasswordEncoder
+import org.springframework.test.context.TestPropertySource
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.annotation.Propagation
@@ -48,6 +49,9 @@ import java.util.concurrent.TimeUnit
 @Import(
     AdminAuthService::class,
     AdminAccessLogService::class,
+    AdminNetworkValidator::class,
+    AdminPasskeyService::class,
+    PasskeyValidator::class,
     AuthService::class,
     PasswordResetService::class,
     AccountDeletionService::class,
@@ -58,6 +62,7 @@ import java.util.concurrent.TimeUnit
     PasswordAttemptLimiter::class,
     SessionRevocationConcurrencyIntegrationTest.PasswordEncoderConfig::class,
 )
+@TestPropertySource(properties = ["app.admin.network-restriction=false"])
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Timeout(30)
 class SessionRevocationConcurrencyIntegrationTest {

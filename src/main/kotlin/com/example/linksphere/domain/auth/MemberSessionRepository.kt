@@ -86,4 +86,9 @@ interface MemberSessionRepository : JpaRepository<TableMemberSession, UUID> {
     @Modifying
     @Query("UPDATE TableMemberSession s SET s.revokedAt = :now WHERE s.memberId = :memberId AND s.revokedAt IS NULL")
     fun revokeAllActiveForMember(@Param("memberId") memberId: UUID?, @Param("now") now: Instant?): Int
+
+    // 관리자 복구 코드를 썼을 때 관리자 사이트의 로그인만 끊는다
+    @Modifying
+    @Query("UPDATE TableMemberSession s SET s.revokedAt = :now WHERE s.memberId = :memberId AND s.site = :site AND s.revokedAt IS NULL")
+    fun revokeAllActiveForMemberOnSite(@Param("memberId") memberId: UUID?, @Param("site") site: SessionSite?, @Param("now") now: Instant?): Int
 }

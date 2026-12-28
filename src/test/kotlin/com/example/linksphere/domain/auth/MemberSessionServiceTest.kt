@@ -38,6 +38,8 @@ import java.util.UUID
 @ExtendWith(MockitoExtension::class)
 class MemberSessionServiceTest {
 
+    @Mock private lateinit var memberActionTokenRepository: MemberActionTokenRepository
+
     @Mock private lateinit var memberSessionRepository: MemberSessionRepository
 
     @Mock private lateinit var memberService: MemberService

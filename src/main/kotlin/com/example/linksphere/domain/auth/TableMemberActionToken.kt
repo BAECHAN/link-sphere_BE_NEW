@@ -12,6 +12,11 @@ import java.util.UUID
 object MemberActionTokenPurpose {
     const val PASSWORD_RESET = "PASSWORD_RESET"
     const val EMAIL_VERIFY = "EMAIL_VERIFY"
+
+    // 관리자 로그인에서 비밀번호까지 맞은 상태. 원문이 곧 패스키가 서명할 일회용 값이다(AdminPasskeyService)
+    const val ADMIN_VERIFY = "ADMIN_VERIFY"
+    const val ADMIN_REGISTER = "ADMIN_REGISTER"
+    val ADMIN_LOGIN_STEPS = listOf(ADMIN_VERIFY, ADMIN_REGISTER)
 }
 
 // member_sessions와 같은 이유로 원문 토큰은 저장하지 않고 sha256 해시만 저장한다

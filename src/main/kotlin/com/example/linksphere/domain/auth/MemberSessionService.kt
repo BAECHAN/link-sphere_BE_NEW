@@ -46,6 +46,7 @@ sealed interface AccessTokenCheck {
 @Transactional(readOnly = true)
 class MemberSessionService(
     private val memberSessionRepository: MemberSessionRepository,
+    private val memberActionTokenRepository: MemberActionTokenRepository,
     private val memberService: MemberService,
 ) {
     private val logger = LoggerFactory.getLogger(MemberSessionService::class.java)
@@ -71,7 +72,8 @@ class MemberSessionService(
      */
     fun findLiveFamilyIds(memberId: UUID): Set<UUID> = memberSessionRepository.findLiveFamilyIds(memberId, Instant.now()).toSet()
 
-    /** 로그인 성공 시 새 세션(새 회전 계열)을 만든다. 부르기 전에 MemberService.holdSessionsIfPasswordUnchanged로 회원을 잠근다. */
+    /** 로그인 성공 시 새 세션(새 회전 계열)을 만든다. 부르기 전에 회원을 잠근다 - 비밀번호를 대조한 로그인은
+     * MemberService.holdSessionsIfPasswordUnchanged로, 관리자의 패스키 단계는 AdminPasskeyService.consumeToken으로 잠근다. */
     @Transactional
     fun createSession(memberId: UUID, site: SessionSite = SessionSite.MEMBER): IssuedSession {
         val now = Instant.now()
@@ -237,11 +239,22 @@ class MemberSessionService(
         return session.memberId.takeIf { revoked > 0 }
     }
 
-    /** 로그아웃(전체 기기)·비밀번호변경·회원탈퇴에서 그 회원의 모든 세션을 끊을 때 쓴다. */
+    /**
+     * 로그아웃(전체 기기)·비밀번호변경·회원탈퇴에서 그 회원의 모든 세션을 끊을 때 쓴다. 비밀번호까지만 맞고 멈춘 관리자 로그인도 끊는다 -
+     * 남겨 두면 비밀번호를 새로 정한 뒤에도 옛 비밀번호로 시작한 로그인을 마칠 수 있다.
+     */
     @Transactional
     fun revokeAllForMember(memberId: UUID) {
         memberService.holdSessions(memberId)
-        memberSessionRepository.revokeAllActiveForMember(memberId, Instant.now())
+        val now = Instant.now()
+        memberSessionRepository.revokeAllActiveForMember(memberId, now)
+        memberActionTokenRepository.consumeAllForMember(memberId, MemberActionTokenPurpose.ADMIN_LOGIN_STEPS, now)
+    }
+
+    /** 한 사이트의 로그인만 모두 끊는다. 부르기 전에 회원을 잠근다(MemberService.holdSessions). */
+    @Transactional
+    fun revokeAllForMemberOnSite(memberId: UUID, site: SessionSite) {
+        memberSessionRepository.revokeAllActiveForMemberOnSite(memberId, site, Instant.now())
     }
 
     /** SessionAuthenticationFilter가 매 요청마다 access 토큰을 판정할 때 쓴다. */

@@ -25,4 +25,12 @@ interface MemberActionTokenRepository : JpaRepository<TableMemberActionToken, UU
             "WHERE t.id = :id AND t.consumedAt IS NULL AND t.expiresAt > :now",
     )
     fun consumeIfActive(@Param("id") id: UUID?, @Param("now") now: Instant?): Int
+
+    // 비밀번호까지만 맞고 멈춘 관리자 로그인을 끊는다(MemberSessionService.revokeAllForMember)
+    @Modifying
+    @Query(
+        "UPDATE TableMemberActionToken t SET t.consumedAt = :now " +
+            "WHERE t.memberId = :memberId AND t.purpose IN :purposes AND t.consumedAt IS NULL",
+    )
+    fun consumeAllForMember(@Param("memberId") memberId: UUID, @Param("purposes") purposes: Collection<String>, @Param("now") now: Instant): Int
 }
