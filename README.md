@@ -302,7 +302,10 @@ src/main/kotlin/com/example/linksphere/
 | `POST`   | `/auth/refresh`                          | Access Token 갱신 (회전 + 재사용 탐지 + 회원 확인) | ❌   |
 | `POST`   | `/auth/logout`                           | 로그아웃 (이 기기만)                          | ❌   |
 | `POST`   | `/auth/logout-all`                       | 로그아웃 (전체 기기)                          | ✅   |
-| `POST`   | `/auth/admin/login`                      | 관리자 사이트 로그인 (관리자가 아니면 비밀번호가 틀린 것과 같은 401) | ❌   |
+| `POST`   | `/auth/admin/login`                      | 관리자 로그인 1단계: 비밀번호 (관리자가 아니면 비밀번호가 틀린 것과 같은 401) | ❌   |
+| `POST`   | `/auth/admin/login/passkey`              | 관리자 로그인 2단계: 패스키 확인              | ❌   |
+| `POST`   | `/auth/admin/login/passkey/registration` | 관리자 로그인 2단계: 패스키 등록 (복구 코드를 한 번만 줌) | ❌   |
+| `POST`   | `/auth/admin/login/recovery`             | 관리자 로그인 2단계: 복구 코드 (예전 패스키를 지우고 관리자 로그인을 모두 끊음) | ❌   |
 | `POST`   | `/auth/admin/refresh`                    | 관리자 Access Token 갱신 (35분 안 쓰거나 8시간이 지나면 다시 로그인) | ❌   |
 | `POST`   | `/auth/admin/logout`                     | 관리자 사이트 로그아웃                        | ❌   |
 | `GET`    | `/auth/account`                          | 내 계정 정보 조회                             | ✅   |

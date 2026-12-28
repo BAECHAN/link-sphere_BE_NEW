@@ -11,6 +11,19 @@
 
 ### Added
 
+- `auth` 관리자 로그인에 패스키 확인과 접속 주소 제한을 더함
+  <details><summary>배경·구현</summary>
+
+  관리자 사이트는 비밀번호만 확인했고, 비밀번호는 메일로 새로 정할 수 있어 메일과 무관한 확인이 하나 더 필요했다. 이제 비밀번호 다음에 패스키를
+  확인해야 로그인된다. 패스키가 없으면 첫 로그인에서 등록하고 한 번만 쓰는 복구 코드를 받는다. 복구 코드를 쓰면 예전 패스키가 지워지고 열려 있던 관리자 로그인도 끊긴다. 허용한
+  인터넷 주소가 아니면 로그인의 모든 단계와 토큰 갱신을 403으로 막는다. 로그인에 성공하거나 복구 코드를 쓰면 메일로 알린다.
+  `POST /auth/admin/login`은 토큰 대신 다음 단계를 주고, `/auth/admin/login/passkey`·`/passkey/registration`·`/recovery`가 늘었다. 일반 사이트의
+  로그인은 그대로다. 비밀번호를 새로 정하는 등 세션을 모두 끊으면 하다 만 관리자 로그인도 끊는다. 구조는 `docs/BE-ARCHITECTURE.md` §5, 막혔을 때
+  푸는 법은 `docs/DEPLOY.md` 17장, 계획은 `docs/plans/2026-12-28-admin-passkey-login.md`. (`AdminAuthService.kt`, `AdminPasskeyService.kt`(신규),
+  `PasskeyValidator.kt`(신규), `AdminNetworkValidator.kt`(신규), [PR #360](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/360))
+
+  </details>
+
 - `post` 유튜브에서 받은 제목을 4일마다 새로 확인하고 사라진 영상의 정보를 지움
   <details><summary>배경·구현</summary>
 
@@ -565,6 +578,12 @@
 
 ### Migration
 
+- DB: `db/migration/V26__create_admin_passkeys.sql`, `V27__create_admin_recovery_codes.sql`, `V28__create_admin_allowed_networks.sql`,
+  `V29__allow_passkey_access_logs.sql`. 병합하면 배포가 승인을 기다린다. 새 표 세 개를 만들고, 허용 주소에는 지금까지 관리자 로그인에 성공한 주소를
+  넣고, `admin_access_logs`의 제약을 새 값까지 넓힌다. `members`와 `admin_access_logs`를 잠깐 잠그고, 5초 안에 못 잠그면 실패로 끝난다. 옛 코드는 새
+  표를 쓰지 않아 그대로 동작한다.
+- BE 먼저: 관리자 사이트의 새 로그인 화면은 이 버전이 배포된 뒤에 나간다. 그 사이 몇 분은 관리자 사이트에 새로 로그인할 수 없고, 이미 로그인한 화면은
+  계속 쓸 수 있다. 되돌릴 때는 관리자 사이트와 함께 되돌린다. 사용자 사이트(FE)는 의존하지 않는다.
 - DB: `db/migration/V21__add_post_video_title.sql`. 병합하면 배포가 승인을 기다린다. `posts`에 비워 둘 수 있는 열 두 개를 더하고, 미리보기 기록이
   남아 있는 유튜브 글에 받은 제목을 채운다. `posts`를 잠깐 잠그고, 5초 안에 못 잠그면 실패로 끝난다. 옛 코드는 새 열을 쓰지 않아 그대로
   동작하고, 코드만 되돌려도 된다.

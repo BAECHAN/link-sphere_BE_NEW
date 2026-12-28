@@ -16,7 +16,7 @@ class SessionMemberEventListenerTest {
     fun `탈퇴 신청과 영구 삭제 때 세션을 모두 폐기한다`() {
         val memberId = UUID.randomUUID()
         val memberSessionService = mock(MemberSessionService::class.java)
-        val listener = SessionMemberEventListener(memberSessionService)
+        val listener = SessionMemberEventListener(memberSessionService, mock(AdminPasskeyRepository::class.java), mock(AdminRecoveryCodeRepository::class.java))
 
         listener.onMemberDeletionRequested(MemberDeletionRequestedEvent(memberId))
         listener.onMemberPurged(MemberPurgedEvent(memberId))

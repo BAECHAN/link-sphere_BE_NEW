@@ -59,6 +59,69 @@ data class TokenResponse(val accessToken: String, val deletionCancelled: Boolean
 
 data class AdminTokenResponse(val accessToken: String)
 
+enum class AdminLoginStep { VERIFY, REGISTER }
+
+/**
+ * 비밀번호가 맞은 뒤에 할 일. [token]은 다음 요청에 그대로 돌려보낸다(5분, 한 번).
+ * VERIFY면 [requestOptions]를 navigator.credentials.get()에, REGISTER면 [creationOptions]를 navigator.credentials.create()에 넘긴다.
+ */
+data class AdminLoginStepResponse(
+    val step: AdminLoginStep,
+    val token: String,
+    val creationOptions: PasskeyCreationOptions? = null,
+    val requestOptions: PasskeyRequestOptions? = null,
+)
+
+/** 브라우저의 PublicKeyCredentialCreationOptionsJSON. 이름과 모양은 WebAuthn 표준이 정한다. */
+data class PasskeyCreationOptions(
+    val rp: PasskeyRelyingParty,
+    val user: PasskeyUser,
+    val challenge: String,
+    val pubKeyCredParams: List<PasskeyAlgorithm>,
+    val timeout: Long,
+    val authenticatorSelection: PasskeyAuthenticatorSelection,
+    val attestation: String,
+)
+
+data class PasskeyRelyingParty(val id: String, val name: String)
+
+data class PasskeyUser(val id: String, val name: String, val displayName: String)
+
+data class PasskeyAlgorithm(val type: String, val alg: Long)
+
+data class PasskeyAuthenticatorSelection(val residentKey: String, val requireResidentKey: Boolean, val userVerification: String)
+
+/** 브라우저의 PublicKeyCredentialRequestOptionsJSON. 이름과 모양은 WebAuthn 표준이 정한다. */
+data class PasskeyRequestOptions(
+    val challenge: String,
+    val timeout: Long,
+    val rpId: String,
+    val allowCredentials: List<PasskeyDescriptor>,
+    val userVerification: String,
+)
+
+data class PasskeyDescriptor(val type: String, val id: String)
+
+data class AdminPasskeyRequest(
+    @field:NotBlank
+    val token: String,
+    // 브라우저의 PublicKeyCredential.toJSON()을 글자로 바꾼 것. 표준이 정한 모양이라 서버가 필드를 나누지 않고 라이브러리에 넘긴다
+    @field:NotBlank
+    val credential: String,
+)
+
+data class AdminRecoveryRequest(
+    @field:NotBlank
+    val token: String,
+    @field:NotBlank
+    val recoveryCode: String,
+)
+
+/** [recoveryCode]는 이 응답에서 한 번만 준다. 서버에는 해시만 있어 다시 보여 줄 수 없다. */
+data class AdminPasskeyRegistrationResponse(val accessToken: String, val recoveryCode: String)
+
+data class AdminPasskeyRegistration(val session: IssuedSession, val recoveryCode: String)
+
 data class AuthResult(val accessToken: String, val refreshToken: String, val refreshExpiresInSeconds: Long, val deletionCancelled: Boolean = false)
 
 data class EmailAvailabilityResponse(val available: Boolean)

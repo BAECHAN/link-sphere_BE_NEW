@@ -12,6 +12,7 @@ import com.example.linksphere.global.exception.PasswordLockedException
 import com.example.linksphere.global.exception.RateLimitExceededException
 import com.example.linksphere.global.ratelimit.RateLimitService
 import com.example.linksphere.infra.mail.MailClient
+import com.example.linksphere.support.FakePasskeyDevice
 import com.example.linksphere.support.PostgresIntegrationTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -27,6 +28,7 @@ import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 import org.springframework.security.crypto.password.PasswordEncoder
+import org.springframework.test.context.TestPropertySource
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
@@ -36,11 +38,15 @@ import java.time.Instant
 import java.util.UUID
 
 // 관리자 사이트의 로그인을 실제 Postgres로 본다(docs/plans/2026-12-23-admin-login.md). 실패한 로그인은 롤백되는데 횟수와 접속 기록은
-// 남아야 하므로 PasswordAttemptLimitIntegrationTest처럼 테스트 트랜잭션 밖에서 돌고 끝나면 지운다.
+// 남아야 하므로 PasswordAttemptLimitIntegrationTest처럼 테스트 트랜잭션 밖에서 돌고 끝나면 지운다. 패스키와 접속 주소는
+// AdminPasskeyIntegrationTest가 본다 - 여기서는 주소 제한을 끄고, 로그인은 가짜 기기로 패스키까지 마친다.
 @PostgresIntegrationTest
 @Import(
     AdminAuthService::class,
     AdminAccessLogService::class,
+    AdminNetworkValidator::class,
+    AdminPasskeyService::class,
+    PasskeyValidator::class,
     AuthService::class,
     MemberSessionService::class,
     PasswordResetService::class,
@@ -49,6 +55,7 @@ import java.util.UUID
     PasswordAttemptLimiter::class,
     AdminAuthIntegrationTest.PasswordEncoderConfig::class,
 )
+@TestPropertySource(properties = ["app.admin.network-restriction=false"])
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class AdminAuthIntegrationTest {
 
@@ -76,6 +83,7 @@ class AdminAuthIntegrationTest {
 
     private val admin = UUID.randomUUID()
     private val user = UUID.randomUUID()
+    private val device = FakePasskeyDevice()
 
     @BeforeEach
     fun seed() {
@@ -138,7 +146,7 @@ class AdminAuthIntegrationTest {
         jdbc.update("UPDATE members SET role = 'USER' WHERE id = ?", admin)
 
         assertEquals(AccessTokenCheck.Invalid, memberSessionService.checkAccessToken(session.accessToken))
-        assertThrows(InvalidTokenException::class.java) { adminAuthService.refresh(session.refreshToken, null) }
+        assertThrows(InvalidTokenException::class.java) { refresh(session.refreshToken) }
     }
 
     // ── 두 사이트의 로그인은 서로 쓰이지 않는다 ──────────────────────
@@ -155,13 +163,13 @@ class AdminAuthIntegrationTest {
         val memberSession = authService.login(LoginRequest(email(admin), RIGHT), null)
         val adminSession = login(admin)
 
-        assertThrows(InvalidTokenException::class.java) { adminAuthService.refresh(memberSession.refreshToken, null) }
+        assertThrows(InvalidTokenException::class.java) { refresh(memberSession.refreshToken) }
         assertThrows(InvalidTokenException::class.java) { authService.refresh(adminSession.refreshToken) }
         adminAuthService.logout(memberSession.refreshToken, null)
         authService.logout(adminSession.refreshToken)
 
         assertNotNull(authService.refresh(memberSession.refreshToken))
-        assertNotNull(adminAuthService.refresh(adminSession.refreshToken, null))
+        assertNotNull(refresh(adminSession.refreshToken))
     }
 
     // ── 얼마나 가나 ───────────────────────────────────────────────
@@ -180,14 +188,14 @@ class AdminAuthIntegrationTest {
         val session = login(admin)
         jdbc.update("UPDATE member_sessions SET refresh_expires_at = ? WHERE member_id = ?", after(Duration.ofMinutes(10)), admin)
 
-        val refreshed = adminAuthService.refresh(session.refreshToken, session.accessToken)
+        val refreshed = adminAuthService.refresh(session.refreshToken, session.accessToken, null)
 
         assertNear(Duration.ofMinutes(35), expiresAt(refreshed, "refresh_expires_at"))
         assertEquals(SessionSite.ADMIN, (memberSessionService.checkAccessToken(refreshed.accessToken) as AccessTokenCheck.Valid).site)
 
         jdbc.update("UPDATE member_sessions SET refresh_expires_at = ? WHERE revoked_at IS NULL AND member_id = ?", after(Duration.ofSeconds(-1)), admin)
 
-        assertThrows(InvalidTokenException::class.java) { adminAuthService.refresh(refreshed.refreshToken, null) }
+        assertThrows(InvalidTokenException::class.java) { refresh(refreshed.refreshToken) }
     }
 
     @Test
@@ -196,8 +204,8 @@ class AdminAuthIntegrationTest {
         jdbc.update("UPDATE member_sessions SET created_at = ? WHERE member_id = ?", after(Duration.ofMinutes(-(8 * 60 - 3))), admin)
 
         // 두 번 갱신해도 가장 처음 로그인한 때부터 센다
-        val once = adminAuthService.refresh(session.refreshToken, null)
-        val twice = adminAuthService.refresh(once.refreshToken, null)
+        val once = refresh(session.refreshToken)
+        val twice = refresh(once.refreshToken)
 
         assertNear(Duration.ofMinutes(3), expiresAt(twice, "refresh_expires_at"))
         assertNear(Duration.ofMinutes(3), expiresAt(twice, "access_expires_at"))
@@ -271,7 +279,10 @@ class AdminAuthIntegrationTest {
 
     @Test
     fun `로그인과 로그아웃을 회원과 IP와 함께 남기고 같은 로그아웃은 한 번만 남긴다`() {
-        val session = adminAuthService.login(LoginRequest(email(admin), RIGHT), IP)
+        login(admin)
+        jdbc.update("DELETE FROM admin_access_logs")
+
+        val session = login(admin, clientIP = IP)
         adminAuthService.logout(session.refreshToken, IP)
         adminAuthService.logout(session.refreshToken, IP)
         adminAuthService.logout(null, IP)
@@ -311,7 +322,19 @@ class AdminAuthIntegrationTest {
         }
     }
 
-    private fun login(member: UUID, password: String = RIGHT) = adminAuthService.login(LoginRequest(email(member), password), null)
+    // 처음이면 패스키를 등록하고, 등록했으면 그 패스키로 확인한다
+    private fun login(member: UUID, password: String = RIGHT, clientIP: String? = null): IssuedSession {
+        val step = adminAuthService.login(LoginRequest(email(member), password), clientIP)
+        val creationOptions = step.creationOptions
+
+        return if (creationOptions == null) {
+            adminAuthService.verifyPasskey(AdminPasskeyRequest(step.token, device.sign(step.requestOptions!!)), clientIP)
+        } else {
+            adminAuthService.registerPasskey(AdminPasskeyRequest(step.token, device.register(creationOptions)), clientIP).session
+        }
+    }
+
+    private fun refresh(refreshToken: String) = adminAuthService.refresh(refreshToken, null, null)
 
     private fun lockAdminSite(member: UUID) = lock { login(member, WRONG) }
 

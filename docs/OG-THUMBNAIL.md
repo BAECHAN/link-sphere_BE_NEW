@@ -177,7 +177,7 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
 | 원본 받기 한도 10초(넘어간 주소와 본문까지 합친 시간 §10) | `OGThumbnailService.kt:51`(`FETCH_TIMEOUT_MILLIS`) |
 | 사본 캐시 헤더 `public, max-age=31536000, immutable` | `OGThumbnailService.kt:54`(`CACHE_CONTROL`) |
 | S3 호출 한도 10초 | `S3ThumbnailStorage.kt:48`(`apiCallTimeout`) |
-| 저장 구현·버킷·리전·접두어·공개 주소 | `application.yml:106-116`(`app.og-thumbnail`), 운영의 `s3`는 `LambdaHandler.kt:103` |
+| 저장 구현·버킷·리전·접두어·공개 주소 | `application.yml:113-123`(`app.og-thumbnail`), 운영의 `s3`는 `LambdaHandler.kt:103` |
 | 소급 한 번의 건수(기본 1)·시작점 | 잡 입력 `limit`·`cursor`(`OGThumbnailBackfillJobHandler.kt:19-20`) |
 | 소급 마감 90초 | `BatchJobLimits.kt:10`(`DEADLINE_MILLIS`, 예약 배치와 공용) |
 

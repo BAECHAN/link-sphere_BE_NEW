@@ -13,4 +13,7 @@ data class ErrorResponse(
     val failedAttempts: Int? = null,
     @get:JsonInclude(JsonInclude.Include.NON_NULL)
     val maxAttempts: Int? = null,
+    // 관리자 사이트에 허용하지 않은 주소라는 응답에만 있다(ADMIN_NETWORK_NOT_ALLOWED). 목록에 넣을 요청자의 주소다
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val clientNetwork: String? = null,
 )

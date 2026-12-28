@@ -300,6 +300,12 @@ dependencies {
     // firebase-admin이 의존하는 JacksonFactory가 classpath에서 누락되는 문제 해결
     implementation("com.google.http-client:google-http-client-jackson2:2.2.1")
 
+    // 관리자 사이트의 패스키 응답(서명·주소·일회용 값)을 확인한다(PasskeyValidator). Spring Security 7.2의 패스키 모듈이 쓰는 버전에
+    // 맞춘다 - 0.32부터는 압축을 풀면 14MB인 bcprov가 딸려 와 Lambda의 250MB 한도에 들어가지 않는다(docs/DEPLOY.md)
+    implementation("com.webauthn4j:webauthn4j-core:0.31.11.RELEASE")
+    // 테스트에서 브라우저와 인증기 대신 패스키를 만들고 서명한다
+    testImplementation("com.webauthn4j:webauthn4j-test:0.31.11.RELEASE")
+
     // Lambda RequestStreamHandler 인터페이스
     implementation("com.amazonaws:aws-lambda-java-core:1.4.1")
 
