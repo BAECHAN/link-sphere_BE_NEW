@@ -39,7 +39,7 @@ import kotlin.reflect.jvm.kotlinFunction
  *   엔드포인트는 Security가 인증을 보장하므로 non-null이다
  * - 응답은 `ApiResponse`로 감싼다. data에 이름 없는 `Map`을 쓰지 않는다(OpenAPI 스키마 이름이 생기지 않는다)
  * - `ResponseEntity<ApiResponse<…>>`는 응답 헤더(쿠키·캐시)를 붙이는 엔드포인트만 쓴다
- * - `/admin`으로 시작하는 엔드포인트에는 `@PreAuthorize`를 붙인다
+ * - `/admin`으로 시작하는 엔드포인트에는 `@PreAuthorize`를 붙인다. `ADMIN_` 권한을 요구하는 엔드포인트는 `/admin` 아래에 둔다
  * - 본문 status가 201이면 HTTP 상태도 201이다(`@ResponseStatus(HttpStatus.CREATED)`) - 반대도 같다
  * - 201을 주는 POST는 `Idempotency-Key`를 받거나, 받지 않아도 되는 이유를 `createsWithoutIdempotencyKey`에 적는다
  *
@@ -205,6 +205,23 @@ class ControllerSignatureRulesTest {
 
         assertTrue(adminEndpoints.isNotEmpty(), "/admin 엔드포인트를 하나도 찾지 못했다 - 경로를 읽는 방법을 확인한다.")
         assertNoViolations(violations, "@PreAuthorize(\"hasAuthority('ADMIN_…')\")를 붙인다(docs/BE-ARCHITECTURE.md §5 \"역할·권한\")")
+    }
+
+    // SecurityConfig는 경로로 허용 출처를 나눈다. 다른 경로에 두면 회원 사이트의 출처가 허용된다
+    @Test
+    fun `ADMIN_ 권한을 요구하는 엔드포인트는 admin으로 시작한다`() {
+        val adminEndpoints =
+            endpoints().filter { (controller, method) ->
+                listOfNotNull(method.getAnnotation(PreAuthorize::class.java), controller.getAnnotation(PreAuthorize::class.java))
+                    .any { "'ADMIN_" in it.value }
+            }
+        val violations =
+            adminEndpoints
+                .filterNot { (controller, method) -> pathsOf(controller, method).all { it.startsWith("/admin/") } }
+                .map { (controller, method) -> "${controller.simpleName}.${method.name}" }
+
+        assertTrue(adminEndpoints.isNotEmpty(), "ADMIN_ 권한을 요구하는 엔드포인트를 하나도 찾지 못했다 - 권한 이름을 읽는 방법을 확인한다.")
+        assertNoViolations(violations, "경로를 /admin/ 아래로 옮긴다(docs/BE-ARCHITECTURE.md §5 \"역할·권한\")")
     }
 
     private fun pathsOf(controller: Class<*>, method: Method): List<String> {
