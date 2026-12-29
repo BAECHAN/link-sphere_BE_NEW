@@ -7,6 +7,7 @@ import com.example.linksphere.domain.member.PasswordStrengthPolicy
 import com.example.linksphere.global.common.SecureToken
 import com.example.linksphere.global.common.TransactionCallbacks
 import com.example.linksphere.global.exception.InvalidActionTokenException
+import com.example.linksphere.global.ratelimit.IPBucketKey
 import com.example.linksphere.global.ratelimit.RateLimitService
 import com.example.linksphere.infra.mail.MailClient
 import org.springframework.beans.factory.annotation.Value
@@ -49,7 +50,7 @@ class PasswordResetService(
     fun requestReset(email: String, clientIP: String?, idempotencyKey: UUID) {
         val normalizedEmail = EmailNormalizer.normalize(email)
         val emailBucket = "password-reset:${SecureToken.hash(normalizedEmail)}"
-        val ipBucket = clientIP?.let { "password-reset:ip:$it" }
+        val ipBucket = IPBucketKey.resolve("password-reset", clientIP)
         rateLimitService.consume(emailBucket, REQUEST_EMAIL_LIMIT, REQUEST_EMAIL_WINDOW)
         rateLimitService.consume(ipBucket, REQUEST_IP_LIMIT, REQUEST_IP_WINDOW)
 

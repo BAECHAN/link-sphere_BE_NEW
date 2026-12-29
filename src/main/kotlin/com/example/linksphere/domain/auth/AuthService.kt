@@ -11,6 +11,7 @@ import com.example.linksphere.global.common.SecureToken
 import com.example.linksphere.global.common.TransactionCallbacks
 import com.example.linksphere.global.exception.InvalidActionTokenException
 import com.example.linksphere.global.exception.InvalidCredentialsException
+import com.example.linksphere.global.ratelimit.IPBucketKey
 import com.example.linksphere.global.ratelimit.RateLimitService
 import com.example.linksphere.infra.mail.MailClient
 import org.slf4j.LoggerFactory
@@ -63,7 +64,7 @@ class AuthService(
         // IP 한도보다 먼저 본다 - 비밀번호를 고쳐 다시 내는 사람의 가입 횟수를 깎지 않는다
         PasswordStrengthPolicy.validate(request.password, request.email)
 
-        val ipBucket = clientIP?.let { "signup:ip:$it" }
+        val ipBucket = IPBucketKey.resolve("signup", clientIP)
         rateLimitService.consume(ipBucket, SIGNUP_IP_LIMIT, SIGNUP_IP_WINDOW)
 
         val account =
@@ -92,7 +93,7 @@ class AuthService(
     fun requestEmailVerification(email: String, clientIP: String?, idempotencyKey: UUID) {
         val normalizedEmail = EmailNormalizer.normalize(email)
         val emailBucket = "email-verify:${SecureToken.hash(normalizedEmail)}"
-        val ipBucket = clientIP?.let { "email-verify:ip:$it" }
+        val ipBucket = IPBucketKey.resolve("email-verify", clientIP)
         rateLimitService.consume(emailBucket, EMAIL_VERIFY_EMAIL_LIMIT, EMAIL_VERIFY_EMAIL_WINDOW)
         rateLimitService.consume(ipBucket, EMAIL_VERIFY_IP_LIMIT, EMAIL_VERIFY_IP_WINDOW)
 
@@ -214,7 +215,7 @@ class AuthService(
         return matched && member != null
     }
 
-    private fun loginFailIPBucket(clientIP: String?): String? = clientIP?.let { "login-fail:ip:$it" }
+    private fun loginFailIPBucket(clientIP: String?): String? = IPBucketKey.resolve("login-fail", clientIP)
 
     // 회전(재사용 탐지 포함)은 MemberSessionService.rotate가 전담한다 - 실패 시
     // InvalidTokenException을 직접 던지므로 여기서 다시 감쌀 필요가 없다.

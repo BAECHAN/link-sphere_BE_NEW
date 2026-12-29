@@ -80,7 +80,8 @@ class AdminAuthController(private val adminAuthService: AdminAuthService) {
 
     @Operation(
         summary = "관리자 로그인 2단계: 복구 코드",
-        description = "VERIFY 단계의 token과 복구 코드를 보내면 예전 패스키와 그 코드를 지우고 REGISTER 단계를 준다. 사용했다는 메일을 보낸다. " +
+        description = "VERIFY 단계의 token과 복구 코드를 보내면 예전 패스키와 그 코드를 지우고 REGISTER 단계를 준다. " +
+            "열려 있던 관리자 로그인도 모두 끊고, 사용했다는 메일을 보낸다. " +
             "실패: 403 ADMIN_NETWORK_NOT_ALLOWED · 401 INVALID_ACTION_TOKEN(비밀번호부터 다시) · 401 INVALID_RECOVERY_CODE · " +
             "429 RATE_LIMIT_EXCEEDED(1시간에 10번)",
     )

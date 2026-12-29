@@ -320,6 +320,18 @@
 
 ### Fixed
 
+- `auth` 인터넷 주소로 횟수를 셀 때 IPv6은 앞 64비트로 묶음
+  <details><summary>배경·구현</summary>
+
+  IPv6은 집이나 휴대폰 하나가 주소를 한 묶음으로 받고 기기가 뒤 64비트를 스스로 바꾼다. 주소 전체로 세면 같은 사람도 주소가 바뀔 때마다 새
+  사람으로 세어졌다. 로그인 실패, 가입, 인증 메일, 비밀번호 재설정, 이메일 중복 검사, 검색 임베딩, 비로그인 조회수에 적용한다. IPv4는 그대로이고
+  한도 숫자, API 응답, 관리자 접속 기록도 그대로다. 키를 직접 이으면 테스트가 막는다. 관리자 복구 코드 API의 설명에 빠졌던 "열려 있던 관리자
+  로그인도 끊는다"도 적었다. 계획은 `docs/plans/2026-12-29-ipv6-rate-limit.md`. (`IPBucketKey.kt`(신규), `AuthService.kt`,
+  `PasswordResetService.kt`, `AuthController.kt`, `AdminAuthController.kt`, `PostController.kt`, `PostService.kt`,
+  [PR #361](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/361))
+
+  </details>
+
 - `post` 느리게 답하는 사이트를 합쳐서 10초까지만 기다리고 링크 미리보기에 1분 한도를 둠
   <details><summary>배경·구현</summary>
 
