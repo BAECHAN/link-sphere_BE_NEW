@@ -159,7 +159,7 @@ src/main/kotlin/com/example/linksphere/
 │   ├── notification/                    # 서버에 저장하는 알림함(푸시는 infra/fcm)
 │   │   ├── NotificationController.kt    # 목록·요약(숫자)·확인·읽음
 │   │   ├── NotificationDTO.kt
-│   │   ├── NotificationService.kt       # 저장(댓글 등록과 같은 트랜잭션)·조회·확인·읽음·90일 삭제
+│   │   ├── NotificationService.kt       # 저장(댓글 등록이나 운영자의 처리와 같은 트랜잭션)·조회·확인·읽음·90일 삭제
 │   │   ├── NotificationFinder.kt        # 알림을 cursor로 읽음(볼 수 있는 글의 제목은 post에 물음)
 │   │   ├── NotificationCommentPort.kt   # 알림에 보일 댓글의 내용을 묻는 약속(comment가 구현)
 │   │   ├── NotificationMemberEventListener.kt # 회원 영구 삭제 때 그 회원이 받은 알림 삭제
@@ -195,22 +195,25 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── AdminActionService.kt
 │   │   ├── AdminActionRepository.kt
 │   │   ├── TableAdminAction.kt
-│   │   ├── AdminAccessLogService.kt     # 관리자 사이트의 로그인·로그인 실패·로그아웃과 신고 목록을 연 기록(366일 뒤 삭제)
+│   │   ├── AdminAccessLogService.kt     # 관리자 사이트의 로그인·로그인 실패·로그아웃과 신고·이의 목록을 연 기록(366일 뒤 삭제)
 │   │   ├── AdminAccessLogRepository.kt
 │   │   └── TableAdminAccessLog.kt
-│   ├── moderation/                      # 글과 댓글의 신고, 숨기기, 완전히 지우기(docs/CONTENT-MODERATION.md)
+│   ├── moderation/                      # 글과 댓글의 신고, 숨기기, 이의, 완전히 지우기(docs/CONTENT-MODERATION.md)
 │   │   ├── ReportController.kt / ReportService.kt  # 회원의 신고와 처리하지 않은 내 신고(/report)
 │   │   ├── ReportAdminController.kt / ReportAdminService.kt  # 관리자의 신고 목록과 "문제없음"으로 닫기(/admin/report)
 │   │   ├── ContentHideAdminController.kt # /admin/post·/admin/comment 아래의 숨기기·되돌리기·완전히 지우기
-│   │   ├── ContentHideService.kt        # 대상을 잠그고, 칸을 바꾸고, 숨긴 기록과 관리자 기록을 남기고, 신고를 닫음
-│   │   ├── ModerationTargetAssembler.kt # 신고 카드에 보일 글과 댓글의 지금 모습
+│   │   ├── ContentHideService.kt        # 대상을 잠그고, 칸을 바꾸고, 숨긴 기록과 관리자 기록을 남기고, 신고를 닫고, 결과를 알림
+│   │   ├── AppealController.kt          # 숨겨진 내 글과 댓글을 다시 봐 달라고 하기(/appeal)
+│   │   ├── AppealAdminController.kt     # 관리자의 요청 목록과 그대로 두기(/admin/appeal)
+│   │   ├── AppealService.kt             # 이의를 받고, 상태와 요청 목록을 주고, 그대로 두기로 답함
+│   │   ├── ModerationTargetAssembler.kt # 신고 카드와 요청 카드에 보일 글과 댓글의 지금 모습
 │   │   ├── ModerationTargetLock.kt      # 같은 글이나 댓글의 일을 한 줄로 세움
-│   │   ├── ReportDTO.kt / ContentHideDTO.kt / ModerationTargetDTO.kt
+│   │   ├── ReportDTO.kt / ContentHideDTO.kt / AppealDTO.kt / ModerationTargetDTO.kt
 │   │   ├── ContentReportRepository.kt / ContentHideRepository.kt
 │   │   ├── ModerationTarget.kt          # 신고하고 숨길 수 있는 것(글·댓글)
 │   │   ├── ReportReason.kt / ReportResolution.kt  # 신고 이유 9가지, 신고를 닫은 결과 4가지
 │   │   ├── TableContentReport.kt        # 신고마다 한 행(이유·신고할 때의 글자·처리한 때와 결과)
-│   │   └── TableContentHide.kt          # 숨길 때마다 한 행(이유·메모·되돌린 때)
+│   │   └── TableContentHide.kt          # 숨길 때마다 한 행(이유·메모·되돌린 때·이의와 답)
 │   ├── purge/                           # 보관 기간이 지난 것을 4일마다 치우는 잡(여러 도메인을 부르기만 함)
 │   │   └── AccountPurgeJobHandler.kt    # account-purge 잡 처리기
 │   ├── feed/                            # RSS 피드 자동 수집 (봇 계정)과 봇이 읽는 출처 관리
@@ -276,7 +279,7 @@ src/main/kotlin/com/example/linksphere/
 │   └── exception/
 │       ├── GlobalExceptionHandler.kt    # 예외 → ErrorResponse(status, code, message)
 │       ├── ErrorResponse.kt             # 오류 응답 봉투(비밀번호를 틀린 응답에는 횟수도 담음)
-│       └── *Exception.kt                # 커스텀 예외 32개 — status·code 표는 docs/BE-ARCHITECTURE.md §4
+│       └── *Exception.kt                # 커스텀 예외 34개 — status·code 표는 docs/BE-ARCHITECTURE.md §4
 ├── tools/                               # 로컬 1회성 CLI 7개(@Profile CommandLineRunner) — AI·임베딩·OG 이미지·언어 백필, 일본어 글 점검, 고아 이미지 정리, 피드 수동 수집
 └── infra/
     ├── ai/
@@ -435,8 +438,8 @@ Bookmark Folder 섹션 참고.
 
 | Method   | Endpoint                 | 설명                                                          | 인증 |
 | -------- | ------------------------ | ------------------------------------------------------------- | ---- |
-| `GET`    | `/notifications`         | 받은 알림 목록 (cursor)                                       | ✅   |
-| `GET`    | `/notifications/summary` | 확인하지 않은 알림 수와 읽지 않은 알림                        | ✅   |
+| `GET`    | `/notifications`         | 받은 알림 목록 (cursor). 댓글·답글과 운영자가 처리한 결과     | ✅   |
+| `GET`    | `/notifications/summary` | 확인하지 않은 알림 수와 읽지 않은 댓글·답글 알림              | ✅   |
 | `POST`   | `/notifications/seen`    | 넘긴 알림과 그보다 먼저 온 알림을 확인함으로 바꾼다           | ✅   |
 | `POST`   | `/notifications/read`    | 넘긴 알림을 읽음으로 바꾼다                                   | ✅   |
 
@@ -446,6 +449,13 @@ Bookmark Folder 섹션 참고.
 | -------- | ----------------- | -------------------------------------------------------------------- | ---- |
 | `POST`   | `/report`         | 글이나 댓글 신고 (이유, 설명). 하루 20건. 이메일 미인증·데모 계정은 403 | ✅   |
 | `GET`    | `/report/pending` | 아직 처리하지 않은 내 신고의 글·댓글 id (최근 100개)                 | ✅   |
+
+### 🙋 Appeal (`/appeal`)
+
+| Method   | Endpoint  | 설명                                                                  | 인증 |
+| -------- | --------- | --------------------------------------------------------------------- | ---- |
+| `GET`    | `/appeal` | 숨겨져 있는 내 글과 댓글의 이유와 이의 상태 (최근 100개)               | ✅   |
+| `POST`   | `/appeal` | 숨겨진 내 글이나 댓글을 다시 봐 달라고 하기. 숨겨져 있는 동안 한 번    | ✅   |
 
 ### 🛠️ Admin (`/admin`)
 
@@ -469,8 +479,10 @@ Bookmark Folder 섹션 참고.
 | `DELETE` | `/admin/post/{postId}`    | 글을 완전히 지우기 (불법촬영물일 때만, 되돌릴 수 없음)                    | ✅   |
 | `DELETE` | `/admin/comment/{commentId}` | 댓글을 사진 파일까지 완전히 지우기 (불법촬영물일 때만, 되돌릴 수 없음) | ✅   |
 | `GET`    | `/admin/report`           | 신고 목록. 같은 글이나 댓글의 신고를 하나로 묶는다 (쪽 번호, `status`)    | ✅   |
-| `GET`    | `/admin/report/count`     | 처리할 신고와 처리한 신고의 수                                            | ✅   |
+| `GET`    | `/admin/report/count`     | 처리할 신고, 다시 봐 달라는 요청, 처리한 신고의 수                        | ✅   |
 | `POST`   | `/admin/report/dismissal` | 신고(1~100개)를 문제없음으로 닫는다                                       | ✅   |
+| `GET`    | `/admin/appeal`           | 다시 봐 달라는 요청 목록. 오래 기다린 것부터 (쪽 번호)                    | ✅   |
+| `POST`   | `/admin/appeal/{hideId}/rejection` | 그대로 숨겨 두기로 답한다 (쓴 회원에게 보일 설명)                | ✅   |
 
 ### 📤 Upload (`/upload`)
 
@@ -695,7 +707,7 @@ SnapStart 체크포인트 **이전**(`companion object init`)에 읽기 전용 �
 - [`docs/DATA-PROTECTION.md`](docs/DATA-PROTECTION.md) — 개인정보 보호 정책: 이메일 컬럼을 암호화하지 않기로 한 근거와 실제 유출 지점 보완
 - [`docs/OG-THUMBNAIL.md`](docs/OG-THUMBNAIL.md) — 피드 카드용 og 이미지 사본: 글을 쓸 때 서버가 줄인 사본을 만들어 두는 흐름, 늦게 온 잡을 버리는 방법, 기존 글 소급
 - [`docs/YOUTUBE-DATA.md`](docs/YOUTUBE-DATA.md) — 유튜브에서 받은 정보: 30일 규정, 4일마다 새로 확인하고 사라진 영상의 정보를 지우는 방법, 직접 쓴 제목을 지키는 방법
-- [`docs/CONTENT-MODERATION.md`](docs/CONTENT-MODERATION.md) — 신고와 글·댓글 숨기기: 신고가 들어와 닫히기까지, 숨긴 것이 누구에게 어떻게 보이는지, 완전히 지우기, 운영자가 지킬 것
+- [`docs/CONTENT-MODERATION.md`](docs/CONTENT-MODERATION.md) — 신고와 글·댓글 숨기기: 신고가 들어와 닫히기까지, 숨긴 것이 누구에게 어떻게 보이는지, 완전히 지우기, 결과를 알리는 알림과 이의, 운영자가 지킬 것
 
 **절차** — "이럴 땐 이렇게 한다"
 

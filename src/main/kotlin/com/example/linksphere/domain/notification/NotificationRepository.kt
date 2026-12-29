@@ -9,9 +9,18 @@ import java.time.Instant
 import java.util.UUID
 
 interface UnseenPostCount {
-    val postId: UUID
+    // 글을 싣지 않은 알림의 묶음이면 null이다
+    val postId: UUID?
     val count: Long
 }
+
+interface UnreadCommentNotification {
+    val id: UUID
+    val postId: UUID
+    val commentId: UUID
+}
+
+private const val COMMENT_TYPES = "n.type IN (NotificationType.COMMENT, NotificationType.REPLY)"
 
 interface NotificationRepository : JpaRepository<TableNotification, UUID> {
 
@@ -31,11 +40,12 @@ interface NotificationRepository : JpaRepository<TableNotification, UUID> {
         limit: Limit,
     ): List<TableNotification>
 
+    // 화면이 보여 준 댓글을 읽음으로 바꾸는 데만 쓰여 댓글·답글 알림만 준다
     @Query(
-        "SELECT n FROM TableNotification n WHERE n.recipientId = :recipientId AND n.readAt IS NULL " +
-            "ORDER BY n.createdAt DESC, n.id DESC",
+        "SELECT n.id AS id, n.postId AS postId, n.commentId AS commentId FROM TableNotification n " +
+            "WHERE n.recipientId = :recipientId AND n.readAt IS NULL AND $COMMENT_TYPES ORDER BY n.createdAt DESC, n.id DESC",
     )
-    fun findUnread(@Param("recipientId") recipientId: UUID, limit: Limit): List<TableNotification>
+    fun findUnreadComments(@Param("recipientId") recipientId: UUID, limit: Limit): List<UnreadCommentNotification>
 
     // 글마다 나눠 센다 - 볼 수 없게 된 글의 알림을 빼려면 어느 글의 것인지 알아야 한다(NotificationService.getSummary)
     @Query(
@@ -71,6 +81,11 @@ interface NotificationRepository : JpaRepository<TableNotification, UUID> {
     @Modifying
     @Query("DELETE FROM TableNotification n WHERE n.commentId = :commentId")
     fun deleteByCommentId(@Param("commentId") commentId: UUID): Int
+
+    // 댓글이 달렸다는 알림만 지운다. 그 댓글을 숨기거나 되돌렸다고 알린 것은 남긴다
+    @Modifying
+    @Query("DELETE FROM TableNotification n WHERE n.commentId = :commentId AND $COMMENT_TYPES")
+    fun deleteCommentTypesByCommentId(@Param("commentId") commentId: UUID): Int
 
     @Modifying
     @Query("DELETE FROM TableNotification n WHERE n.recipientId = :recipientId")

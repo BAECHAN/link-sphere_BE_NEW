@@ -11,6 +11,23 @@
 
 ### Added
 
+- `notification` 신고와 숨기기의 결과를 알리고 다시 봐 달라는 요청을 받는 API 추가
+  <details><summary>배경·구현</summary>
+
+  신고한 회원과 글쓴이가 결과를 알 길이 없었고, 숨겨진 쪽이 잘못됐다고 말할 방법도 없었다. 숨김, 되돌림, 완전히 지움, 신고 결과를 알림함에 넣는다.
+  새 종류는 아홉 가지이고 휴대폰 알림은 보내지 않는다. 볼 수 없는 글의 알림은 글과 댓글의 id를 비워 결과만 보인다. 숨긴 이유는 쓴 회원에게만 간다. 댓글을
+  숨기면 그 댓글이 달렸다고 알린 알림을 지운다. 숨겨진 글과 댓글을 쓴 회원은 `POST /appeal`로 숨겨져 있는 동안 한 번 다시 봐 달라고 하고,
+  `GET /appeal`로 상태를 본다. 관리자는 `GET /admin/appeal`에서 요청을 보고, 되돌리거나 `POST /admin/appeal/{hideId}/rejection`으로 까닭을 적어 그대로
+  둔다. `GET /admin/report/count`에 `appealCount`가 늘었다.
+
+  `GET /notifications`의 `author`·`content`·`postId`·`postTitle`·`commentId`가 비어 있을 수 있게 됐고 `targetType`·`hideReason`이 늘었다. 비어 있는 알림은
+  운영자가 숨기거나 신고를 닫아야 생기는데 그 화면이 아직 없어, 회원 사이트가 새 알림을 보일 수 있게 된 뒤에 처음 생긴다. 구조와 운영자가 지킬 것은
+  `docs/CONTENT-MODERATION.md`, 계획은 `docs/plans/2026-12-26-report-and-hide.md`. (`AppealService.kt`(신규), `AppealController.kt`(신규),
+  `AppealAdminController.kt`(신규), `ContentHideService.kt`, `ReportAdminService.kt`, `NotificationService.kt`, `NotificationFinder.kt`,
+  `TableNotification.kt`, [PR #364](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/364))
+
+  </details>
+
 - `post` 회원이 글과 댓글을 신고하고 운영자가 보고 처리하는 API 추가
   <details><summary>배경·구현</summary>
 
@@ -22,7 +39,7 @@
 
   신고는 1년, 신고할 때의 글자는 90일이 지나면 지운다. 기한 없이 두던 숨긴 기록과 관리자 접속 기록도 1년쯤 지나면 지운다. 4일마다 도는 잡
   `account-purge`가 함께 지우고, 잡의 이름과 AWS 설정은 그대로다. 매일 도는 백업은 숨긴 댓글의 사진을 더는 찾지 않는다. 화면은 관리자 사이트와 회원
-  사이트에서 따로 배포하므로 이 변경만으로 회원에게 달라지는 것은 없다. 결과를 회원에게 알리는 알림은 다음 PR에서 더한다. 구조와 운영자가 지킬 것은
+  사이트에서 따로 배포하므로 이 변경만으로 회원에게 달라지는 것은 없다. 구조와 운영자가 지킬 것은
   `docs/CONTENT-MODERATION.md`, 계획은 `docs/plans/2026-12-26-report-and-hide.md`. (`ReportService.kt`(신규), `ReportAdminService.kt`(신규),
   `ModerationTargetAssembler.kt`(신규), `ContentHideService.kt`, `PostDeleteFlow.kt`(신규), `CommentDeleteFlow.kt`(신규),
   `CommentImageService.kt`, `AdminAccessLogService.kt`, `domain/purge/AccountPurgeJobHandler.kt`(`domain/auth`에서 옮김), `db-backup.yml`,
@@ -51,7 +68,7 @@
   문제 있는 글이나 댓글을 내릴 방법이 SQL뿐이었다. `PUT`·`DELETE /admin/post/{postId}/hide`와 `/admin/comment/{commentId}/hide`를 더한다. 숨긴 글은
   쓴 사람에게만 이유와 함께 보이고, 다른 사람에게는 목록·검색·북마크·알림함에서 빠지며 주소로 열면 404 `POST_HIDDEN`(권리 침해면
   `POST_HIDDEN_FOR_RIGHTS`)이다. 숨긴 댓글은 다른 사람에게 자리만 남아, 본문은 안내 문구로 바뀌고 이름·사진·링크 카드·좋아요는 비어
-  나간다. 이미 간 "새 댓글" 알림에는 원래 본문이 아직 남고, 알림을 고치는 PR에서 지운다. 고쳐도 저절로 풀리지 않는다. 비밀번호가 공개된 데모
+  나간다. 고쳐도 저절로 풀리지 않는다. 비밀번호가 공개된 데모
   계정이 쓴 글과 댓글은 숨기면 그 계정에도 보이지 않는다. 회원 응답에는 글의 `hiddenReason`과 댓글의 `isHidden`·`hiddenReason`이 늘고, 이미
   있던 칸은 그대로다. 숨기는 화면은 관리자 사이트에서 따로 배포하므로 이 변경만으로 회원에게 달라지는 것은 없다. 구조와 운영자가 지킬 것은
   `docs/CONTENT-MODERATION.md`, 계획은 `docs/plans/2026-12-26-report-and-hide.md`. (`domain/moderation/`(신규), `PostVisibility.kt`,
@@ -639,6 +656,11 @@
 
 ### Migration
 
+- DB: `db/migration/V37__extend_notifications.sql`, `V38__add_appeal_to_content_hides.sql`, `V39__allow_appeal_actions.sql`. 병합하면 배포가 승인을
+  기다린다. `notifications`에 열 두 개를 더하고 글과 댓글의 id를 비울 수 있게 하고, `content_hides`에 이의와 답을 적을 열 네 개를 더하고,
+  `admin_actions`가 받는 값을 넓힌다. 표를 하나씩 잠깐 잠그고, 5초 안에 못 잠그면 실패로 끝난다. 실패한 파일은 통째로 취소되고 앞 파일은 남으니 다시
+  실행하면 이어서 돈다. 옛 코드가 넣는 알림은 새 열이 비어 있어 그대로 저장된다. 운영자가 처리한 알림이 하나라도 생긴 뒤에는 이 코드보다 앞으로
+  되돌리지 않는다. 새 종류를 못 읽어 그 회원의 알림함이 오류로 열리지 않는다. 회원 사이트도 새 알림을 보이는 버전보다 앞으로 되돌리지 않는다.
 - DB: `db/migration/V34__create_content_reports.sql`, `V35__allow_report_actions.sql`, `V36__allow_report_view_access.sql`. 병합하면 배포가 승인을
   기다린다. 신고를 저장할 표 하나를 만들고, `admin_actions`와 `admin_access_logs`가 받는 값을 넓힌다. 외래 키를 붙이는 동안 `members`를, 제약을 바꾸는
   동안 관리자 표 둘을 잠깐 잠그고, 5초 안에 못 잠그면 실패로 끝난다. 실패한 파일은 통째로 취소되고 앞 파일은 남으니 다시 실행하면 이어서 돈다.

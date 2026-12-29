@@ -22,6 +22,7 @@ enum class AdminActionType {
     CONTENT_RESTORE,
     CONTENT_DELETE,
     REPORT_DISMISS,
+    APPEAL_REJECT,
 }
 
 /** DB의 admin_actions_target_type_check와 값이 같아야 한다. */

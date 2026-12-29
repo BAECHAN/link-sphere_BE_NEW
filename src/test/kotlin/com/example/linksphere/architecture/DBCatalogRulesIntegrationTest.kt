@@ -7,6 +7,8 @@ import com.example.linksphere.domain.member.MemberRole
 import com.example.linksphere.domain.moderation.ModerationTarget
 import com.example.linksphere.domain.moderation.ReportReason
 import com.example.linksphere.domain.moderation.ReportResolution
+import com.example.linksphere.domain.notification.NotificationTarget
+import com.example.linksphere.domain.notification.NotificationType
 import com.example.linksphere.domain.post.AIStatus
 import com.example.linksphere.domain.post.AIStatusReason
 import com.example.linksphere.domain.post.HideReason
@@ -146,9 +148,9 @@ class DBCatalogRulesIntegrationTest {
         )
     }
 
-    // 숨긴 이유는 세 표에 함께 저장한다. 한 곳이라도 값이 모자라면 그 이유로는 숨길 수 없다
+    // 숨긴 이유는 네 표에 함께 저장하고 결과는 알림에도 남긴다. 한 곳이라도 값이 모자라면 그 일이 통째로 취소된다
     @Test
-    fun `숨긴 기록과 신고의 제약이 허용하는 값은 enum과 같다`() {
+    fun `숨긴 기록과 신고와 알림의 제약이 허용하는 값은 enum과 같다`() {
         val expected =
             listOf(
                 Triple("posts", "posts_hidden_reason_check", HideReason.entries),
@@ -158,6 +160,9 @@ class DBCatalogRulesIntegrationTest {
                 Triple("content_reports", "content_reports_target_type_check", ModerationTarget.entries),
                 Triple("content_reports", "content_reports_reason_check", ReportReason.entries),
                 Triple("content_reports", "content_reports_resolution_check", ReportResolution.entries),
+                Triple("notifications", "notifications_type_check", NotificationType.entries),
+                Triple("notifications", "notifications_target_type_check", NotificationTarget.entries),
+                Triple("notifications", "notifications_hide_reason_check", HideReason.entries),
             )
 
         expected.forEach { (table, constraint, entries) ->

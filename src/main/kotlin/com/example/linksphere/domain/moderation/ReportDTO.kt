@@ -62,6 +62,8 @@ data class ReportResponse(
 data class ReportCountResponse(
     val openCount: Long,
     val resolvedCount: Long,
+    // 답을 기다리는 "다시 봐 달라는 요청"의 수
+    val appealCount: Long,
 )
 
 data class ReportDismissRequest(

@@ -26,6 +26,11 @@ private const val URGENCY =
 
 private const val SAME_TARGET = "r.targetType = :targetType AND r.targetId = :targetId"
 
+// 지금 걸린 숨김으로 닫은 신고. 앞서 숨겼다가 되돌린 때의 신고는 들지 않는다
+private const val CLOSED_BY_CURRENT_HIDE =
+    "r.resolution = ReportResolution.HIDDEN AND r.resolvedAt >= " +
+        "(SELECT h.createdAt FROM TableContentHide h WHERE h.targetType = r.targetType AND h.targetId = r.targetId AND h.restoredAt IS NULL)"
+
 private const val CLEAR_SNAPSHOT = "UPDATE TableContentReport r SET r.snapshotTitle = NULL, r.snapshotUrl = NULL, r.snapshotContent = NULL"
 
 // 빈 id 목록으로 부르지 않는다
@@ -73,6 +78,14 @@ interface ContentReportRepository : JpaRepository<TableContentReport, UUID> {
     @Query("SELECT r FROM TableContentReport r WHERE r.id IN :ids AND r.resolvedAt IS NULL")
     fun findOpenByIds(@Param("ids") ids: Collection<UUID>): List<TableContentReport>
 
+    // 처리하지 않은 신고를 한 회원
+    @Query("SELECT DISTINCT r.reporterId FROM TableContentReport r WHERE $SAME_TARGET AND r.resolvedAt IS NULL")
+    fun findOpenReporterIds(@Param("targetType") targetType: ModerationTarget, @Param("targetId") targetId: UUID): Set<UUID>
+
+    // 숨겼다고 알린 회원. 되돌리거나 완전히 지우기 전에 읽는다
+    @Query("SELECT DISTINCT r.reporterId FROM TableContentReport r WHERE $SAME_TARGET AND $CLOSED_BY_CURRENT_HIDE")
+    fun findReporterIdsClosedByCurrentHide(@Param("targetType") targetType: ModerationTarget, @Param("targetId") targetId: UUID): Set<UUID>
+
     // 신고는 아래 두 UPDATE로만 닫는다. 이미 닫힌 신고의 결과와 시각은 바꾸지 않는다
     @Modifying
     @Query("UPDATE TableContentReport r SET r.resolution = :resolution, r.resolvedAt = :resolvedAt WHERE $SAME_TARGET AND r.resolvedAt IS NULL")
@@ -87,12 +100,9 @@ interface ContentReportRepository : JpaRepository<TableContentReport, UUID> {
     @Query("UPDATE TableContentReport r SET r.resolution = :resolution, r.resolvedAt = :resolvedAt WHERE r.id IN :ids AND r.resolvedAt IS NULL")
     fun closeByIds(@Param("ids") ids: Collection<UUID>, @Param("resolution") resolution: ReportResolution, @Param("resolvedAt") resolvedAt: Instant): Int
 
-    // 숨겨 둔 것을 완전히 지울 때, 지금 걸린 숨김으로 닫은 신고의 결과를 고친다. 앞서 숨겼다가 되돌린 때의 신고는 그대로 둔다
+    // 숨겨 둔 것을 완전히 지울 때 결과를 고친다
     @Modifying
-    @Query(
-        "UPDATE TableContentReport r SET r.resolution = ReportResolution.DELETED WHERE $SAME_TARGET AND r.resolution = ReportResolution.HIDDEN AND r.resolvedAt >= " +
-            "(SELECT h.createdAt FROM TableContentHide h WHERE h.targetType = r.targetType AND h.targetId = r.targetId AND h.restoredAt IS NULL)",
-    )
+    @Query("UPDATE TableContentReport r SET r.resolution = ReportResolution.DELETED WHERE $SAME_TARGET AND $CLOSED_BY_CURRENT_HIDE")
     fun markCurrentlyHiddenAsDeleted(@Param("targetType") targetType: ModerationTarget, @Param("targetId") targetId: UUID): Int
 
     @Modifying

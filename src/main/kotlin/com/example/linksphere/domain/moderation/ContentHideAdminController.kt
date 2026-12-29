@@ -24,6 +24,7 @@ class ContentHideAdminController(private val contentHideService: ContentHideServ
     @Operation(
         summary = "글 숨기기",
         description = "글쓴이에게만 보이게 하고 처리하지 않은 신고를 모두 닫는다. reason 은 글쓴이에게도 보이고 note 는 관리자만 본다. 이미 숨긴 글이면 이유와 메모를 바꾸지 않고 200 이다(멱등). " +
+            "글쓴이와 신고한 회원에게 결과를 알림함으로 알린다. " +
             "실패: 403 ACCESS_DENIED(관리자 사이트의 관리자 로그인이 아님) · 404 POST_NOT_FOUND · 400 INVALID_INPUT(note 가 500자를 넘음) · 400 INVALID_REQUEST_BODY(reason 이 없거나 모르는 값)",
     )
     @PreAuthorize("hasAuthority('ADMIN_REPORT_MANAGE')")
@@ -36,7 +37,8 @@ class ContentHideAdminController(private val contentHideService: ContentHideServ
 
     @Operation(
         summary = "숨긴 글 되돌리기",
-        description = "다시 모두에게 보이게 한다. 비공개 글은 되돌려도 글쓴이에게만 보인다. 숨기지 않은 글이어도 200 이다(멱등). 실패: 403 ACCESS_DENIED · 404 POST_NOT_FOUND",
+        description = "다시 모두에게 보이게 한다. 비공개 글은 되돌려도 글쓴이에게만 보인다. 숨기지 않은 글이어도 200 이다(멱등). " +
+            "글쓴이와, 숨겼다고 알린 신고한 회원에게 알리고 답을 기다리던 이의는 닫힌다. 실패: 403 ACCESS_DENIED · 404 POST_NOT_FOUND",
     )
     @PreAuthorize("hasAuthority('ADMIN_REPORT_MANAGE')")
     @DeleteMapping("/post/{postId}/hide")
@@ -61,7 +63,7 @@ class ContentHideAdminController(private val contentHideService: ContentHideServ
 
     @Operation(
         summary = "숨긴 댓글 되돌리기",
-        description = "다시 모두에게 보이게 한다. 숨기지 않은 댓글이어도 200 이다(멱등). 실패: 403 ACCESS_DENIED · 404 COMMENT_NOT_FOUND(지워져 자리만 남은 댓글 포함)",
+        description = "다시 모두에게 보이게 한다. 숨기지 않은 댓글이어도 200 이다(멱등). 알림과 이의는 글과 같다. 실패: 403 ACCESS_DENIED · 404 COMMENT_NOT_FOUND(지워져 자리만 남은 댓글 포함)",
     )
     @PreAuthorize("hasAuthority('ADMIN_REPORT_MANAGE')")
     @DeleteMapping("/comment/{commentId}/hide")
@@ -74,6 +76,7 @@ class ContentHideAdminController(private val contentHideService: ContentHideServ
     @Operation(
         summary = "글 완전히 지우기",
         description = "불법촬영물일 때만 쓴다. 되돌릴 수 없다. 숨기지 않은 글도 지운다. 딸린 댓글, 좋아요, 북마크도 사라지고, 신고할 때 저장한 글자도 비운다. " +
+            "글쓴이와 신고한 회원에게 알리고 답을 기다리던 이의는 답 없이 닫는다. " +
             "실패: 403 ACCESS_DENIED · 404 POST_NOT_FOUND",
     )
     @PreAuthorize("hasAuthority('ADMIN_REPORT_MANAGE')")

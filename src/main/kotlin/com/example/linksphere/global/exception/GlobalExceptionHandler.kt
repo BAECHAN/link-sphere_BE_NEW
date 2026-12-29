@@ -63,6 +63,16 @@ class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(response)
     }
 
+    @ExceptionHandler(ContentNotHiddenException::class)
+    fun handleContentNotHiddenException(e: ContentNotHiddenException): ResponseEntity<ErrorResponse> = ResponseEntity.status(HttpStatus.CONFLICT).body(
+        ErrorResponse(status = HttpStatus.CONFLICT.value(), code = "CONTENT_NOT_HIDDEN", message = e.message.orEmpty()),
+    )
+
+    @ExceptionHandler(AppealNotPendingException::class)
+    fun handleAppealNotPendingException(e: AppealNotPendingException): ResponseEntity<ErrorResponse> = ResponseEntity.status(HttpStatus.CONFLICT).body(
+        ErrorResponse(status = HttpStatus.CONFLICT.value(), code = "APPEAL_NOT_PENDING", message = e.message.orEmpty()),
+    )
+
     @ExceptionHandler(InvalidImageException::class)
     fun handleInvalidImageException(e: InvalidImageException): ResponseEntity<ErrorResponse> = ResponseEntity.badRequest().body(
         ErrorResponse(status = HttpStatus.BAD_REQUEST.value(), code = e.code, message = e.message.orEmpty()),

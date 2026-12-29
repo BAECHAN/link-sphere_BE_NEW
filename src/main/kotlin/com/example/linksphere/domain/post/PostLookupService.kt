@@ -52,6 +52,13 @@ class PostLookupService(private val postRepository: PostRepository) {
         }
     }
 
+    /** 받은 회원 가운데 글을 볼 수 있는 회원만 돌려준다. 글이 없으면 비어 있다. */
+    fun filterViewerIds(postId: UUID, memberIds: Collection<UUID>): Set<UUID> {
+        val post = postRepository.findByIdOrNull(postId) ?: return emptySet()
+
+        return memberIds.filter { PostVisibility.isVisible(post, it) }.toSet()
+    }
+
     /** 공개 여부를 따지지 않고 작성자만 묻는다(댓글 알림의 받는 사람). 글이 없으면 null이다. */
     fun findAuthorId(postId: UUID): UUID? = postRepository.findByIdOrNull(postId)?.userId
 

@@ -19,6 +19,7 @@ import com.example.linksphere.domain.linkpreview.LinkPreviewService
 import com.example.linksphere.domain.linkpreview.SafeUrlValidator
 import com.example.linksphere.domain.linkpreview.UrlMetadataExtractor
 import com.example.linksphere.domain.member.MemberService
+import com.example.linksphere.domain.moderation.AppealService
 import com.example.linksphere.domain.moderation.ModerationTargetAssembler
 import com.example.linksphere.domain.moderation.ModerationTargetLock
 import com.example.linksphere.domain.moderation.ReportAdminService
@@ -94,6 +95,7 @@ import java.util.UUID
     PostDeleteFlow::class,
     CommentDeleteFlow::class,
     ReportAdminService::class,
+    AppealService::class,
     ModerationTargetLock::class,
     ModerationTargetAssembler::class,
     PostModerationService::class,
@@ -114,6 +116,8 @@ class QueryCountBaselineIntegrationTest {
     @Autowired private lateinit var memberSessionService: MemberSessionService
 
     @Autowired private lateinit var reportAdminService: ReportAdminService
+
+    @Autowired private lateinit var appealService: AppealService
 
     @Autowired private lateinit var entityManager: EntityManager
 
@@ -351,6 +355,20 @@ class QueryCountBaselineIntegrationTest {
         assertEquals(List(7) { 3 }, page.content.map { it.reports.size })
     }
 
+    // 신고 목록과 같은 조립을 쓴다 - 카드가 몇 개든 늘지 않아야 한다
+    @Test
+    fun `관리자의 다시 봐 달라는 요청 목록`() {
+        jdbc.update(
+            "INSERT INTO content_hides (id, target_type, target_id, author_id, reason, created_at, appeal_message, appealed_at) " +
+                "SELECT gen_random_uuid(), t.type, t.id, t.user_id, 'SPAM', now(), '다시 봐 주세요', now() " +
+                "FROM (SELECT 'POST' AS type, id, user_id FROM posts UNION ALL SELECT 'COMMENT', id, user_id FROM comments) t",
+        )
+
+        val page = countingQueries(PENDING_APPEAL_LIST) { appealService.getPendingAppeals(viewer, 1, 10) }
+
+        assertEquals(7, page.content.size)
+    }
+
     // 글 4개와 댓글 3개를 회원 셋이 모두 신고한다
     private fun insertReports(resolution: String?) {
         jdbc.update(
@@ -366,6 +384,13 @@ class QueryCountBaselineIntegrationTest {
         jdbc.update(
             "INSERT INTO notifications (id, recipient_id, type, post_id, comment_id, created_at) " +
                 "SELECT gen_random_uuid(), ?, 'COMMENT', c.post_id, c.id, c.created_at FROM comments c JOIN posts p ON p.id = c.post_id WHERE NOT p.is_private",
+            viewer,
+        )
+        // 운영자가 처리한 알림. 글을 여는 것과 아무것도 열지 않는 것이 섞여도 문장 수는 같다
+        jdbc.update(
+            "INSERT INTO notifications (id, recipient_id, type, target_type, hide_reason, post_id, created_at) " +
+                "SELECT gen_random_uuid(), ?, 'CONTENT_HIDDEN', 'POST', 'SPAM', id, now() FROM posts UNION ALL SELECT gen_random_uuid(), ?, 'REPORT_HIDDEN', 'POST', NULL, NULL, now()",
+            viewer,
             viewer,
         )
     }
@@ -453,6 +478,9 @@ class QueryCountBaselineIntegrationTest {
 
         // 숨겨서 닫은 신고는 그때의 숨긴 기록까지 읽는다(배지)
         private const val RESOLVED_REPORT_LIST = 10L
+
+        // 요청, 전체 수, 댓글, 글, 글쓴이, 지금 걸린 숨김, 글쓴이의 숨긴 수
+        private const val PENDING_APPEAL_LIST = 7L
 
         // 세션 1 + 회원 역할 1. 조인으로 한 번에 읽던 것을 나눠 읽는다(2단계 PR-7a, auth가 회원 테이블을 직접 보지 않는다)
         private const val SESSION_CHECK = 2L

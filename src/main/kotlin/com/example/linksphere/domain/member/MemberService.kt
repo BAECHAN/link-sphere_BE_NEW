@@ -80,7 +80,7 @@ class MemberService(private val memberRepository: MemberRepository) {
     // 글이나 댓글을 숨길 때 쓴 사람이 데모 계정인지도 이것으로 본다(ContentHideService.hide)
     fun findRole(id: UUID): MemberRole? = memberRepository.findRoleById(id)
 
-    // 아래 여덟은 post·comment·feed·upload가 회원을 읽는 길이다 - TableMember 대신 id와 전용 객체(MemberProfile)만 내준다.
+    // 아래는 post·comment·feed·upload·notification·moderation이 회원을 읽는 길이다 - TableMember 대신 id와 전용 객체(MemberProfile)만 내준다.
 
     // 글·댓글 목록의 작성자를 한 번에 읽는다. 없는 id는 결과에 빠진다. 빈 목록이면 DB를 보지 않는다.
     fun findProfiles(ids: Collection<UUID>): Map<UUID, MemberProfile> {
@@ -98,6 +98,18 @@ class MemberService(private val memberRepository: MemberRepository) {
 
     // 탈퇴 유예가 끝나 영구 삭제된 회원인가. 유예 중인 회원은 돌아올 수 있어 false다(NotificationService.record).
     fun isPurged(id: UUID): Boolean = getMember(id).deletedAt != null
+
+    // 운영자가 처리한 결과를 알림함에 넣을 회원만 남긴다. 영구 삭제된 회원과, 누구나 들어올 수 있는 비밀번호 공개 계정을 뺀다
+    // (NotificationService.recordModeration).
+    fun filterNotifiableIds(ids: Collection<UUID>): Set<UUID> {
+        val distinctIds = ids.toSet()
+
+        if (distinctIds.isEmpty()) {
+            return emptySet()
+        }
+
+        return memberRepository.findAllById(distinctIds).filter { it.deletedAt == null && !it.role.sharedCredentials }.map { it.id!! }.toSet()
+    }
 
     // 글쓰기·댓글쓰기·신고·링크 미리보기 전에 부른다. action은 메시지에만 쓴다(EmailVerificationGate).
     fun requireEmailVerified(id: UUID, action: String) = EmailVerificationGate.require(getMember(id), action)

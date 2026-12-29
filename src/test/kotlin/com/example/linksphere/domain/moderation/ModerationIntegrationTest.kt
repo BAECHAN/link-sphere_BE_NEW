@@ -27,6 +27,7 @@ import java.util.UUID
 @Import(
     ReportService::class,
     ReportAdminService::class,
+    AppealService::class,
     ContentHideService::class,
     ModerationTargetLock::class,
     ModerationTargetAssembler::class,

@@ -11,7 +11,7 @@ import java.util.UUID
 /** 신고할 때 저장해 두는 글자. 유튜브에서 받은 제목과 설명은 null이다. */
 data class PostSnapshot(val authorId: UUID, val createdAt: Instant, val title: String?, val url: String, val description: String?)
 
-/** 관리자가 보는 글의 지금 상태. hiddenReason이 null이면 숨기지 않은 글이다. */
+/** 숨길 수 있는 글의 지금 상태. hiddenReason이 null이면 숨기지 않은 글이고, hiddenFromAuthor면 쓴 사람에게도 숨긴 글이다. */
 data class PostState(
     val id: UUID,
     val authorId: UUID,
@@ -20,6 +20,8 @@ data class PostState(
     val description: String?,
     val isPrivate: Boolean,
     val hiddenReason: HideReason?,
+    val hiddenFromAuthor: Boolean,
+    val createdAt: Instant?,
 )
 
 /**
@@ -64,7 +66,7 @@ class PostModerationService(
         }
 
         return postRepository.findStates(postIds).associate {
-            it.id to PostState(it.id, it.userId, it.title, it.url, it.description, it.privatePost, it.hiddenReason)
+            it.id to PostState(it.id, it.userId, it.title, it.url, it.description, it.privatePost, it.hiddenReason, it.hiddenFromAuthor, it.createdAt)
         }
     }
 

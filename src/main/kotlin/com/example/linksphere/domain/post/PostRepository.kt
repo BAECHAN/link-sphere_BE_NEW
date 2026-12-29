@@ -48,6 +48,8 @@ interface PostStateRow {
     // isPrivate로 두지 않는 이유는 PostAdminRow와 같다
     val privatePost: Boolean
     val hiddenReason: HideReason?
+    val hiddenFromAuthor: Boolean
+    val createdAt: Instant?
 }
 
 // 글 관리 화면의 한 줄(PostAdminService). 요약은 있는지만 싣는다
@@ -279,7 +281,7 @@ interface PostRepository :
     // 공개 여부와 숨김을 따지지 않는다 - 무엇을 가릴지는 부르는 쪽이 정한다
     @Query(
         "SELECT p.id AS id, p.userId AS userId, p.title AS title, p.url AS url, p.description AS description, p.isPrivate AS privatePost, " +
-            "p.hiddenReason AS hiddenReason FROM TablePost p WHERE p.id IN :ids",
+            "p.hiddenReason AS hiddenReason, p.hiddenFromAuthor AS hiddenFromAuthor, p.createdAt AS createdAt FROM TablePost p WHERE p.id IN :ids",
     )
     fun findStates(@Param("ids") ids: Collection<UUID>): List<PostStateRow>
 

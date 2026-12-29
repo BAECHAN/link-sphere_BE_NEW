@@ -10,8 +10,8 @@ import org.springframework.stereotype.Component
 import java.time.Instant
 import java.util.UUID
 
-/** 카드로 보일 글이나 댓글. 지워진 뒤에도 보여야 해서 쓴 회원과 쓴 때는 신고에 저장해 둔 값을 받는다. */
-data class ModerationTargetRecord(val type: ModerationTarget, val id: UUID, val authorId: UUID, val createdAt: Instant)
+/** 카드로 보일 글이나 댓글. 지워진 뒤에도 보여야 해서 쓴 회원과 쓴 때는 저장해 둔 값을 받는다. 쓴 때를 저장하지 않았으면 createdAt이 null이다. */
+data class ModerationTargetRecord(val type: ModerationTarget, val id: UUID, val authorId: UUID, val createdAt: Instant? = null)
 
 /**
  * 관리자 화면의 카드가 다루는 글과 댓글을 조립한다. 글, 댓글, 닉네임, 숨긴 기록을 id 묶음으로 한 번씩 읽는다. 트랜잭션은 부르는 쪽 것을 쓴다.
@@ -46,6 +46,7 @@ class ModerationTargetAssembler(
             val isMasked = post != null && post.isPrivate && post.authorId != viewerId
             val exists = if (record.type == ModerationTarget.POST) post != null else comment != null && !comment.isDeleted
             val openHide = openHides[record.id]
+            val writtenAt = if (record.type == ModerationTarget.POST) post?.createdAt else comment?.createdAt
 
             fun hiddenCountOf(type: ModerationTarget): Int = (hiddenCounts[record.authorId to type] ?: 0) - (if (openHide?.targetType == type) 1 else 0)
 
@@ -54,7 +55,7 @@ class ModerationTargetAssembler(
                     type = record.type,
                     id = record.id,
                     authorNickname = nicknames[record.authorId].takeUnless { isMasked },
-                    createdAt = record.createdAt,
+                    createdAt = record.createdAt ?: writtenAt.takeIf { exists },
                     exists = exists,
                     isPrivate = post?.isPrivate == true,
                     content = if (exists && !isMasked) toContent(post, comment) else null,

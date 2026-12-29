@@ -26,6 +26,8 @@ interface CommentStateRow {
     // isDeleted로 두지 않는 이유는 PostAdminRow.privatePost와 같다
     val deleted: Boolean
     val hiddenReason: HideReason?
+    val hiddenFromAuthor: Boolean
+    val createdAt: Instant
 }
 
 // 댓글과 저장해 둔 링크 카드(findYoutubeLinkCards)
@@ -181,8 +183,8 @@ interface CommentRepository : JpaRepository<TableComment, UUID> {
     fun findExistingIds(@Param("ids") ids: Collection<UUID>): Set<UUID>
 
     @Query(
-        "SELECT c.id AS id, c.postId AS postId, c.content AS content, c.isDeleted AS deleted, c.hiddenReason AS hiddenReason " +
-            "FROM TableComment c WHERE c.id IN :ids",
+        "SELECT c.id AS id, c.postId AS postId, c.content AS content, c.isDeleted AS deleted, c.hiddenReason AS hiddenReason, " +
+            "c.hiddenFromAuthor AS hiddenFromAuthor, c.createdAt AS createdAt FROM TableComment c WHERE c.id IN :ids",
     )
     fun findStates(@Param("ids") ids: Collection<UUID>): List<CommentStateRow>
 
