@@ -21,6 +21,6 @@ class NotificationCommentAdapter(private val commentRepository: CommentRepositor
 
         return commentRepository.findAllById(commentIds)
             .filterNot { it.isDeleted }
-            .associate { it.id to NotificationComment(authorId = it.userId, content = it.content) }
+            .associate { it.id to NotificationComment(postId = it.postId, authorId = it.userId, content = it.content) }
     }
 }

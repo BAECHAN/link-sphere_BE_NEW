@@ -199,7 +199,7 @@ class AccountPurgeResidueIntegrationTest {
                 "admin_access_logs",
                 // 봇 회원의 관심사 - 탈퇴하는 회원은 여기 없다
                 "feed_bots",
-                // 글이나 댓글을 숨긴 기록 - 글과 댓글이 탈퇴 뒤에도 남으므로 숨긴 이유도 함께 남긴다(docs/DATA-PROTECTION.md §5-2)
+                // 글이나 댓글을 숨긴 기록 - 글과 댓글이 탈퇴 뒤에도 남으므로 숨긴 이유와 다시 봐 달라고 한 글도 함께 남긴다(docs/DATA-PROTECTION.md §5-2)
                 "content_hides",
                 // 신고 기록 - 신고를 처리하고 비슷한 신고를 판단하는 데 쓴다. 신고한 지 1년이 지나면 지운다(docs/DATA-PROTECTION.md §5-2)
                 "content_reports",

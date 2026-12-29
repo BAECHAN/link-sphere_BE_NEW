@@ -49,7 +49,7 @@ class ReportAdminController(
         return ApiResponse(HttpStatus.OK.value(), "신고 목록 조회 성공", reportAdminService.getReports(userId, status, page, size))
     }
 
-    @Operation(summary = "신고 수 조회", description = "처리할 신고와 처리한 신고의 카드 수. 접속 기록에 남기지 않는다. 실패: 403 ACCESS_DENIED")
+    @Operation(summary = "신고 수 조회", description = "처리할 신고와 처리한 신고의 카드 수, 답을 기다리는 다시 봐 달라는 요청의 수. 접속 기록에 남기지 않는다. 실패: 403 ACCESS_DENIED")
     @PreAuthorize("hasAuthority('ADMIN_REPORT_VIEW')")
     @GetMapping("/count")
     fun getCounts(): ApiResponse<ReportCountResponse> = ApiResponse(HttpStatus.OK.value(), "신고 수 조회 성공", reportAdminService.getCounts())
@@ -57,7 +57,7 @@ class ReportAdminController(
     @Operation(
         summary = "신고를 문제없음으로 닫기",
         description = "화면에서 본 신고의 id(최대 100개)를 보낸다. 결과는 서버가 지금 상태로 정한다 - 지워졌으면 이미 지워짐, 숨겨져 있으면 숨김, 아니면 문제없음이다. " +
-            "이미 닫힌 신고는 넘기고 200 이다(멱등). 실패: 403 ACCESS_DENIED · 400 INVALID_INPUT(reportIds 가 비었거나 100개를 넘음) · 400 INVALID_REQUEST_BODY(reportIds 가 없거나 id 형식이 아님)",
+            "신고한 회원에게 결과를 알림함으로 알린다. 이미 닫힌 신고는 넘기고 200 이다(멱등). 실패: 403 ACCESS_DENIED · 400 INVALID_INPUT(reportIds 가 비었거나 100개를 넘음) · 400 INVALID_REQUEST_BODY(reportIds 가 없거나 id 형식이 아님)",
     )
     @PreAuthorize("hasAuthority('ADMIN_REPORT_MANAGE')")
     @PostMapping("/dismissal")

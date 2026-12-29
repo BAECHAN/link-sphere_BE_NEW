@@ -13,7 +13,8 @@ data class ModerationTargetResponse(
     val id: UUID,
     // 탈퇴한 회원이면 null이다
     val authorNickname: String?,
-    val createdAt: Instant,
+    // 쓴 때. 다시 봐 달라는 요청의 대상이 지워졌으면 남은 기록이 없어 null이다
+    val createdAt: Instant?,
     // 아직 있는지. 지워져 자리만 남은 댓글은 false다
     val exists: Boolean,
     // 비공개 글이거나 비공개 글에 단 댓글인지. 글이 지워졌으면 false다

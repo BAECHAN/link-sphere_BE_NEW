@@ -12,8 +12,18 @@ import java.util.UUID
 /** 신고할 때 저장해 두는 글자. */
 data class CommentSnapshot(val authorId: UUID, val createdAt: Instant, val content: String)
 
-/** 관리자가 보는 댓글의 지금 상태. isDeleted면 답글이 있어 자리만 남은 댓글이고, hiddenReason이 null이면 숨기지 않은 댓글이다. */
-data class CommentState(val postId: UUID, val content: String, val isDeleted: Boolean, val hiddenReason: HideReason?)
+/**
+ * 숨길 수 있는 댓글의 지금 상태. isDeleted면 답글이 있어 자리만 남은 댓글이고, hiddenReason이 null이면 숨기지 않은 댓글이다. hiddenFromAuthor면 쓴
+ * 사람에게도 숨긴 댓글이다.
+ */
+data class CommentState(
+    val postId: UUID,
+    val content: String,
+    val isDeleted: Boolean,
+    val hiddenReason: HideReason?,
+    val hiddenFromAuthor: Boolean,
+    val createdAt: Instant,
+)
 
 /**
  * 신고된 댓글을 읽고, 숨기고, 되돌리고, 완전히 지우는 창구다(PostModerationService와 같은 모양). domain/moderation이 댓글 id로 부른다. 숨긴
@@ -52,7 +62,9 @@ class CommentModerationService(
             return emptyMap()
         }
 
-        return commentRepository.findStates(commentIds).associate { it.id to CommentState(it.postId, it.content, it.deleted, it.hiddenReason) }
+        return commentRepository.findStates(commentIds).associate {
+            it.id to CommentState(it.postId, it.content, it.deleted, it.hiddenReason, it.hiddenFromAuthor, it.createdAt)
+        }
     }
 
     /** 숨겼으면 true. 이미 숨긴 댓글이면 이유를 바꾸지 않고 false다. */

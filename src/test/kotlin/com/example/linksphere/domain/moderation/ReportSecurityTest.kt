@@ -139,7 +139,7 @@ class ReportSecurityTest {
     fun `관리자가 목록을 열면 읽기 전에 접속 기록을 남기고, 수를 보거나 닫을 때는 남기지 않는다`() {
         loginAs(MemberRole.ADMIN, SessionSite.ADMIN)
         `when`(reportAdminService.getReports(memberId, ReportStatus.OPEN, 1, 10)).thenReturn(ReportPageResponse(content = emptyList(), totalCount = 0))
-        `when`(reportAdminService.getCounts()).thenReturn(ReportCountResponse(openCount = 6, resolvedCount = 34))
+        `when`(reportAdminService.getCounts()).thenReturn(ReportCountResponse(openCount = 6, resolvedCount = 34, appealCount = 2))
 
         perform(get("/admin/report").header("CloudFront-Viewer-Address", "203.0.113.7:51234")).andExpect(status().isOk)
 
@@ -149,7 +149,7 @@ class ReportSecurityTest {
         }
 
         reset(adminAccessLogService)
-        perform(get("/admin/report/count")).andExpect(status().isOk).andExpect(jsonPath("$.data.openCount").value(6))
+        perform(get("/admin/report/count")).andExpect(status().isOk).andExpect(jsonPath("$.data.openCount").value(6)).andExpect(jsonPath("$.data.appealCount").value(2))
         perform(post("/admin/report/dismissal").json("""{"reportIds":["$targetId"]}""")).andExpect(status().isOk)
         verify(reportAdminService).dismiss(memberId, listOf(targetId))
         verifyNoInteractions(adminAccessLogService)

@@ -14,16 +14,17 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 
-@Tag(name = "알림", description = "댓글·답글 알림함 조회와 확인·읽음 처리")
+@Tag(name = "알림", description = "알림함 조회와 확인·읽음 처리. 댓글·답글과 운영자가 처리한 결과가 온다")
 @RestController
 @RequestMapping("/notifications")
 class NotificationController(private val notificationService: NotificationService) {
 
     @Operation(
         summary = "알림 목록 조회",
-        description = "내 글에 달린 댓글과 내 댓글에 달린 답글의 알림을 최신순으로 cursor·size 로 이어 읽는다. 첫 쪽은 cursor 없이 요청하고, " +
-            "다음 쪽은 응답의 nextCursor 를 그대로 보낸다. nextCursor 가 null 이면 마지막 쪽이다. 지워진 댓글과 볼 수 없게 된 글의 알림은 " +
-            "나오지 않는다. 90일이 지난 알림은 지워진다. 실패: 400 INVALID_INPUT(잘못된 cursor)",
+        description = "내 글에 달린 댓글, 내 댓글에 달린 답글, 운영자가 내 글이나 댓글 또는 내가 신고한 것을 처리한 결과의 알림을 최신순으로 cursor·size 로 이어 " +
+            "읽는다. 첫 쪽은 cursor 없이 요청하고, 다음 쪽은 응답의 nextCursor 를 그대로 보낸다. nextCursor 가 null 이면 마지막 쪽이다. 지워진 댓글과 볼 수 " +
+            "없게 된 글의 알림은 나오지 않는다. author·content 는 댓글·답글 알림에만, targetType 은 운영자가 처리한 알림에만 있다. 운영자가 처리한 알림에서 " +
+            "postId 가 null 이면 볼 수 없는 것의 결과다. 90일이 지난 알림은 지워진다. 실패: 400 INVALID_INPUT(잘못된 cursor)",
     )
     @GetMapping
     fun getNotifications(
@@ -37,7 +38,7 @@ class NotificationController(private val notificationService: NotificationServic
 
     @Operation(
         summary = "알림 요약 조회",
-        description = "확인하지 않은 알림 수(unseenCount)와 읽지 않은 알림(unread, 최근 100건까지)을 돌려준다.",
+        description = "확인하지 않은 알림 수(unseenCount)와 읽지 않은 댓글·답글 알림(unread, 최근 100건까지)을 돌려준다. unseenCount 는 운영자가 처리한 알림까지 센다.",
     )
     @GetMapping("/summary")
     fun getSummary(authentication: Authentication): ApiResponse<NotificationSummaryResponse> {

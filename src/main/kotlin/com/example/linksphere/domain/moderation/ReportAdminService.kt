@@ -4,6 +4,7 @@ import com.example.linksphere.domain.admin.AdminActionService
 import com.example.linksphere.domain.admin.AdminActionType
 import com.example.linksphere.domain.comment.CommentModerationService
 import com.example.linksphere.domain.member.MemberService
+import com.example.linksphere.domain.notification.NotificationService
 import com.example.linksphere.domain.post.PostModerationService
 import com.example.linksphere.global.common.Paging
 import org.springframework.data.domain.PageRequest
@@ -27,6 +28,7 @@ class ReportAdminService(
     private val postModerationService: PostModerationService,
     private val commentModerationService: CommentModerationService,
     private val memberService: MemberService,
+    private val notificationService: NotificationService,
     private val adminActionService: AdminActionService,
 ) {
 
@@ -43,10 +45,11 @@ class ReportAdminService(
     fun getCounts(): ReportCountResponse = ReportCountResponse(
         openCount = contentReportRepository.countOpenTargets(),
         resolvedCount = contentReportRepository.countResolvedGroups(),
+        appealCount = contentHideRepository.countPendingAppeals(),
     )
 
     /**
-     * 받은 신고를 닫는다. 이미 닫힌 신고는 넘긴다. 결과는 대상의 지금 상태로 정한다 - 다른 탭에서 방금 숨긴 글의 신고가 "문제없음"으로 닫히지
+     * 받은 신고를 닫고 신고한 회원에게 결과를 알린다. 이미 닫힌 신고는 넘긴다. 결과는 대상의 지금 상태로 정한다 - 다른 탭에서 방금 숨긴 글의 신고가 "문제없음"으로 닫히지
      * 않게 하려는 것이다.
      */
     @Transactional
@@ -54,13 +57,13 @@ class ReportAdminService(
         contentReportRepository.findOpenTargetsByIds(reportIds).sortedBy { it.targetId }.forEach { moderationTargetLock.lockForTransaction(it.targetType, it.targetId) }
 
         // 잠금을 기다리는 동안 다른 요청이 닫았을 수 있어 신고를 다시 읽는다
-        val idsByTarget = contentReportRepository.findOpenByIds(reportIds).groupBy({ it.targetType to it.targetId }, { it.id })
-        val targetIds = idsByTarget.keys.groupBy({ (type, _) -> type }, { (_, id) -> id })
+        val reportsByTarget = contentReportRepository.findOpenByIds(reportIds).groupBy { it.targetType to it.targetId }
+        val targetIds = reportsByTarget.keys.groupBy({ (type, _) -> type }, { (_, id) -> id })
         val posts = postModerationService.findStates(targetIds[ModerationTarget.POST].orEmpty())
         val comments = commentModerationService.findStates(targetIds[ModerationTarget.COMMENT].orEmpty())
         val now = Instant.now()
 
-        idsByTarget.forEach { (target, ids) ->
+        reportsByTarget.forEach { (target, reports) ->
             val (targetType, targetId) = target
             val comment = comments[targetId]
             val exists = targetId in posts || comment?.isDeleted == false
@@ -71,7 +74,8 @@ class ReportAdminService(
                     else -> ReportResolution.NO_VIOLATION
                 }
 
-            contentReportRepository.closeByIds(ids, resolution, now)
+            contentReportRepository.closeByIds(reports.map { it.id }, resolution, now)
+            notificationService.recordModeration(reports.map { it.reporterId }, resolution.notificationType, targetType.notificationTarget, targetId, now)
             adminActionService.record(adminId, AdminActionType.REPORT_DISMISS, targetType.adminActionTarget, listOf(targetId), now)
         }
     }

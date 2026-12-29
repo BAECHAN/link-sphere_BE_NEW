@@ -7,7 +7,9 @@ import com.example.linksphere.domain.post.HideReason
 import com.example.linksphere.domain.post.PostLinkParser
 import com.example.linksphere.domain.post.PostRepository
 import com.example.linksphere.global.common.SupabaseStorageClient
+import com.example.linksphere.global.exception.AppealNotPendingException
 import com.example.linksphere.global.exception.CommentNotFoundException
+import com.example.linksphere.global.exception.ContentNotHiddenException
 import com.example.linksphere.global.exception.PostHiddenException
 import com.example.linksphere.global.exception.PostNotFoundException
 import com.example.linksphere.global.ratelimit.RateLimitService
@@ -51,6 +53,8 @@ class ContentHideConcurrencyIntegrationTest {
     @Autowired private lateinit var reportService: ReportService
 
     @Autowired private lateinit var reportAdminService: ReportAdminService
+
+    @Autowired private lateinit var appealService: AppealService
 
     @Autowired private lateinit var commentService: CommentService
 
@@ -268,6 +272,65 @@ class ContentHideConcurrencyIntegrationTest {
         assertEquals(listOf(if (hideFirst) "HIDDEN" else "NO_VIOLATION"), resolutionsOf(post))
         assertEquals("SPAM", hiddenReasonOf(ModerationTarget.POST, post))
         assertEquals(if (hideFirst) 1 else 2, actionCountOf(post))
+        // 닫은 요청만 알린다. 둘 다 알리면 신고 하나에 답이 두 번 간다
+        assertEquals(listOf(if (hideFirst) "REPORT_HIDDEN" else "REPORT_NO_VIOLATION"), notificationsOf(reporter))
+    }
+
+    // 되돌린 글에 "그대로 숨겨 두기로 했어요"가 가거나, 그대로 둔다고 알린 뒤 답이 사라지면 안 된다
+    @ParameterizedTest
+    @ValueSource(booleans = [true, false])
+    fun `두 탭에서 되돌리기와 그대로 두기를 함께 누르면 되돌린 뒤에는 답이 남지 않는다`(restoreFirst: Boolean) {
+        hide(ModerationTarget.POST, post)
+        appeal()
+        val hideId = jdbc.queryForObject("SELECT id FROM content_hides WHERE target_id = ?", UUID::class.java, post)!!
+        val restore = { restore(ModerationTarget.POST, post) }
+        val reject = { appealService.reject(admin, hideId, AppealRejectRequest("그대로 둘게요")) }
+
+        val failure = if (restoreFirst) overlap(restore, reject) else overlap(reject, restore)
+
+        if (restoreFirst) {
+            assertInstanceOf(AppealNotPendingException::class.java, failure)
+        } else {
+            assertNull(failure)
+        }
+        assertNull(hiddenReasonOf(ModerationTarget.POST, post))
+        assertEquals(
+            if (restoreFirst) listOf("CONTENT_HIDDEN", "CONTENT_RESTORED") else listOf("APPEAL_REJECTED", "CONTENT_HIDDEN", "CONTENT_RESTORED"),
+            notificationsOf(author),
+        )
+    }
+
+    @Test
+    fun `같은 요청에 두 탭에서 함께 답하면 먼저 누른 답만 남고 한 번만 알린다`() {
+        hide(ModerationTarget.POST, post)
+        appeal()
+        val hideId = jdbc.queryForObject("SELECT id FROM content_hides WHERE target_id = ?", UUID::class.java, post)!!
+
+        val failure = overlap({ appealService.reject(admin, hideId, AppealRejectRequest("먼저")) }) { appealService.reject(admin, hideId, AppealRejectRequest("나중")) }
+
+        assertInstanceOf(AppealNotPendingException::class.java, failure)
+        assertEquals("먼저", jdbc.queryForObject("SELECT appeal_answer FROM content_hides WHERE id = ?", String::class.java, hideId))
+        assertEquals(listOf("APPEAL_REJECTED", "CONTENT_HIDDEN"), notificationsOf(author))
+    }
+
+    @Test
+    fun `되돌리는 사이 다시 봐 달라고 하면 숨겨져 있지 않다고 답한다`() {
+        hide(ModerationTarget.POST, post)
+
+        val failure = overlap({ restore(ModerationTarget.POST, post) }) { appeal() }
+
+        assertInstanceOf(ContentNotHiddenException::class.java, failure)
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM content_hides WHERE target_id = ? AND appealed_at IS NOT NULL", Int::class.java, post))
+    }
+
+    @Test
+    fun `같은 이의를 두 번 함께 보내도 둘 다 성공하고 먼저 보낸 글이 남는다`() {
+        hide(ModerationTarget.POST, post)
+
+        val failure = overlap({ appeal("먼저") }) { appeal("나중") }
+
+        assertNull(failure)
+        assertEquals("먼저", jdbc.queryForObject("SELECT appeal_message FROM content_hides WHERE target_id = ?", String::class.java, post))
     }
 
     /** first의 트랜잭션이 끝나기 전에 second를 다른 스레드에서 보낸다. second가 던진 예외를 돌려주고, 성공했으면 null이다. */
@@ -298,6 +361,10 @@ class ContentHideConcurrencyIntegrationTest {
     private fun hide(type: ModerationTarget, target: UUID, reason: HideReason = HideReason.SPAM) = contentHideService.hide(admin, type, target, ContentHideRequest(reason))
 
     private fun restore(type: ModerationTarget, target: UUID) = contentHideService.restore(admin, type, target)
+
+    private fun appeal(message: String = "다시 봐 주세요") = appealService.appeal(author, AppealRequest(ModerationTarget.POST, post, message))
+
+    private fun notificationsOf(member: UUID): List<String> = jdbc.queryForList("SELECT type FROM notifications WHERE recipient_id = ? ORDER BY type", String::class.java, member).filterNotNull()
 
     private fun deletePost() {
         jdbc.update("DELETE FROM posts WHERE id = ?", post)

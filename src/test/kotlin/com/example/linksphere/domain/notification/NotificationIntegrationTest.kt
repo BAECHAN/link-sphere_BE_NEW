@@ -84,8 +84,8 @@ class NotificationIntegrationTest {
         val notification = notificationsOf(owner).single()
 
         assertEquals(NotificationType.COMMENT, notification.type)
-        assertEquals(friend, notification.author.id)
-        assertEquals("친구", notification.author.nickname)
+        assertEquals(friend, notification.author?.id)
+        assertEquals("친구", notification.author?.nickname)
         assertEquals("반가워요", notification.content)
         assertEquals(post, notification.postId)
         assertEquals("글 제목", notification.postTitle)
@@ -188,7 +188,7 @@ class NotificationIntegrationTest {
         jdbc.update("UPDATE members SET deleted_at = now() WHERE id = ?", friend)
         entityManager.clear()
 
-        assertEquals("탈퇴한 사용자", notificationsOf(owner).single().author.nickname)
+        assertEquals("탈퇴한 사용자", notificationsOf(owner).single().author?.nickname)
     }
 
     @Test

@@ -277,7 +277,7 @@ class ReportAdminIntegrationTest {
 
         val counts = reportAdminService.getCounts()
 
-        assertEquals(ReportCountResponse(openCount = 3, resolvedCount = 1), counts)
+        assertEquals(ReportCountResponse(openCount = 3, resolvedCount = 1, appealCount = 0), counts)
         assertEquals(counts.openCount to counts.resolvedCount, reports(ReportStatus.OPEN).totalCount to reports(ReportStatus.RESOLVED).totalCount)
         assertEquals(3 to 1, openCards().size to resolvedCards().size)
     }

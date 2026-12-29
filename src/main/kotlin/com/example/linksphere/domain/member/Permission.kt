@@ -17,6 +17,6 @@ enum class Permission(val adminSiteOnly: Boolean = false) {
     ADMIN_AI_ANALYSIS_RETRY(adminSiteOnly = true), // POST /admin/post/ai-analysis
     ADMIN_FEED_VIEW(adminSiteOnly = true), // GET /admin/feed
     ADMIN_FEED_MANAGE(adminSiteOnly = true), // /admin/feed 의 나머지(출처 확인·추가·수정·켜고 끄기·삭제, 봇의 관심사)
-    ADMIN_REPORT_VIEW(adminSiteOnly = true), // GET /admin/report, /admin/report/count
-    ADMIN_REPORT_MANAGE(adminSiteOnly = true), // 글과 댓글을 숨기기·되돌리기·완전히 지우기(/admin/post/{postId}, /admin/comment/{commentId}), POST /admin/report/dismissal
+    ADMIN_REPORT_VIEW(adminSiteOnly = true), // GET /admin/report, /admin/report/count, /admin/appeal
+    ADMIN_REPORT_MANAGE(adminSiteOnly = true), // 글과 댓글을 숨기기·되돌리기·완전히 지우기(/admin/post/{postId}, /admin/comment/{commentId}), POST /admin/report/dismissal, /admin/appeal/{hideId}/rejection
 }
