@@ -83,7 +83,10 @@ class PostService(
 
     @Transactional(readOnly = true)
     fun findByIdempotencyKey(userId: UUID, idempotencyKey: UUID): PostResponse? = postRepository.findByUserIdAndIdempotencyKey(userId, idempotencyKey)
-        ?.let { postResponseAssembler.toResponse(it, userId) }
+        ?.let {
+            PostVisibility.requireVisible(it, userId, it.id!!)
+            postResponseAssembler.toResponse(it, userId)
+        }
 
     /**
      * 순서만 맡는다: 확인 → 크롤링 → 다시 확인하고 저장. DB는 PostWriteProcessor의 짧은 트랜잭션에서만 쓴다. 같은 주소의 등록이
@@ -305,6 +308,8 @@ class PostService(
     fun updatePostVisibility(id: UUID, userId: UUID, request: PostVisibilityUpdateRequest): PostResponse {
         val post = postRepository.findById(id).orElseThrow { PostNotFoundException(id) }
         if (post.userId != userId) throw ForbiddenException("You are not the owner of this post")
+        // 글쓴이에게도 숨긴 글을 막는다(PostWriteProcessor.requireOwnedBy와 같다)
+        PostVisibility.requireVisible(post, userId, id)
 
         post.isPrivate = request.isPrivate
         return postResponseAssembler.toResponse(postRepository.save(post), userId)
@@ -314,6 +319,7 @@ class PostService(
     fun deletePost(id: UUID, userId: UUID) {
         val post = postRepository.findById(id).orElseThrow { PostNotFoundException(id) }
         if (post.userId != userId) throw ForbiddenException("You are not the owner of this post")
+        PostVisibility.requireVisible(post, userId, id)
         // comments.post_id FK가 ON DELETE CASCADE라 댓글 row는 DB에서 자동 삭제되지만, 댓글에 딸린 스토리지 이미지는
         // 정리되지 않는다. 글을 지우기 전에 알려 comment가 이미지 URL을 읽어 두게 한다(PostEvents.kt) -
         // 듣는 쪽은 이 트랜잭션 안에서 바로 실행되고, 실패하면 삭제도 되돌려진다.

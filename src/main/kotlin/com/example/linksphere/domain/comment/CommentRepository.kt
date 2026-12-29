@@ -41,12 +41,12 @@ interface CommentRepository : JpaRepository<TableComment, UUID> {
 
     fun countByPostId(postId: UUID): Long
 
-    // "내 댓글" 목록 첫 쪽. 톰스톤(isDeleted)은 내용이 이미 지워져 보여줄 게 없어 제외한다. 원글은 여기서 함께 읽지
+    // "내 댓글" 목록 첫 쪽. 톰스톤(isDeleted)은 내용이 이미 지워져 보여줄 게 없어 제외하고, 쓴 사람에게도 숨긴 댓글도 뺀다. 원글은 여기서 함께 읽지
     // 않는다 - 제목과 공개 여부는 MyCommentFinder가 post에 묻고(PostLookupService.findVisibleTitles), 볼 수 없게 된 글의
     // 댓글은 거기서 빠진다. 예전에는 글을 join fetch해 이 쿼리가 공개 조건까지 걸었다.
     @Query(
         "SELECT c FROM TableComment c " +
-            "WHERE c.userId = :userId AND c.isDeleted = false " +
+            "WHERE c.userId = :userId AND c.isDeleted = false AND c.hiddenFromAuthor = false " +
             "ORDER BY c.createdAt DESC, c.id DESC",
     )
     fun findMyCommentsFirst(@Param("userId") userId: UUID, limit: Limit): List<TableComment>
@@ -54,7 +54,7 @@ interface CommentRepository : JpaRepository<TableComment, UUID> {
     // "내 댓글" 목록 다음 쪽. 조건은 위와 같다. 앞의 상한이 있어야 인덱스로 시작 지점을 찾는다(SeekPredicate 주석 참고).
     @Query(
         "SELECT c FROM TableComment c " +
-            "WHERE c.userId = :userId AND c.isDeleted = false " +
+            "WHERE c.userId = :userId AND c.isDeleted = false AND c.hiddenFromAuthor = false " +
             "AND c.createdAt <= :createdAt AND (c.createdAt < :createdAt OR (c.createdAt = :createdAt AND c.id < :id)) " +
             "ORDER BY c.createdAt DESC, c.id DESC",
     )
@@ -145,6 +145,28 @@ interface CommentRepository : JpaRepository<TableComment, UUID> {
         @Param("description") description: String?,
         @Param("ogImage") ogImage: String?,
     ): Int
+
+    // 댓글을 숨기고 되돌린다(CommentModerationService). 숨김 두 칸은 TableComment에 insertable/updatable=false라 아래 두 네이티브
+    // UPDATE로만 쓴다. 바뀐 행 수를 돌려준다 - 0이면 이미 숨겼거나 지웠거나 없는 댓글이다. 숨기기와 되돌리기가 겹치면 앞의 커밋을
+    // 기다리지 않고 0을 주므로 부르는 쪽이 대상을 먼저 잠근다(ContentHideService)
+    @Modifying
+    @Query(
+        value = "UPDATE comments SET hidden_reason = :reason, hidden_from_author = :hiddenFromAuthor WHERE id = :id AND hidden_reason IS NULL AND NOT is_deleted",
+        nativeQuery = true,
+    )
+    fun updateHidden(@Param("id") id: UUID, @Param("reason") reason: String, @Param("hiddenFromAuthor") hiddenFromAuthor: Boolean): Int
+
+    // 지운 댓글도 비운다 - 답글이 있어 자리만 남길 때 CommentService.deleteComment가 부른다
+    @Modifying
+    @Query(value = "UPDATE comments SET hidden_reason = NULL, hidden_from_author = false WHERE id = :id AND hidden_reason IS NOT NULL", nativeQuery = true)
+    fun clearHidden(@Param("id") id: UUID): Int
+
+    // 지워져 자리만 남은 댓글은 없는 것으로 친다. 엔티티로 읽지 않는 이유는 findPostIdById와 같다
+    @Query("SELECT c.userId FROM TableComment c WHERE c.id = :id AND c.isDeleted = false")
+    fun findUserIdById(@Param("id") id: UUID): UUID?
+
+    @Query("SELECT c.id FROM TableComment c WHERE c.id IN :ids AND c.isDeleted = false")
+    fun findExistingIds(@Param("ids") ids: Collection<UUID>): Set<UUID>
 
     // 유튜브 정보를 새로 확인할 링크 카드(CommentVideoRefreshService). 아직 크롤링하지 않은 댓글(제목 null)은 뒷일이 채운다.
     // 영상 주소가 맞는지는 부르는 쪽이 주소를 풀어 본다

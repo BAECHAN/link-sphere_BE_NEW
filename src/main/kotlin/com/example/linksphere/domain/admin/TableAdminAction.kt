@@ -18,10 +18,12 @@ enum class AdminActionType {
     FEED_SOURCE_DISABLE,
     FEED_SOURCE_DELETE,
     FEED_BOT_TOPIC_UPDATE,
+    CONTENT_HIDE,
+    CONTENT_RESTORE,
 }
 
 /** DB의 admin_actions_target_type_check와 값이 같아야 한다. */
-enum class AdminActionTarget { POST, FEED_SOURCE, FEED_BOT }
+enum class AdminActionTarget { POST, FEED_SOURCE, FEED_BOT, COMMENT }
 
 @Entity
 @Table(name = "admin_actions")

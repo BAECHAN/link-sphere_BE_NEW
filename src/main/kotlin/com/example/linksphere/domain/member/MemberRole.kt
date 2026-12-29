@@ -30,6 +30,8 @@ enum class MemberRole(val permissions: Set<Permission>, val sharedCredentials: B
                 Permission.ADMIN_AI_ANALYSIS_RETRY,
                 Permission.ADMIN_FEED_VIEW,
                 Permission.ADMIN_FEED_MANAGE,
+                Permission.ADMIN_REPORT_VIEW,
+                Permission.ADMIN_REPORT_MANAGE,
             ),
         sharedCredentials = false,
     ),

@@ -537,10 +537,11 @@ class CursorPaginationIntegrationTest {
         .last { it.startsWith("Hibernate: select") && it.contains(fragment) }
         .removePrefix("Hibernate: ")
 
-    // 표가 작으면 Postgres가 인덱스가 있어도 순차·비트맵 탐색 뒤 정렬을 고른다 - 이 트랜잭션에서만 꺼 인덱스 순서로 읽을 수 있는 형태인지 본다
+    // 표가 작거나 통계가 없으면 Postgres가 인덱스가 있어도 다른 탐색 뒤 정렬을 고른다 - 이 트랜잭션에서만 꺼 인덱스 순서로 읽을 수 있는 형태인지 본다
     private fun assertUsesIndex(sql: String, index: String, vararg args: Any?) {
         jdbc.execute("SET LOCAL enable_seqscan = off")
         jdbc.execute("SET LOCAL enable_bitmapscan = off")
+        jdbc.execute("SET LOCAL enable_sort = off")
         val plan = jdbc.queryForList("EXPLAIN $sql", String::class.java, *args).joinToString("\n")
 
         assertTrue(plan.contains(index) && plan.contains("Index Cond") && plan.contains("created_at"), plan)

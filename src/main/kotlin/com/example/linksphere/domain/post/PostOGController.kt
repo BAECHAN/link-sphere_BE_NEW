@@ -37,7 +37,7 @@ class PostOGController(private val postOGService: PostOGService) {
 
     companion object {
         // 기본(S3) 비헤이비어의 CloudFront 캐시(Managed-CachingOptimized)가 이 값을 따라 같은 글을 5분 동안 한 번만 Lambda에 묻는다.
-        // 글을 고치거나 비공개로 바꾸면 메신저 미리보기에는 최대 5분 늦게 반영된다(봇 자체 캐시는 별도). 선례: CategoryController
+        // 글을 고치거나 비공개로 바꾸거나 숨기면 메신저 미리보기에는 최대 5분 늦게 반영된다(봇 자체 캐시는 별도). 선례: CategoryController
         private val OG_HTML_CACHE_CONTROL: CacheControl = CacheControl.maxAge(Duration.ofMinutes(5)).cachePublic()
 
         // 한글 제목이 깨지지 않게 charset을 직접 싣는다

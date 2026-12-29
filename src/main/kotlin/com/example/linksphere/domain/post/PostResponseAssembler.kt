@@ -138,5 +138,6 @@ class PostResponseAssembler(
         isSemanticMatch = isSemanticMatch,
         memo = memo,
         isMemoMatch = isMemoMatch,
+        hiddenReason = post.hiddenReason,
     )
 }

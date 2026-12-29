@@ -1,5 +1,6 @@
 package com.example.linksphere.domain.comment
 
+import com.example.linksphere.domain.post.HideReason
 import io.swagger.v3.oas.annotations.extensions.Extension
 import io.swagger.v3.oas.annotations.extensions.ExtensionProperty
 import io.swagger.v3.oas.annotations.media.ArraySchema
@@ -32,6 +33,11 @@ data class CommentResponse(
     val isLiked: Boolean = false,
     val createdAt: Instant,
     val linkMetadata: LinkMetadata? = null,
+    // 운영자가 숨긴 댓글. 쓴 사람이 아니면 content가 안내 문구이고 author의 id·nickname은 빈 값이다. 데모 계정이 쓴 댓글은 쓴 사람에게도
+    // 이렇게 보낸다
+    val isHidden: Boolean = false,
+    // 숨긴 이유. 내용을 볼 수 있는 쓴 사람에게만 싣는다
+    val hiddenReason: HideReason? = null,
 )
 
 data class CommentAuthor(val id: UUID, val nickname: String, val image: String?)
@@ -59,6 +65,8 @@ data class MyCommentResponse(
     val createdAt: Instant,
     val postId: UUID,
     val postTitle: String,
+    // 운영자가 숨긴 이유. 숨기지 않은 댓글은 null이다
+    val hiddenReason: HideReason? = null,
 ) {
     companion object {
         fun from(comment: TableComment, postTitle: String): MyCommentResponse = MyCommentResponse(
@@ -67,6 +75,7 @@ data class MyCommentResponse(
             createdAt = comment.createdAt,
             postId = comment.postId,
             postTitle = postTitle,
+            hiddenReason = comment.hiddenReason,
         )
     }
 }

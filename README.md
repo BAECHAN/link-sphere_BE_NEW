@@ -84,7 +84,9 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── PostRepositoryCustom.kt      # 커스텀 쿼리 인터페이스
 │   │   ├── PostRepositoryImpl.kt        # JPA Criteria/JPQL 검색·필터 구현
 │   │   ├── PostService.kt
-│   │   ├── PostVisibility.kt            # 비공개 글을 작성자 외에는 404로 숨기는 게이트
+│   │   ├── PostVisibility.kt            # 비공개 글과 숨긴 글을 볼 수 있는 사람(글 하나는 404, 목록은 쿼리 조건)
+│   │   ├── HideReason.kt                # 운영자가 글이나 댓글을 숨긴 이유 7가지
+│   │   ├── PostModerationService.kt     # 글을 숨기고 되돌리는 창구(moderation이 부름)
 │   │   ├── PostLookupService.kt         # 다른 패키지가 글을 id로 묻는 창구(볼 수 있는 글인지·작성자·제목·링크 카드 정보)
 │   │   ├── PostLinkParser.kt            # 주소가 우리 글 상세(/post/<id>)인지 읽어 글 id를 줌(댓글 링크 카드용)
 │   │   ├── PostOGController.kt          # 메신저 미리보기 봇용 글 OG 태그 HTML(GET /og/post/{id}) — ApiResponse로 감싸지 않음
@@ -138,6 +140,7 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── CommentEvents.kt             # 댓글이 알리는 이벤트(후처리 요청·업로드 이미지를 더 쓰지 않음)
 │   │   ├── CommentRepository.kt
 │   │   ├── CommentService.kt            # 댓글·답글 CRUD (알림·외부 링크 프리뷰는 CommentPostProcessService가 커밋 후 별도 처리하고 크롤링 전에는 링크 카드에 isPending을 실음, 링크가 그대로이고 크롤링으로 얻은 저장값이 있는 수정은 그 값을 유지, 우리 글 링크 카드는 응답 때 post에 물음)
+│   │   ├── CommentModerationService.kt  # 댓글을 숨기고 되돌리는 창구(moderation이 부름)
 │   │   ├── CommentImageService.kt       # 댓글 본문에 든 이미지 파일 정리(다른 댓글이나 아바타가 쓰면 남김)
 │   │   ├── MyCommentFinder.kt           # 내 댓글을 cursor로 읽음(볼 수 있는 원글의 제목은 post에 물음)
 │   │   ├── CommentLimits.kt             # 댓글 이미지 5장·본문 6,000바이트(서비스 검사, 스펙에도 실림)
@@ -194,6 +197,13 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── AdminAccessLogService.kt     # 관리자 사이트의 로그인·로그인 실패·로그아웃 기록
 │   │   ├── AdminAccessLogRepository.kt
 │   │   └── TableAdminAccessLog.kt
+│   ├── moderation/                      # 운영자가 글과 댓글을 숨기고 되돌리기(docs/CONTENT-MODERATION.md)
+│   │   ├── ContentHideAdminController.kt # /admin/post·/admin/comment 아래의 숨기기·되돌리기
+│   │   ├── ContentHideService.kt        # 대상을 잠그고, 칸을 바꾸고, 숨긴 기록과 관리자 기록을 함께 남김
+│   │   ├── ContentHideDTO.kt
+│   │   ├── ContentHideRepository.kt
+│   │   ├── ModerationTarget.kt          # 숨길 수 있는 것(글·댓글)
+│   │   └── TableContentHide.kt          # 숨길 때마다 한 행(이유·메모·되돌린 때)
 │   ├── feed/                            # RSS 피드 자동 수집 (봇 계정)과 봇이 읽는 출처 관리
 │   │   ├── FeedCrawlService.kt          # Stage A: 후보 모으기 → AI로 고르기 → 봇마다 뒷일로 맡김
 │   │   ├── FeedCrawlJobHandler.kt / FeedItemJobHandler.kt  # feed-crawl·feed-item 잡 처리기
@@ -256,7 +266,7 @@ src/main/kotlin/com/example/linksphere/
 │   └── exception/
 │       ├── GlobalExceptionHandler.kt    # 예외 → ErrorResponse(status, code, message)
 │       ├── ErrorResponse.kt             # 오류 응답 봉투(비밀번호를 틀린 응답에는 횟수도 담음)
-│       └── *Exception.kt                # 커스텀 예외 24개 — status·code 표는 docs/BE-ARCHITECTURE.md §4
+│       └── *Exception.kt                # 커스텀 예외 32개 — status·code 표는 docs/BE-ARCHITECTURE.md §4
 ├── tools/                               # 로컬 1회성 CLI 7개(@Profile CommandLineRunner) — AI·임베딩·OG 이미지·언어 백필, 일본어 글 점검, 고아 이미지 정리, 피드 수동 수집
 └── infra/
     ├── ai/
@@ -435,6 +445,10 @@ Bookmark Folder 섹션 참고.
 | `PUT`    | `/admin/feed/source/{id}/enabled` | 출처 켜기·끄기                                                    | ✅   |
 | `DELETE` | `/admin/feed/source/{id}` | 출처 삭제 (올린 글은 남음)                                                | ✅   |
 | `PUT`    | `/admin/feed/bot/{botId}/topic` | 봇의 관심사 수정 (1~300자)                                          | ✅   |
+| `PUT`    | `/admin/post/{postId}/hide` | 글 숨기기 (이유, 관리자만 보는 메모). 쓴 사람에게만 보인다              | ✅   |
+| `DELETE` | `/admin/post/{postId}/hide` | 숨긴 글 되돌리기                                                        | ✅   |
+| `PUT`    | `/admin/comment/{commentId}/hide` | 댓글 숨기기. 다른 사람에게는 자리만 보인다                        | ✅   |
+| `DELETE` | `/admin/comment/{commentId}/hide` | 숨긴 댓글 되돌리기                                                | ✅   |
 
 ### 📤 Upload (`/upload`)
 
@@ -659,6 +673,7 @@ SnapStart 체크포인트 **이전**(`companion object init`)에 읽기 전용 �
 - [`docs/DATA-PROTECTION.md`](docs/DATA-PROTECTION.md) — 개인정보 보호 정책: 이메일 컬럼을 암호화하지 않기로 한 근거와 실제 유출 지점 보완
 - [`docs/OG-THUMBNAIL.md`](docs/OG-THUMBNAIL.md) — 피드 카드용 og 이미지 사본: 글을 쓸 때 서버가 줄인 사본을 만들어 두는 흐름, 늦게 온 잡을 버리는 방법, 기존 글 소급
 - [`docs/YOUTUBE-DATA.md`](docs/YOUTUBE-DATA.md) — 유튜브에서 받은 정보: 30일 규정, 4일마다 새로 확인하고 사라진 영상의 정보를 지우는 방법, 직접 쓴 제목을 지키는 방법
+- [`docs/CONTENT-MODERATION.md`](docs/CONTENT-MODERATION.md) — 글과 댓글 숨기기: 숨긴 것이 누구에게 어떻게 보이는지, 숨김이 저절로 풀리지 않게 하는 방법, 운영자가 지킬 것
 
 **절차** — "이럴 땐 이렇게 한다"
 

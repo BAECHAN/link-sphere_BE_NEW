@@ -109,6 +109,7 @@ class PostAdminService(
             url = row.url.takeIf { visible },
             nickname = nickname.takeIf { visible },
             isPrivate = row.privatePost,
+            hiddenReason = row.hiddenReason,
             status = row.status,
             reason = row.reason,
             contentLength = row.contentLength,

@@ -103,6 +103,8 @@ data class PostResponse(
     val memo: String? = null,
     // 검색어가 있고 내 메모에 걸렸으면 true. 화면은 메모를 늘 보여 줘 지금은 쓰지 않는다.
     val isMemoMatch: Boolean = false,
+    // 운영자가 숨긴 이유. 숨기지 않은 글은 null이다. 숨긴 글은 글쓴이에게만 나가므로 다른 회원은 이 값을 볼 수 없다.
+    val hiddenReason: HideReason? = null,
 )
 
 data class PostPageResponse(

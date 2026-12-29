@@ -49,6 +49,7 @@ class PostController(
             "실패: 400 INVALID_INPUT(키 없음) · 400 INVALID_PATH_VARIABLE(키가 UUID 아님) · " +
             "400 INVALID_URL · 400 URL_UNRESOLVABLE(도메인 없음) · 400 URL_NOT_ALLOWED(내부망) · " +
             "403 EMAIL_NOT_VERIFIED · 404 FOLDER_NOT_FOUND · 403 FORBIDDEN(남의 폴더) · " +
+            "404 POST_HIDDEN·POST_HIDDEN_FOR_RIGHTS(같은 키로 이미 등록한 글이 글쓴이에게도 숨긴 데모 계정의 글) · " +
             "409 DUPLICATE_POST(다른 키로 1시간 안에 같은 URL을 등록함) · " +
             "409 BOOKMARK_LIMIT_EXCEEDED(북마크와 함께 등록하는데 회원당 북마크 10,000개 한도에 닿음 - 글도 등록되지 않는다) · " +
             "429 RATE_LIMIT_EXCEEDED(회원당 시간당 등록 한도 초과)",
@@ -114,8 +115,9 @@ class PostController(
     @Operation(
         summary = "게시글 상세 조회",
         description = "비공개 글을 작성자 본인이 아닌 사용자가 조회하면(비로그인 포함) 존재 자체를 " +
-            "숨기기 위해 403 이 아니라 404 로 응답한다. 조회수와 열람 기록은 바꾸지 않는다(POST /post/{id}/view). " +
-            "실패: 404 POST_NOT_FOUND",
+            "숨기기 위해 403 이 아니라 404 로 응답한다. 운영자가 숨긴 글은 글쓴이에게만 hiddenReason 과 함께 주고, 다른 사용자에게는 숨겼다고 밝히는 " +
+            "code 로 404 를 준다. 조회수와 열람 기록은 바꾸지 않는다(POST /post/{id}/view). " +
+            "실패: 404 POST_NOT_FOUND · 404 POST_HIDDEN(운영자가 숨긴 글) · 404 POST_HIDDEN_FOR_RIGHTS(권리 침해 요청으로 숨긴 글)",
     )
     @SecurityRequirements
     @GetMapping("/{id}")
@@ -132,7 +134,7 @@ class PostController(
         summary = "게시글 조회 기록",
         description = "상세 화면이 뜰 때 FE가 한 번 부른다. 같은 회원(비로그인은 같은 IP)은 UTC 하루에 한 번만 조회수를 올리고, " +
             "로그인 상태면 최근 열람 시각은 매번 갱신한다. 응답의 viewCount는 이 판단 뒤의 조회수다. " +
-            "볼 수 없는 글은 상세 조회와 같은 기준으로 404. 실패: 404 POST_NOT_FOUND",
+            "볼 수 없는 글은 상세 조회와 같은 기준으로 404. 실패: 404 POST_NOT_FOUND · 404 POST_HIDDEN·POST_HIDDEN_FOR_RIGHTS(운영자가 숨긴 글)",
     )
     @SecurityRequirements
     @PostMapping("/{id}/view")
@@ -150,7 +152,7 @@ class PostController(
         description = "보낸 칸만 바꾼다. 없거나 null인 칸은 그대로 둔다. title에 빈 글자를 보내면 링크에서 제목을 다시 가져오고, " +
             "categoryIds에 빈 목록을 보내면 모두 지운다. " +
             "URL을 바꾸면 크롤링을 다시 하고(10분 안에 미리 본 URL이면 그 결과를 쓴다), title을 안 보냈으면 새 링크의 제목을 쓴다. " +
-            "실패: 404 POST_NOT_FOUND · 403 FORBIDDEN(작성자 아님) · " +
+            "실패: 404 POST_NOT_FOUND · 403 FORBIDDEN(작성자 아님) · 404 POST_HIDDEN·POST_HIDDEN_FOR_RIGHTS(글쓴이에게도 숨긴 데모 계정의 글) · " +
             "400 INVALID_URL · 400 URL_UNRESOLVABLE · 400 URL_NOT_ALLOWED(URL을 바꾼 경우) · " +
             "429 RATE_LIMIT_EXCEEDED(URL을 바꾸거나 title을 비운 수정이 회원당 1시간 20번을 넘음)",
     )
@@ -167,7 +169,8 @@ class PostController(
 
     @Operation(
         summary = "게시글 공개 범위 변경",
-        description = "isPrivate 만 바꾼다. 실패: 404 POST_NOT_FOUND · 403 FORBIDDEN(작성자 아님)",
+        description = "isPrivate 만 바꾼다. 운영자가 숨긴 글은 전체 공개로 바꿔도 되돌릴 때까지 다른 사용자에게 보이지 않는다. " +
+            "실패: 404 POST_NOT_FOUND · 403 FORBIDDEN(작성자 아님) · 404 POST_HIDDEN·POST_HIDDEN_FOR_RIGHTS(글쓴이에게도 숨긴 데모 계정의 글)",
     )
     @PatchMapping("/{id}/visibility")
     fun updateVisibility(
@@ -184,7 +187,7 @@ class PostController(
         summary = "나만 보는 메모 저장",
         description = "이 글에 적은 내 메모를 통째로 바꾼다(멱등). 내 글이 아니어도 볼 수 있는 글이면 적을 수 있고, 적은 사람의 응답에만 실린다. " +
             "빈 글자를 보내면 지운다 — 지울 때는 글 공개 여부를 확인하지 않는다. data 는 {\"memo\": \"저장된 메모\"} 형태이고 지웠으면 null 이다. " +
-            "실패: 404 POST_NOT_FOUND(없거나 볼 수 없는 글) · 400 INVALID_INPUT(200자 초과)",
+            "실패: 404 POST_NOT_FOUND(없거나 볼 수 없는 글) · 404 POST_HIDDEN·POST_HIDDEN_FOR_RIGHTS(운영자가 숨긴 글) · 400 INVALID_INPUT(200자 초과)",
     )
     @PutMapping("/{id}/memo")
     fun updateMemo(
@@ -200,7 +203,7 @@ class PostController(
     @Operation(
         summary = "게시글 삭제",
         description = "첨부 이미지 정리 후 삭제한다(댓글은 FK cascade). " +
-            "실패: 404 POST_NOT_FOUND · 403 FORBIDDEN(작성자 아님)",
+            "실패: 404 POST_NOT_FOUND · 403 FORBIDDEN(작성자 아님) · 404 POST_HIDDEN·POST_HIDDEN_FOR_RIGHTS(글쓴이에게도 숨긴 데모 계정의 글)",
     )
     @DeleteMapping("/{id}")
     fun deletePost(

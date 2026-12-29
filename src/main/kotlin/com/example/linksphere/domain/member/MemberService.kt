@@ -77,6 +77,7 @@ class MemberService(private val memberRepository: MemberRepository) {
     fun getCredentials(id: UUID): MemberCredentials = MemberCredentials.from(getMember(id))
 
     // SessionAuthenticationFilter가 로그인한 요청마다 부른다(MemberSessionService.checkAccessToken). 회원이 없으면 null.
+    // 글이나 댓글을 숨길 때 쓴 사람이 데모 계정인지도 이것으로 본다(ContentHideService.hide)
     fun findRole(id: UUID): MemberRole? = memberRepository.findRoleById(id)
 
     // 아래 여덟은 post·comment·feed·upload가 회원을 읽는 길이다 - TableMember 대신 id와 전용 객체(MemberProfile)만 내준다.

@@ -168,4 +168,18 @@ class GlobalExceptionHandlerTest {
             .andExpect(status().isConflict)
             .andExpect(jsonPath("$.code").value("DUPLICATE_NICKNAME"))
     }
+
+    // 회원 사이트가 이 code로 안내 문구를 가른다
+    @Test
+    @WithMockUser
+    fun `PostHiddenException은 404로 나가고 권리 침해 요청으로 숨긴 글은 code가 다르다`() {
+        `when`(categoryService.getCategoryBySlug("hidden")).thenThrow(PostHiddenException(UUID.randomUUID(), forRights = false))
+        `when`(categoryService.getCategoryBySlug("for-rights")).thenThrow(PostHiddenException(UUID.randomUUID(), forRights = true))
+
+        mapOf("hidden" to "POST_HIDDEN", "for-rights" to "POST_HIDDEN_FOR_RIGHTS").forEach { (slug, code) ->
+            mockMvc.perform(get("/common/category-option/$slug"))
+                .andExpect(status().isNotFound)
+                .andExpect(jsonPath("$.code").value(code))
+        }
+    }
 }

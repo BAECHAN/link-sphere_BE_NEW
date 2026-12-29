@@ -23,6 +23,11 @@ class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response)
     }
 
+    @ExceptionHandler(PostHiddenException::class)
+    fun handlePostHiddenException(e: PostHiddenException): ResponseEntity<ErrorResponse> = ResponseEntity.status(HttpStatus.NOT_FOUND).body(
+        ErrorResponse(status = HttpStatus.NOT_FOUND.value(), code = e.code, message = e.message.orEmpty()),
+    )
+
     @ExceptionHandler(CommentNotFoundException::class)
     fun handleCommentNotFoundException(e: CommentNotFoundException): ResponseEntity<ErrorResponse> {
         val response =

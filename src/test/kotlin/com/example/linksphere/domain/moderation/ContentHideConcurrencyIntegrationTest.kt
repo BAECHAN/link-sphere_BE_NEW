@@ -1,0 +1,272 @@
+package com.example.linksphere.domain.moderation
+
+import com.example.linksphere.domain.admin.AdminActionService
+import com.example.linksphere.domain.comment.CommentImageService
+import com.example.linksphere.domain.comment.CommentModerationService
+import com.example.linksphere.domain.comment.CommentRepository
+import com.example.linksphere.domain.comment.CommentService
+import com.example.linksphere.domain.comment.MyCommentFinder
+import com.example.linksphere.domain.comment.NotificationCommentAdapter
+import com.example.linksphere.domain.member.MemberService
+import com.example.linksphere.domain.notification.NotificationFinder
+import com.example.linksphere.domain.notification.NotificationService
+import com.example.linksphere.domain.post.HideReason
+import com.example.linksphere.domain.post.PostLinkParser
+import com.example.linksphere.domain.post.PostLookupService
+import com.example.linksphere.domain.post.PostModerationService
+import com.example.linksphere.domain.post.PostRepository
+import com.example.linksphere.global.common.AdvisoryLock
+import com.example.linksphere.global.common.SupabaseStorageClient
+import com.example.linksphere.global.exception.CommentNotFoundException
+import com.example.linksphere.global.exception.PostNotFoundException
+import com.example.linksphere.global.ratelimit.RateLimitService
+import com.example.linksphere.global.storage.UploadedImageUrls
+import com.example.linksphere.support.PostgresIntegrationTest
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
+import org.junit.jupiter.params.provider.ValueSource
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.context.annotation.Import
+import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.test.context.TestPropertySource
+import org.springframework.test.context.bean.override.mockito.MockitoBean
+import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.annotation.Propagation
+import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionTemplate
+import java.util.UUID
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
+
+/**
+ * 숨기기가 다른 요청과 겹쳐도 숨김이 풀리지 않고, 어느 쪽도 뜻밖에 실패하지 않는지 실제 Postgres로 본다. 먼저 시작한 요청이 커밋하기 전에
+ * 다른 스레드에서 겹치는 요청을 보내고, 끝나거나 잠금을 기다리기 시작하면 먼저 시작한 쪽을 커밋한다. 두 커밋이 실제로 겹쳐야 하므로
+ * 테스트 트랜잭션 밖에서 돌고 끝나면 지운다(CommentDeleteConcurrencyIntegrationTest와 같은 방식).
+ */
+@PostgresIntegrationTest
+@Import(
+    ContentHideService::class,
+    PostModerationService::class,
+    CommentModerationService::class,
+    AdminActionService::class,
+    AdvisoryLock::class,
+    CommentService::class,
+    CommentImageService::class,
+    MyCommentFinder::class,
+    NotificationService::class,
+    NotificationFinder::class,
+    NotificationCommentAdapter::class,
+    PostLookupService::class,
+    PostLinkParser::class,
+    UploadedImageUrls::class,
+    MemberService::class,
+)
+@TestPropertySource(properties = ["app.frontend.url=https://linksphere.click"])
+@Transactional(propagation = Propagation.NOT_SUPPORTED)
+@Timeout(30)
+class ContentHideConcurrencyIntegrationTest {
+
+    @Autowired private lateinit var contentHideService: ContentHideService
+
+    @Autowired private lateinit var commentService: CommentService
+
+    @Autowired private lateinit var postRepository: PostRepository
+
+    @Autowired private lateinit var commentRepository: CommentRepository
+
+    @Autowired private lateinit var transactionManager: PlatformTransactionManager
+
+    @Autowired private lateinit var jdbc: JdbcTemplate
+
+    @MockitoBean private lateinit var supabaseStorageClient: SupabaseStorageClient
+
+    @MockitoBean private lateinit var rateLimitService: RateLimitService
+
+    private val admin = UUID.randomUUID()
+    private val author = UUID.randomUUID()
+    private val post = UUID.randomUUID()
+    private val comment = UUID.randomUUID()
+
+    @BeforeEach
+    fun seed() {
+        mapOf(admin to "ADMIN", author to "USER").forEach { (id, role) ->
+            jdbc.update("INSERT INTO members (id, email, nickname, role, email_verified) VALUES (?, ?, ?, ?, true)", id, "$id@example.com", id.toString(), role)
+        }
+        jdbc.update("INSERT INTO posts (id, user_id, url, title) VALUES (?, ?, 'https://example.com', '처음 제목')", post, author)
+        jdbc.update("INSERT INTO comments (id, post_id, user_id, content) VALUES (?, ?, ?, '처음 내용')", comment, post, author)
+    }
+
+    @AfterEach
+    fun cleanUp() {
+        jdbc.update("DELETE FROM content_hides WHERE author_id = ?", author)
+        jdbc.update("DELETE FROM admin_actions WHERE actor_id = ?", admin)
+        jdbc.update("DELETE FROM members WHERE id IN (?, ?)", admin, author)
+    }
+
+    @ParameterizedTest
+    @EnumSource(ModerationTarget::class)
+    fun `두 탭에서 함께 숨기면 먼저 누른 이유와 기록 하나만 남고 둘 다 성공한다`(type: ModerationTarget) {
+        val target = if (type == ModerationTarget.POST) post else comment
+
+        val failure = overlap({ hide(type, target, HideReason.SPAM) }) { hide(type, target, HideReason.ABUSE) }
+
+        assertNull(failure)
+        assertEquals("SPAM", hiddenReasonOf(type, target))
+        assertEquals(listOf("SPAM"), hidesOf(target))
+        assertEquals(1, actionCountOf(target))
+    }
+
+    // 앞의 요청이 끝나기 전에는 바뀐 값이 보이지 않는다 - 대상을 잠그지 않으면 뒤의 요청이 할 일이 없다고 여기고 성공으로 끝난다
+    @ParameterizedTest
+    @EnumSource(ModerationTarget::class)
+    fun `숨기는 사이 되돌리면 되돌린 상태로 끝난다`(type: ModerationTarget) {
+        val target = if (type == ModerationTarget.POST) post else comment
+
+        val failure = overlap({ hide(type, target) }) { restore(type, target) }
+
+        assertNull(failure)
+        assertNull(hiddenReasonOf(type, target))
+        assertEquals(emptyList<String>(), hidesOf(target))
+    }
+
+    @ParameterizedTest
+    @EnumSource(ModerationTarget::class)
+    fun `되돌리는 사이 다시 숨기면 숨긴 상태로 끝난다`(type: ModerationTarget) {
+        val target = if (type == ModerationTarget.POST) post else comment
+        hide(type, target, HideReason.SPAM)
+
+        val failure = overlap({ restore(type, target) }) { hide(type, target, HideReason.ABUSE) }
+
+        assertNull(failure)
+        assertEquals("ABUSE", hiddenReasonOf(type, target))
+        assertEquals(listOf("ABUSE"), hidesOf(target))
+    }
+
+    // 글과 댓글을 잠그지 않고 읽었다가 저장하는 길이 새로 생겨도 숨김은 남아야 한다
+    @ParameterizedTest
+    @EnumSource(ModerationTarget::class)
+    fun `읽어 둔 사이 숨기면 옛 값을 저장해도 숨김이 풀리지 않는다`(type: ModerationTarget) {
+        val target = if (type == ModerationTarget.POST) post else comment
+
+        TransactionTemplate(transactionManager).executeWithoutResult {
+            val stalePost = postRepository.findById(post).orElseThrow()
+            val staleComment = commentRepository.findById(comment).orElseThrow()
+            CompletableFuture.runAsync { hide(type, target) }.get(10, TimeUnit.SECONDS)
+            stalePost.title = "고친 글"
+            staleComment.content = "고친 글"
+        }
+
+        assertEquals("고친 글", jdbc.queryForObject("SELECT title FROM posts WHERE id = ?", String::class.java, post))
+        assertEquals("고친 글", jdbc.queryForObject("SELECT content FROM comments WHERE id = ?", String::class.java, comment))
+        assertEquals("SPAM", hiddenReasonOf(type, target))
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = [true, false])
+    fun `댓글을 고치는 요청과 겹쳐도 고친 내용과 숨김이 함께 남는다`(hideFirst: Boolean) {
+        val hide = { hide(ModerationTarget.COMMENT, comment) }
+        val update: () -> Unit = { commentService.updateComment(comment, author, "고친 내용", null) }
+
+        val failure = if (hideFirst) overlap(hide, update) else overlap(update, hide)
+
+        assertNull(failure)
+        assertEquals("고친 내용", jdbc.queryForObject("SELECT content FROM comments WHERE id = ?", String::class.java, comment))
+        assertEquals("SPAM", hiddenReasonOf(ModerationTarget.COMMENT, comment))
+    }
+
+    @Test
+    fun `글을 숨기는 사이 글쓴이가 지우면 글은 지워지고 숨긴 기록은 남는다`() {
+        val failure = overlap({ hide(ModerationTarget.POST, post) }, ::deletePost)
+
+        assertNull(failure)
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM posts WHERE id = ?", Int::class.java, post))
+        assertEquals(listOf("SPAM"), hidesOf(post))
+    }
+
+    @Test
+    fun `글쓴이가 지우는 사이 숨기면 없는 글로 답하고 기록이 남지 않는다`() {
+        val failure = overlap(::deletePost) { hide(ModerationTarget.POST, post) }
+
+        assertInstanceOf(PostNotFoundException::class.java, failure)
+        assertEquals(emptyList<String>(), hidesOf(post))
+        assertEquals(0, actionCountOf(post))
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = [true, false])
+    fun `답글이 있는 댓글을 지우는 요청과 겹쳐도 남은 자리에 숨긴 이유가 없다`(hideFirst: Boolean) {
+        jdbc.update("INSERT INTO comments (id, post_id, user_id, parent_id, content) VALUES (?, ?, ?, ?, '답글')", UUID.randomUUID(), post, author, comment)
+        val hide = { hide(ModerationTarget.COMMENT, comment) }
+        val delete = { commentService.deleteComment(comment, author) }
+
+        val failure = if (hideFirst) overlap(hide, delete) else overlap(delete, hide)
+
+        if (hideFirst) {
+            assertNull(failure)
+        } else {
+            assertInstanceOf(CommentNotFoundException::class.java, failure)
+        }
+        assertEquals(true, jdbc.queryForObject("SELECT is_deleted FROM comments WHERE id = ?", Boolean::class.java, comment))
+        assertNull(hiddenReasonOf(ModerationTarget.COMMENT, comment))
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = [true, false])
+    fun `댓글을 숨기는 요청과 겹쳐도 글 삭제는 실패하지 않는다`(hideFirst: Boolean) {
+        val hide = { hide(ModerationTarget.COMMENT, comment) }
+
+        val failure = if (hideFirst) overlap(hide, ::deletePost) else overlap(::deletePost, hide)
+
+        if (hideFirst) {
+            assertNull(failure)
+        } else {
+            assertInstanceOf(CommentNotFoundException::class.java, failure)
+        }
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM posts WHERE id = ?", Int::class.java, post))
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM comments WHERE id = ?", Int::class.java, comment))
+    }
+
+    /** first의 트랜잭션이 끝나기 전에 second를 다른 스레드에서 보낸다. second가 던진 예외를 돌려주고, 성공했으면 null이다. */
+    private fun overlap(first: () -> Unit, second: () -> Unit): Throwable? {
+        lateinit var overlapping: CompletableFuture<Void>
+
+        TransactionTemplate(transactionManager).executeWithoutResult {
+            first()
+            overlapping = CompletableFuture.runAsync(second)
+            awaitFinishedOrBlocked(overlapping)
+        }
+
+        return runCatching { overlapping.get(10, TimeUnit.SECONDS) }.exceptionOrNull()?.let { it.cause ?: it }
+    }
+
+    private fun awaitFinishedOrBlocked(task: CompletableFuture<Void>) {
+        while (!task.isDone && jdbc.queryForObject("SELECT count(*) FROM pg_locks WHERE NOT granted", Int::class.java) == 0) {
+            Thread.sleep(20)
+        }
+    }
+
+    private fun hide(type: ModerationTarget, target: UUID, reason: HideReason = HideReason.SPAM) = contentHideService.hide(admin, type, target, ContentHideRequest(reason))
+
+    private fun restore(type: ModerationTarget, target: UUID) = contentHideService.restore(admin, type, target)
+
+    private fun deletePost() {
+        jdbc.update("DELETE FROM posts WHERE id = ?", post)
+    }
+
+    private fun hiddenReasonOf(type: ModerationTarget, target: UUID): String? {
+        val table = if (type == ModerationTarget.POST) "posts" else "comments"
+
+        return jdbc.queryForObject("SELECT hidden_reason FROM $table WHERE id = ?", String::class.java, target)
+    }
+
+    private fun hidesOf(target: UUID): List<String> = jdbc.queryForList("SELECT reason FROM content_hides WHERE target_id = ? AND restored_at IS NULL", String::class.java, target).filterNotNull()
+
+    private fun actionCountOf(target: UUID): Int? = jdbc.queryForObject("SELECT count(*) FROM admin_actions WHERE actor_id = ? AND target_id = ?", Int::class.java, admin, target)
+}

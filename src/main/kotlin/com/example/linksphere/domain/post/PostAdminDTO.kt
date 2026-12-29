@@ -36,6 +36,8 @@ data class PostAdminResponse(
     val url: String?,
     val nickname: String?,
     val isPrivate: Boolean,
+    // 숨긴 이유. 숨기지 않은 글은 null이다. 다른 회원의 비공개 글에도 싣는다 - 숨긴 뒤 비공개로 바뀐 글도 되돌릴 수 있어야 한다
+    val hiddenReason: HideReason?,
     val status: PostAdminStatus,
     // 그 상태가 된 이유. 이유를 남기기 전에 끝난 글과 이유가 없는 상태는 null이다
     val reason: AIStatusReason?,
