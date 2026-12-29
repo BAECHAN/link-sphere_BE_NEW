@@ -81,7 +81,7 @@ class ImageUploadService(
         uploadedImageCleaner.delete(listOf(uploadId))
     }
 
-    // 확인 요청이 겹치는 사이 검사 결과가 다시 쓰일 수 있다(업로드 주소는 10분 동안 다시 쓸 수 있다). 먼저 기록한 요청의 결과로 답해야
+    // 확인 요청이 겹치는 사이 검사 결과가 다시 쓰일 수 있다(S3 알림은 같은 것이 두 번 올 수 있다). 먼저 기록한 요청의 결과로 답해야
     // 화면이 받은 답과 기록이 어긋나지 않으므로, 기록한 뒤 남은 값을 다시 읽어 답한다. 이때는 PENDING이 아니라 되풀이되지 않는다.
     private fun finish(memberId: UUID, uploadId: UUID, status: UploadedImageStatus, reason: String?): ImageUploadStatusResponse {
         uploadedImageRepository.completeIfPending(uploadId, status, reason, Instant.now())

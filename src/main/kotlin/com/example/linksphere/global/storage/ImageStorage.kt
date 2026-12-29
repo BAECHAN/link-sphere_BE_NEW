@@ -10,7 +10,10 @@ interface ImageStorage {
     /** false면 나머지 함수를 부를 수 없다. */
     val enabled: Boolean
 
-    /** 브라우저가 파일을 직접 올릴 주소. 형식과 크기를 서명에 묶어 다른 파일을 올리면 저장소가 거절한다. */
+    /**
+     * 브라우저가 파일을 직접, 한 번만 올릴 주소. 형식과 크기를 서명에 묶어 다른 파일을 올리면 저장소가 거절한다. 올리는 쪽은
+     * `If-None-Match: *`를 함께 보내야 하고, 이미 올린 주소에 다시 올리면 저장소가 412로 거절한다.
+     */
     fun createUploadUrl(id: UUID, contentType: String, size: Long): String
 
     /** 검사가 아직 안 끝났으면 null. */
