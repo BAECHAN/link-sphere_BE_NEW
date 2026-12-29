@@ -12,11 +12,15 @@ import com.example.linksphere.global.exception.InvalidRecoveryCodeException
 import com.example.linksphere.global.exception.InvalidTokenException
 import jakarta.servlet.http.Cookie
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.Mockito.doThrow
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.system.CapturedOutput
+import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
@@ -30,6 +34,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 /** 관리자 로그인 주소들이 로그인 없이 열려 있는지, 쿠키와 응답이 무엇인지 실제 보안 체인으로 본다. */
 @WebMvcTest(controllers = [AdminAuthController::class])
 @Import(SecurityConfig::class, CustomAuthenticationEntryPoint::class, CustomAccessDeniedHandler::class)
+@ExtendWith(OutputCaptureExtension::class)
 class AdminAuthSecurityTest {
 
     @Autowired private lateinit var mockMvc: MockMvc
@@ -128,6 +133,18 @@ class AdminAuthSecurityTest {
         `when`(adminAuthService.login(credentials, ip)).thenThrow(AdminNetworkNotAllowedException("203.0.113.7/32"))
 
         mockMvc.perform(login()).andExpect(status().isForbidden).andExpect(jsonPath("$.clientNetwork").value("203.0.113.7/32"))
+    }
+
+    // 비밀번호를 보기 전에 막혀 DB의 접속 기록에는 남지 않는다. 로그인 전이라 회원은 비고, 익명 사용자를 UUID로 읽다 난 경고도 없어야 한다
+    @Test
+    fun `허용하지 않은 주소의 관리자 로그인은 회원을 비워 로그에 남긴다`(output: CapturedOutput) {
+        `when`(adminAuthService.login(credentials, ip)).thenThrow(AdminNetworkNotAllowedException("203.0.113.7/32"))
+
+        mockMvc.perform(login()).andExpect(status().isForbidden)
+
+        val line = output.all.lines().single { "[Denied]" in it }
+        assertEquals("[Denied] ADMIN_NETWORK_NOT_ALLOWED - POST /auth/admin/login, memberId: null, ip: $ip", line.substring(line.indexOf("[Denied]")))
+        listOf("Failed to parse UUID", credentials.email, credentials.password).forEach { assertTrue(it !in output.all, output.all) }
     }
 
     // 갱신은 만료된 토큰을 일부러 싣고 온다 - 보안 체인이 401로 막으면 안 된다

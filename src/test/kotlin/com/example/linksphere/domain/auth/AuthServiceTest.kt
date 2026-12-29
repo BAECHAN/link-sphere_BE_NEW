@@ -17,8 +17,10 @@ import com.example.linksphere.infra.mail.MailClient
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyString
@@ -30,6 +32,8 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.Mockito.verifyNoMoreInteractions
 import org.mockito.Mockito.`when`
+import org.springframework.boot.test.system.CapturedOutput
+import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.time.Duration
@@ -41,6 +45,7 @@ import java.util.UUID
 // non-null 파라미터에 any()를 쓰면 같은 Mockito/Kotlin NPE가 재현됨을 실측으로 확인했다
 // (RateLimitRepository.kt 주석의 문제와 동일 메커니즘). "호출 안 됨"을 확인할 때는
 // verifyNoMoreInteractions로 대신한다.
+@ExtendWith(OutputCaptureExtension::class)
 class AuthServiceTest {
 
     private lateinit var memberService: MemberService
@@ -282,6 +287,85 @@ class AuthServiceTest {
         verifyNoInteractions(memberSessionService)
         verify(passwordAttemptLimiter).clearLogin(request.email)
         verify(rateLimitService, never()).recordHit(ipBucket, Duration.ofMinutes(15))
+    }
+
+    // ── 앱 로그 (docs/plans/2026-12-29-login-denial-logs.md) ──────────
+
+    @Test
+    fun `login은 성공하면 회원과 IP를 로그에 남긴다`(output: CapturedOutput) {
+        val request = LoginRequest("test@example.com", "password1!")
+        val member = credentials(email = request.email)
+        `when`(memberService.findCredentialsByEmailOrNull(request.email)).thenReturn(member)
+        `when`(passwordEncoder.matches(request.password, member.encodedPassword)).thenReturn(true)
+        `when`(memberService.holdSessionsIfPasswordUnchanged(member.id, member.encodedPassword)).thenReturn(true)
+        `when`(memberSessionService.createSession(member.id)).thenReturn(IssuedSession("access-secret", "refresh-secret", 604800L))
+
+        authService.login(request, "203.0.113.1")
+
+        assertEquals("[Login] 성공 - memberId: ${member.id}, ip: 203.0.113.1", loginLog(output, "INFO"))
+        assertNoSecrets(output, request.email, request.password, "access-secret", "refresh-secret")
+    }
+
+    @Test
+    fun `login은 비밀번호가 틀리면 시도한 회원과 IP, 몇 번째인지를 로그에 남긴다`(output: CapturedOutput) {
+        val request = LoginRequest("test@example.com", "wrongpassword")
+        val member = credentials(email = request.email)
+        `when`(passwordAttemptLimiter.consumeLogin(request.email)).thenReturn(3)
+        `when`(memberService.findCredentialsByEmailOrNull(request.email)).thenReturn(member)
+
+        assertThrows(InvalidCredentialsException::class.java) { authService.login(request, "203.0.113.1") }
+
+        assertEquals("[Login] 실패 - memberId: ${member.id}, ip: 203.0.113.1, attempt: 3", loginLog(output, "WARN"))
+        assertNoSecrets(output, request.email, request.password)
+    }
+
+    @Test
+    fun `login은 없는 이메일이면 이메일을 적지 않고 회원을 비워 로그에 남긴다`(output: CapturedOutput) {
+        val request = LoginRequest("test@example.com", "wrongpassword")
+        `when`(passwordAttemptLimiter.consumeLogin(request.email)).thenReturn(1)
+
+        assertThrows(InvalidCredentialsException::class.java) { authService.login(request, "203.0.113.1") }
+
+        assertEquals("[Login] 실패 - memberId: null, ip: 203.0.113.1, attempt: 1", loginLog(output, "WARN"))
+        assertNoSecrets(output, request.email, request.password)
+    }
+
+    @Test
+    fun `logout은 끊은 로그인의 회원과 IP를 로그에 남긴다`(output: CapturedOutput) {
+        val memberId = UUID.randomUUID()
+        `when`(memberSessionService.revokeByRefreshToken("refresh-secret")).thenReturn(memberId)
+
+        authService.logout("refresh-secret", "203.0.113.1")
+
+        assertEquals("[Login] 로그아웃 - memberId: $memberId, ip: 203.0.113.1", loginLog(output, "INFO"))
+        assertNoSecrets(output, "refresh-secret")
+    }
+
+    @Test
+    fun `logout은 끊을 로그인이 없으면 로그를 남기지 않는다`(output: CapturedOutput) {
+        authService.logout(null, "203.0.113.1")
+
+        assertTrue("[Login]" !in output.all, output.all)
+    }
+
+    @Test
+    fun `logoutAll은 회원과 IP를 로그에 남긴다`(output: CapturedOutput) {
+        val memberId = UUID.randomUUID()
+
+        authService.logoutAll(memberId, "203.0.113.1")
+
+        assertEquals("[Login] 모든 기기 로그아웃 - memberId: $memberId, ip: 203.0.113.1", loginLog(output, "INFO"))
+    }
+
+    private fun loginLog(output: CapturedOutput, level: String): String {
+        val line = output.all.lines().single { "[Login]" in it }
+        assertTrue(" $level " in line, line)
+
+        return line.substring(line.indexOf("[Login]"))
+    }
+
+    private fun assertNoSecrets(output: CapturedOutput, vararg secrets: String) {
+        secrets.forEach { assertTrue(it !in output.all, "로그에 $it 이 남았다") }
     }
 
     @Test

@@ -11,6 +11,21 @@
 
 ### Added
 
+- `auth` 로그인·로그아웃과 막힌 요청을 앱 로그에 남김
+  <details><summary>배경·구현</summary>
+
+  누가 내 계정으로 들어왔거나 비밀번호를 계속 찍어 봐도 확인할 기록이 없었다. 이제 일반 사이트의 로그인 성공·실패·로그아웃을 회원 id와 IP와 함께
+  `[Login]`으로, 권한·잠금·횟수 초과·허용하지 않은 관리자 주소로 막힌 요청을 `[Denied]`로 남긴다. 관리자 로그인은 비밀번호가 맞은 순간도
+  `[AdminLogin]`으로 남겨 패스키를 끝내지 않은 시도를 찾을 수 있다. 비밀번호, 토큰, 입력한 이메일, 주소의 `?` 뒤는 적지 않는다. 기록은 90일 뒤
+  지워지고 알림은 없다. API 응답과 DB는 그대로다. 찾는 법은 `docs/DEPLOY.md` "운영 로그 읽기", 남는 개인정보는 `docs/DATA-PROTECTION.md` §5,
+  계획은 `docs/plans/2026-12-29-login-denial-logs.md`. 예외 처리기도 IP를 읽게 되면서 패키지가 순환해 `ClientIPResolver`를 `global/common`에서
+  `global/web`으로 옮겼다. 같은 이유로 막힌 요청의 회원 id는 `getUserId()` 대신 `request.remoteUser`로 읽고, 다른 곳에서 쓰면
+  `onlyGlobalExceptionHandlerReadsRemoteUser`가 실패한다. (`AuthService.kt`, `AdminAuthService.kt`, `GlobalExceptionHandler.logDenied`,
+  `global/web/ClientIPResolver.kt`,
+  [PR #363](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/363))
+
+  </details>
+
 - `post` 운영자가 글과 댓글을 숨기고 되돌리는 관리자 API 추가
   <details><summary>배경·구현</summary>
 

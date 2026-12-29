@@ -182,7 +182,7 @@ class SessionRevocationConcurrencyIntegrationTest {
     fun `갱신하는 사이 이 기기에서 로그아웃하면 갱신한 세션도 끊긴다`() {
         val cookie = createSession()
 
-        beforeCommit({ authService.logout(cookie) }) { memberSessionService.rotate(cookie) }
+        beforeCommit({ authService.logout(cookie, null) }) { memberSessionService.rotate(cookie) }
 
         assertEquals(0, liveSessions())
     }

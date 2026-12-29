@@ -21,8 +21,11 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.TestConfiguration
+import org.springframework.boot.test.system.CapturedOutput
+import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.JdbcTemplate
@@ -57,6 +60,7 @@ import java.util.UUID
 )
 @TestPropertySource(properties = ["app.admin.network-restriction=false"])
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
+@ExtendWith(OutputCaptureExtension::class)
 class AdminAuthIntegrationTest {
 
     @TestConfiguration(proxyBeanMethods = false)
@@ -166,7 +170,7 @@ class AdminAuthIntegrationTest {
         assertThrows(InvalidTokenException::class.java) { refresh(memberSession.refreshToken) }
         assertThrows(InvalidTokenException::class.java) { authService.refresh(adminSession.refreshToken) }
         adminAuthService.logout(memberSession.refreshToken, null)
-        authService.logout(adminSession.refreshToken)
+        authService.logout(adminSession.refreshToken, null)
 
         assertNotNull(authService.refresh(memberSession.refreshToken))
         assertNotNull(refresh(adminSession.refreshToken))
@@ -303,11 +307,22 @@ class AdminAuthIntegrationTest {
         )
     }
 
+    // 패스키를 끝내지 않으면 DB의 접속 기록에는 아무것도 없다 - 비밀번호가 새어 나갔다는 신호라 앱 로그에 남긴다
+    @Test
+    fun `비밀번호만 맞고 패스키를 끝내지 않은 시도는 앱 로그에만 남는다`(output: CapturedOutput) {
+        adminAuthService.login(LoginRequest(email(admin), RIGHT), IP)
+        assertWrong { adminAuthService.login(LoginRequest(email(user), RIGHT), IP) }
+
+        val line = output.all.lines().single { "[AdminLogin]" in it }
+        assertEquals("[AdminLogin] 비밀번호 통과, 패스키 대기 - memberId: $admin, ip: $IP", line.substring(line.indexOf("[AdminLogin]")))
+        assertEquals(listOf(Triple("LOGIN_FAILED", user, IP)), accessLogs())
+    }
+
     // 접속 기록은 관리자 사이트만 남긴다
     @Test
     fun `일반 사이트의 로그인은 접속 기록에 남지 않는다`() {
         val session = authService.login(LoginRequest(email(admin), RIGHT), IP)
-        authService.logout(session.refreshToken)
+        authService.logout(session.refreshToken, IP)
 
         assertEquals(emptyList<Any>(), accessLogs())
     }

@@ -711,7 +711,7 @@ class AuthControllerTest {
             .andExpect(status().isOk)
             .andExpect(cookie().maxAge("__Host-refreshToken", 0))
 
-        verify(authService).logout("refresh-token")
+        verify(authService).logout("refresh-token", null)
     }
 
     @Test
@@ -720,7 +720,7 @@ class AuthControllerTest {
         mockMvc.perform(post("/auth/logout").with(csrf()))
             .andExpect(status().isOk)
 
-        verify(authService).logout(null)
+        verify(authService).logout(null, null)
     }
 
     @Test
@@ -782,7 +782,7 @@ class AuthControllerTest {
             .andExpect(status().isOk)
             .andExpect(cookie().maxAge("__Host-refreshToken", 0))
 
-        verify(authService).logoutAll(UUID.fromString(MEMBER_ID))
+        verify(authService).logoutAll(UUID.fromString(MEMBER_ID), null)
     }
 
     companion object {

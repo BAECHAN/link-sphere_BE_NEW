@@ -1,5 +1,7 @@
 package com.example.linksphere.global.exception
 
+import com.example.linksphere.global.web.ClientIPResolver
+import jakarta.servlet.http.HttpServletRequest
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
@@ -72,7 +74,8 @@ class GlobalExceptionHandler {
     )
 
     @ExceptionHandler(ForbiddenException::class)
-    fun handleForbiddenException(e: ForbiddenException): ResponseEntity<ErrorResponse> {
+    fun handleForbiddenException(e: ForbiddenException, request: HttpServletRequest): ResponseEntity<ErrorResponse> {
+        logDenied("FORBIDDEN", request)
         val response =
             ErrorResponse(
                 status = HttpStatus.FORBIDDEN.value(),
@@ -86,7 +89,8 @@ class GlobalExceptionHandler {
     // 던지는 AuthorizationDeniedException은 AccessDeniedException 하위인데, 이 핸들러가 없으면 아래 Exception 안전망이 먼저 잡아
     // 500 + "Unhandled exception" 로그(App5xx 알람)로 샌다. 코드는 URL 단계 거절(CustomAccessDeniedHandler)과 같은 ACCESS_DENIED다.
     @ExceptionHandler(org.springframework.security.access.AccessDeniedException::class)
-    fun handleAccessDeniedException(e: org.springframework.security.access.AccessDeniedException): ResponseEntity<ErrorResponse> {
+    fun handleAccessDeniedException(e: org.springframework.security.access.AccessDeniedException, request: HttpServletRequest): ResponseEntity<ErrorResponse> {
+        logDenied("ACCESS_DENIED", request)
         val response =
             ErrorResponse(
                 status = HttpStatus.FORBIDDEN.value(),
@@ -205,7 +209,8 @@ class GlobalExceptionHandler {
 
     // 423(Locked)이 아니라 429다 - 이 코드를 모르는 옛 화면도 429면 "시도가 너무 많다"고 안내한다
     @ExceptionHandler(PasswordLockedException::class)
-    fun handlePasswordLockedException(e: PasswordLockedException): ResponseEntity<ErrorResponse> {
+    fun handlePasswordLockedException(e: PasswordLockedException, request: HttpServletRequest): ResponseEntity<ErrorResponse> {
+        logDenied("PASSWORD_LOCKED", request)
         val response =
             ErrorResponse(
                 status = HttpStatus.TOO_MANY_REQUESTS.value(),
@@ -323,7 +328,8 @@ class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(AdminNetworkNotAllowedException::class)
-    fun handleAdminNetworkNotAllowedException(e: AdminNetworkNotAllowedException): ResponseEntity<ErrorResponse> {
+    fun handleAdminNetworkNotAllowedException(e: AdminNetworkNotAllowedException, request: HttpServletRequest): ResponseEntity<ErrorResponse> {
+        logDenied("ADMIN_NETWORK_NOT_ALLOWED", request)
         val response =
             ErrorResponse(
                 status = HttpStatus.FORBIDDEN.value(),
@@ -335,7 +341,8 @@ class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(RateLimitExceededException::class)
-    fun handleRateLimitExceededException(e: RateLimitExceededException): ResponseEntity<ErrorResponse> {
+    fun handleRateLimitExceededException(e: RateLimitExceededException, request: HttpServletRequest): ResponseEntity<ErrorResponse> {
+        logDenied(e.code, request)
         val response =
             ErrorResponse(
                 status = HttpStatus.TOO_MANY_REQUESTS.value(),
@@ -604,5 +611,19 @@ class GlobalExceptionHandler {
                 message = "Internal Server Error",
             )
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response)
+    }
+
+    // 누가 어디서 무엇을 하려다 막혔는지 남긴다. 평소에도 늘 생기는 401과 이메일 미인증은 남기지 않는다. 주소의 `?` 뒤에는 검색어가
+    // 들 수 있어 뺀다. remoteUser는 SessionAuthenticationFilter가 실은 회원 id이고 로그인하지 않았으면 null이다 - getUserId()는 global/common에
+    // 있어 여기서 쓰면 패키지가 순환한다(CursorCodec이 이 패키지의 예외를 던진다). 찾는 법은 docs/DEPLOY.md "운영 로그 읽기"
+    private fun logDenied(code: String, request: HttpServletRequest) {
+        logger.warn(
+            "[Denied] {} - {} {}, memberId: {}, ip: {}",
+            code,
+            request.method,
+            request.requestURI,
+            request.remoteUser,
+            ClientIPResolver.resolve(request),
+        )
     }
 }

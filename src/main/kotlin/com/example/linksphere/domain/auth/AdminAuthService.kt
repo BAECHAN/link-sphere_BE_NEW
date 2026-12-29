@@ -9,6 +9,7 @@ import com.example.linksphere.global.exception.InvalidActionTokenException
 import com.example.linksphere.global.exception.InvalidPasskeyException
 import com.example.linksphere.global.exception.InvalidRecoveryCodeException
 import com.example.linksphere.infra.mail.MailClient
+import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -37,6 +38,8 @@ class AdminAuthService(
     @Value("\${app.frontend.url:}") private val frontendUrl: String,
 ) {
 
+    private val logger = LoggerFactory.getLogger(AdminAuthService::class.java)
+
     /** 비밀번호만 확인한다. 로그인은 돌려준 단계(패스키 확인이나 등록)를 마쳐야 만들어진다. */
     @Transactional
     fun login(request: LoginRequest, clientIP: String?): AdminLoginStepResponse {
@@ -55,6 +58,9 @@ class AdminAuthService(
         }
 
         passwordAttemptLimiter.clearAdminLogin(request.email)
+
+        // 패스키를 끝내야 admin_access_logs에 로그인이 남는다 - 이 줄만 있고 로그인이 없으면 비밀번호만 아는 사람의 시도일 수 있다
+        logger.info("[AdminLogin] 비밀번호 통과, 패스키 대기 - memberId: {}, ip: {}", member.id, clientIP)
 
         return adminPasskeyService.issueStep(member)
     }
