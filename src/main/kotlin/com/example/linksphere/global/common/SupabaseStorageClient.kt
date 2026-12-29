@@ -40,6 +40,9 @@ class SupabaseStorageClient(
             .build()
     private val publicUrlPrefix = "$supabaseUrl/storage/v1/object/public/$bucketName/"
 
+    // 이미지는 버킷 루트에 "<uuid>.<확장자>"로 올렸다
+    private val imageUrl = Regex(Regex.escape(publicUrlPrefix) + "[0-9a-f-]{36}\\.[a-z]{3,4}")
+
     /** 버킷 객체 하나. createdAt은 폴더 같은 가상 항목이면 비어 있다. */
     data class StoredObject(val publicUrl: String, val createdAt: Instant?)
 
@@ -50,6 +53,9 @@ class SupabaseStorageClient(
 
     /** 이 버킷의 공개 URL 형태(`.../object/public/$bucketName/...`)인지 여부. 외부 링크는 false. */
     fun isManagedUrl(url: String): Boolean = url.startsWith(publicUrlPrefix)
+
+    /** 이 버킷에 올린 이미지 하나의 주소인가. 다른 글자와 붙어 있으면 아니다. */
+    fun isImageUrl(url: String): Boolean = imageUrl.matches(url)
 
     /**
      * 댓글/아바타 이미지 등 이 버킷에 업로드된 공개 URL들을 스토리지에서 삭제한다.

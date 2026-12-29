@@ -9,5 +9,11 @@ package com.example.linksphere.global.common
 object Paging {
     const val MAX_PAGE_SIZE = 50
 
+    // 이보다 뒤쪽은 어차피 비어 있다. offset이 Int를 넘으면 Spring Data가 예외를 던진다
+    private const val MAX_PAGE = 1_000_000
+
     fun coerceSize(size: Int): Int = size.coerceIn(1, MAX_PAGE_SIZE)
+
+    /** 1부터 세는 쪽 번호를 받는 관리자 목록에서 쓴다. */
+    fun coercePage(page: Int): Int = page.coerceIn(1, MAX_PAGE)
 }

@@ -9,6 +9,7 @@ import com.example.linksphere.domain.linkpreview.UrlMetadataExtractor
 import com.example.linksphere.domain.member.MemberService
 import com.example.linksphere.domain.post.PostAIAnalysisLogService
 import com.example.linksphere.domain.post.PostCommentPort
+import com.example.linksphere.domain.post.PostDeleteFlow
 import com.example.linksphere.domain.post.PostLookupService
 import com.example.linksphere.domain.post.PostMemoService
 import com.example.linksphere.domain.post.PostResponseAssembler
@@ -57,6 +58,7 @@ import javax.sql.DataSource
     CategoryService::class,
     AdvisoryLock::class,
     MemberService::class,
+    PostDeleteFlow::class,
 )
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class FeedItemTransactionIntegrationTest {

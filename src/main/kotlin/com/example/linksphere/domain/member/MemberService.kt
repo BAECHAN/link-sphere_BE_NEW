@@ -99,7 +99,7 @@ class MemberService(private val memberRepository: MemberRepository) {
     // 탈퇴 유예가 끝나 영구 삭제된 회원인가. 유예 중인 회원은 돌아올 수 있어 false다(NotificationService.record).
     fun isPurged(id: UUID): Boolean = getMember(id).deletedAt != null
 
-    // 글쓰기·댓글쓰기·링크 미리보기 전에 부른다. action은 메시지에만 쓴다(EmailVerificationGate).
+    // 글쓰기·댓글쓰기·신고·링크 미리보기 전에 부른다. action은 메시지에만 쓴다(EmailVerificationGate).
     fun requireEmailVerified(id: UUID, action: String) = EmailVerificationGate.require(getMember(id), action)
 
     // 닉네임에 이 글자가 든 회원의 id. 대소문자를 가리지 않고, `%`·`_`도 글자 그대로 찾는다.

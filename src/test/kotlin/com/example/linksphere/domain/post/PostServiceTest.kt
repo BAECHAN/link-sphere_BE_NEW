@@ -113,7 +113,8 @@ class PostServiceTest {
                 postInteractionPort = postInteractionPort,
                 postViewRepository = postViewRepository,
                 postResponseAssembler = postResponseAssembler,
-                eventPublisher = eventPublisher,
+                // 지우는 순서도 실제 구현에 mock 저장소를 물려 예전과 같은 단언으로 본다
+                postDeleteFlow = PostDeleteFlow(postRepository, eventPublisher),
                 urlMetadataExtractor = urlMetadataExtractor,
                 safeUrlValidator = safeUrlValidator,
                 // 검색 흐름은 실제 PostSearchFlow에 mock GeminiClient를 물려 임베딩·자판 보정을 예전과 같은 단언으로 본다

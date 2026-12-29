@@ -25,7 +25,7 @@ import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
-private const val DELETED_COMMENT_CONTENT = "삭제된 댓글입니다."
+internal const val DELETED_COMMENT_CONTENT = "삭제된 댓글입니다."
 
 // 운영자가 숨긴 댓글을 볼 수 없는 사람에게 내용과 쓴 사람 대신 보내는 값. 지운 댓글과 달리 누가 썼는지도 알리지 않는다
 private const val HIDDEN_COMMENT_CONTENT = "운영자가 숨긴 댓글이에요."
@@ -68,6 +68,7 @@ class CommentService(
     private val memberService: MemberService,
     private val commentReactionRepository: CommentReactionRepository,
     private val commentImageService: CommentImageService,
+    private val commentDeleteFlow: CommentDeleteFlow,
     private val notificationService: NotificationService,
     private val eventPublisher: ApplicationEventPublisher,
     private val advisoryLock: AdvisoryLock,
@@ -341,23 +342,7 @@ class CommentService(
         }
 
         commentImageService.deleteUnusedImages(commentId, previousContent = comment.content, newContent = "")
-
-        // 톰스톤은 comments row가 살아남아 FK 캐스케이드가 발동하지 않으므로 명시 삭제가 유일한 수단이다.
-        // 하드 삭제 경로에서는 comment_reactions·notifications FK ON DELETE CASCADE 가 백스톱으로 남는다.
-        commentReactionRepository.deleteByCommentId(commentId)
-        notificationService.deleteByComment(commentId)
-
-        val hasReplies = commentRepository.existsByParentId(commentId)
-        if (hasReplies) {
-            comment.content = DELETED_COMMENT_CONTENT
-            comment.isDeleted = true
-            comment.updatedAt = Instant.now()
-            commentRepository.save(comment)
-            // 남긴 자리는 지운 댓글로만 다룬다 - 비우지 않으면 숨긴 이유가 댓글에 기한 없이 남는다
-            commentRepository.clearHidden(commentId)
-        } else {
-            commentRepository.delete(comment)
-        }
+        commentDeleteFlow.delete(comment)
     }
 
     /** 고아 이미지 정리(OrphanImageGCService)가 "아직 쓰이는 URL"을 모으려고 모든 댓글 본문을 읽는다. */

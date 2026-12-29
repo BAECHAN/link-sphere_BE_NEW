@@ -52,6 +52,7 @@ import java.util.UUID
     CategoryService::class,
     AdvisoryLock::class,
     MemberService::class,
+    PostDeleteFlow::class,
 )
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class PostAIAnalysisLogIntegrationTest {

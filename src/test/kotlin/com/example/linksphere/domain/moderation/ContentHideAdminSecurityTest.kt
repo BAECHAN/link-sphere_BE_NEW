@@ -30,7 +30,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPat
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.util.UUID
 
-/** 숨기고 되돌리는 일을 관리자만 할 수 있는지, 실패가 어떤 code로 나가는지 실제 보안 체인으로 본다(FeedAdminSecurityTest와 같은 방식). */
+/** 숨기고 되돌리고 완전히 지우는 일을 관리자만 할 수 있는지, 실패가 어떤 code로 나가는지 실제 보안 체인으로 본다(FeedAdminSecurityTest와 같은 방식). */
 @WebMvcTest(controllers = [ContentHideAdminController::class])
 @Import(SecurityConfig::class, CustomAuthenticationEntryPoint::class, CustomAccessDeniedHandler::class)
 class ContentHideAdminSecurityTest {
@@ -49,10 +49,12 @@ class ContentHideAdminSecurityTest {
         delete("/admin/post/$targetId/hide"),
         put("/admin/comment/$targetId/hide").json("""{"reason":"ABUSE"}"""),
         delete("/admin/comment/$targetId/hide"),
+        delete("/admin/post/$targetId"),
+        delete("/admin/comment/$targetId"),
     )
 
     @Test
-    fun `관리자는 글과 댓글을 숨기고 되돌릴 수 있다`() {
+    fun `관리자는 글과 댓글을 숨기고 되돌리고 완전히 지울 수 있다`() {
         tokenFor(MemberRole.ADMIN)
 
         requests().forEach { mockMvc.perform(it.header("X-Access-Token", "token")).andExpect(status().isOk) }
@@ -61,6 +63,8 @@ class ContentHideAdminSecurityTest {
         verify(contentHideService).restore(memberId, ModerationTarget.POST, targetId)
         verify(contentHideService).hide(memberId, ModerationTarget.COMMENT, targetId, ContentHideRequest(HideReason.ABUSE))
         verify(contentHideService).restore(memberId, ModerationTarget.COMMENT, targetId)
+        verify(contentHideService).delete(memberId, ModerationTarget.POST, targetId)
+        verify(contentHideService).delete(memberId, ModerationTarget.COMMENT, targetId)
     }
 
     @ParameterizedTest

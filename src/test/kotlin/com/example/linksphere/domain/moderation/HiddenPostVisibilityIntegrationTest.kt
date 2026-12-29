@@ -2,6 +2,7 @@ package com.example.linksphere.domain.moderation
 
 import com.example.linksphere.domain.category.CategoryService
 import com.example.linksphere.domain.comment.CommentCountAdapter
+import com.example.linksphere.domain.comment.CommentDeleteFlow
 import com.example.linksphere.domain.comment.CommentImageService
 import com.example.linksphere.domain.comment.CommentPostEventListener
 import com.example.linksphere.domain.comment.CommentService
@@ -20,6 +21,7 @@ import com.example.linksphere.domain.notification.NotificationService
 import com.example.linksphere.domain.post.HideReason
 import com.example.linksphere.domain.post.PostAIAnalysisLogService
 import com.example.linksphere.domain.post.PostCandidateService
+import com.example.linksphere.domain.post.PostDeleteFlow
 import com.example.linksphere.domain.post.PostEmbeddingText
 import com.example.linksphere.domain.post.PostLinkParser
 import com.example.linksphere.domain.post.PostLookupService
@@ -91,6 +93,8 @@ import java.util.UUID
     CategoryService::class,
     MemberService::class,
     UploadedImageUrls::class,
+    PostDeleteFlow::class,
+    CommentDeleteFlow::class,
 )
 @TestPropertySource(properties = ["app.frontend.url=https://linksphere.click"])
 class HiddenPostVisibilityIntegrationTest {

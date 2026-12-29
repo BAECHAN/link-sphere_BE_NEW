@@ -20,6 +20,8 @@ enum class AdminActionType {
     FEED_BOT_TOPIC_UPDATE,
     CONTENT_HIDE,
     CONTENT_RESTORE,
+    CONTENT_DELETE,
+    REPORT_DISMISS,
 }
 
 /** DB의 admin_actions_target_type_check와 값이 같아야 한다. */

@@ -1,6 +1,7 @@
 package com.example.linksphere.domain.moderation
 
 import com.example.linksphere.domain.comment.CommentAuthor
+import com.example.linksphere.domain.comment.CommentDeleteFlow
 import com.example.linksphere.domain.comment.CommentImageService
 import com.example.linksphere.domain.comment.CommentResponse
 import com.example.linksphere.domain.comment.CommentService
@@ -51,6 +52,7 @@ import java.util.UUID
     PostLinkParser::class,
     UploadedImageUrls::class,
     MemberService::class,
+    CommentDeleteFlow::class,
 )
 @TestPropertySource(properties = ["app.frontend.url=https://linksphere.click"])
 class HiddenCommentIntegrationTest {

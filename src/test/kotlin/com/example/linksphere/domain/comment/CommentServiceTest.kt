@@ -85,6 +85,7 @@ class CommentServiceTest {
                 memberService,
                 commentReactionRepository,
                 CommentImageService(commentRepository, memberService, supabaseStorageClient, UploadedImageUrls("https://linksphere.click/uploads/"), eventPublisher),
+                CommentDeleteFlow(commentRepository, commentReactionRepository, notificationService),
                 notificationService,
                 eventPublisher,
                 advisoryLock,

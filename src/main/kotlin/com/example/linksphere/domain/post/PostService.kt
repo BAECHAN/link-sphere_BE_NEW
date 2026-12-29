@@ -14,7 +14,6 @@ import com.example.linksphere.global.exception.PostNotFoundException
 import com.example.linksphere.global.ratelimit.IPBucketKey
 import com.example.linksphere.global.ratelimit.RateLimitService
 import org.slf4j.LoggerFactory
-import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Duration
@@ -29,7 +28,7 @@ class PostService(
     private val postInteractionPort: PostInteractionPort,
     private val postViewRepository: PostViewRepository,
     private val postResponseAssembler: PostResponseAssembler,
-    private val eventPublisher: ApplicationEventPublisher,
+    private val postDeleteFlow: PostDeleteFlow,
     private val urlMetadataExtractor: UrlMetadataExtractor,
     private val safeUrlValidator: SafeUrlValidator,
     private val postSearchFlow: PostSearchFlow,
@@ -320,16 +319,8 @@ class PostService(
         val post = postRepository.findById(id).orElseThrow { PostNotFoundException(id) }
         if (post.userId != userId) throw ForbiddenException("You are not the owner of this post")
         PostVisibility.requireVisible(post, userId, id)
-        // comments.post_id FK가 ON DELETE CASCADE라 댓글 row는 DB에서 자동 삭제되지만, 댓글에 딸린 스토리지 이미지는
-        // 정리되지 않는다. 글을 지우기 전에 알려 comment가 이미지 URL을 읽어 두게 한다(PostEvents.kt) -
-        // 듣는 쪽은 이 트랜잭션 안에서 바로 실행되고, 실패하면 삭제도 되돌려진다.
-        eventPublisher.publishEvent(PostDeletingEvent(id))
-        postRepository.delete(post)
 
-        // 사본은 커밋 뒤 지운다(OGThumbnailService) - 삭제가 롤백되면 사본도 남아야 한다
-        if (!post.ogImage.isNullOrBlank()) {
-            eventPublisher.publishEvent(PostOGImageChangedEvent(postId = id, previousOGImage = post.ogImage, ogImage = null))
-        }
+        postDeleteFlow.delete(post)
     }
 
     /**

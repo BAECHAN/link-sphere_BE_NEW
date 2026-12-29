@@ -1,10 +1,13 @@
 package com.example.linksphere.architecture
 
+import com.example.linksphere.domain.admin.AdminActionService
 import com.example.linksphere.domain.auth.AccessTokenCheck
 import com.example.linksphere.domain.auth.MemberSessionService
 import com.example.linksphere.domain.category.CategoryService
 import com.example.linksphere.domain.comment.CommentCountAdapter
+import com.example.linksphere.domain.comment.CommentDeleteFlow
 import com.example.linksphere.domain.comment.CommentImageService
+import com.example.linksphere.domain.comment.CommentModerationService
 import com.example.linksphere.domain.comment.CommentPostEventListener
 import com.example.linksphere.domain.comment.CommentService
 import com.example.linksphere.domain.comment.MyCommentFinder
@@ -16,13 +19,19 @@ import com.example.linksphere.domain.linkpreview.LinkPreviewService
 import com.example.linksphere.domain.linkpreview.SafeUrlValidator
 import com.example.linksphere.domain.linkpreview.UrlMetadataExtractor
 import com.example.linksphere.domain.member.MemberService
+import com.example.linksphere.domain.moderation.ModerationTargetAssembler
+import com.example.linksphere.domain.moderation.ModerationTargetLock
+import com.example.linksphere.domain.moderation.ReportAdminService
+import com.example.linksphere.domain.moderation.ReportStatus
 import com.example.linksphere.domain.notification.NotificationFinder
 import com.example.linksphere.domain.notification.NotificationService
 import com.example.linksphere.domain.post.PostAIAnalysisLogService
 import com.example.linksphere.domain.post.PostCandidateService
+import com.example.linksphere.domain.post.PostDeleteFlow
 import com.example.linksphere.domain.post.PostLinkParser
 import com.example.linksphere.domain.post.PostLookupService
 import com.example.linksphere.domain.post.PostMemoService
+import com.example.linksphere.domain.post.PostModerationService
 import com.example.linksphere.domain.post.PostResponseAssembler
 import com.example.linksphere.domain.post.PostSearchFlow
 import com.example.linksphere.domain.post.PostService
@@ -82,6 +91,14 @@ import java.util.UUID
     CategoryService::class,
     MemberSessionService::class,
     MemberService::class,
+    PostDeleteFlow::class,
+    CommentDeleteFlow::class,
+    ReportAdminService::class,
+    ModerationTargetLock::class,
+    ModerationTargetAssembler::class,
+    PostModerationService::class,
+    CommentModerationService::class,
+    AdminActionService::class,
 )
 @TestPropertySource(properties = ["spring.jpa.properties.hibernate.generate_statistics=true"])
 class QueryCountBaselineIntegrationTest {
@@ -95,6 +112,8 @@ class QueryCountBaselineIntegrationTest {
     @Autowired private lateinit var bookmarkFolderService: BookmarkFolderService
 
     @Autowired private lateinit var memberSessionService: MemberSessionService
+
+    @Autowired private lateinit var reportAdminService: ReportAdminService
 
     @Autowired private lateinit var entityManager: EntityManager
 
@@ -313,6 +332,36 @@ class QueryCountBaselineIntegrationTest {
         assertTrue(check is AccessTokenCheck.Valid)
     }
 
+    // 카드와 신고가 몇 개든 늘지 않아야 한다 - 글, 댓글, 닉네임, 숨긴 기록을 카드마다 따로 읽으면 여기서 걸린다
+    @Test
+    fun `관리자의 신고 목록 - 처리할 신고`() {
+        insertReports(resolution = null)
+
+        val page = countingQueries(OPEN_REPORT_LIST) { reportAdminService.getReports(viewer, ReportStatus.OPEN, 1, 10) }
+
+        assertEquals(List(7) { 3 }, page.content.map { it.reports.size })
+    }
+
+    @Test
+    fun `관리자의 신고 목록 - 처리한 신고`() {
+        insertReports(resolution = "HIDDEN")
+
+        val page = countingQueries(RESOLVED_REPORT_LIST) { reportAdminService.getReports(viewer, ReportStatus.RESOLVED, 1, 10) }
+
+        assertEquals(List(7) { 3 }, page.content.map { it.reports.size })
+    }
+
+    // 글 4개와 댓글 3개를 회원 셋이 모두 신고한다
+    private fun insertReports(resolution: String?) {
+        jdbc.update(
+            "INSERT INTO content_reports (id, reporter_id, target_type, target_id, author_id, reason, target_created_at, created_at, resolved_at, resolution) " +
+                "SELECT gen_random_uuid(), m.id, t.type, t.id, t.user_id, 'SPAM', now(), now(), CASE WHEN r.resolution IS NOT NULL THEN now() END, r.resolution " +
+                "FROM (SELECT 'POST' AS type, id, user_id FROM posts UNION ALL SELECT 'COMMENT', id, user_id FROM comments) t " +
+                "CROSS JOIN members m CROSS JOIN (SELECT CAST(? AS varchar) AS resolution) r",
+            resolution,
+        )
+    }
+
     private fun insertNotifications() {
         jdbc.update(
             "INSERT INTO notifications (id, recipient_id, type, post_id, comment_id, created_at) " +
@@ -398,6 +447,12 @@ class QueryCountBaselineIntegrationTest {
         // 제목순·열람순(검색 없음)도 검색과 같은 길이다 - "후보 북마크 읽기"와 "post가 후보를 정렬". 한 문장이던 때보다 하나 더 든다
         private const val BOOKMARK_LIST_BY_TITLE = 13L
         private const val BOOKMARK_SEARCH_IN_FOLDER = 15L
+
+        // 대상 묶음, 전체 수, 신고, 댓글, 글, 글쓴이, 지금 걸린 숨김, 글쓴이의 숨긴 수, 신고한 회원
+        private const val OPEN_REPORT_LIST = 9L
+
+        // 숨겨서 닫은 신고는 그때의 숨긴 기록까지 읽는다(배지)
+        private const val RESOLVED_REPORT_LIST = 10L
 
         // 세션 1 + 회원 역할 1. 조인으로 한 번에 읽던 것을 나눠 읽는다(2단계 PR-7a, auth가 회원 테이블을 직접 보지 않는다)
         private const val SESSION_CHECK = 2L

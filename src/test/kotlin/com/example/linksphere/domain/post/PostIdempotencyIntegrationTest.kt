@@ -62,6 +62,7 @@ import java.util.concurrent.atomic.AtomicInteger
     PostInteractionAdapter::class,
     AdvisoryLock::class,
     MemberService::class,
+    PostDeleteFlow::class,
 )
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class PostIdempotencyIntegrationTest {

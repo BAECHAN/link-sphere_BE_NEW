@@ -1,5 +1,6 @@
 package com.example.linksphere.domain.notification
 
+import com.example.linksphere.domain.comment.CommentDeleteFlow
 import com.example.linksphere.domain.comment.CommentImageService
 import com.example.linksphere.domain.comment.CommentService
 import com.example.linksphere.domain.comment.MyCommentFinder
@@ -45,6 +46,7 @@ import java.util.UUID
     PostLinkParser::class,
     UploadedImageUrls::class,
     MemberService::class,
+    CommentDeleteFlow::class,
 )
 class NotificationIntegrationTest {
 

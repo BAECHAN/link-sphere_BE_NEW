@@ -37,6 +37,19 @@ interface OGThumbnailCandidate {
     val ogImage: String
 }
 
+// 신고된 글의 지금 상태(PostModerationService.findStates)
+interface PostStateRow {
+    val id: UUID
+    val userId: UUID
+    val title: String
+    val url: String
+    val description: String?
+
+    // isPrivate로 두지 않는 이유는 PostAdminRow와 같다
+    val privatePost: Boolean
+    val hiddenReason: HideReason?
+}
+
 // 글 관리 화면의 한 줄(PostAdminService). 요약은 있는지만 싣는다
 interface PostAdminRow {
     val id: UUID
@@ -262,6 +275,13 @@ interface PostRepository :
 
     @Query("SELECT p.id FROM TablePost p WHERE p.id IN :ids")
     fun findExistingIds(@Param("ids") ids: Collection<UUID>): Set<UUID>
+
+    // 공개 여부와 숨김을 따지지 않는다 - 무엇을 가릴지는 부르는 쪽이 정한다
+    @Query(
+        "SELECT p.id AS id, p.userId AS userId, p.title AS title, p.url AS url, p.description AS description, p.isPrivate AS privatePost, " +
+            "p.hiddenReason AS hiddenReason FROM TablePost p WHERE p.id IN :ids",
+    )
+    fun findStates(@Param("ids") ids: Collection<UUID>): List<PostStateRow>
 
     // 소급 대상: og 이미지가 있는데 사본이 없는 글을 id 순으로 cursor 뒤부터(OGThumbnailBackfillService). 못 만든 글도 null로 남지만
     // cursor가 지나가면 다시 읽지 않아 소급이 끝난다

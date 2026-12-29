@@ -49,7 +49,6 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── AdminAuthController.kt / AdminAuthService.kt  # 관리자 사이트의 로그인·갱신·로그아웃(관리자만 성공)
 │   │   ├── AuthDTO.kt
 │   │   ├── AuthService.kt
-│   │   ├── AccountPurgeJobHandler.kt    # account-purge 잡 처리기
 │   │   ├── SessionMemberEventListener.kt # 탈퇴 신청·영구 삭제 때 세션 폐기
 │   │   ├── PasswordResetService.kt      # 비밀번호 찾기 요청/확인
 │   │   ├── TableMemberActionToken.kt    # 비밀번호재설정·이메일인증용 단발성 토큰(해시 저장)
@@ -73,7 +72,7 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── PasswordPattern.kt           # 가입·비밀번호 변경·재설정이 공유하는 비밀번호 정규식
 │   │   ├── PasswordStrengthPolicy.kt    # 새로 정하는 비밀번호가 추측하기 쉬우면 거절(FE와 같은 규칙)
 │   │   ├── EmailNormalizer.kt           # 이메일 비교·저장 전 정규화(trim·소문자)
-│   │   ├── EmailVerificationGate.kt     # 이메일 인증 전 회원의 글·댓글·답글 작성과 링크 미리보기 차단
+│   │   ├── EmailVerificationGate.kt     # 이메일 인증 전 회원의 글·댓글·답글 작성과 신고, 링크 미리보기 차단
 │   │   ├── AccountDeletionService.kt    # 회원탈퇴 신청(14일 유예)·유예 만료 시 익명화, 단계마다 이벤트 발행
 │   │   ├── AccountPurgeService.kt       # 유예 만료 계정을 4일마다 익명화하는 예약 작업(feed-crawl EventBridge 룰과 공유)
 │   │   └── MemberEvents.kt              # 탈퇴 신청·영구 삭제 이벤트(다른 패키지가 듣고 자기 데이터를 정리)
@@ -86,7 +85,8 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── PostService.kt
 │   │   ├── PostVisibility.kt            # 비공개 글과 숨긴 글을 볼 수 있는 사람(글 하나는 404, 목록은 쿼리 조건)
 │   │   ├── HideReason.kt                # 운영자가 글이나 댓글을 숨긴 이유 7가지
-│   │   ├── PostModerationService.kt     # 글을 숨기고 되돌리는 창구(moderation이 부름)
+│   │   ├── PostModerationService.kt     # 신고된 글을 읽고, 숨기고, 되돌리고, 완전히 지우는 창구(moderation이 부름)
+│   │   ├── PostDeleteFlow.kt            # 글을 지우는 순서(글쓴이의 삭제와 운영자의 완전히 지우기가 함께 씀)
 │   │   ├── PostLookupService.kt         # 다른 패키지가 글을 id로 묻는 창구(볼 수 있는 글인지·작성자·제목·링크 카드 정보)
 │   │   ├── PostLinkParser.kt            # 주소가 우리 글 상세(/post/<id>)인지 읽어 글 id를 줌(댓글 링크 카드용)
 │   │   ├── PostOGController.kt          # 메신저 미리보기 봇용 글 OG 태그 HTML(GET /og/post/{id}) — ApiResponse로 감싸지 않음
@@ -140,8 +140,9 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── CommentEvents.kt             # 댓글이 알리는 이벤트(후처리 요청·업로드 이미지를 더 쓰지 않음)
 │   │   ├── CommentRepository.kt
 │   │   ├── CommentService.kt            # 댓글·답글 CRUD (알림·외부 링크 프리뷰는 CommentPostProcessService가 커밋 후 별도 처리하고 크롤링 전에는 링크 카드에 isPending을 실음, 링크가 그대로이고 크롤링으로 얻은 저장값이 있는 수정은 그 값을 유지, 우리 글 링크 카드는 응답 때 post에 물음)
-│   │   ├── CommentModerationService.kt  # 댓글을 숨기고 되돌리는 창구(moderation이 부름)
-│   │   ├── CommentImageService.kt       # 댓글 본문에 든 이미지 파일 정리(다른 댓글이나 아바타가 쓰면 남김)
+│   │   ├── CommentModerationService.kt  # 신고된 댓글을 읽고, 숨기고, 되돌리고, 완전히 지우는 창구(moderation이 부름)
+│   │   ├── CommentDeleteFlow.kt         # 댓글을 지우는 순서(쓴 사람의 삭제와 운영자의 완전히 지우기가 함께 씀)
+│   │   ├── CommentImageService.kt       # 댓글 본문에 든 이미지 파일 정리(다른 댓글이나 아바타가 쓰면 남김, 완전히 지울 때는 모두)
 │   │   ├── MyCommentFinder.kt           # 내 댓글을 cursor로 읽음(볼 수 있는 원글의 제목은 post에 물음)
 │   │   ├── CommentLimits.kt             # 댓글 이미지 5장·본문 6,000바이트(서비스 검사, 스펙에도 실림)
 │   │   ├── CommentVideoRefreshService.kt # 유튜브 링크 카드의 제목을 새로 맞추거나 사라진 영상의 카드를 비움
@@ -194,16 +195,24 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── AdminActionService.kt
 │   │   ├── AdminActionRepository.kt
 │   │   ├── TableAdminAction.kt
-│   │   ├── AdminAccessLogService.kt     # 관리자 사이트의 로그인·로그인 실패·로그아웃 기록
+│   │   ├── AdminAccessLogService.kt     # 관리자 사이트의 로그인·로그인 실패·로그아웃과 신고 목록을 연 기록(366일 뒤 삭제)
 │   │   ├── AdminAccessLogRepository.kt
 │   │   └── TableAdminAccessLog.kt
-│   ├── moderation/                      # 운영자가 글과 댓글을 숨기고 되돌리기(docs/CONTENT-MODERATION.md)
-│   │   ├── ContentHideAdminController.kt # /admin/post·/admin/comment 아래의 숨기기·되돌리기
-│   │   ├── ContentHideService.kt        # 대상을 잠그고, 칸을 바꾸고, 숨긴 기록과 관리자 기록을 함께 남김
-│   │   ├── ContentHideDTO.kt
-│   │   ├── ContentHideRepository.kt
-│   │   ├── ModerationTarget.kt          # 숨길 수 있는 것(글·댓글)
+│   ├── moderation/                      # 글과 댓글의 신고, 숨기기, 완전히 지우기(docs/CONTENT-MODERATION.md)
+│   │   ├── ReportController.kt / ReportService.kt  # 회원의 신고와 처리하지 않은 내 신고(/report)
+│   │   ├── ReportAdminController.kt / ReportAdminService.kt  # 관리자의 신고 목록과 "문제없음"으로 닫기(/admin/report)
+│   │   ├── ContentHideAdminController.kt # /admin/post·/admin/comment 아래의 숨기기·되돌리기·완전히 지우기
+│   │   ├── ContentHideService.kt        # 대상을 잠그고, 칸을 바꾸고, 숨긴 기록과 관리자 기록을 남기고, 신고를 닫음
+│   │   ├── ModerationTargetAssembler.kt # 신고 카드에 보일 글과 댓글의 지금 모습
+│   │   ├── ModerationTargetLock.kt      # 같은 글이나 댓글의 일을 한 줄로 세움
+│   │   ├── ReportDTO.kt / ContentHideDTO.kt / ModerationTargetDTO.kt
+│   │   ├── ContentReportRepository.kt / ContentHideRepository.kt
+│   │   ├── ModerationTarget.kt          # 신고하고 숨길 수 있는 것(글·댓글)
+│   │   ├── ReportReason.kt / ReportResolution.kt  # 신고 이유 9가지, 신고를 닫은 결과 4가지
+│   │   ├── TableContentReport.kt        # 신고마다 한 행(이유·신고할 때의 글자·처리한 때와 결과)
 │   │   └── TableContentHide.kt          # 숨길 때마다 한 행(이유·메모·되돌린 때)
+│   ├── purge/                           # 보관 기간이 지난 것을 4일마다 치우는 잡(여러 도메인을 부르기만 함)
+│   │   └── AccountPurgeJobHandler.kt    # account-purge 잡 처리기
 │   ├── feed/                            # RSS 피드 자동 수집 (봇 계정)과 봇이 읽는 출처 관리
 │   │   ├── FeedCrawlService.kt          # Stage A: 후보 모으기 → AI로 고르기 → 봇마다 뒷일로 맡김
 │   │   ├── FeedCrawlJobHandler.kt / FeedItemJobHandler.kt  # feed-crawl·feed-item 잡 처리기
@@ -228,7 +237,7 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── ApiResponse.kt               # 공통 응답 래퍼
 │   │   ├── SecurityUtils.kt             # Authentication?.getUserId() 확장 함수
 │   │   ├── SecureToken.kt               # 세션·비밀번호재설정 등 불투명 토큰 발급·해시
-│   │   ├── Paging.kt                    # 목록 size 상한(1~50)
+│   │   ├── Paging.kt                    # 목록 size 상한(1~50)과 관리자 목록의 쪽 번호 범위
 │   │   ├── CursorCodec.kt               # 목록 cursor 인코딩·검증
 │   │   ├── SeekPredicate.kt             # "이 키 다음부터" 조건식(방향 혼합)
 │   │   ├── LikePattern.kt               # 입력한 글자를 LIKE로 그대로 찾는 패턴(%·_ 이스케이프)
@@ -431,6 +440,13 @@ Bookmark Folder 섹션 참고.
 | `POST`   | `/notifications/seen`    | 넘긴 알림과 그보다 먼저 온 알림을 확인함으로 바꾼다           | ✅   |
 | `POST`   | `/notifications/read`    | 넘긴 알림을 읽음으로 바꾼다                                   | ✅   |
 
+### 🚩 Report (`/report`)
+
+| Method   | Endpoint          | 설명                                                                 | 인증 |
+| -------- | ----------------- | -------------------------------------------------------------------- | ---- |
+| `POST`   | `/report`         | 글이나 댓글 신고 (이유, 설명). 하루 20건. 이메일 미인증·데모 계정은 403 | ✅   |
+| `GET`    | `/report/pending` | 아직 처리하지 않은 내 신고의 글·댓글 id (최근 100개)                 | ✅   |
+
 ### 🛠️ Admin (`/admin`)
 
 관리자 역할(`ADMIN`)이 `/auth/admin/login`으로 로그인했을 때만 부를 수 있고 나머지는 403이다. 역할은 운영 DB에서 SQL로만 준다([docs/BE-ARCHITECTURE.md](docs/BE-ARCHITECTURE.md) §5).
@@ -450,6 +466,11 @@ Bookmark Folder 섹션 참고.
 | `DELETE` | `/admin/post/{postId}/hide` | 숨긴 글 되돌리기                                                        | ✅   |
 | `PUT`    | `/admin/comment/{commentId}/hide` | 댓글 숨기기. 다른 사람에게는 자리만 보인다                        | ✅   |
 | `DELETE` | `/admin/comment/{commentId}/hide` | 숨긴 댓글 되돌리기                                                | ✅   |
+| `DELETE` | `/admin/post/{postId}`    | 글을 완전히 지우기 (불법촬영물일 때만, 되돌릴 수 없음)                    | ✅   |
+| `DELETE` | `/admin/comment/{commentId}` | 댓글을 사진 파일까지 완전히 지우기 (불법촬영물일 때만, 되돌릴 수 없음) | ✅   |
+| `GET`    | `/admin/report`           | 신고 목록. 같은 글이나 댓글의 신고를 하나로 묶는다 (쪽 번호, `status`)    | ✅   |
+| `GET`    | `/admin/report/count`     | 처리할 신고와 처리한 신고의 수                                            | ✅   |
+| `POST`   | `/admin/report/dismissal` | 신고(1~100개)를 문제없음으로 닫는다                                       | ✅   |
 
 ### 📤 Upload (`/upload`)
 
@@ -674,7 +695,7 @@ SnapStart 체크포인트 **이전**(`companion object init`)에 읽기 전용 �
 - [`docs/DATA-PROTECTION.md`](docs/DATA-PROTECTION.md) — 개인정보 보호 정책: 이메일 컬럼을 암호화하지 않기로 한 근거와 실제 유출 지점 보완
 - [`docs/OG-THUMBNAIL.md`](docs/OG-THUMBNAIL.md) — 피드 카드용 og 이미지 사본: 글을 쓸 때 서버가 줄인 사본을 만들어 두는 흐름, 늦게 온 잡을 버리는 방법, 기존 글 소급
 - [`docs/YOUTUBE-DATA.md`](docs/YOUTUBE-DATA.md) — 유튜브에서 받은 정보: 30일 규정, 4일마다 새로 확인하고 사라진 영상의 정보를 지우는 방법, 직접 쓴 제목을 지키는 방법
-- [`docs/CONTENT-MODERATION.md`](docs/CONTENT-MODERATION.md) — 글과 댓글 숨기기: 숨긴 것이 누구에게 어떻게 보이는지, 숨김이 저절로 풀리지 않게 하는 방법, 운영자가 지킬 것
+- [`docs/CONTENT-MODERATION.md`](docs/CONTENT-MODERATION.md) — 신고와 글·댓글 숨기기: 신고가 들어와 닫히기까지, 숨긴 것이 누구에게 어떻게 보이는지, 완전히 지우기, 운영자가 지킬 것
 
 **절차** — "이럴 땐 이렇게 한다"
 
