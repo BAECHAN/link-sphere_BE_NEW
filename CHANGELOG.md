@@ -545,6 +545,17 @@
 
 ### Security
 
+- `auth` 관리자 API와 회원 API가 각자 자기 사이트에서 온 요청만 받음
+  <details><summary>배경·구현</summary>
+
+  허용하는 사이트 목록(CORS)이 하나라, 필요하지 않은데도 두 사이트가 서로의 API를 부를 수 있게 열려 있었다. 이제 관리자 API(`/admin/**`,
+  `/auth/admin/**`)는 `app.admin.url` 하나만, 나머지는 `app.cors.allowed-origins`만 받고 다른 출처의 요청은 403이다. 목록에서 관리자 사이트를 뺐다.
+  관리자 권한 검사와 API 응답은 그대로다. 로컬에서 관리자 화면을 쓰려면 전처럼 `APP_ADMIN_URL`을 넣는다. `ADMIN_` 권한을 요구하는 API를
+  `/admin` 밖에 만들면 `ControllerSignatureRulesTest`가 실패한다. 계획은 `docs/plans/2026-12-29-admin-cors-csp.md`. (`SecurityConfig.kt`, `application.yml`,
+  `CorsOriginTest.kt`, [PR #365](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/365))
+
+  </details>
+
 - `infra` 배포 파일(JAR)과 배포 워크플로에서 Firebase 서비스 계정 키를 뺌
   <details><summary>배경·구현</summary>
 

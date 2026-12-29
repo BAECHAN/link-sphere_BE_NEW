@@ -110,22 +110,29 @@ class SecurityConfig(
         return http.build()
     }
 
+    /**
+     * 회원 API와 관리자 API가 받을 사이트를 나눈다. 먼저 등록한 경로가 먼저 맞으므로 관리자 경로를 앞에 둔다. 여기서는 어느
+     * 사이트의 화면에서 부를 수 있는지만 정한다. 누가 부를 수 있는지는 위 filterChain과 컨트롤러의 @PreAuthorize가 정한다.
+     */
     @Bean
     fun corsConfigurationSource(): CorsConfigurationSource {
-        val configuration = CorsConfiguration()
-
-        val allowedOrigins =
+        val memberSites =
             Binder.get(environment)
                 .bind("app.cors.allowed-origins", Bindable.listOf(String::class.java))
-                .orElse(listOf())
-
-        configuration.allowedOriginPatterns = allowedOrigins
-        configuration.allowedMethods = listOf("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
-        configuration.allowedHeaders = listOf("*")
-        configuration.allowCredentials = true
-
+                .orElse(null)
+                .orEmpty()
+        val adminCORS = createCORSConfiguration(listOf(environment.getRequiredProperty("app.admin.url")))
         val source = UrlBasedCorsConfigurationSource()
-        source.registerCorsConfiguration("/**", configuration)
+        source.registerCorsConfiguration("/auth/admin/**", adminCORS)
+        source.registerCorsConfiguration("/admin/**", adminCORS)
+        source.registerCorsConfiguration("/**", createCORSConfiguration(memberSites))
         return source
+    }
+
+    private fun createCORSConfiguration(allowedOrigins: List<String>) = CorsConfiguration().apply {
+        allowedOriginPatterns = allowedOrigins
+        allowedMethods = listOf("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+        allowedHeaders = listOf("*")
+        allowCredentials = true
     }
 }

@@ -736,6 +736,7 @@ SnapStart 체크포인트 **이전**(`companion object init`)에 읽기 전용 �
 
 프론트엔드 프로젝트: [link-sphere_FE_NEW](https://github.com/BAECHAN/link-sphere_FE_NEW)
 
-- CORS 허용 Origin(`application.yml`의 `app.cors.allowed-origins`): `http://localhost:*`,
+- 회원 API의 CORS 허용 Origin(`application.yml`의 `app.cors.allowed-origins`): `http://localhost:*`,
   `https://localhost:*`, `https://dbw3brui6htwk.cloudfront.net`, `https://linksphere.click`,
-  `https://www.linksphere.click`, `https://admin.linksphere.click`(관리자 사이트)
+  `https://www.linksphere.click`
+- 관리자 API(`/admin/**`, `/auth/admin/**`)의 CORS 허용 Origin: 관리자 사이트 하나(`app.admin.url`, `https://admin.linksphere.click`)

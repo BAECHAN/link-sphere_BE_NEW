@@ -75,6 +75,8 @@ management:
 
 app:
   cors:
+    # 회원 API를 부를 수 있는 사이트. 관리자 API(/admin/**, /auth/admin/**)는 아래 app.admin.url만 받으므로 관리자 사이트는 여기
+    # 적지 않는다.
     # SecurityConfig.corsConfigurationSource()가 Binder로 읽는다 - Spring Boot relaxed
     # binding 덕분에 Lambda 환경변수 APP_CORS_ALLOWED_ORIGINS(쉼표 구분 문자열)로도
     # 덮어쓸 수 있다. 커스텀 도메인 연결 때 이 목록에 없어서 로그인이 403 Invalid
@@ -86,7 +88,6 @@ app:
       - https://dbw3brui6htwk.cloudfront.net
       - https://linksphere.click
       - https://www.linksphere.click
-      - https://admin.linksphere.click # 관리자 사이트(link-sphere-admin 레포)
   frontend:
     # 비밀번호 재설정·이메일 인증 메일의 링크를 만들 때와, 댓글에 붙은 주소가 우리 글인지
     # 가릴 때(PostLinkParser), 미리보기 봇용 OG HTML의 og:url을 만들 때(PostOGService) 쓴다.
@@ -95,7 +96,8 @@ app:
     # 바꿈(2026-09-29).
     url: https://linksphere.click
   admin:
-    # 관리자 사이트의 주소. 패스키가 이 주소에 묶이므로 바꾸면 등록한 패스키를 쓸 수 없다. 로컬에서 관리자 사이트를 이 BE에 붙이려면
+    # 관리자 사이트(link-sphere-admin 레포)의 주소. 관리자 API는 이 주소의 화면에서 온 요청만 받는다(SecurityConfig). 패스키가 이
+    # 주소에 묶이므로 바꾸면 등록한 패스키를 쓸 수 없다. 로컬에서 관리자 사이트를 이 BE에 붙이려면
     # APP_ADMIN_URL=http://localhost:<포트>로 덮어쓴다
     url: https://admin.linksphere.click
     # 허용한 인터넷 주소(admin_allowed_networks)에서만 관리자 로그인을 받는다. CloudFront를 거치지 않는 로컬에서는 주소를 알 수 없어
