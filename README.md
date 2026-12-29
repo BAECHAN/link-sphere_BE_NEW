@@ -144,7 +144,7 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── CommentDeleteFlow.kt         # 댓글을 지우는 순서(쓴 사람의 삭제와 운영자의 완전히 지우기가 함께 씀)
 │   │   ├── CommentImageService.kt       # 댓글 본문에 든 이미지 파일 정리(다른 댓글이나 아바타가 쓰면 남김, 완전히 지울 때는 모두)
 │   │   ├── MyCommentFinder.kt           # 내 댓글을 cursor로 읽음(볼 수 있는 원글의 제목은 post에 물음)
-│   │   ├── CommentLimits.kt             # 댓글 이미지 5장·본문 6,000바이트(서비스 검사, 스펙에도 실림)
+│   │   ├── CommentLimits.kt             # 댓글 이미지 5장·본문 6,000바이트(스펙에도 실림), 글 하나에 500개·합계 500KB(서비스 검사)
 │   │   ├── CommentVideoRefreshService.kt # 유튜브 링크 카드의 제목을 새로 맞추거나 사라진 영상의 카드를 비움
 │   │   ├── CommentPostProcessService.kt # 커밋 뒤 뒷일(잡): FCM 알림·링크 프리뷰
 │   │   ├── CommentPostProcessJobHandler.kt # comment-postprocess 잡 처리기
@@ -171,7 +171,7 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── BookmarkFolderController.kt  # 폴더 CRUD·폴더별 게시글 조회
 │   │   ├── BookmarkFolderService.kt
 │   │   ├── BookmarkFolderDTO.kt
-│   │   ├── BookmarkFolderLimits.kt      # 폴더 이름 15자(서비스 검사, 스펙에도 실림)
+│   │   ├── BookmarkFolderLimits.kt      # 폴더 이름 15자(스펙에도 실림), 회원당 200개(서비스 검사)
 │   │   ├── BookmarkRepository.kt
 │   │   ├── BookmarkRepositoryCustom.kt
 │   │   ├── BookmarkRepositoryImpl.kt    # 북마크만 시각순으로 읽음(폴더 필터 EXISTS/NOT EXISTS 세미조인)

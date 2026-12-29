@@ -7,6 +7,7 @@ import com.example.linksphere.domain.post.PostSearchFlow
 import com.example.linksphere.domain.post.PostSearchQuery
 import com.example.linksphere.global.common.CursorCodec
 import com.example.linksphere.global.common.Paging
+import com.example.linksphere.global.exception.BookmarkFolderLimitExceededException
 import com.example.linksphere.global.exception.BookmarkFolderNotFoundException
 import com.example.linksphere.global.exception.DuplicateBookmarkFolderNameException
 import com.example.linksphere.global.exception.ForbiddenException
@@ -59,6 +60,11 @@ class BookmarkFolderService(
 
         if (bookmarkFolderRepository.existsByUserIdAndName(userId, name)) {
             throw DuplicateBookmarkFolderNameException(name)
+        }
+
+        // 같은 이름을 먼저 본다 - 마지막 자리에 만든 폴더를 응답이 끊겨 다시 보냈을 때 한도가 아니라 같은 이름이라고 답해야 화면이 그 폴더를 찾는다
+        if (bookmarkFolderRepository.countByUserId(userId) >= BookmarkFolderLimits.MAX_FOLDERS_PER_MEMBER) {
+            throw BookmarkFolderLimitExceededException(BookmarkFolderLimits.MAX_FOLDERS_PER_MEMBER)
         }
 
         val nextSortOrder = bookmarkFolderRepository.findMaxSortOrderByUserId(userId) + 1
@@ -209,6 +215,7 @@ class BookmarkFolderService(
      * folderKey: "all" / "uncategorized" / 폴더 UUID 문자열
      * sort: "latest"(default) / "oldest" / "title" / "viewed" - 모르는 값은 latest로 본다(BookmarkListSort.of)
      * search: 제목/설명/태그 부분 검색 (null/blank면 미적용)
+     * tryConsumeEmbedding: 의미 검색을 써도 되는지. 임베딩을 부를 때만 묻고, false면 글자로만 찾는다
      *
      * 첫 쪽의 의미 검색·자판 보정 여부를 cursor에 담아 뒤쪽도 같은 기준으로 읽는다(PostSearchFlow). 글 id는
      * BookmarkedPostFinder가 읽고 응답은 post가 조립한다 - 이 패키지는 글 테이블을 직접 읽지 않는다.
@@ -221,14 +228,15 @@ class BookmarkFolderService(
         search: String?,
         cursor: String?,
         size: Int,
+        tryConsumeEmbedding: () -> Boolean = { true },
     ): PostPageResponse {
         val folder = resolveFolderKey(userId, folderKey)
         val limit = Paging.coerceSize(size)
         val listSort = BookmarkListSort.of(sort, searching = PostSearchQuery.tokenize(search).isNotEmpty())
         val state = cursor?.let { CursorCodec.decode(it, listSort.name, listSort.keyTypes) }
-        // 임베딩·자판 보정·검색 로그는 피드와 같은 흐름을 쓴다. 북마크 검색은 임베딩 호출 한도를 쓰지 않는다(tryConsumeEmbedding을 넘기지 않는다)
+        // 임베딩·자판 보정·검색 로그는 피드와 같은 흐름을 쓴다
         val result =
-            postSearchFlow.run(SEARCH_SCOPE, search, state) { searchText, after, queryEmbedding, withTotal ->
+            postSearchFlow.run(SEARCH_SCOPE, search, state, tryConsumeEmbedding) { searchText, after, queryEmbedding, withTotal ->
                 bookmarkedPostFinder.findAfter(BookmarkListQuery(userId, folder, searchText, queryEmbedding), listSort, after, limit, withTotal = withTotal)
             }
 

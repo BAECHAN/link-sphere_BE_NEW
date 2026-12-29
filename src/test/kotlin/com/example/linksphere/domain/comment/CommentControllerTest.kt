@@ -6,6 +6,7 @@ import com.example.linksphere.domain.member.MemberRole
 import com.example.linksphere.global.config.SecurityConfig
 import com.example.linksphere.global.config.security.CustomAccessDeniedHandler
 import com.example.linksphere.global.config.security.CustomAuthenticationEntryPoint
+import com.example.linksphere.global.exception.CommentLimitExceededException
 import com.example.linksphere.global.exception.DuplicateCommentException
 import com.example.linksphere.global.exception.InvalidInputException
 import org.junit.jupiter.api.Test
@@ -141,6 +142,24 @@ class CommentControllerTest {
         )
             .andExpect(status().isConflict)
             .andExpect(jsonPath("$.code").value("DUPLICATE_COMMENT"))
+    }
+
+    @Test
+    fun `글의 댓글이 가득 찼으면 409 COMMENT_LIMIT_EXCEEDED를 준다`() {
+        val postId = UUID.randomUUID()
+        val memberId = givenValidToken()
+        val key = UUID.randomUUID()
+        `when`(commentService.createComment(postId, memberId, "내용", null, key)).thenThrow(CommentLimitExceededException())
+
+        mockMvc.perform(
+            post("/post/$postId/comment")
+                .header("X-Access-Token", "valid-token")
+                .header("Idempotency-Key", key.toString())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(jacksonObjectMapper().writeValueAsString(CreateCommentRequest(content = "내용"))),
+        )
+            .andExpect(status().isConflict)
+            .andExpect(jsonPath("$.code").value("COMMENT_LIMIT_EXCEEDED"))
     }
 
     @Test

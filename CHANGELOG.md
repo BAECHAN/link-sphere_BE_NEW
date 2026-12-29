@@ -545,6 +545,19 @@
 
 ### Security
 
+- `comment` 글 하나의 댓글, 회원당 폴더 수, 북마크함 검색에 한도를 둠
+  <details><summary>배경·구현</summary>
+
+  한 사람이 끝없이 쓸 수 있는 곳이 셋 남아 있었다. 글 하나에는 답글까지 댓글 500개, 본문 합계 500,000바이트까지 달리고 넘으면 409
+  `COMMENT_LIMIT_EXCEEDED`다. 합계가 찬 글에서 댓글을 더 길게 고치는 것도 막는다. 지운 댓글과 숨긴 댓글은 세지 않는다. 폴더는 회원당 200개까지이고
+  넘으면 409 `BOOKMARK_FOLDER_LIMIT_EXCEEDED`다. 북마크함 검색은 회원당 10분에 60번까지 의미 검색을 하고, 넘으면 오류 없이 글자로만 찾는다. 피드
+  검색의 몫과는 따로 센다. 정할 때 운영에서 가장 많은 것이 댓글 45개, 폴더 27개라 평소 쓰는 양에는 닿지 않는다. 값과 이유는
+  `docs/TRAFFIC-MANAGEMENT.md` 5-4·5-5·7-1, 계획은 `docs/plans/2026-12-29-usage-limits.md`. (`CommentLimits.kt`, `CommentService.kt`,
+  `CommentRepository.findUsageByPostId`, `BookmarkFolderLimits.kt`, `BookmarkFolderService.kt`, `BookmarkFolderController.kt`,
+  [PR #366](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/366))
+
+  </details>
+
 - `auth` 관리자 API와 회원 API가 각자 자기 사이트에서 온 요청만 받음
   <details><summary>배경·구현</summary>
 

@@ -17,6 +17,12 @@ interface PostCommentCount {
     val count: Long
 }
 
+// 글 하나의 댓글이 한도(CommentLimits)를 얼마나 썼는지
+interface PostCommentUsage {
+    val count: Long
+    val contentBytes: Long
+}
+
 // 신고된 댓글의 지금 상태(CommentModerationService.findStates)
 interface CommentStateRow {
     val id: UUID
@@ -81,6 +87,13 @@ interface CommentRepository : JpaRepository<TableComment, UUID> {
 
     @Query("SELECT c.postId as postId, COUNT(c) as count FROM TableComment c WHERE c.postId IN :postIds GROUP BY c.postId")
     fun countByPostIdIn(@Param("postIds") postIds: List<UUID>): List<PostCommentCount>
+
+    // 지운 댓글과 숨긴 댓글은 뺀다 - 지우거나 숨기면 자리가 다시 난다(CommentLimits)
+    @Query(
+        "SELECT COUNT(c) as count, COALESCE(SUM(OCTET_LENGTH(c.content)), 0) as contentBytes FROM TableComment c " +
+            "WHERE c.postId = :postId AND c.isDeleted = false AND c.hiddenReason IS NULL",
+    )
+    fun findUsageByPostId(@Param("postId") postId: UUID): PostCommentUsage
 
     fun existsByParentId(parentId: UUID): Boolean
 

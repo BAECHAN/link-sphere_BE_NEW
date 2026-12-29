@@ -35,6 +35,7 @@ import org.mockito.ArgumentMatchers.any
 import org.mockito.Mock
 import org.mockito.Mockito.doThrow
 import org.mockito.Mockito.inOrder
+import org.mockito.Mockito.lenient
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoInteractions
@@ -91,6 +92,13 @@ class CommentServiceTest {
                 advisoryLock,
                 rateLimitService,
             )
+        // 글의 댓글 한도는 CommentPostLimitIntegrationTest가 실제 DB로 본다 - 여기서는 늘 비어 있는 글로 둔다
+        lenient().`when`(commentRepository.findUsageByPostId(any(UUID::class.java) ?: UUID.randomUUID())).thenReturn(emptyUsage)
+    }
+
+    private val emptyUsage = object : PostCommentUsage {
+        override val count = 0L
+        override val contentBytes = 0L
     }
 
     private fun visibleTitle(postId: UUID, postTitle: String) = object : VisiblePostTitle {
