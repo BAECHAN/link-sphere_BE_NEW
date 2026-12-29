@@ -11,6 +11,7 @@ import com.example.linksphere.global.common.Paging
 import com.example.linksphere.global.exception.ForbiddenException
 import com.example.linksphere.global.exception.LoginRequiredException
 import com.example.linksphere.global.exception.PostNotFoundException
+import com.example.linksphere.global.ratelimit.IPBucketKey
 import com.example.linksphere.global.ratelimit.RateLimitService
 import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
@@ -267,10 +268,10 @@ class PostService(
     }
 
     // 조회자를 로그인하면 회원, 아니면 IP로 가린다. IP도 모르면(CloudFront 헤더 없음) null을 돌려줘 tryConsume이 매번 통과시킨다
-    private fun viewBucketKey(postId: UUID, userId: UUID?, clientIP: String?): String? = when {
-        userId != null -> "post-view:$postId:member:$userId"
-        clientIP != null -> "post-view:$postId:ip:$clientIP"
-        else -> null
+    private fun viewBucketKey(postId: UUID, userId: UUID?, clientIP: String?): String? = if (userId != null) {
+        "post-view:$postId:member:$userId"
+    } else {
+        IPBucketKey.resolve("post-view:$postId", clientIP)
     }
 
     /** 순서만 맡는다: 지금 링크 읽기 → 필요하면 크롤링 → 글을 잠그고 다시 읽어 저장(PostWriteProcessor). */

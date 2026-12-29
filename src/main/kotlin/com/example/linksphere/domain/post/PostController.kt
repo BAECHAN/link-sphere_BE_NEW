@@ -4,6 +4,7 @@ import com.example.linksphere.global.common.ApiResponse
 import com.example.linksphere.global.common.ClientIPResolver
 import com.example.linksphere.global.common.IdempotentCreate
 import com.example.linksphere.global.common.getUserId
+import com.example.linksphere.global.ratelimit.IPBucketKey
 import com.example.linksphere.global.ratelimit.RateLimitService
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.security.SecurityRequirements
@@ -101,7 +102,7 @@ class PostController(
         val currentUserId = authentication.getUserId()
         val tryConsumeEmbedding = {
             rateLimitService.tryConsume(
-                ClientIPResolver.resolve(httpRequest)?.let { "search-embed:ip:$it" },
+                IPBucketKey.resolve("search-embed", ClientIPResolver.resolve(httpRequest)),
                 SEARCH_EMBED_IP_LIMIT,
                 SEARCH_EMBED_IP_WINDOW,
             )

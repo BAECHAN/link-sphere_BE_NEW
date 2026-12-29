@@ -3,8 +3,8 @@ package com.example.linksphere.global.common
 import jakarta.servlet.http.HttpServletRequest
 
 /**
- * CloudFront가 오리진에 심어주는 CloudFront-Viewer-Address 헤더("ip:port" 또는 IPv6는
- * "[::1]:port" 형식)에서 실제 요청자 IP만 뽑아낸다. SecureToken과 같은 이유로 상태 없는
+ * CloudFront가 오리진에 심어주는 CloudFront-Viewer-Address 헤더("ip:port")에서 실제 요청자 IP만
+ * 뽑아낸다. IPv6 표기는 AWS 문서에 없어 "[::1]:port"와 "::1:port"를 모두 읽는다. SecureToken과 같은 이유로 상태 없는
  * object로 둔다 - DI가 필요 없는 순수 함수다.
  *
  * 이 헤더는 CloudFront 오리진 요청 정책에 명시적으로 추가해야만 전달된다(docs/DEPLOY.md

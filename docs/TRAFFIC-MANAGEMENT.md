@@ -6,7 +6,7 @@
 >
 > **읽고 나면**: 요청 한도 값을 바꾸거나 새 엔드포인트에 한도를 걸 수 있고, WAF·알람 콘솔 작업을 이 문서만 보고 할 수 있다
 >
-> **마지막 검토**: 2026-12-28 (6절의 키 표와 7-1 표에 관리자 복구 코드의 한도만 더함). 2026-12-27 (6절의 키 표와 7-1 표에 링크 미리보기의 1분 한도만 더함). 2026-12-24 (1장 그림과 7-2 표의 알람 개수만 맞춤). 2026-12-23 (6절의 두 키 표, 7-1 표, 7-1-1, 8장의 코드 위치만 고침 — 관리자 사이트 로그인의 틀린 횟수를 더함). 같은 날 앞서 (`PostController.kt` 줄 번호만 고침). 같은 날 앞서 (8-2에 멈춤 알람 `link-sphere-api-no-invocations`를 더하고 알람 개수만 맞춤). 2026-12-20 (`application.yml` 줄 번호만 고침). 같은 날 앞서 (5-5, 6장 버킷 표, 7-1 표, 11장만 고침 — 댓글 횟수 한도를 더함). 이전 2026-12-19 (8장 코드 위치 표의 함수 이름만 고침 — `requireNotExceeded`). 이전 2026-12-17 (7-1 표에 검색어 단어 수를 더하고 링크 미리보기 행만 고침). 같은 날 앞서 (7-1 표의 `AuthService` 줄 번호와 7-1-2의 하지 않는 것만 고침 — 키보드 모양은 더 막지 않기로 함). 같은 날 앞서 (5-3, 6절, 7-1 표의 로그인·비밀번호·가입 행, 7-1-1, 8장의 코드 위치, 12장 용어만 고침 — 비밀번호를 이어서 5번 틀리면 잠금). 2026-12-16 (5-3, 6절 버킷 표, 7-1 표의 로그인·비밀번호·글 수정 행과 줄 번호, 7-1-1, 8장의 코드 위치만 고침 — 비밀번호 시도를 표준에 맞춰 셈). 2026-12-16 (7-1 조회수 집계의 `PostService.kt` 줄 번호만 고침). 2026-12-16 (7-1 표의 이미지 업로드 한도 설명만 고침). 2026-12-16 (7-1 표의 `AuthService` 줄 번호만 고침). 2026-11-16 (7-1 표의 `AuthService`·`PasswordResetService` 줄 번호와 10장의 메서드 이름만 고침). 2026-11-15 (7-1 조회수 집계의 `PostService.kt` 줄 번호만 고침). 2026-11-12 (7-1의 글 등록·검색 임베딩 줄 번호, 10장의 검색 카운터 서술만 고침). 2026-11-11 (조회수 집계의 버킷 키·한도 행과 5-5, 6절의 행 삭제 조건, 7-1의 글 등록·업로드 줄 번호만 고침). 2026-11-10 (5-6의 서빙 경로 서술과 `LambdaHandler.kt` 줄 번호만 고침). 2026-11-07에는 코드화 범위 서술과 8-2 앱 500 지표 필터만 다시 봄
+> **마지막 검토**: 2026-12-29 (6절·7-1 표·8장만 고침 — IPv6은 앞 64비트로 묶어 셈). 2026-12-28 (6절의 키 표와 7-1 표에 관리자 복구 코드의 한도만 더함). 2026-12-27 (6절의 키 표와 7-1 표에 링크 미리보기의 1분 한도만 더함). 2026-12-24 (1장 그림과 7-2 표의 알람 개수만 맞춤). 2026-12-23 (6절의 두 키 표, 7-1 표, 7-1-1, 8장의 코드 위치만 고침 — 관리자 사이트 로그인의 틀린 횟수를 더함). 같은 날 앞서 (`PostController.kt` 줄 번호만 고침). 같은 날 앞서 (8-2에 멈춤 알람 `link-sphere-api-no-invocations`를 더하고 알람 개수만 맞춤). 2026-12-20 (`application.yml` 줄 번호만 고침). 같은 날 앞서 (5-5, 6장 버킷 표, 7-1 표, 11장만 고침 — 댓글 횟수 한도를 더함). 이전 2026-12-19 (8장 코드 위치 표의 함수 이름만 고침 — `requireNotExceeded`). 이전 2026-12-17 (7-1 표에 검색어 단어 수를 더하고 링크 미리보기 행만 고침). 같은 날 앞서 (7-1 표의 `AuthService` 줄 번호와 7-1-2의 하지 않는 것만 고침 — 키보드 모양은 더 막지 않기로 함). 같은 날 앞서 (5-3, 6절, 7-1 표의 로그인·비밀번호·가입 행, 7-1-1, 8장의 코드 위치, 12장 용어만 고침 — 비밀번호를 이어서 5번 틀리면 잠금). 2026-12-16 (5-3, 6절 버킷 표, 7-1 표의 로그인·비밀번호·글 수정 행과 줄 번호, 7-1-1, 8장의 코드 위치만 고침 — 비밀번호 시도를 표준에 맞춰 셈). 2026-12-16 (7-1 조회수 집계의 `PostService.kt` 줄 번호만 고침). 2026-12-16 (7-1 표의 이미지 업로드 한도 설명만 고침). 2026-12-16 (7-1 표의 `AuthService` 줄 번호만 고침). 2026-11-16 (7-1 표의 `AuthService`·`PasswordResetService` 줄 번호와 10장의 메서드 이름만 고침). 2026-11-15 (7-1 조회수 집계의 `PostService.kt` 줄 번호만 고침). 2026-11-12 (7-1의 글 등록·검색 임베딩 줄 번호, 10장의 검색 카운터 서술만 고침). 2026-11-11 (조회수 집계의 버킷 키·한도 행과 5-5, 6절의 행 삭제 조건, 7-1의 글 등록·업로드 줄 번호만 고침). 2026-11-10 (5-6의 서빙 경로 서술과 `LambdaHandler.kt` 줄 번호만 고침). 2026-11-07에는 코드화 범위 서술과 8-2 앱 500 지표 필터만 다시 봄
 
 ## 1. 쉬운 설명
 
@@ -208,6 +208,13 @@ Google SRE 책은 과부하 대응으로 기능을 낮춰 응답하는 방법(gr
 | `post-view:<글ID>:member:<회원ID>` | 글 + 회원 | 조회수 집계(로그인) |
 | `post-view:<글ID>:ip:<IP>` | 글 + IP | 조회수 집계(비로그인) |
 
+`<IP>`는 IPv4면 주소 전체, IPv6이면 앞 64비트다(`2001:db8:1:2::/64`, 2026-12-29 사용자 결정,
+[`plans/2026-12-29-ipv6-rate-limit.md`](plans/2026-12-29-ipv6-rate-limit.md)). IPv6은 집이나 휴대폰 하나가 주소를 한 묶음으로 받고 기기가 뒤
+64비트를 스스로 바꾸므로([RFC 8981](https://www.rfc-editor.org/rfc/rfc8981)), 전체로 세면 같은 사람이 새 사람으로 세어진다. 휴대폰망은 연결마다
+64비트 묶음을 하나씩 줘서([RFC 6459](https://www.rfc-editor.org/rfc/rfc6459)), 더 넓게 묶으면 모르는 사람끼리 한도를 함께 쓴다. 키는
+`IPBucketKey.resolve`로만 만든다(직접 이으면 `IPBucketKeyUsageTest`가 막는다). 이보다 큰 묶음을 받은 곳은 한도를 여러 번 쓸 수 있고, 받아들인
+한계다.
+
 윈도가 시작한 지 하루가 넘은 행은 `account-purge` 잡이 지운다(2026-11-05, 키에 이메일 해시·IP 원문, 조회수 집계 키에는 글 id까지
 들어가 쌓아 둘 이유가 없다. `docs/DATA-PROTECTION.md` §7). 가장 긴 윈도가 24시간이라 끝난 윈도만 지워지고, 잡 주기가 4일이라 최대 약
 5일 남는다.
@@ -230,25 +237,25 @@ Google SRE 책은 과부하 대응으로 기능을 낮춰 응답하는 방법(gr
 
 | 대상 | 한도 | 위치 |
 |---|---|---|
-| 글 등록 | 회원당 1시간 20회 | `domain/post/PostController.kt:31-32` |
-| 링크를 다시 읽는 글 수정 | 회원당 1시간 20회. 링크를 바꾸거나 제목을 비운 수정만 센다(크롤링과 AI 분석이 다시 돈다). 등록과 따로 센다 | `domain/post/PostService.kt:52-53` |
+| 글 등록 | 회원당 1시간 20회 | `domain/post/PostController.kt:32-33` |
+| 링크를 다시 읽는 글 수정 | 회원당 1시간 20회. 링크를 바꾸거나 제목을 비운 수정만 센다(크롤링과 AI 분석이 다시 돈다). 등록과 따로 센다 | `domain/post/PostService.kt:53-54` |
 | 댓글·답글 등록, 링크를 다시 읽는 댓글 수정 | 회원당 1분 5개, 1시간 60개(합쳐서 센다). 링크가 든 댓글은 뒷일로 크롤링을 한 번 돌려 동시 실행 자리 10개 중 하나를 쓴다. 링크가 없거나 이미 읽어 둔 댓글의 본문만 고치는 수정은 세지 않는다. 운영에서 가장 몰린 때가 1분 4개, 1시간 15개였다(2026-12-20 조회) | `domain/comment/CommentService.kt` |
-| 검색 임베딩 | IP당 10분 60회 (초과 시 키워드 검색으로 강등) | `domain/post/PostController.kt:36-37` |
+| 검색 임베딩 | IP당 10분 60회 (초과 시 키워드 검색으로 강등) | `domain/post/PostController.kt:37-38` |
 | 검색어 단어 수 | 같은 단어를 한 번만 세어 앞 10개만 글자로 찾음 (넘는 단어는 거절하지 않고 의미 검색에만 쓴다. 북마크함 검색도 같다) | `domain/post/PostSearchQuery.kt:80` |
 | 이미지 업로드 시작 | 회원당 1분 10장(`UPLOAD_LIMIT_PER_MINUTE`), 1시간 30장(`UPLOAD_LIMIT_PER_HOUR`). 1분 한도를 먼저 세어, 막힌 시도는 한 시간 몫을 쓰지 않는다. 올린 뒤 등록하지 않거나 지운 이미지도 센다(`DELETE /upload/image/{uploadId}`는 몫을 돌려주지 않는다). FE는 안내 문구에 두 숫자를 적으므로 함께 고친다 | `domain/upload/ImageUploadController.kt` |
 | 링크 미리보기 | 회원당 1분 5회, 1시간 60회 (URL 입력마다 1회 크롤링, 읽은 결과는 10분 캐시, 읽지 못한 결과는 캐시하지 않음). 1분 한도를 먼저 세어, 막힌 시도는 한 시간 몫을 쓰지 않는다. 사이트를 읽는 시간은 넘어간 주소까지 합쳐 10초까지다(`UrlMetadataExtractor.kt` `TOTAL_TIMEOUT_MILLIS`) | `domain/post/LinkPreviewController.kt:29-32` |
 | 목록 `size` | 최대 50 (글 목록·북마크 폴더 글·내 댓글) | `global/common/Paging.kt:12` |
-| 로그인 실패 | 이메일당 연속 5회면 잠금(429 `PASSWORD_LOCKED`, 비밀번호 재설정으로만 풀림), IP당 15분 20회 | `domain/member/PasswordAttemptLimiter.kt:30`, `domain/auth/AuthService.kt:46-47` |
-| 관리자 사이트 로그인 실패 | 이메일당 연속 5회면 잠금. 일반 로그인과 따로 센다. IP는 일반 로그인과 합쳐서 15분 20회 | `domain/member/PasswordAttemptLimiter.kt:30`, `domain/auth/AuthService.kt:46-47` |
+| 로그인 실패 | 이메일당 연속 5회면 잠금(429 `PASSWORD_LOCKED`, 비밀번호 재설정으로만 풀림), IP당 15분 20회 | `domain/member/PasswordAttemptLimiter.kt:30`, `domain/auth/AuthService.kt:47-48` |
+| 관리자 사이트 로그인 실패 | 이메일당 연속 5회면 잠금. 일반 로그인과 따로 센다. IP는 일반 로그인과 합쳐서 15분 20회 | `domain/member/PasswordAttemptLimiter.kt:30`, `domain/auth/AuthService.kt:47-48` |
 | 관리자 복구 코드 | 회원당 1시간 10회. 비밀번호를 맞힌 뒤에만 넣을 수 있다. 코드는 무작위 값이라 찍어 맞힐 수 없고, 거듭 시도하는 것만 막는다 | `domain/auth/AdminPasskeyService.kt:167-168` |
 | 현재 비밀번호 확인(비밀번호 변경·탈퇴 합산) | 회원당 연속 5회면 잠금. 로그인과 따로 센다 | `domain/member/PasswordAttemptLimiter.kt:30` |
-| 가입 | IP당 1시간 5회 | `domain/auth/AuthService.kt:51-52` |
-| 인증메일 재발송 | 이메일당 1시간 3회, IP당 1시간 10회 | `domain/auth/AuthService.kt:55-58` |
-| 비밀번호 재설정 요청 | 이메일당 1시간 3회, IP당 1시간 10회 | `domain/auth/PasswordResetService.kt:40-43` |
-| 이메일 중복 검사 | IP당 1시간 60회 (초과하면 FE는 확인 전 상태로 돌아가고 실제 중복은 가입 때 409) | `domain/auth/AuthController.kt:57-58` |
-| 조회수 집계 | 같은 글을 회원(비로그인은 IP)당 24시간 창에 1회 (넘으면 429가 아니라 조회수를 올리지 않음. 창은 UTC 0시에 바뀜) | `domain/post/PostService.kt:47-48` |
+| 가입 | IP당 1시간 5회 | `domain/auth/AuthService.kt:52-53` |
+| 인증메일 재발송 | 이메일당 1시간 3회, IP당 1시간 10회 | `domain/auth/AuthService.kt:56-59` |
+| 비밀번호 재설정 요청 | 이메일당 1시간 3회, IP당 1시간 10회 | `domain/auth/PasswordResetService.kt:41-44` |
+| 이메일 중복 검사 | IP당 1시간 60회 (초과하면 FE는 확인 전 상태로 돌아가고 실제 중복은 가입 때 409) | `domain/auth/AuthController.kt:58-59` |
+| 조회수 집계 | 같은 글을 회원(비로그인은 IP)당 24시간 창에 1회 (넘으면 429가 아니라 조회수를 올리지 않음. 창은 UTC 0시에 바뀜) | `domain/post/PostService.kt:48-49` |
 
-(경로는 `src/main/kotlin/com/example/linksphere/` 기준)
+(경로는 `src/main/kotlin/com/example/linksphere/` 기준. "IP당"은 IPv6이면 앞 64비트당이다, 6절)
 
 글 등록·업로드·검색의 값은 2026-10-02에 정한 초안이다. 실제 사용 패턴을 본 적이 없어 넉넉하게
 잡았다 — 정상 사용자가 걸린다는 신호(429 로그)가 보이면 올린다.
@@ -382,12 +389,13 @@ CloudWatch Logs로 보낼 때 [CloudWatch 요금](https://aws.amazon.com/cloudwa
 | 카운터 upsert·재조회 | `global/ratelimit/RateLimitRepository.kt` (`incrementHit`, `findHitCount`) |
 | 429 응답 + `Retry-After` | `global/exception/GlobalExceptionHandler.kt` (`handleRateLimitExceededException`) |
 | 실제 요청자 IP | `global/common/ClientIPResolver.kt` |
+| IP로 셀 때의 키 (IPv6은 앞 64비트) | `global/ratelimit/IPBucketKey.kt` |
 | size 상한 | `global/common/Paging.kt` |
 
 | 하고 싶은 것 | 방법 | 재배포 |
 |---|---|---|
 | 한도 값 바꾸기 | 7-1 표의 상수 수정 | 필요 |
-| 새 엔드포인트에 한도 걸기 | 컨트롤러에 `RateLimitService`를 주입하고 `consume("<기능>:member:$userId", LIMIT, WINDOW)` 호출. 막지 않고 강등하려면 `tryConsume` | 필요 |
+| 새 엔드포인트에 한도 걸기 | 컨트롤러에 `RateLimitService`를 주입하고 `consume("<기능>:member:$userId", LIMIT, WINDOW)` 호출. IP로 셀 때는 키를 `IPBucketKey.resolve("<기능>", ClientIPResolver.resolve(request))`로 만든다. 막지 않고 강등하려면 `tryConsume` | 필요 |
 | 긴급 차단 | WAF rate rule 한도를 낮추거나 IP 차단 규칙 추가(규칙 수 5개 한도 주의) | 불필요 |
 | 차단 급증 원인 보기 (로깅 없이) | ① `AWS/WAFV2` `BlockedRequests`를 `ManagedRuleGroup`·`ManagedRuleGroupRule` 차원으로 나눠 어느 규칙인지 본다 ② `aws wafv2 get-sampled-requests --scope CLOUDFRONT --region us-east-1 --rule-metric-name <규칙 지표명>`으로 IP·국가·URI·User-Agent를 본다 — [최근 3시간 안만 조회되고 최대 500건](https://docs.aws.amazon.com/waf/latest/APIReference/API_GetSampledRequests.html)이라 급증을 보면 바로 조회한다 ③ Lambda `Invocations`·`Errors`(ap-northeast-1)로 앱까지 왔는지 본다 ④ 같은 시간에 우리 쪽 테스트(curl·Playwright로 운영 호출)가 있었는지 대조한다 — 9-4 | 불필요 |
 

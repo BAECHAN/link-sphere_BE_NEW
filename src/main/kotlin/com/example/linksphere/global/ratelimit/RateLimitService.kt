@@ -13,7 +13,7 @@ import java.time.Instant
  * TableRateLimit)도 같은 패키지에 둔다. 테이블 이름 auth_rate_limits는 auth 전용이던 시절(Phase 2)의
  * 이름을 그대로 쓴다 - 이름을 바꾸려면 DB 마이그레이션이 필요해 클래스 이름만 바꿨다.
  *
- * 끝난 윈도 행은 account-purge 잡이 purgeExpired로 지운다 - bucketKey에 이메일 해시와 IP 원문이
+ * 끝난 윈도 행은 account-purge 잡이 purgeExpired로 지운다 - bucketKey에 이메일 해시와 IP 원문(IPv6은 앞 64비트)이
  * 들어가 쌓아 둘 이유가 없다(docs/DATA-PROTECTION.md).
  *
  * 두 가지 쓰는 법이 있다:

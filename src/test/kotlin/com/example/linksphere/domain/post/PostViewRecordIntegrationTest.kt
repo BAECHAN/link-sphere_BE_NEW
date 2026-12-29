@@ -92,6 +92,14 @@ class PostViewRecordIntegrationTest {
         assertEquals(2, postService.recordView(postId, null, "203.0.113.8").viewCount)
     }
 
+    @Test
+    fun `비로그인이 IPv6이면 앞 64비트가 같을 때 한 번만 센다`() {
+        assertEquals(1, postService.recordView(postId, null, "2001:db8:1:2::1").viewCount)
+        assertEquals(1, postService.recordView(postId, null, "2001:db8:1:2:aaaa:bbbb:cccc:dddd").viewCount)
+
+        assertEquals(2, postService.recordView(postId, null, "2001:db8:1:3::1").viewCount)
+    }
+
     // 로그인하면 IP가 같아도 회원으로 가린다 - 비로그인으로 본 뒤 로그인해 다시 보면 한 번 더 센다
     @Test
     fun `회원은 같은 IP의 비로그인 조회와 따로 센다`() {

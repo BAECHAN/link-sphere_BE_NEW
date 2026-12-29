@@ -15,7 +15,7 @@ data class RateLimitId(
 
 // sql/create_auth_rate_limits.sql(Phase 2)과 컬럼명 1:1 대응. bucket_key 예:
 // "password-reset:<sha256(email)>", "login-fail:ip:<ip>", "signup:ip:<ip>" - 이메일은 솔트 없는 해시로,
-// IP는 원문으로 들어가므로 개인정보로 다룬다. 끝난 창의 행은 RateLimitService.purgeExpired가 지운다.
+// IP는 원문으로(IPv6은 앞 64비트만, IPBucketKey) 들어가므로 개인정보로 다룬다. 끝난 창의 행은 RateLimitService.purgeExpired가 지운다.
 @Entity
 @Table(name = "auth_rate_limits")
 @IdClass(RateLimitId::class)

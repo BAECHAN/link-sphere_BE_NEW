@@ -32,4 +32,12 @@ class ClientIPResolverTest {
 
         assertEquals("2001:db8::1", ClientIPResolver.resolve(request))
     }
+
+    @Test
+    fun `대괄호가 없는 IPv6 형식에서도 포트만 떼어 낸다`() {
+        val request = mock(HttpServletRequest::class.java)
+        `when`(request.getHeader("CloudFront-Viewer-Address")).thenReturn("2001:db8:1:2::1:41487")
+
+        assertEquals("2001:db8:1:2::1", ClientIPResolver.resolve(request))
+    }
 }
