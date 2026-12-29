@@ -30,7 +30,7 @@ class PostSearchFlow(private val geminiClient: GeminiClient) {
     private val logger = LoggerFactory.getLogger(PostSearchFlow::class.java)
 
     /**
-     * scope는 로그에 남는 이름이다(feed·bookmark). tryConsumeEmbedding은 임베딩을 실제로 부를 때만 불린다 - 호출 한도를 쓰는 쪽(피드)만 넘긴다.
+     * scope는 로그에 남는 이름이다(feed·bookmark). tryConsumeEmbedding은 임베딩을 실제로 부를 때만 불린다 - 호출 한도는 컨트롤러가 만들어 넘긴다.
      * find(검색어, after, 임베딩, 건수를 셀지)는 한 쪽을 읽는다. 첫 검색 쪽이 비면 보정어로 한 번 더 불린다.
      */
     fun <T> run(

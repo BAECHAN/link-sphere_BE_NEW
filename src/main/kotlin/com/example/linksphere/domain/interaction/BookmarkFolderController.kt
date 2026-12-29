@@ -3,17 +3,29 @@ package com.example.linksphere.domain.interaction
 import com.example.linksphere.domain.post.PostPageResponse
 import com.example.linksphere.global.common.ApiResponse
 import com.example.linksphere.global.common.getUserId
+import com.example.linksphere.global.ratelimit.RateLimitService
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.Authentication
 import org.springframework.web.bind.annotation.*
+import java.time.Duration
 import java.util.UUID
 
 @Tag(name = "북마크 폴더", description = "북마크를 담는 폴더의 생성·조회·수정·삭제")
 @RestController
 @RequestMapping("/bookmark/folders")
-class BookmarkFolderController(private val bookmarkFolderService: BookmarkFolderService) {
+class BookmarkFolderController(
+    private val bookmarkFolderService: BookmarkFolderService,
+    private val rateLimitService: RateLimitService,
+) {
+
+    companion object {
+        // 검색은 쪽마다 Gemini 임베딩을 부른다. 피드 검색(PostController)과 같은 값이고, 로그인해야 쓰는 기능이라 IP가 아니라 회원으로 센다.
+        // 넘어도 막지 않고 글자로만 찾는다(2026-12-29 사용자 결정, docs/plans/2026-12-29-usage-limits.md)
+        private val SEARCH_EMBED_MEMBER_WINDOW = Duration.ofMinutes(10)
+        private const val SEARCH_EMBED_MEMBER_LIMIT = 60
+    }
 
     @Operation(summary = "내 폴더 목록 조회")
     @GetMapping
@@ -26,7 +38,8 @@ class BookmarkFolderController(private val bookmarkFolderService: BookmarkFolder
     @Operation(
         summary = "북마크 폴더 생성",
         description = "HTTP 상태와 본문 status 모두 201 이다. " +
-            "실패: 400 INVALID_INPUT(이름 공백·15자 초과) · 409 DUPLICATE_FOLDER_NAME",
+            "실패: 400 INVALID_INPUT(이름 공백·15자 초과) · 409 DUPLICATE_FOLDER_NAME · " +
+            "409 BOOKMARK_FOLDER_LIMIT_EXCEEDED(회원당 폴더 200개 한도)",
     )
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -107,6 +120,7 @@ class BookmarkFolderController(private val bookmarkFolderService: BookmarkFolder
         summary = "폴더별 북마크 게시글 조회",
         description = "folderKey 는 all(전체) · uncategorized(미분류) · 폴더 UUID 중 하나다. cursor·size 로 이어 읽는다. 첫 쪽은 cursor 없이 " +
             "요청하고, 다음 쪽은 응답의 nextCursor 를 그대로 보낸다. nextCursor 가 null 이면 마지막 쪽이다. sort 는 latest · oldest · title · viewed 다. " +
+            "한 회원의 검색이 몰리면 의미 검색을 건너뛰고 키워드 검색 결과만 돌려준다(에러 아님). " +
             "실패: 400 INVALID_INPUT(잘못된 key, 잘못된 cursor, 정렬이 달라진 cursor) · 403 FORBIDDEN(남의 폴더) · 404 FOLDER_NOT_FOUND",
     )
     @GetMapping("/{folderKey}/posts")
@@ -119,7 +133,10 @@ class BookmarkFolderController(private val bookmarkFolderService: BookmarkFolder
         authentication: Authentication,
     ): ApiResponse<PostPageResponse> {
         val userId = authentication.getUserId() ?: throw IllegalStateException("User not authenticated")
-        val posts = bookmarkFolderService.getBookmarkedPostsByCursor(userId, folderKey, sort, search, cursor, size)
+        val tryConsumeEmbedding = {
+            rateLimitService.tryConsume("search-embed:member:$userId", SEARCH_EMBED_MEMBER_LIMIT, SEARCH_EMBED_MEMBER_WINDOW)
+        }
+        val posts = bookmarkFolderService.getBookmarkedPostsByCursor(userId, folderKey, sort, search, cursor, size, tryConsumeEmbedding)
         return ApiResponse(HttpStatus.OK.value(), "북마크 게시글 조회 성공", posts)
     }
 }

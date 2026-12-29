@@ -2,15 +2,21 @@ package com.example.linksphere.domain.interaction
 
 import com.example.linksphere.domain.auth.MemberSessionService
 import com.example.linksphere.domain.post.PostPageResponse
+import com.example.linksphere.global.exception.BookmarkFolderLimitExceededException
 import com.example.linksphere.global.exception.InvalidInputException
+import com.example.linksphere.global.ratelimit.RateLimitService
 import org.hamcrest.Matchers.endsWith
 import org.hamcrest.Matchers.nullValue
 import org.junit.jupiter.api.Test
+import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.eq
+import org.mockito.ArgumentMatchers.isNull
 import org.mockito.Mockito.`when`
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.context.annotation.ComponentScan
 import org.springframework.context.annotation.FilterType
+import org.springframework.http.MediaType
 import org.springframework.security.test.context.support.WithMockUser
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
 import org.springframework.security.web.SecurityFilterChain
@@ -18,6 +24,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
@@ -39,6 +46,8 @@ class BookmarkFolderControllerTest {
     @Autowired private lateinit var mockMvc: MockMvc
 
     @MockitoBean private lateinit var bookmarkFolderService: BookmarkFolderService
+
+    @MockitoBean private lateinit var rateLimitService: RateLimitService
 
     @MockitoBean private lateinit var memberSessionService: MemberSessionService
 
@@ -79,7 +88,7 @@ class BookmarkFolderControllerTest {
     @Test
     @WithMockUser(username = USER_ID)
     fun `폴더 글 목록은 cursor로 읽는다`() {
-        `when`(bookmarkFolderService.getBookmarkedPostsByCursor(UUID.fromString(USER_ID), "all", "title", null, "next", 10))
+        `when`(bookmarkFolderService.getBookmarkedPostsByCursor(eqValue(UUID.fromString(USER_ID)), eqValue("all"), eq("title"), isNull(), eq("next"), eq(10), anyEmbeddingLimit()))
             .thenReturn(PostPageResponse(emptyList(), nextCursor = "after-next"))
 
         mockMvc.perform(get("/bookmark/folders/all/posts").param("sort", "title").param("cursor", "next"))
@@ -90,13 +99,28 @@ class BookmarkFolderControllerTest {
     @Test
     @WithMockUser(username = USER_ID)
     fun `폴더 글 목록의 잘못된 cursor는 400 INVALID_INPUT을 준다`() {
-        `when`(bookmarkFolderService.getBookmarkedPostsByCursor(UUID.fromString(USER_ID), "all", null, null, "broken", 10))
+        `when`(bookmarkFolderService.getBookmarkedPostsByCursor(eqValue(UUID.fromString(USER_ID)), eqValue("all"), isNull(), isNull(), eq("broken"), eq(10), anyEmbeddingLimit()))
             .thenThrow(InvalidInputException("Invalid cursor"))
 
         mockMvc.perform(get("/bookmark/folders/all/posts").param("cursor", "broken"))
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.code").value("INVALID_INPUT"))
     }
+
+    @Test
+    @WithMockUser(username = USER_ID)
+    fun `폴더 수가 한도에 닿으면 409 BOOKMARK_FOLDER_LIMIT_EXCEEDED 를 준다`() {
+        `when`(bookmarkFolderService.createBookmarkFolder(UUID.fromString(USER_ID), CreateBookmarkFolderRequest(name = "새 폴더")))
+            .thenThrow(BookmarkFolderLimitExceededException(200))
+
+        mockMvc.perform(post("/bookmark/folders").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""{"name":"새 폴더"}"""))
+            .andExpect(status().isConflict)
+            .andExpect(jsonPath("$.code").value("BOOKMARK_FOLDER_LIMIT_EXCEEDED"))
+    }
+
+    private fun <T : Any> eqValue(value: T): T = eq(value) ?: value
+
+    private fun anyEmbeddingLimit(): () -> Boolean = any() ?: { true }
 
     companion object {
         private const val USER_ID = "3fa85f64-5717-4562-b3fc-2c963f66afa6"

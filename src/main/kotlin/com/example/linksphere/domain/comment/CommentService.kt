@@ -12,6 +12,7 @@ import com.example.linksphere.global.common.CursorCodec
 import com.example.linksphere.global.common.CursorKeyType
 import com.example.linksphere.global.common.Paging
 import com.example.linksphere.global.exception.CommentDeletedException
+import com.example.linksphere.global.exception.CommentLimitExceededException
 import com.example.linksphere.global.exception.CommentNotFoundException
 import com.example.linksphere.global.exception.DuplicateCommentException
 import com.example.linksphere.global.exception.ForbiddenException
@@ -192,6 +193,8 @@ class CommentService(
             }
         }
 
+        requireWithinPostLimit(postId, addedCount = 1, addedBytes = finalContent.utf8Size())
+
         val comment =
             TableComment(
                 postId = postId,
@@ -270,6 +273,8 @@ class CommentService(
                 throw DuplicateCommentException()
             }
         }
+
+        requireWithinPostLimit(parent.postId, addedCount = 1, addedBytes = finalContent.utf8Size())
 
         val comment =
             TableComment(
@@ -384,6 +389,13 @@ class CommentService(
         // 있거나, 우리 글 주소(뒷일이 크롤링하지 않는다)면 맡기지 않는다.
         val crawlsLink = linkUrl != null && !keepsLinkPreview && postLinkParser.postIdOf(linkUrl) == null
 
+        // 짧게 달고 길게 고쳐 합계를 넘길 수 있어 길어지는 수정도 본다. 같거나 짧아지는 수정은 찬 글에서도 된다
+        val addedBytes = finalContent.utf8Size() - previousContent.utf8Size()
+
+        if (addedBytes > 0) {
+            requireWithinPostLimit(comment.postId, addedCount = 0, addedBytes = addedBytes)
+        }
+
         // 크롤링을 다시 하는 수정만 등록과 함께 센다. 링크를 이미 읽어 둔 댓글의 본문만 고치는 수정은 비싸지 않아 세지 않는다
         if (crawlsLink) {
             requireWithinRateLimit(userId)
@@ -460,6 +472,19 @@ class CommentService(
         rateLimitService.consume("comment-burst:member:$userId", BURST_LIMIT, BURST_WINDOW)
         rateLimitService.consume("comment:member:$userId", HOURLY_LIMIT, HOURLY_WINDOW)
     }
+
+    // 글 하나의 댓글 한도(CommentLimits). 이미 등록된 댓글의 재전송은 한도와 상관없이 그 댓글을 돌려줘야 해서 멱등 키를 본 뒤에 부른다.
+    // 수정은 개수가 늘지 않으므로 합계만 본다
+    private fun requireWithinPostLimit(postId: UUID, addedCount: Int, addedBytes: Int) {
+        val usage = commentRepository.findUsageByPostId(postId)
+        val exceedsCount = addedCount > 0 && usage.count + addedCount > CommentLimits.MAX_COMMENTS_PER_POST
+
+        if (exceedsCount || usage.contentBytes + addedBytes > CommentLimits.MAX_TOTAL_CONTENT_BYTES_PER_POST) {
+            throw CommentLimitExceededException()
+        }
+    }
+
+    private fun String.utf8Size(): Int = toByteArray(Charsets.UTF_8).size
 
     // 등록·답글·수정의 응답 - 방금 쓴 댓글이라 좋아요는 아직 0이고(수정도 지금처럼 0/false로 낸다) 삭제 상태가 아니다.
     // 응답을 받는 사람이 댓글을 쓴 본인이라 링크된 글도 본인이 볼 수 있는지로 묻는다

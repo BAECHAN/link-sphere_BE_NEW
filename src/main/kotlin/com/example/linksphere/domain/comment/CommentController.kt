@@ -57,6 +57,7 @@ class CommentController(private val commentService: CommentService) {
             "Idempotency-Key 헤더(UUID)가 필수다. 같은 회원이 같은 키로 다시 보내면 새로 만들지 않고 처음 댓글을 201로 돌려준다. " +
             "실패: 404 POST_NOT_FOUND · 404 POST_HIDDEN·POST_HIDDEN_FOR_RIGHTS(운영자가 숨긴 글) · 400 INVALID_INPUT(키 없음, content·images 가 둘 다 비어 있음, 이미지 개수·본문 길이 초과) · " +
             "400 INVALID_PATH_VARIABLE(키가 UUID 아님) · 409 DUPLICATE_COMMENT(다른 키로 1분 안에 같은 대상에 같은 본문을 등록함, 이미지 없는 댓글만) · " +
+            "409 COMMENT_LIMIT_EXCEEDED(글 하나에 댓글·답글 500개 또는 본문 합계 500,000바이트 한도. 지운 댓글과 숨긴 댓글은 세지 않는다) · " +
             "429 RATE_LIMIT_EXCEEDED(회원당 1분 5개 또는 1시간 60개를 넘음. 답글과 링크를 다시 읽는 수정도 함께 센다)",
     )
     @PostMapping("/post/{postId}/comment")
@@ -84,6 +85,7 @@ class CommentController(private val commentService: CommentService) {
             "실패: 404 COMMENT_NOT_FOUND(부모 댓글이 없거나, 지워지거나, 숨겨짐) · 404 POST_NOT_FOUND(글이 비공개로 바뀜) · 404 POST_HIDDEN·POST_HIDDEN_FOR_RIGHTS(운영자가 숨긴 글) · " +
             "400 INVALID_INPUT(키 없음, content·images 가 둘 다 비어 있음, depth 초과, 이미지 개수·본문 길이 초과) · " +
             "400 INVALID_PATH_VARIABLE(키가 UUID 아님) · 409 DUPLICATE_COMMENT(다른 키로 1분 안에 같은 대상에 같은 본문을 등록함, 이미지 없는 답글만) · " +
+            "409 COMMENT_LIMIT_EXCEEDED(댓글 작성과 같은 한도) · " +
             "429 RATE_LIMIT_EXCEEDED(댓글 작성과 같은 한도)",
     )
     @PostMapping("/comment/{commentId}/reply")
@@ -123,6 +125,7 @@ class CommentController(private val commentService: CommentService) {
         description = "실패: 404 COMMENT_NOT_FOUND(댓글 없음, 쓴 사람에게도 숨긴 데모 계정의 댓글) · " +
             "400 INVALID_INPUT(content·images 가 둘 다 비어 있음, 이미지 개수·본문 길이 초과) · " +
             "403 FORBIDDEN(작성자가 아님) · 409 COMMENT_DELETED(이미 삭제된 댓글) · " +
+            "409 COMMENT_LIMIT_EXCEEDED(더 길게 고쳐서 글의 댓글 본문 합계가 500,000바이트를 넘음) · " +
             "429 RATE_LIMIT_EXCEEDED(외부 링크를 다시 읽는 수정만 센다 - 링크를 넣거나 바꿨거나, 아직 읽지 못한 링크가 있을 때. 댓글 작성과 같은 한도)",
     )
     @PatchMapping("/comment/{commentId}")

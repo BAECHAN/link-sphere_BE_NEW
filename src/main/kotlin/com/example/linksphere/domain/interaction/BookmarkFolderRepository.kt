@@ -12,6 +12,8 @@ interface BookmarkFolderRepository : JpaRepository<TableBookmarkFolder, UUID> {
 
     fun existsByUserIdAndName(userId: UUID, name: String): Boolean
 
+    fun countByUserId(userId: UUID): Long
+
     @Query("SELECT COALESCE(MAX(f.sortOrder), -1) FROM TableBookmarkFolder f WHERE f.userId = :userId")
     fun findMaxSortOrderByUserId(@Param("userId") userId: UUID): Int
 

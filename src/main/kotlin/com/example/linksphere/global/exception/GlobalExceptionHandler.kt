@@ -202,6 +202,34 @@ class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(response)
     }
 
+    // 회원당 폴더 수의 한도(BookmarkFolderLimits). 북마크 한도와 문구가 달라 code를 나눈다
+    @ExceptionHandler(BookmarkFolderLimitExceededException::class)
+    fun handleBookmarkFolderLimitExceededException(
+        e: BookmarkFolderLimitExceededException,
+    ): ResponseEntity<ErrorResponse> {
+        val response =
+            ErrorResponse(
+                status = HttpStatus.CONFLICT.value(),
+                code = "BOOKMARK_FOLDER_LIMIT_EXCEEDED",
+                message = e.message ?: "Bookmark folder limit exceeded",
+            )
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response)
+    }
+
+    // 글 하나에 달 수 있는 댓글의 한도(CommentLimits)
+    @ExceptionHandler(CommentLimitExceededException::class)
+    fun handleCommentLimitExceededException(
+        e: CommentLimitExceededException,
+    ): ResponseEntity<ErrorResponse> {
+        val response =
+            ErrorResponse(
+                status = HttpStatus.CONFLICT.value(),
+                code = "COMMENT_LIMIT_EXCEEDED",
+                message = e.message ?: "Comment limit exceeded",
+            )
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response)
+    }
+
     @ExceptionHandler(InvalidCredentialsException::class)
     fun handleInvalidCredentialsException(
         e: InvalidCredentialsException,
