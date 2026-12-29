@@ -228,7 +228,6 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── ApiResponse.kt               # 공통 응답 래퍼
 │   │   ├── SecurityUtils.kt             # Authentication?.getUserId() 확장 함수
 │   │   ├── SecureToken.kt               # 세션·비밀번호재설정 등 불투명 토큰 발급·해시
-│   │   ├── ClientIPResolver.kt          # CloudFront-Viewer-Address 헤더에서 요청자 IP 추출
 │   │   ├── Paging.kt                    # 목록 size 상한(1~50)
 │   │   ├── CursorCodec.kt               # 목록 cursor 인코딩·검증
 │   │   ├── SeekPredicate.kt             # "이 키 다음부터" 조건식(방향 혼합)
@@ -237,6 +236,8 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── BatchJobLimits.kt            # 배치 잡 공용 마감(90초) — 예약 배치 2종과 og 이미지 사본 소급
 │   │   ├── TransactionCallbacks.kt      # 커밋 뒤 실행 등록(afterCommit)
 │   │   └── SupabaseStorageClient.kt     # 2026-12-16 전에 올린 Supabase 이미지의 목록 조회·삭제
+│   ├── web/
+│   │   └── ClientIPResolver.kt          # CloudFront-Viewer-Address 헤더에서 요청자 IP 추출
 │   ├── ratelimit/
 │   │   ├── RateLimitService.kt          # bucketKey·limit·window 기반 범용 고정윈도 카운터
 │   │   ├── IPBucketKey.kt               # 인터넷 주소로 셀 때의 키(IPv6은 앞 64비트)

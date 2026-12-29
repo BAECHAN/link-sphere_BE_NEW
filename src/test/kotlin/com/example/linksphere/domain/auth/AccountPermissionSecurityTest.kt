@@ -9,12 +9,21 @@ import com.example.linksphere.domain.member.UpdateAccountRequest
 import com.example.linksphere.global.config.SecurityConfig
 import com.example.linksphere.global.config.security.CustomAccessDeniedHandler
 import com.example.linksphere.global.config.security.CustomAuthenticationEntryPoint
+import com.example.linksphere.global.exception.ForbiddenException
+import com.example.linksphere.global.exception.PasswordLockedException
+import com.example.linksphere.global.exception.RateLimitExceededException
 import com.example.linksphere.global.ratelimit.RateLimitService
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.Mockito.doThrow
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.Mockito.`when`
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.system.CapturedOutput
+import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
@@ -36,6 +45,7 @@ import java.util.UUID
  */
 @WebMvcTest(controllers = [AuthController::class, MemberController::class])
 @Import(SecurityConfig::class, CustomAuthenticationEntryPoint::class, CustomAccessDeniedHandler::class)
+@ExtendWith(OutputCaptureExtension::class)
 class AccountPermissionSecurityTest {
 
     @Autowired private lateinit var mockMvc: MockMvc
@@ -66,7 +76,7 @@ class AccountPermissionSecurityTest {
             mockMvc.perform(request.header("X-Access-Token", "token")).andExpect(status().isOk)
         }
 
-        verify(authService).logoutAll(memberId)
+        verify(authService).logoutAll(memberId, null)
         verify(accountDeletionService).requestDeletion(memberId, "correct1!")
     }
 
@@ -81,6 +91,63 @@ class AccountPermissionSecurityTest {
         }
 
         verifyNoInteractions(authService, memberService, accountDeletionService)
+    }
+
+    // ── 막힌 요청의 로그 (docs/plans/2026-12-29-login-denial-logs.md) ──────
+
+    @Test
+    fun `권한이 없어 막힌 요청은 누가 어디서 무엇을 하려 했는지 로그에 남는다`(output: CapturedOutput) {
+        tokenFor(MemberRole.DEMO)
+
+        mockMvc.perform(withToken(post("/auth/logout-all?q=search-secret"))).andExpect(status().isForbidden)
+
+        assertEquals("[Denied] ACCESS_DENIED - POST /auth/logout-all, memberId: $memberId, ip: 203.0.113.7", deniedLog(output))
+        assertTrue("search-secret" !in output.all && "\"token\"" !in output.all, output.all)
+    }
+
+    @Test
+    fun `서비스가 막은 요청도 응답의 코드와 함께 로그에 남는다`(output: CapturedOutput) {
+        tokenFor(MemberRole.USER)
+        val body = ChangePasswordRequest(currentPassword = "current1!", newPassword = "newPassword1!")
+
+        listOf(
+            ForbiddenException("Not allowed") to (403 to "FORBIDDEN"),
+            PasswordLockedException(failedAttempts = 5, maxAttempts = 5) to (429 to "PASSWORD_LOCKED"),
+            RateLimitExceededException("Too many requests") to (429 to "RATE_LIMIT_EXCEEDED"),
+        ).forEach { (exception, expected) ->
+            val before = output.all.length
+            doThrow(exception).`when`(authService).changePassword(memberId, body)
+
+            mockMvc.perform(withToken(accountRequests()[2]))
+                .andExpect(status().`is`(expected.first))
+                .andExpect(jsonPath("$.code").value(expected.second))
+
+            assertEquals(
+                "[Denied] ${expected.second} - PATCH /auth/account/password, memberId: $memberId, ip: 203.0.113.7",
+                deniedLog(output, before),
+            )
+        }
+        assertTrue("current1!" !in output.all && "newPassword1!" !in output.all, output.all)
+    }
+
+    // 평소 사용에서도 늘 생긴다 - 남기면 막힌 요청이 묻힌다
+    @Test
+    fun `로그인하지 않았거나 만료된 토큰의 401은 로그에 남지 않는다`(output: CapturedOutput) {
+        `when`(memberSessionService.checkAccessToken("token")).thenReturn(AccessTokenCheck.Expired)
+
+        mockMvc.perform(post("/auth/logout-all")).andExpect(status().isUnauthorized)
+        mockMvc.perform(withToken(post("/auth/logout-all"))).andExpect(status().isUnauthorized)
+
+        assertTrue("[Denied]" !in output.all, output.all)
+    }
+
+    private fun withToken(request: MockHttpServletRequestBuilder) = request.header("X-Access-Token", "token").header("CloudFront-Viewer-Address", "203.0.113.7:4711")
+
+    private fun deniedLog(output: CapturedOutput, from: Int = 0): String {
+        val line = output.all.substring(from).lines().single { "[Denied]" in it }
+        assertTrue(" WARN " in line, line)
+
+        return line.substring(line.indexOf("[Denied]"))
     }
 
     private fun tokenFor(role: MemberRole) {

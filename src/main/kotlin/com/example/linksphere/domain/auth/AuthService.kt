@@ -161,11 +161,13 @@ class AuthService(
         if (member == null) {
             hasMatchingPassword(request.password, null)
             recordLoginFailure(clientIP)
+            logLoginFailure(null, clientIP, attempt)
             throw PasswordAttemptLimiter.wrongPassword(attempt, "Invalid email or password")
         }
 
         if (!isCurrentPassword(request.password, member)) {
             recordLoginFailure(clientIP)
+            logLoginFailure(member.id, clientIP, attempt)
 
             // 비밀번호를 공개한 공유 계정(데모)은 계정 잠금을 걸지 않는다 - 누구나 아는 비밀번호라 잠그면 방문자만 막힌다.
             // IP 버킷은 그대로 기록해 한 IP의 반복 대입은 계속 막는다(MemberRole.sharedCredentials).
@@ -193,6 +195,8 @@ class AuthService(
         }
 
         val session = memberSessionService.createSession(member.id)
+        logger.info("[Login] 성공 - memberId: {}, ip: {}", member.id, clientIP)
+
         return AuthResult(session.accessToken, session.refreshToken, session.refreshExpiresInSeconds, deletionCancelled)
     }
 
@@ -204,6 +208,11 @@ class AuthService(
     @Transactional
     fun recordLoginFailure(clientIP: String?) {
         rateLimitService.recordHit(loginFailIPBucket(clientIP), LOGIN_FAIL_IP_WINDOW)
+    }
+
+    // 입력한 이메일은 적지 않는다. 이미 잠긴 뒤의 시도는 여기 오지 않고 GlobalExceptionHandler가 [Denied]로 남긴다
+    private fun logLoginFailure(memberId: UUID?, clientIP: String?, attempt: Int) {
+        logger.warn("[Login] 실패 - memberId: {}, ip: {}, attempt: {}", memberId, clientIP, attempt)
     }
 
     /**
@@ -228,13 +237,15 @@ class AuthService(
     // refreshToken이 없거나(쿠키 미전송) 이미 무효해도 조용히 넘어간다 - 로그아웃은
     // "이 세션이 더 이상 못 쓰이게" 하는 게 목적이지, 세션이 이미 없다고 에러를 낼 이유가 없다.
     @Transactional
-    fun logout(refreshToken: String?) {
-        memberSessionService.revokeByRefreshToken(refreshToken)
+    fun logout(refreshToken: String?, clientIP: String?) {
+        val memberId = memberSessionService.revokeByRefreshToken(refreshToken) ?: return
+        logger.info("[Login] 로그아웃 - memberId: {}, ip: {}", memberId, clientIP)
     }
 
     @Transactional
-    fun logoutAll(userId: UUID) {
+    fun logoutAll(userId: UUID, clientIP: String?) {
         memberSessionService.revokeAllForMember(userId)
+        logger.info("[Login] 모든 기기 로그아웃 - memberId: {}, ip: {}", userId, clientIP)
     }
 
     // 성공하면 모든 세션(이 기기 포함)을 폐기한 뒤 이 기기에만 새 세션을 발급한다 - 다른

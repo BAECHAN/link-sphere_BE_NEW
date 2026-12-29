@@ -1,7 +1,7 @@
 package com.example.linksphere.domain.auth
 
 import com.example.linksphere.global.common.ApiResponse
-import com.example.linksphere.global.common.ClientIPResolver
+import com.example.linksphere.global.web.ClientIPResolver
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.security.SecurityRequirements
 import io.swagger.v3.oas.annotations.tags.Tag

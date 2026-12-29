@@ -4,11 +4,11 @@ import com.example.linksphere.domain.member.AccountDeletionService
 import com.example.linksphere.domain.member.AccountResponse
 import com.example.linksphere.domain.member.SignupRequest
 import com.example.linksphere.global.common.ApiResponse
-import com.example.linksphere.global.common.ClientIPResolver
 import com.example.linksphere.global.common.IdempotentCreate
 import com.example.linksphere.global.common.getUserId
 import com.example.linksphere.global.ratelimit.IPBucketKey
 import com.example.linksphere.global.ratelimit.RateLimitService
+import com.example.linksphere.global.web.ClientIPResolver
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.security.SecurityRequirements
 import io.swagger.v3.oas.annotations.tags.Tag
@@ -120,8 +120,9 @@ class AuthController(
     @PostMapping("/logout")
     fun logout(
         @CookieValue(name = REFRESH_COOKIE_NAME, required = false) refreshToken: String?,
+        httpRequest: HttpServletRequest,
     ): ResponseEntity<ApiResponse<Unit>> {
-        authService.logout(refreshToken)
+        authService.logout(refreshToken, ClientIPResolver.resolve(httpRequest))
         val cookie =
             ResponseCookie.from(REFRESH_COOKIE_NAME, "")
                 .httpOnly(true)
@@ -143,9 +144,9 @@ class AuthController(
     )
     @PreAuthorize("hasAuthority('SESSION_LOGOUT_ALL')")
     @PostMapping("/logout-all")
-    fun logoutAll(authentication: Authentication): ResponseEntity<ApiResponse<Unit>> {
+    fun logoutAll(authentication: Authentication, httpRequest: HttpServletRequest): ResponseEntity<ApiResponse<Unit>> {
         val userId = authentication.getUserId() ?: throw IllegalStateException("User not authenticated")
-        authService.logoutAll(userId)
+        authService.logoutAll(userId, ClientIPResolver.resolve(httpRequest))
         val cookie =
             ResponseCookie.from(REFRESH_COOKIE_NAME, "")
                 .httpOnly(true)

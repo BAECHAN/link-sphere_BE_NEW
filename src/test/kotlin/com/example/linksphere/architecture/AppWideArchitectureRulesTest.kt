@@ -15,6 +15,7 @@ import com.tngtech.archunit.junit.ArchTest
 import com.tngtech.archunit.lang.ArchRule
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
 import com.tngtech.archunit.library.Architectures.layeredArchitecture
+import jakarta.servlet.http.HttpServletRequest
 import org.springframework.data.repository.Repository
 import org.springframework.web.bind.annotation.RestController
 import java.security.Principal
@@ -79,6 +80,17 @@ class AppWideArchitectureRulesTest {
                 target(name("getName")).and(target(owner(assignableTo(Principal::class.java)))),
             )
             .`as`("Principal·Authentication의 name은 SecurityUtils(getUserId)에서만 읽는다")
+
+    // 요청의 remoteUser도 같은 회원 id 문자열이라 위 규칙을 비켜 간다. 예외는 막힌 요청을 로그에 남기는 GlobalExceptionHandler 하나다 -
+    // 거기서 getUserId()를 쓰면 global.common과 global.exception이 순환한다(docs/BE-ARCHITECTURE.md §5).
+    @ArchTest
+    val onlyGlobalExceptionHandlerReadsRemoteUser: ArchRule =
+        noClasses()
+            .that().doNotHaveFullyQualifiedName("com.example.linksphere.global.exception.GlobalExceptionHandler")
+            .should().callMethodWhere(
+                target(name("getRemoteUser")).and(target(owner(assignableTo(HttpServletRequest::class.java)))),
+            )
+            .`as`("요청의 remoteUser는 GlobalExceptionHandler의 로그에서만 읽는다 - 다른 곳은 getUserId()를 쓴다")
 
     // LocalDateTime에는 시간대가 없어 같은 값이 서울에서는 서울 시각, UTC 서버에서는 UTC로 읽힌다. 앱은 서울로, SQL은 UTC로 넣어
     // 9시간 어긋난 적이 있다. 시점은 Instant로 다룬다(docs/BE-ARCHITECTURE.md §7-13).

@@ -1,4 +1,4 @@
-package com.example.linksphere.global.common
+package com.example.linksphere.global.web
 
 import jakarta.servlet.http.HttpServletRequest
 import org.junit.jupiter.api.Assertions.assertEquals
