@@ -63,7 +63,7 @@ class SecurityConfig(
                     "/swagger-ui/**",
                     "/v3/api-docs/**",
                     "/error",
-                    "/actuator/**",
+                    "/actuator/health", // 업타임 검사와 워밍 핑이 부른다
                 )
                     .permitAll()
                 // 메신저 미리보기 봇이 받는 글의 OG HTML - 봇은 토큰을 보내지 않고, 응답은 보는 사람과 상관없이 항상 비로그인 기준이라
