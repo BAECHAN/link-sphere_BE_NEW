@@ -8,7 +8,7 @@
 > **읽고 나면**: 사본이 언제 생기고 지워지는지 말할 수 있고, 크기·상한 값을 바꾸거나 사본이 없는 글의 이유를 로그로 찾고, 기존 글
 > 소급을 다시 돌릴 수 있다(§8).
 >
-> **마지막 검토**: 2026-12-31 (§5-3의 받기 규칙만 고침 — 응답을 받은 뒤 주소를 다시 검증함). 2026-12-29 (`PostRepository.kt` 줄 번호만 고침). 같은 날 앞서 (글을 지우는 순서가 `PostDeleteFlow.kt`로 옮겨진 것에 맞춰 §8 표와 줄 번호를 고침). 같은 날 앞서 (`PostWriteProcessor.kt`·`PostService.kt`·`PostRepository.kt` 줄 번호만 고침). 같은 날 앞서 (줄 번호만 고침). 2026-12-27 (받는 시간 한도가 넘어간 주소까지 합친 값이 된 것에 맞춰 상수 표, §10, §11과 줄 번호만 고침). 2026-12-26 (§1 그림, §5-1, §5-3만 고침 — 유튜브 그림은 사본을 만들지 않음. 줄 번호도 맞춤). 2026-12-24 (줄 번호만 고침). 2026-12-23 (`PostRepository.kt`·`PostWriteProcessor.kt`·`PostDTO.kt` 줄 번호만 고침). 2026-12-21 (받는 함수의 이름 `onPostOGImageChanged`와 `PostDTO.kt` 줄 번호만 고침). 2026-12-20 (`application.yml`·`UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-12-19 (`PostService.kt` 줄 번호만 고침). 2026-12-17 (`PostService.kt`·`UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-12-16 (흐름 그림의 클래스 이름과 `PostWriteProcessor.kt`·`PostService.kt`·`PostRepository.kt` 줄 번호만 고침). 2026-12-15 (§10 본문 미리 읽기 설명과 §8의 `UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-11-26 (원본보다 작을 때만 사본을 두는 규칙, 2026-11-25 운영 소급 결과)
+> **마지막 검토**: 2026-12-31 (§5-3의 읽기 규칙, §7의 값과 이유, §10과 줄 번호만 고침 — 그림을 푸는 양에 상한을 둠). 같은 날 앞서 (§5-3의 받기 규칙만 고침 — 응답을 받은 뒤 주소를 다시 검증함). 2026-12-29 (`PostRepository.kt` 줄 번호만 고침). 같은 날 앞서 (글을 지우는 순서가 `PostDeleteFlow.kt`로 옮겨진 것에 맞춰 §8 표와 줄 번호를 고침). 같은 날 앞서 (`PostWriteProcessor.kt`·`PostService.kt`·`PostRepository.kt` 줄 번호만 고침). 같은 날 앞서 (줄 번호만 고침). 2026-12-27 (받는 시간 한도가 넘어간 주소까지 합친 값이 된 것에 맞춰 상수 표, §10, §11과 줄 번호만 고침). 2026-12-26 (§1 그림, §5-1, §5-3만 고침 — 유튜브 그림은 사본을 만들지 않음. 줄 번호도 맞춤). 2026-12-24 (줄 번호만 고침). 2026-12-23 (`PostRepository.kt`·`PostWriteProcessor.kt`·`PostDTO.kt` 줄 번호만 고침). 2026-12-21 (받는 함수의 이름 `onPostOGImageChanged`와 `PostDTO.kt` 줄 번호만 고침). 2026-12-20 (`application.yml`·`UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-12-19 (`PostService.kt` 줄 번호만 고침). 2026-12-17 (`PostService.kt`·`UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-12-16 (흐름 그림의 클래스 이름과 `PostWriteProcessor.kt`·`PostService.kt`·`PostRepository.kt` 줄 번호만 고침). 2026-12-15 (§10 본문 미리 읽기 설명과 §8의 `UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-11-26 (원본보다 작을 때만 사본을 두는 규칙, 2026-11-25 운영 소급 결과)
 
 ## 1. 쉬운 설명
 
@@ -110,8 +110,11 @@ flowchart TD
   내부 주소를 가리키는 우회를 막는다. 응답을 받은 뒤에도 같은 주소를 다시 검증해, 그사이 DNS가 바뀌어 내부 주소에 접속했으면 버린다.
   본문은 8MB+1바이트까지만 읽고 8MB를 넘으면 버린다. 2xx이고 `Content-Type`이 `image/`로 시작할 때만 다음으로 간다.
 - **읽기**(`OGThumbnailResizer`): 머리(헤더)의 가로×세로로 픽셀 수를 먼저 보고 5천만을 넘으면 풀지 않는다(작은 파일이 거대한
-  그림으로 풀리는 압축 폭탄 방어). WBMP 읽기는 건너뛴다 — 머리가 0 두 바이트와 크기뿐이라 0으로 시작하는 아무 바이트나 WBMP로
-  받아들인다(§10). JDK ImageIO에는 WebP 읽기가 없어 WebP는 사본을 만들지 않는다.
+  그림으로 풀리는 압축 폭탄 방어). 푸는 시간이 파일 구성에 따라 늘지 않게 읽는 방법도 좁힌다(2026-12-31).
+  - JPEG·PNG·GIF만 받는다. TIFF·BMP·WBMP는 JDK가 읽을 수 있어도 받지 않는다. WebP는 JDK ImageIO에 읽기가 없어 사본을 만들지 않는다.
+  - 글자 정보(메타데이터)는 풀지 않는다. 사본에 쓰지 않는다.
+  - 점점 또렷해지는 JPEG(progressive)는 앞 20겹(scan)까지만 푼다. 표준 도구는 10겹 안팎으로 만들어 보통 그림은 그대로이고, 넘는
+    파일은 실패하지 않고 조금 덜 또렷하게 나온다. 시간으로 멈추는 방법은 쓰지 않았다(§10).
 - **크기**: 배율 `min(1, max(960/가로, 540/세로))`. 카드가 16:9 가운데를 잘라 그리므로 960×540을 덮는 가장 작은 크기이고, 작은 원본은
   키우지 않는다. 절반씩 여러 번 줄여 한 번에 크게 줄일 때의 계단 현상을 줄인다.
 - **형식**: 실제로 투명한 픽셀이 하나라도 있으면 PNG, 아니면 JPEG 품질 0.8. 원본 형식과 상관없이 늘 다시 인코딩한다. GIF는 첫 장면만 쓴다.
@@ -170,9 +173,11 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
 
 | 값 | 실제 위치 |
 | --- | --- |
-| 덮을 크기 960×540 | `OGThumbnailResizer.kt:30-31`(`TARGET_WIDTH`·`TARGET_HEIGHT`) |
-| 픽셀 수 상한 5천만 | `OGThumbnailResizer.kt:34`(`MAX_PIXELS`) |
-| JPEG 품질 0.8 | `OGThumbnailResizer.kt:36`(`JPEG_QUALITY`) |
+| 덮을 크기 960×540 | `OGThumbnailResizer.kt:32-33`(`TARGET_WIDTH`·`TARGET_HEIGHT`) |
+| 픽셀 수 상한 5천만 | `OGThumbnailResizer.kt:36`(`MAX_PIXELS`) |
+| 받는 형식 JPEG·PNG·GIF | `OGThumbnailResizer.kt:39`(`READABLE_FORMATS`) |
+| JPEG를 푸는 겹 수 상한 20 | `OGThumbnailResizer.kt:42`(`MAX_JPEG_SCANS`) |
+| JPEG 품질 0.8 | `OGThumbnailResizer.kt:44`(`JPEG_QUALITY`) |
 | 원본 상한 8MB | `OGThumbnailService.kt:48`(`MAX_SOURCE_BYTES`) |
 | 원본 받기 한도 10초(넘어간 주소와 본문까지 합친 시간 §10) | `OGThumbnailService.kt:51`(`FETCH_TIMEOUT_MILLIS`) |
 | 사본 캐시 헤더 `public, max-age=31536000, immutable` | `OGThumbnailService.kt:54`(`CACHE_CONTROL`) |
@@ -189,7 +194,7 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
 | `url-rejected` | 주소 검증 실패(내부 주소로 가는 리다이렉트 포함) |
 | `timeout` · `fetch-error` · `redirect-error` | 받기 시간 초과 · 그 밖의 입출력 오류 · 리다이렉트가 너무 많거나 `Location` 없음 |
 | `status-<코드>` · `not-image` · `too-large` | 2xx 아님 · `image/*` 아님 · 8MB 초과 |
-| `unsupported-format` · `too-many-pixels` · `decode-failed` | 읽을 수 없는 형식(WebP 등) · 픽셀 상한 초과 · 풀다 실패 |
+| `unsupported-format` · `too-many-pixels` · `decode-failed` | 받지 않는 형식(JPEG·PNG·GIF가 아님) · 픽셀 상한 초과 · 풀다 실패 |
 | `not-smaller` | 줄인 결과가 받은 원본보다 작지 않다. 같은 이름의 사본을 지운다(§5-3) |
 | `post-changed` | 저장 직전에 원본 주소가 바뀌었거나 글이 지워졌다(§5-2) |
 | `exception-<이름>` | 소급 중 예외(저장소 오류 등), 소급 요약에만 나온다 |
@@ -205,7 +210,7 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
 | 잡 처리기 | `domain/post/OGThumbnailJobHandler.kt` | 예 |
 | 받기·줄이기·크기 비교·저장·조건부 UPDATE | `domain/post/OGThumbnailService.kt:84`(`createThumbnail`), `:120`(크기 비교), `:142`(`fetch`) | 예 |
 | 안전 연결(이미지용) | `domain/linkpreview/UrlMetadataExtractor.kt:381`(`safeConnectImage`), `:406`(리다이렉트 검증 루프) | 예 |
-| 줄이기·형식 | `domain/post/OGThumbnailResizer.kt:44`(`resize`) | 예 |
+| 줄이기·형식 | `domain/post/OGThumbnailResizer.kt:52`(`resize`) | 예 |
 | 저장 | `global/storage/ThumbnailStorage.kt`, `infra/aws/S3ThumbnailStorage.kt` | 예 |
 | 조회·갱신 쿼리 | `domain/post/PostRepository.kt:253-261,288-298` | 예 |
 | 소급 | `domain/post/OGThumbnailBackfillService.kt:44`, `OGThumbnailBackfillJobHandler.kt` | 예 |
@@ -264,7 +269,9 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
 - **JPEG 쓰기는 알파 채널을 받지 않는다**: 투명하지 않은 ARGB 그림을 그대로 JPEG로 쓰면 실패하거나 색이 틀어진다. 그래서 형식을 정한
   뒤 늘 RGB(또는 ARGB) 새 그림에 다시 그린다.
 - **WBMP 읽기가 아무 바이트나 받는다**: `00 00 10 10 …`처럼 0으로 시작하는 바이트를 넣으면 ImageIO가 WBMP 읽기를 내준다(로컬 JDK 17로
-  확인). og 이미지가 WBMP일 일은 없어 그 읽기를 건너뛴다.
+  확인). og 이미지가 WBMP일 일은 없어 그 읽기를 건너뛴다. 2026-12-31부터는 받는 형식을 JPEG·PNG·GIF로 정해 함께 걸러진다.
+- **JPEG를 푸는 중에는 멈춤 신호가 듣지 않는다**: `ImageReader.abort()`를 다른 스레드에서 불러도, 진행 알림 안에서 불러도 끝까지 풀었다(로컬
+  JDK 17.0.14, 2026-12-31). 그래서 시간으로 멈추지 않고 `ImageReadParam.setSourceProgressivePasses`로 푸는 양을 정했다.
 
 ## 11. 남은 것
 
