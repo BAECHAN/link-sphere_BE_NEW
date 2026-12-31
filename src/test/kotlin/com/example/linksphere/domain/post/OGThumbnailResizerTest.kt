@@ -1,6 +1,7 @@
 package com.example.linksphere.domain.post
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTimeoutPreemptively
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.awt.Color
@@ -8,8 +9,12 @@ import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
+import java.time.Duration
 import java.util.zip.CRC32
+import javax.imageio.IIOImage
 import javax.imageio.ImageIO
+import javax.imageio.ImageWriteParam
+import javax.imageio.stream.MemoryCacheImageOutputStream
 
 // 피드 카드용 사본의 크기·형식 규칙(docs/plans/2026-11-25-og-thumbnail.md "크기 규칙"·"형식"·"받기 상한")을 네트워크 없이 본다
 class OGThumbnailResizerTest {
@@ -105,6 +110,53 @@ class OGThumbnailResizerTest {
         assertEquals(960 to 540, decodedSize(result.bytes))
     }
 
+    // JDK는 읽을 수 있지만 웹의 대표 그림으로 거의 쓰이지 않는 형식이다
+    @Test
+    fun `JPEG·PNG·GIF가 아니면 JDK가 읽을 수 있어도 사본을 만들지 않는다`() {
+        listOf("tiff", "bmp").forEach { format ->
+            val result = OGThumbnailResizer.resize(encode(opaque(1200, 630), format))
+
+            assertEquals(OGThumbnailResizer.Rejected("unsupported-format"), result, format)
+        }
+    }
+
+    // 사본에는 그림만 쓴다. 글자 정보를 풀었다면 압축이 깨져 있어 읽기 실패가 났을 것이다
+    @Test
+    fun `PNG에 붙은 글자 정보는 풀지 않는다`() {
+        val png = encode(opaque(1200, 630), "png")
+        val brokenText = ByteArrayOutputStream()
+            .also { writeChunk(DataOutputStream(it), "zTXt", "Comment".toByteArray() + ByteArray(2) + "not-zlib".toByteArray()) }
+            .toByteArray()
+        val withText = png.copyOfRange(0, PNG_HEADER_BYTES) + brokenText + png.copyOfRange(PNG_HEADER_BYTES, png.size)
+
+        val result = OGThumbnailResizer.resize(withText) as OGThumbnailResizer.Resized
+
+        assertEquals(1029 to 540, decodedSize(result.bytes))
+    }
+
+    @Test
+    fun `점점 또렷해지는 JPEG도 줄인다`() {
+        val result = OGThumbnailResizer.resize(progressiveJpeg(opaque(1920, 1080))) as OGThumbnailResizer.Resized
+
+        assertEquals(960 to 540, decodedSize(result.bytes))
+    }
+
+    // 고친 코드로는 1초 안팎이다. 10초는 느린 CI를 넉넉히 본 값이다
+    @Test
+    fun `JPEG를 이루는 겹이 아무리 많아도 정해진 만큼만 푼다`() {
+        val jpeg = progressiveJpeg(opaque(5000, 5000))
+        val lastScan = jpeg.copyOfRange(lastScanStart(jpeg), jpeg.size - 2)
+        val source = ByteArrayOutputStream().apply {
+            write(jpeg, 0, jpeg.size - 2)
+            repeat(3000) { write(lastScan) }
+            write(jpeg, jpeg.size - 2, 2)
+        }.toByteArray()
+
+        val result = assertTimeoutPreemptively<OGThumbnailResizer.Result>(Duration.ofSeconds(10)) { OGThumbnailResizer.resize(source) }
+
+        assertEquals(960 to 960, decodedSize((result as OGThumbnailResizer.Resized).bytes))
+    }
+
     private fun opaque(width: Int, height: Int, type: Int = BufferedImage.TYPE_INT_RGB): BufferedImage {
         val image = BufferedImage(width, height, type)
         val graphics = image.createGraphics()
@@ -117,6 +169,22 @@ class OGThumbnailResizerTest {
     }
 
     private fun encode(image: BufferedImage, format: String): ByteArray = ByteArrayOutputStream().also { ImageIO.write(image, format, it) }.toByteArray()
+
+    private fun progressiveJpeg(image: BufferedImage): ByteArray {
+        val bytes = ByteArrayOutputStream()
+        val writer = ImageIO.getImageWritersByFormatName("jpeg").next()
+
+        MemoryCacheImageOutputStream(bytes).use { output ->
+            writer.output = output
+            writer.write(null, IIOImage(image, null, null), writer.defaultWriteParam.apply { progressiveMode = ImageWriteParam.MODE_DEFAULT })
+        }
+        writer.dispose()
+
+        return bytes.toByteArray()
+    }
+
+    // 겹은 FF DA로 시작한다
+    private fun lastScanStart(jpeg: ByteArray): Int = (jpeg.size - 2 downTo 0).first { jpeg[it] == 0xFF.toByte() && jpeg[it + 1] == 0xDA.toByte() }
 
     private fun decodedSize(bytes: ByteArray): Pair<Int, Int> {
         val decoded = ImageIO.read(ByteArrayInputStream(bytes))
@@ -146,5 +214,10 @@ class OGThumbnailResizerTest {
         data.write(typeBytes)
         data.write(body)
         data.writeInt(CRC32().apply { update(typeBytes + body) }.value.toInt())
+    }
+
+    private companion object {
+        // PNG 서명 8바이트 + IHDR 25바이트
+        const val PNG_HEADER_BYTES = 33
     }
 }

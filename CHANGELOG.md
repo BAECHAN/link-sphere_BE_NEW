@@ -564,6 +564,17 @@
 
 ### Security
 
+- `post` 대표 그림의 사본을 만들 때 그림을 푸는 양에 상한을 둠
+  <details><summary>배경·구현</summary>
+
+  글의 대표 그림으로 피드용 사본을 만들 때 파일 크기, 픽셀 수, 받는 시간에는 한도가 있었지만 그림을 푸는 시간은 파일 구성에 따라 늘 수 있었다.
+  JPEG·PNG·GIF만 받고, 글자 정보(메타데이터)는 건너뛰고, 점점 또렷해지는 JPEG는 앞 20겹까지만 푼다. 표준 도구는 10겹 안팎으로 만들어 보통 그림의
+  사본은 그대로다. TIFF와 BMP는 이제 사본 없이 원본 주소를 그린다. API 응답과 다른 한도는 그대로이고 이미 만든 사본은 다시 만들지 않는다. 계획은
+  `docs/plans/2026-12-31-og-image-decode-limit.md`. (`OGThumbnailResizer.kt`, `OGThumbnailResizerTest.kt`, `docs/OG-THUMBNAIL.md`,
+  [PR #371](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/371))
+
+  </details>
+
 - `linkpreview` 링크를 읽은 뒤 주소를 한 번 더 검사해 내부 주소였으면 버림
   <details><summary>배경·구현</summary>
 
