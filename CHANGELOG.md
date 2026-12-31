@@ -576,6 +576,17 @@
 
 ### Security
 
+- `config` 서버 상태를 보는 주소는 헬스 체크만 로그인 없이 열림
+  <details><summary>배경·구현</summary>
+
+  Actuator는 헬스 체크만 쓰는데, 쓰지 않는 안내 목록(`/actuator`)이 기본값으로 켜져 응답에 서버 쪽 주소가 실렸고 접근 규칙은 `/actuator/**` 전체를
+  열어 두었다. 안내 목록을 끄고 접근 규칙을 `/actuator/health`로 좁혔다. 나중에 다른 기능을 켜도 로그인 없이 열리지 않는다. 헬스 체크의 주소와 응답,
+  업타임 검사와 워밍 핑은 그대로다. 계획은 `docs/plans/2026-12-31-actuator-health-only.md`. (`application.yml`, `SecurityConfig.kt`,
+  `ActuatorExposureTest.kt`(신규), `scripts/serving-path-experiment/requests.json`, `docs/BE-ARCHITECTURE.md` §5,
+  [PR #376](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/376))
+
+  </details>
+
 - `notification` 볼 수 없게 된 글의 알림을 요약과 푸시에서도 뺌
   <details><summary>배경·구현</summary>
 
