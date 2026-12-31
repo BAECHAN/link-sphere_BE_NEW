@@ -1,5 +1,6 @@
 package com.example.linksphere.domain.linkpreview
 
+import com.example.linksphere.global.exception.InvalidUrlException
 import com.example.linksphere.infra.youtube.YoutubeVideoClient
 import com.example.linksphere.infra.youtube.dto.YoutubeSnippet
 import com.sun.net.httpserver.HttpServer
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
+import org.mockito.Mockito.doNothing
 import org.mockito.Mockito.doReturn
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.spy
@@ -19,6 +21,7 @@ import tools.jackson.databind.ObjectMapper
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.SocketTimeoutException
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -135,6 +138,50 @@ class SafeConnectTest {
 
         assertEquals("image/jpeg", response.contentType())
         assertEquals(1001, response.bodyAsBytes().size)
+    }
+
+    // 접속할 때 이름을 다시 IP로 바꾸므로, 검사한 주소와 접속한 주소가 다를 수 있다
+    @Test
+    fun `접속한 뒤 다시 검사해 내부 주소면 읽은 응답을 돌려주지 않는다`() {
+        val requests = AtomicInteger()
+        val url =
+            startServer {
+                requests.incrementAndGet()
+                it.respondHtml(200, "<html><body>내부 내용</body></html>")
+            }
+
+        val page = assertThrows(InvalidUrlException::class.java) { extractorRejectingAfterConnect(url).safeConnect(url) }
+        val image =
+            assertThrows(InvalidUrlException::class.java) {
+                extractorRejectingAfterConnect(url).safeConnectImage(url, maxBodyBytes = 1024, timeoutMillis = 5000)
+            }
+
+        assertEquals(InvalidUrlException.URL_NOT_ALLOWED, page.code)
+        assertEquals(InvalidUrlException.URL_NOT_ALLOWED, image.code)
+        assertEquals(2, requests.get())
+    }
+
+    @Test
+    fun `접속한 뒤의 검사에서 거부되면 응답이 가리킨 다음 주소로 접속하지 않는다`() {
+        val paths = CopyOnWriteArrayList<String>()
+        val url =
+            startServer {
+                paths.add(it.requestURI.path)
+                it.responseHeaders.add("Location", "/next")
+                it.sendResponseHeaders(302, -1)
+                it.close()
+            }
+
+        assertThrows(InvalidUrlException::class.java) { extractorRejectingAfterConnect("$url/first").safeConnect("$url/first") }
+
+        assertEquals(listOf("/first"), paths)
+    }
+
+    private fun extractorRejectingAfterConnect(url: String): UrlMetadataExtractor {
+        val validator = mock(SafeUrlValidator::class.java)
+        doNothing().doThrow(InvalidUrlException(InvalidUrlException.URL_NOT_ALLOWED, "private")).`when`(validator).validate(url)
+
+        return UrlMetadataExtractor(ObjectMapper(), validator, mock(YoutubeVideoClient::class.java))
     }
 
     // readFailed가 켜진 결과는 캐시되지 않아 등록할 때 다시 읽는다(LinkPreviewService.get)

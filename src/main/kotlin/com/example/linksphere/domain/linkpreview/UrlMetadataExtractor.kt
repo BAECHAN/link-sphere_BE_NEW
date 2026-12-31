@@ -399,9 +399,9 @@ class UrlMetadataExtractor(
     }
 
     /**
-     * Jsoup의 자동 리다이렉트를 끄고([execute]가 `followRedirects(false)`로 요청한다) 직접 따라가면서, 매 홉마다 SafeUrlValidator로
-     * 재검증한다. [rewrite]는 매 홉(최초 요청 포함)의 주소를 검증 전에 바꾼다. [totalTimeoutMillis]는 모든 홉을 합친 한도이고,
-     * [execute]는 그중 남은 시간을 받는다. 주소를 IP로 바꾸는 시간(validate)도 세지만 도중에 끊지는 못한다.
+     * Jsoup의 자동 리다이렉트를 끄고([execute]가 `followRedirects(false)`로 요청한다) 직접 따라가면서, 매 홉마다 접속하기 전과 응답을
+     * 받은 뒤에 SafeUrlValidator로 검증한다. [rewrite]는 매 홉(최초 요청 포함)의 주소를 검증 전에 바꾼다. [totalTimeoutMillis]는 모든
+     * 홉을 합친 한도이고, [execute]는 그중 남은 시간을 받는다. 주소를 IP로 바꾸는 시간(validate)도 세지만 도중에 끊지는 못한다.
      */
     private inline fun followValidatedRedirects(
         url: String,
@@ -423,6 +423,10 @@ class UrlMetadataExtractor(
             }
 
             val response = execute(currentUrl, remainingMillis)
+
+            // 접속할 때 이름을 다시 IP로 바꾸므로, 그사이 DNS가 바뀌면 위에서 검사한 주소와 다른 곳에 접속한다. JVM이 접속에 쓴 답을
+            // 30초 기억해 여기서는 그 주소를 검사한다. networkaddress.cache.ttl을 합친 한도(10초) 아래로 줄이면 성립하지 않는다
+            safeUrlValidator.validate(currentUrl)
 
             if (response.statusCode() !in 300..399) return response
 

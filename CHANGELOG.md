@@ -564,6 +564,18 @@
 
 ### Security
 
+- `linkpreview` 링크를 읽은 뒤 주소를 한 번 더 검사해 내부 주소였으면 버림
+  <details><summary>배경·구현</summary>
+
+  서버가 남의 사이트를 대신 읽기 전에 이름을 IP로 바꿔 내부 주소인지 검사하는데, 접속할 때 이름을 다시 IP로 바꿔 그사이 DNS가 바뀌면 다른 곳에
+  접속할 수 있었다. 응답을 받은 직후 같은 검사를 한 번 더 하고, 내부 주소였으면 읽은 내용을 버리고 지금처럼 `URL_NOT_ALLOWED`로 실패한다. 링크
+  미리보기, 피드 읽기와 찾기, 그림 사본이 모두 이 코드를 지난다. API 응답과 시간 한도는 그대로다. 요청이 나가는 것 자체는 막지 않으며, 남은 것은
+  `docs/BE-ARCHITECTURE.md` "남은 것"에 있다. 계획은 `docs/plans/2026-12-31-preview-address-recheck.md`.
+  (`UrlMetadataExtractor.followValidatedRedirects`, `SafeConnectTest.kt`, `docs/OG-THUMBNAIL.md`,
+  [PR #370](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/370))
+
+  </details>
+
 - `upload` 이미지를 올릴 주소 하나로 한 번만 올릴 수 있음
   <details><summary>배경·구현</summary>
 
