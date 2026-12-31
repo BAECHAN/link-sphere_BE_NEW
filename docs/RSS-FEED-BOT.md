@@ -8,7 +8,7 @@
 > **읽고 나면**: 이 문서만 보고 피드 소스를 추가/제거하거나, 수집 주기·건수를 조정하거나,
 > 버그를 재현·수정할 수 있다 (§9 참고).
 >
-> **마지막 검토**: 2026-12-27(3장의 접속 설정과 설정값 표에 출처와 원문을 읽는 시간 한도만 더함). 같은 날 앞서(설정값 표에 제목·설명·그림 주소의 길이 상한만 더함). 2026-12-26(12장의 유튜브 30일 규정 항목만 고침 — 새로 확인하는 잡이 생김). 2026-12-24(6장의 칸 설명과 9.1장의 `GET /admin/feed` 설명에 등록한 시각만 더함). 같은 날(관리자 API로 출처와 관심사를 고칠 수 있게 된 것에 맞춰 6·8·9장을 고치고, 실패한 시각을 남기게 돼 6장의 칸 설명을 고침 — [계획](./plans/2026-12-24-bot-management.md)). 2026-12-23(봇 3명, 유튜브 채널, AI로 고르기에 맞춰 1·3·4·5·6·8·9·12·13장을 고침 — [계획](./plans/2026-12-23-interest-bots.md)). 2026-12-21(Stage B 그림의 함수 이름만 고침 — `processFeedItemAll`로 바뀜). 2026-12-17(Stage B 그림과 먼저 읽는 이유만 고침 — 읽은 원문을 캐시 대신 직접 넘김). 2026-12-16(봇이 원문을 먼저 읽는 단계만 더함: 1장, Stage B 그림과 이유, 코드 표). 2026-11-07(운영 파라미터 표의 실행 주기 변경 방법만 고침). 2026-11-06(룰 변경을 infra PR로 한다는 서술만 고침). 2026-11-05(룰 값을 CDK 코드가 기록한다는 서술만 고침). 2026-09-29 (EventBridge 룰이 `account-purge`와 공유되는 사실,
+> **마지막 검토**: 2026-12-31(1장과 9장에 봇의 프로필 사진만 더함). 2026-12-27(3장의 접속 설정과 설정값 표에 출처와 원문을 읽는 시간 한도만 더함). 같은 날 앞서(설정값 표에 제목·설명·그림 주소의 길이 상한만 더함). 2026-12-26(12장의 유튜브 30일 규정 항목만 고침 — 새로 확인하는 잡이 생김). 2026-12-24(6장의 칸 설명과 9.1장의 `GET /admin/feed` 설명에 등록한 시각만 더함). 같은 날(관리자 API로 출처와 관심사를 고칠 수 있게 된 것에 맞춰 6·8·9장을 고치고, 실패한 시각을 남기게 돼 6장의 칸 설명을 고침 — [계획](./plans/2026-12-24-bot-management.md)). 2026-12-23(봇 3명, 유튜브 채널, AI로 고르기에 맞춰 1·3·4·5·6·8·9·12·13장을 고침 — [계획](./plans/2026-12-23-interest-bots.md)). 2026-12-21(Stage B 그림의 함수 이름만 고침 — `processFeedItemAll`로 바뀜). 2026-12-17(Stage B 그림과 먼저 읽는 이유만 고침 — 읽은 원문을 캐시 대신 직접 넘김). 2026-12-16(봇이 원문을 먼저 읽는 단계만 더함: 1장, Stage B 그림과 이유, 코드 표). 2026-11-07(운영 파라미터 표의 실행 주기 변경 방법만 고침). 2026-11-06(룰 변경을 infra PR로 한다는 서술만 고침). 2026-11-05(룰 값을 CDK 코드가 기록한다는 서술만 고침). 2026-09-29 (EventBridge 룰이 `account-purge`와 공유되는 사실,
 > Stage C의 임베딩 생성 단계, 오래된 절 참조 정정 반영)
 
 ## 1. RSS가 뭔가요?
@@ -42,6 +42,9 @@ RSS는 새로운 기술이 아니라, 블로그나 뉴스 사이트가 오래전
 | `링크봇` | 개발·IT 전반 | 기술블로그 피드 9곳(1곳 비활성) |
 | `프론트봇` | 웹 프론트엔드, 브라우저, UI·UX 디자인 | 피드 4곳, 유튜브 채널 4곳 |
 | `일상봇` | 디자인, 여행, 강연, 문화, 음악 | 피드 5곳, 유튜브 채널 6곳 |
+
+프로필 사진은 링크봇의 로봇 얼굴을 빛의 색만 바꿔 만들었다(링크봇 하늘색, 프론트봇 보라색, 일상봇 주황색). 파일은 회원이 올린 사진과
+달리 FE 저장소의 `public/bots/`에 있고, 회원의 사진 주소(`members.image`)가 그 파일을 가리킨다(`V41`).
 
 봇이 하는 일은 단순하다:
 
@@ -356,7 +359,7 @@ PR을 올린다. 병합하면 시험 단계를 거쳐 운영에 적용된다. `a
 | 로컬 E2E 실행 도구 | `tools/FeedCrawlRunner.kt` |
 | AI 요약 백필(로컬 1회성) | `tools/PostAIBackfillRunner.kt` — 대상 조건·원인은 [AI-ASYNC-PROCESSING.md](./AI-ASYNC-PROCESSING.md) 5.4절 참고 |
 | 테스트 | `src/test/kotlin/.../domain/feed/` — `FeedCrawlServiceTest`·`FeedItemProcessorTest`·`FeedItemTransactionIntegrationTest`·`FeedParserTest`·`FeedUrlNormalizerTest`·`FeedBotMigrationIntegrationTest`·`FeedCrawlResultIntegrationTest`, 관리자 API는 `FeedDetectorTest`·`FeedAdminIntegrationTest`·`FeedAdminSecurityTest`. 고르기와 유튜브 요청은 `GeminiClientHttpTest`·`YoutubeVideoClientHttpTest` |
-| 스키마·시딩 | `src/main/resources/sql/create_feed_sources.sql`(최초), `src/main/resources/db/migration/V12`·`V13`(봇 3명과 새 출처), `V19`(관리자 기록의 종류와 `source_id` 색인), `V20`(실패한 시각) |
+| 스키마·시딩 | `src/main/resources/sql/create_feed_sources.sql`(최초), `src/main/resources/db/migration/V12`·`V13`(봇 3명과 새 출처), `V19`(관리자 기록의 종류와 `source_id` 색인), `V20`(실패한 시각), `V41`(봇의 프로필 사진) |
 
 전체 파일 트리는 [`README.md`](../README.md)의 `domain/feed/` 절 참고 — 여기서는
 중복하지 않는다.
@@ -368,6 +371,7 @@ PR을 올린다. 병합하면 시험 단계를 거쳐 운영에 적용된다. `a
 | 피드 소스 추가·수정·일시중단·삭제 | 관리자 API(아래). 관리자 사이트의 "봇 관리" 화면용이고, 화면은 이 API가 배포된 뒤에 나간다 — **재배포 불필요** |
 | 봇의 관심사 변경 | 같은 관리자 API — **재배포 불필요** |
 | 봇 새로 만들기 | 회원 계정이 필요해 번호 붙은 SQL로만 한다(`V12` 참고) |
+| 봇의 프로필 사진 변경 | FE `public/bots/`에 새 이름으로 파일을 넣어 먼저 배포하고, 번호 붙은 SQL로 주소를 바꾼다(`V41` 참고). 같은 이름으로 덮으면 브라우저에 옛 사진이 남을 수 있다 |
 | 실행 시각 변경 | `link-sphere-infra`의 `FeedCrawlRule` 일정을 고쳐 PR |
 | 수집 건수 조정 | `FeedCrawlService`의 companion object 상수(§8 표) 수정 — 재배포 필요 |
 | 특정 글 재수집 강제 | `feed_items`에서 해당 `normalized_url` 행을 DELETE — 다음 실행 때 새 후보로 다시 잡힌다 |

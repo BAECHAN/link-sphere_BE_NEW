@@ -13,8 +13,8 @@ import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import org.testcontainers.postgresql.PostgreSQLContainer
 
-// V12·V13은 링크봇이 있는 운영 DB에서만 행을 넣는다. 다른 통합 테스트의 DB는 비어 있어 그 부분이 실행되지 않으므로, 같은 컨테이너에
-// DB를 하나 더 만들어 운영처럼 링크봇과 출처를 넣은 뒤 두 파일을 실행한다.
+// V12·V13은 링크봇이 있는 운영 DB에서만 행을 넣고, V41은 봇의 프로필 사진을 바꾼다. 다른 통합 테스트의 DB는 비어 있어 그 부분이 실행되지 않으므로, 같은 컨테이너에
+// DB를 하나 더 만들어 운영처럼 링크봇과 출처를 넣은 뒤 실행한다.
 @PostgresIntegrationTest
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class FeedBotMigrationIntegrationTest {
@@ -57,6 +57,33 @@ class FeedBotMigrationIntegrationTest {
         assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM feed_sources", Int::class.java))
         assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM feed_bots", Int::class.java))
         assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM members WHERE nickname IN ('프론트봇', '일상봇')", Int::class.java))
+    }
+
+    @Test
+    fun `봇의 프로필 사진만 바꾸고 이름이 같은 사람의 사진은 그대로 둔다`() {
+        val production = emptyDatabase("feed_bot_image_migration")
+        migrate(production, "40")
+        listOf(Triple("링크봇", true, "https://example.com/old.png"), Triple("프론트봇", true, null), Triple("일상봇", false, "https://example.com/human.png"))
+            .forEach { (nickname, isBot, image) ->
+                production.update(
+                    "INSERT INTO members (id, email, password, nickname, is_bot, image) VALUES (gen_random_uuid(), ?, '!', ?, ?, ?)",
+                    "$nickname@example.com",
+                    nickname,
+                    isBot,
+                    image,
+                )
+            }
+
+        migrate(production, "41")
+
+        assertEquals(
+            setOf(
+                "링크봇:https://linksphere.click/bots/linkbot.webp",
+                "프론트봇:https://linksphere.click/bots/frontbot.webp",
+                "일상봇:https://example.com/human.png",
+            ),
+            production.queryForList<String>("SELECT nickname || ':' || image FROM members").toSet(),
+        )
     }
 
     private fun emptyDatabase(name: String): JdbcTemplate {
