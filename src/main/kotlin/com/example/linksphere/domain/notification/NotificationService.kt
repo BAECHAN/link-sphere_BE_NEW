@@ -143,14 +143,19 @@ class NotificationService(
         )
     }
 
-    /** 볼 수 없게 된 글의 알림은 목록에서처럼 세지 않는다 - 세면 알림함을 열어도 사라지지 않는 숫자가 된다. */
+    /**
+     * 볼 수 없게 된 글의 알림은 목록에서처럼 세지도 싣지도 않는다 - 세면 알림함을 열어도 사라지지 않는 숫자가 되고, 실으면 그 글에 새 댓글이
+     * 달린 것이 드러난다.
+     */
     fun getSummary(userId: UUID): NotificationSummaryResponse {
         val unseen = notificationRepository.countUnseenByPost(userId)
-        val visiblePostIds = postLookupService.findVisibleTitles(unseen.mapNotNull { it.postId }, userId).keys
+        val unread = notificationRepository.findUnreadComments(userId, Limit.of(MAX_UNREAD))
+        val postIds = (unseen.mapNotNull { it.postId } + unread.map { it.postId }).distinct()
+        val visiblePostIds = postLookupService.findVisibleTitles(postIds, userId).keys
 
         return NotificationSummaryResponse(
             unseenCount = unseen.filter { it.postId == null || it.postId in visiblePostIds }.sumOf { it.count }.toInt(),
-            unread = notificationRepository.findUnreadComments(userId, Limit.of(MAX_UNREAD)).map { UnreadNotification(it.id, it.postId, it.commentId) },
+            unread = unread.filter { it.postId in visiblePostIds }.map { UnreadNotification(it.id, it.postId, it.commentId) },
         )
     }
 

@@ -564,6 +564,18 @@
 
 ### Security
 
+- `notification` 볼 수 없게 된 글의 알림을 요약과 푸시에서도 뺌
+  <details><summary>배경·구현</summary>
+
+  댓글을 단 글이 나중에 비공개로 바뀌거나 숨겨지면 그 글의 알림은 알림 목록과 종의 숫자에서 빠진다. 알림 요약의 안 읽은 목록(`unread`)과 답글 푸시는
+  받는 사람이 그 글을 볼 수 있는지 보지 않아, 글쓴이가 답글을 달면 눌러도 열리지 않는 푸시가 갔다. 둘 다 볼 수 있는 글일 때만 내보낸다. 저장한 알림은
+  남아 글을 다시 공개하면 알림함에 나타나고, 그때 푸시를 뒤늦게 보내지는 않는다. 볼 수 있는 글의 알림과 응답 형태는 그대로다. 계획은
+  `docs/plans/2026-12-31-hidden-post-notifications.md`. (`NotificationService.getSummary`, `CommentPostProcessService.kt`,
+  `NotificationController.kt`의 API 설명, `NotificationIntegrationTest.kt`, `HiddenPostVisibilityIntegrationTest.kt`, `CommentPostProcessServiceTest.kt`,
+  `docs/BE-ARCHITECTURE.md` §7-10, [PR #374](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/374))
+
+  </details>
+
 - `post` 남의 비공개 글은 수정과 삭제에서도 없는 글로 답함
   <details><summary>배경·구현</summary>
 

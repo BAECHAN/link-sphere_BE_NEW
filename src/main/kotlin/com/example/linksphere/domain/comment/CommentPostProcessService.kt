@@ -72,6 +72,12 @@ class CommentPostProcessService(
         } else {
             // 내 댓글에 타인이 답글을 달면 알림
             val parent = commentRepository.findByIdOrNull(parentId) ?: return
+
+            // 댓글을 쓴 뒤 글이 비공개로 바뀌거나 숨겨졌을 수 있다. 볼 수 없는 글이면 알리지 않는다 - 눌러도 열리지 않고, 새 답글이 달린 것도 드러난다
+            if (postLookupService.filterViewerIds(comment.postId, listOf(parent.userId)).isEmpty()) {
+                return
+            }
+
             fcmNotificationService.sendReplyNotification(
                 parentCommentAuthorId = parent.userId,
                 postId = comment.postId,
