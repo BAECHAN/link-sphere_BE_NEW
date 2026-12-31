@@ -386,6 +386,16 @@
 
 ### Fixed
 
+- `post` 유튜브의 옛 제목이 남아 있던 글 7건을 지금 제목으로 맞춤
+  <details><summary>배경·구현</summary>
+
+  받은 제목의 기록이 없던 글은 첫 확인(2026-12-30) 때 지금 유튜브 제목과 다르면 직접 쓴 제목으로 보고 두었다. 그 가운데 7건은 올린 뒤에 유튜브에서
+  바뀐 제목으로 보였고, 그대로 두면 앞으로도 저절로 바뀌지 않는다. 고른 글만 번호 SQL로 맞춰, 다음 확인부터 새 제목을 따라가게 한다.
+  (`V40__sync_old_video_titles.sql`, `docs/YOUTUBE-DATA.md` §5-2, #356 보완,
+  [PR #367](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/367))
+
+  </details>
+
 - `auth` 인터넷 주소로 횟수를 셀 때 IPv6은 앞 64비트로 묶음
   <details><summary>배경·구현</summary>
 
@@ -680,6 +690,8 @@
 
 ### Migration
 
+- DB: `db/migration/V40__sync_old_video_titles.sql`. 병합하면 배포가 승인을 기다린다. 공개 글 7건의 제목을 마지막으로 받은 유튜브 제목으로 바꾼다.
+  표 구조와 코드는 그대로라 FE 의존이 없고 옛 코드도 그대로 동작한다. 바꾸기 전 제목은 백업에만 남는다.
 - DB: `db/migration/V37__extend_notifications.sql`, `V38__add_appeal_to_content_hides.sql`, `V39__allow_appeal_actions.sql`. 병합하면 배포가 승인을
   기다린다. `notifications`에 열 두 개를 더하고 글과 댓글의 id를 비울 수 있게 하고, `content_hides`에 이의와 답을 적을 열 네 개를 더하고,
   `admin_actions`가 받는 값을 넓힌다. 표를 하나씩 잠깐 잠그고, 5초 안에 못 잠그면 실패로 끝난다. 실패한 파일은 통째로 취소되고 앞 파일은 남으니 다시
