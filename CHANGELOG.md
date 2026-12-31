@@ -555,6 +555,17 @@
 
 ### Security
 
+- `upload` 이미지를 올릴 주소 하나로 한 번만 올릴 수 있음
+  <details><summary>배경·구현</summary>
+
+  업로드 한도(회원당 1분 10장, 한 시간 30장)는 주소를 줄 때 세는데, 주소는 10분 동안 여러 번 쓸 수 있어 한도와 실제로 올린 횟수가 달라질 수
+  있었다. 주소의 서명에 "같은 이름이 없을 때만 저장"(`If-None-Match: *`)을 넣어, 두 번째부터는 S3가 412로 거절한다. 거절되면 검사 함수도 돌지
+  않는다. 올리는 쪽은 이 헤더를 함께 보내야 하고 빠뜨리면 403이다. API 응답, 한도, 주소의 10분 만료는 그대로다. 계획은
+  `docs/plans/2026-12-29-single-use-upload-url.md`. (`S3ImageStorage.createUploadUrl`, `ImageUploadController.kt`, `ImageUploadIntegrationTest.kt`,
+  `docs/DEPLOY.md` 15장, [PR #368](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/368))
+
+  </details>
+
 - `comment` 글 하나의 댓글, 회원당 폴더 수, 북마크함 검색에 한도를 둠
   <details><summary>배경·구현</summary>
 
@@ -692,6 +703,8 @@
 
 - DB: `db/migration/V40__sync_old_video_titles.sql`. 병합하면 배포가 승인을 기다린다. 공개 글 7건의 제목을 마지막으로 받은 유튜브 제목으로 바꾼다.
   표 구조와 코드는 그대로라 FE 의존이 없고 옛 코드도 그대로 동작한다. 바꾸기 전 제목은 백업에만 남는다.
+- 배포 순서: infra(업로드 버킷 CORS가 `if-none-match`를 받음) → FE([PR #907](https://github.com/BAECHAN/link-sphere_FE_NEW/pull/907)) → BE([PR #368](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/368)).
+  BE를 먼저 병합하면 이미지 올리기가 모두 403으로 실패한다. FE #907 전의 화면을 열어 둔 탭은 새로고침해야 이미지가 올라간다. 되돌릴 때는 BE 먼저. DB 변경 없음.
 - DB: `db/migration/V37__extend_notifications.sql`, `V38__add_appeal_to_content_hides.sql`, `V39__allow_appeal_actions.sql`. 병합하면 배포가 승인을
   기다린다. `notifications`에 열 두 개를 더하고 글과 댓글의 id를 비울 수 있게 하고, `content_hides`에 이의와 답을 적을 열 네 개를 더하고,
   `admin_actions`가 받는 값을 넓힌다. 표를 하나씩 잠깐 잠그고, 5초 안에 못 잠그면 실패로 끝난다. 실패한 파일은 통째로 취소되고 앞 파일은 남으니 다시

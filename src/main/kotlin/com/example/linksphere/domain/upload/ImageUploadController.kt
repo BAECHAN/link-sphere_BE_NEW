@@ -35,7 +35,8 @@ class ImageUploadController(
 
     @Operation(
         summary = "이미지 업로드 시작",
-        description = "파일을 직접 올릴 주소를 준다(10분 유효). 실패: 400 INVALID_IMAGE · 400 IMAGE_TOO_LARGE · " +
+        description = "파일을 직접 올릴 주소를 준다(10분 유효, 한 번만). 올릴 때 받은 형식의 Content-Type과 If-None-Match: *를 함께 보낸다. " +
+            "실패: 400 INVALID_IMAGE · 400 IMAGE_TOO_LARGE · " +
             "429 UPLOAD_LIMIT_PER_MINUTE(회원당 1분 10장) · 429 UPLOAD_LIMIT_PER_HOUR(회원당 1시간 30장)",
     )
     @PostMapping("/upload/image")

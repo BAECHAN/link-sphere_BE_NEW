@@ -173,6 +173,18 @@ class ImageUploadIntegrationTest {
         assertEquals(200, put(url, png, "image/png"))
     }
 
+    // 한도는 주소를 줄 때 센다. 주소 하나로 여러 번 올릴 수 있으면 한도를 넘겨 올릴 수 있다.
+    @Test
+    fun `받은 주소로는 한 번만 올릴 수 있고 처음 올린 파일이 남는다`() {
+        val upload = service.createUpload(member, ImageUploadRequest("image/png", png.size.toLong()))
+        val other = "other-png".toByteArray()
+
+        assertEquals(403, put(upload.uploadUrl, png, "image/png", ifNoneMatch = null))
+        assertEquals(200, put(upload.uploadUrl, png, "image/png"))
+        assertEquals(412, put(upload.uploadUrl, other, "image/png"))
+        assertArrayEquals(png, s3.getObjectAsBytes { it.bucket(QUARANTINE).key("incoming/${upload.uploadId}") }.asByteArray())
+    }
+
     @Test
     fun `1분에 10장까지 받고 막힌 시도는 한 시간 몫을 쓰지 않는다`() {
         val controller = ImageUploadController(service, RateLimitService(rateLimitRepository))
@@ -234,8 +246,9 @@ class ImageUploadIntegrationTest {
 
     private fun write(key: String, body: String) = s3.putObject({ it.bucket(QUARANTINE).key(key) }, RequestBody.fromString(body))
 
-    private fun put(url: String, body: ByteArray, contentType: String): Int {
-        val request = HttpRequest.newBuilder(URI.create(url)).header("Content-Type", contentType).PUT(HttpRequest.BodyPublishers.ofByteArray(body)).build()
-        return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.discarding()).statusCode()
+    private fun put(url: String, body: ByteArray, contentType: String, ifNoneMatch: String? = "*"): Int {
+        val request = HttpRequest.newBuilder(URI.create(url)).header("Content-Type", contentType).PUT(HttpRequest.BodyPublishers.ofByteArray(body))
+        ifNoneMatch?.let { request.header("If-None-Match", it) }
+        return HttpClient.newHttpClient().send(request.build(), HttpResponse.BodyHandlers.discarding()).statusCode()
     }
 }

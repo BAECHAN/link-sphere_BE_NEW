@@ -93,7 +93,15 @@ class S3ImageStorage internal constructor(
         val startedAt = System.nanoTime()
         val presigner = this.presigner
         val clientReadyAt = System.nanoTime()
-        val put = PutObjectRequest.builder().bucket(quarantine.name).key("incoming/$id").contentType(contentType).contentLength(size).build()
+        val put =
+            PutObjectRequest.builder()
+                .bucket(quarantine.name)
+                .key("incoming/$id")
+                .contentType(contentType)
+                .contentLength(size)
+                // 같은 이름이 없을 때만 저장한다. 업로드 한도는 주소를 줄 때 세므로 주소 하나로 한 번만 올리게 한다
+                .ifNoneMatch("*")
+                .build()
         val request = PutObjectPresignRequest.builder().signatureDuration(UPLOAD_URL_TTL).putObjectRequest(put).build()
         val url = presigner.presignPutObject(request).url().toString()
 
