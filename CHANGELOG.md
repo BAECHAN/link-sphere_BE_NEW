@@ -306,6 +306,18 @@
 
 ### Changed
 
+- `auth` 회원 로그인이 쓰는 동안 이어지고 로그인한 때부터 최대 30일로 바뀜
+  <details><summary>배경·구현</summary>
+
+  매일 써도 로그인한 지 7일이면 로그인이 풀려, 글을 쓰던 중에도 다시 로그인해야 했고 푸시 알림도 함께 끊겼다. 이제 갱신할 때마다 그때부터 다시 7일을
+  가고, 계속 써도 로그인한 때부터 30일이면 끝난다. 7일 동안 쓰지 않으면 끝나는 것은 같다. 이미 로그인한 기기는 다음 갱신부터 늘어나고 로그아웃되지
+  않는다. 남은 로그인을 다른 사람이 계속 쓸 수 있는 기간도 7일에서 30일로 늘어, 회원 사이트에 `POST /auth/logout-all`을 부르는 버튼을 이어서
+  넣는다. 관리자 사이트의 로그인(35분, 최대 8시간), access 1시간, 재사용 탐지, API 응답 형태와 DB 구조는 그대로다. 계획은
+  `docs/plans/2026-12-31-login-extension-and-logout-all.md`. (`SessionSite.kt`, `MemberSessionService.nextRefreshExpiresAt`,
+  [PR #375](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/375))
+
+  </details>
+
 - `feed` 글 올리는 봇 세 명의 프로필 사진을 한 벌로 맞춤
   <details><summary>배경·구현</summary>
 

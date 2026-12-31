@@ -97,9 +97,9 @@ class MemberSessionService(
 
     /**
      * POST /auth/refresh. 제시된 refresh 토큰을 소비하고 같은 회전 계열로 새 토큰 쌍을
-     * 발급한다. refresh_expires_at은 연장하지 않고 원래 로그인 시점 값을 그대로 물려받는다
-     * - 회전해도 세션의 절대 수명(7일)은 늘어나지 않는다. access_expires_at도 그 절대
-     * 수명을 넘지 않도록 상한을 둔다. 관리자 사이트의 로그인은 쓰는 동안 늘어난다(SessionSite.maxLifetime).
+     * 발급한다. refresh_expires_at은 지금부터 다시 SessionSite.refreshValidity만큼 주되 로그인한
+     * 때부터 SessionSite.maxLifetime(절대 수명)을 넘기지 않는다. access_expires_at도
+     * refresh_expires_at을 넘지 않도록 상한을 둔다.
      *
      * consumeRefreshIfActive의 "WHERE revoked_at IS NULL" 조건부 UPDATE로 소비 여부를
      * 원자적으로 확정한다(리포지토리 주석 참고) - 동시에 들어온 두 요청 중 하나만 이길 수
@@ -214,10 +214,9 @@ class MemberSessionService(
     }
 
     private fun nextRefreshExpiresAt(current: TableMemberSession, now: Instant): Instant {
-        val maxLifetime = current.site.maxLifetime ?: return current.refreshExpiresAt
         val startedAt = memberSessionRepository.findFamilyStartedAt(current.familyId) ?: current.createdAt
 
-        return minOf(now.plus(current.site.refreshValidity), startedAt.plus(maxLifetime))
+        return minOf(now.plus(current.site.refreshValidity), startedAt.plus(current.site.maxLifetime))
     }
 
     /**

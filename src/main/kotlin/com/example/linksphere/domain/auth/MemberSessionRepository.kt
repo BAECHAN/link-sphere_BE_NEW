@@ -50,7 +50,8 @@ interface MemberSessionRepository : JpaRepository<TableMemberSession, UUID> {
     @Query("SELECT COUNT(s) FROM TableMemberSession s WHERE s.familyId = :familyId AND s.revokedAt IS NULL AND s.refreshExpiresAt > :now")
     fun countActiveInFamily(@Param("familyId") familyId: UUID?, @Param("now") now: Instant?): Long
 
-    // 이 계열이 처음 로그인한 시각(MemberSessionService.rotate). 관리자 사이트의 로그인이 얼마나 됐는지 셀 때 쓴다.
+    // 이 계열이 처음 로그인한 시각(MemberSessionService.rotate). 로그인한 때부터 SessionSite.maxLifetime을 넘기지 않게 셀 때
+    // 쓴다. 살아 있는 계열의 첫 행을 지우면 상한이 뒤로 밀리므로, 오래된 행을 정리하게 되면 계열이 끝난 것만 지운다.
     @Query("SELECT MIN(s.createdAt) FROM TableMemberSession s WHERE s.familyId = :familyId")
     fun findFamilyStartedAt(@Param("familyId") familyId: UUID?): Instant?
 

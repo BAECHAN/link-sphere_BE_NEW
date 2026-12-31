@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -19,6 +20,7 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import java.sql.Timestamp
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
@@ -116,8 +118,72 @@ class MemberSessionServiceIntegrationTest {
         assertNull(revokedAt(hint.refreshToken))
     }
 
+    // ── 얼마나 가나 (docs/plans/2026-12-31-login-extension-and-logout-all.md) ──────────
+
+    @Test
+    fun `갱신하면 그때부터 다시 7일을 간다`() {
+        val session = memberSessionService.createSession(memberA)
+        jdbc.update("UPDATE member_sessions SET refresh_expires_at = ? WHERE member_id = ?", after(Duration.ofDays(1)), memberA)
+
+        val refreshed = memberSessionService.rotate(session.refreshToken)
+
+        assertNear(Duration.ofDays(7), expiresAt(refreshed, "refresh_expires_at"))
+        assertNear(Duration.ofHours(1), expiresAt(refreshed, "access_expires_at"))
+        // 쿠키의 수명(AuthController)이 되는 값이다
+        assertTrue(refreshed.refreshExpiresInSeconds in (7 * 86_400L - 10)..(7 * 86_400L))
+    }
+
+    @Test
+    fun `7일 동안 갱신하지 않으면 끝난다`() {
+        val session = memberSessionService.createSession(memberA)
+        assertNear(Duration.ofDays(7), expiresAt(session, "refresh_expires_at"))
+        jdbc.update("UPDATE member_sessions SET refresh_expires_at = ? WHERE member_id = ?", after(Duration.ofSeconds(-1)), memberA)
+
+        assertThrows(InvalidTokenException::class.java) { memberSessionService.rotate(session.refreshToken) }
+    }
+
+    @Test
+    fun `계속 써도 로그인한 때부터 30일을 넘지 않는다`() {
+        val session = memberSessionService.createSession(memberA)
+        jdbc.update("UPDATE member_sessions SET created_at = ? WHERE member_id = ?", after(Duration.ofDays(-30).plusMinutes(3)), memberA)
+
+        // 두 번 갱신해도 가장 처음 로그인한 때부터 센다
+        val once = memberSessionService.rotate(session.refreshToken)
+        val twice = memberSessionService.rotate(once.refreshToken)
+
+        assertNear(Duration.ofMinutes(3), expiresAt(twice, "refresh_expires_at"))
+        assertNear(Duration.ofMinutes(3), expiresAt(twice, "access_expires_at"))
+        assertTrue(twice.refreshExpiresInSeconds in 170..180)
+    }
+
+    // 연장이 없던 때의 로그인은 갱신한 행도 처음 로그인할 때 정한 만료 시각을 물려받았다
+    @Test
+    fun `연장이 생기기 전에 만든 로그인도 다음 갱신부터 늘어난다`() {
+        val login = memberSessionService.createSession(memberA)
+        val current = memberSessionService.rotate(login.refreshToken)
+        jdbc.update("UPDATE member_sessions SET refresh_expires_at = ? WHERE member_id = ?", after(Duration.ofDays(1)), memberA)
+        jdbc.update("UPDATE member_sessions SET created_at = ? WHERE refresh_token_hash = ?", after(Duration.ofDays(-6)), SecureToken.hash(login.refreshToken))
+
+        val refreshed = memberSessionService.rotate(current.refreshToken)
+
+        assertNear(Duration.ofDays(7), expiresAt(refreshed, "refresh_expires_at"))
+    }
+
     // rotate는 JVM 시각(Instant.now())과 비교하므로 DB now()가 아니라 JVM 시각으로 넣는다 - Docker VM 시계와 어긋날 수 있다
     private fun minuteAgo(): Timestamp = Timestamp.from(Instant.now().minusSeconds(60))
+
+    private fun after(duration: Duration): Timestamp = Timestamp.from(Instant.now().plus(duration))
+
+    private fun expiresAt(session: IssuedSession, column: String): Instant = jdbc.queryForObject(
+        "SELECT $column FROM member_sessions WHERE refresh_token_hash = ?",
+        Timestamp::class.java,
+        SecureToken.hash(session.refreshToken),
+    )!!.toInstant()
+
+    private fun assertNear(expected: Duration, actual: Instant) {
+        val gap = Duration.between(Instant.now().plus(expected), actual).abs()
+        assertTrue(gap < Duration.ofSeconds(10), "지금부터 $expected 뒤여야 하는데 $actual 이다")
+    }
 
     private fun revokedAt(rawRefresh: String): Timestamp? = jdbc.queryForObject(
         "SELECT revoked_at FROM member_sessions WHERE refresh_token_hash = ?",
