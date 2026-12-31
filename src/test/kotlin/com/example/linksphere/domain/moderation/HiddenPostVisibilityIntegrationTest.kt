@@ -366,6 +366,7 @@ class HiddenPostVisibilityIntegrationTest {
     private fun assertNotified(member: UUID, posts: Set<UUID>) {
         assertEquals(posts, notificationService.getNotificationsByCursor(member, null, 20).content.map { it.postId }.toSet())
         assertEquals(posts.size, notificationService.getSummary(member).unseenCount)
+        assertEquals(posts, notificationService.getSummary(member).unread.map { it.postId }.toSet())
     }
 
     // 피드로 가는 길. 이름 → 그 길로 보이는 글

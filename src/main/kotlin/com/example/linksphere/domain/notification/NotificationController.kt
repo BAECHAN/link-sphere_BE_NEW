@@ -38,7 +38,8 @@ class NotificationController(private val notificationService: NotificationServic
 
     @Operation(
         summary = "알림 요약 조회",
-        description = "확인하지 않은 알림 수(unseenCount)와 읽지 않은 댓글·답글 알림(unread, 최근 100건까지)을 돌려준다. unseenCount 는 운영자가 처리한 알림까지 센다.",
+        description = "확인하지 않은 알림 수(unseenCount)와 읽지 않은 댓글·답글 알림(unread, 최근 100건까지)을 돌려준다. unseenCount 는 운영자가 처리한 알림까지 센다. " +
+            "볼 수 없게 된 글의 알림은 둘 다에서 뺀다.",
     )
     @GetMapping("/summary")
     fun getSummary(authentication: Authentication): ApiResponse<NotificationSummaryResponse> {

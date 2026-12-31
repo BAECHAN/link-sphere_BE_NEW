@@ -167,6 +167,35 @@ class NotificationIntegrationTest {
         assertEquals(1, notificationsOf(owner).size)
     }
 
+    // 기록은 지우지 않으므로 다시 공개하면 돌아온다
+    @Test
+    fun `글이 비공개인 동안 글쓴이가 아닌 사람의 요약에서 안 읽은 알림이 빠지고 다시 공개하면 돌아온다`() {
+        val parent = comment(friend, "댓글")
+        setPrivate(true)
+        val reply = reply(parent, owner, "비공개로 바꾼 뒤의 답글")
+
+        assertTrue(notificationService.getSummary(friend).unread.isEmpty())
+        assertEquals(listOf(parent), notificationService.getSummary(owner).unread.map { it.commentId })
+
+        setPrivate(false)
+
+        assertEquals(listOf(reply), notificationService.getSummary(friend).unread.map { it.commentId })
+    }
+
+    // 알림함을 열어 확인한 알림은 숫자를 세는 조회에 나오지 않는다
+    @Test
+    fun `확인했지만 읽지 않은 알림도 볼 수 있는 글이면 요약에 남고 볼 수 없는 글이면 빠진다`() {
+        val reply = reply(comment(friend, "댓글"), owner, "답글")
+        notificationService.markSeen(friend, notificationsOf(friend).single().id)
+        entityManager.clear()
+
+        assertEquals(listOf(reply), notificationService.getSummary(friend).unread.map { it.commentId })
+
+        setPrivate(true)
+
+        assertTrue(notificationService.getSummary(friend).unread.isEmpty())
+    }
+
     // 탈퇴해도 글은 남아 댓글이 계속 달린다. 영구 삭제 때 이미 비운 알림이 다시 쌓이면 안 된다
     @Test
     fun `탈퇴가 끝난 회원에게는 알림을 저장하지 않고 유예 중인 회원에게는 저장한다`() {
@@ -301,6 +330,11 @@ class NotificationIntegrationTest {
         assertEquals(listOf(comment to true), notificationsOf(owner).map { it.commentId to it.isRead })
         assertEquals(listOf(reply to true), notificationsOf(friend).map { it.commentId to it.isRead })
         assertEquals(0, notificationService.getSummary(owner).unseenCount)
+    }
+
+    private fun setPrivate(isPrivate: Boolean) {
+        jdbc.update("UPDATE posts SET is_private = ? WHERE id = ?", isPrivate, post)
+        entityManager.clear()
     }
 
     private fun comment(author: UUID, content: String): UUID = commentService.createComment(post, author, content, null).id.also { sync() }

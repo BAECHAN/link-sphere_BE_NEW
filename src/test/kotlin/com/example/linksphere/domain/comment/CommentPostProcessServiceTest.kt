@@ -2,6 +2,7 @@ package com.example.linksphere.domain.comment
 
 import com.example.linksphere.domain.linkpreview.UrlMetadata
 import com.example.linksphere.domain.linkpreview.UrlMetadataExtractor
+import com.example.linksphere.domain.post.HideReason
 import com.example.linksphere.domain.post.PostLinkParser
 import com.example.linksphere.domain.post.PostLookupService
 import com.example.linksphere.domain.post.PostRepository
@@ -89,6 +90,25 @@ class CommentPostProcessServiceTest {
     }
 
     @Test
+    fun `답글이면 부모 댓글을 쓴 사람에게 알린다`() {
+        val (parent, reply) = replyByAuthor()
+
+        commentPostProcessService.notifyAndUpdateLinkMetadata(CommentPostProcessEvent(commentId = reply.id, notify = true))
+
+        verify(fcmNotificationService).sendReplyNotification(parent.userId, reply.postId, reply.id)
+    }
+
+    // 눌러도 열리지 않는 알림이고, 볼 수 없는 글에 새 답글이 달린 것도 알리지 않는다
+    @Test
+    fun `부모 댓글을 쓴 사람이 볼 수 없게 된 글이면 답글을 알리지 않는다`() {
+        listOf(replyByAuthor(isPrivate = true), replyByAuthor(hiddenReason = HideReason.SPAM)).forEach { (_, reply) ->
+            commentPostProcessService.notifyAndUpdateLinkMetadata(CommentPostProcessEvent(commentId = reply.id, notify = true))
+        }
+
+        verifyNoInteractions(fcmNotificationService)
+    }
+
+    @Test
     fun `notifyAndUpdateLinkMetadata는 댓글이 이미 삭제됐으면 아무 것도 하지 않는다`() {
         val commentId = UUID.randomUUID()
         `when`(commentRepository.findById(commentId)).thenReturn(Optional.empty())
@@ -136,5 +156,19 @@ class CommentPostProcessServiceTest {
         verify(commentRepository).findById(commentId)
         verifyNoMoreInteractions(commentRepository)
         assertNull(comment.linkTitle)
+    }
+
+    // 다른 회원의 댓글에 글쓴이가 단 답글. 볼 수 없게 된 글에는 글쓴이만 답글을 달 수 있다
+    private fun replyByAuthor(isPrivate: Boolean = false, hiddenReason: HideReason? = null): Pair<TableComment, TableComment> {
+        val postId = UUID.randomUUID()
+        val authorId = UUID.randomUUID()
+        val post = TablePost(postId, authorId, "https://example.com", "제목", isPrivate = isPrivate, hiddenReason = hiddenReason)
+        val parent = TableComment(postId = postId, userId = UUID.randomUUID(), content = "댓글")
+        val reply = TableComment(postId = postId, userId = authorId, parentId = parent.id, content = "답글")
+
+        listOf(parent, reply).forEach { `when`(commentRepository.findById(it.id)).thenReturn(Optional.of(it)) }
+        `when`(postRepository.findById(postId)).thenReturn(Optional.of(post))
+
+        return parent to reply
     }
 }
