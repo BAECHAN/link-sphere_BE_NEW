@@ -152,7 +152,7 @@ class PostController(
         description = "보낸 칸만 바꾼다. 없거나 null인 칸은 그대로 둔다. title에 빈 글자를 보내면 링크에서 제목을 다시 가져오고, " +
             "categoryIds에 빈 목록을 보내면 모두 지운다. " +
             "URL을 바꾸면 크롤링을 다시 하고(10분 안에 미리 본 URL이면 그 결과를 쓴다), title을 안 보냈으면 새 링크의 제목을 쓴다. " +
-            "실패: 404 POST_NOT_FOUND · 403 FORBIDDEN(작성자 아님) · 404 POST_HIDDEN·POST_HIDDEN_FOR_RIGHTS(글쓴이에게도 숨긴 데모 계정의 글) · " +
+            "실패: 404 POST_NOT_FOUND(없거나 남의 비공개 글) · 404 POST_HIDDEN·POST_HIDDEN_FOR_RIGHTS(운영자가 숨긴 남의 글, 글쓴이에게도 숨긴 데모 계정의 글) · 403 FORBIDDEN(남의 공개 글) · " +
             "400 INVALID_URL · 400 URL_UNRESOLVABLE · 400 URL_NOT_ALLOWED(URL을 바꾼 경우) · " +
             "429 RATE_LIMIT_EXCEEDED(URL을 바꾸거나 title을 비운 수정이 회원당 1시간 20번을 넘음)",
     )
@@ -170,7 +170,7 @@ class PostController(
     @Operation(
         summary = "게시글 공개 범위 변경",
         description = "isPrivate 만 바꾼다. 운영자가 숨긴 글은 전체 공개로 바꿔도 되돌릴 때까지 다른 사용자에게 보이지 않는다. " +
-            "실패: 404 POST_NOT_FOUND · 403 FORBIDDEN(작성자 아님) · 404 POST_HIDDEN·POST_HIDDEN_FOR_RIGHTS(글쓴이에게도 숨긴 데모 계정의 글)",
+            "실패: 404 POST_NOT_FOUND(없거나 남의 비공개 글) · 404 POST_HIDDEN·POST_HIDDEN_FOR_RIGHTS(운영자가 숨긴 남의 글, 글쓴이에게도 숨긴 데모 계정의 글) · 403 FORBIDDEN(남의 공개 글)",
     )
     @PatchMapping("/{id}/visibility")
     fun updateVisibility(
@@ -203,7 +203,7 @@ class PostController(
     @Operation(
         summary = "게시글 삭제",
         description = "첨부 이미지 정리 후 삭제한다(댓글은 FK cascade). " +
-            "실패: 404 POST_NOT_FOUND · 403 FORBIDDEN(작성자 아님) · 404 POST_HIDDEN·POST_HIDDEN_FOR_RIGHTS(글쓴이에게도 숨긴 데모 계정의 글)",
+            "실패: 404 POST_NOT_FOUND(없거나 남의 비공개 글) · 404 POST_HIDDEN·POST_HIDDEN_FOR_RIGHTS(운영자가 숨긴 남의 글, 글쓴이에게도 숨긴 데모 계정의 글) · 403 FORBIDDEN(남의 공개 글)",
     )
     @DeleteMapping("/{id}")
     fun deletePost(

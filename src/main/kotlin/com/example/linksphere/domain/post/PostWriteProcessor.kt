@@ -285,9 +285,10 @@ class PostWriteProcessor(
 
     private fun TablePost?.requireOwnedBy(userId: UUID, id: UUID): TablePost {
         val post = this ?: throw PostNotFoundException(id)
-        if (post.userId != userId) throw ForbiddenException("You are not the owner of this post")
-        // 글쓴이에게도 숨긴 글(TablePost.hiddenFromAuthor)은 고칠 수 없다 - 응답에 글 전체가 실려, 조회만 막으면 이 길로 읽힌다
+        // 글쓴이인지보다 먼저 본다 - 남의 비공개 글에 403으로 답하면 글이 있다는 것이 드러난다. 글쓴이에게도 숨긴 글
+        // (TablePost.hiddenFromAuthor)도 여기서 막힌다 - 응답에 글 전체가 실려, 조회만 막으면 이 길로 읽힌다
         PostVisibility.requireVisible(post, userId, id)
+        if (post.userId != userId) throw ForbiddenException("You are not the owner of this post")
 
         return post
     }
