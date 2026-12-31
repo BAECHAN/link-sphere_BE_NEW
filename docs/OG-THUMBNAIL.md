@@ -8,7 +8,7 @@
 > **읽고 나면**: 사본이 언제 생기고 지워지는지 말할 수 있고, 크기·상한 값을 바꾸거나 사본이 없는 글의 이유를 로그로 찾고, 기존 글
 > 소급을 다시 돌릴 수 있다(§8).
 >
-> **마지막 검토**: 2026-12-29 (`PostRepository.kt` 줄 번호만 고침). 같은 날 앞서 (글을 지우는 순서가 `PostDeleteFlow.kt`로 옮겨진 것에 맞춰 §8 표와 줄 번호를 고침). 같은 날 앞서 (`PostWriteProcessor.kt`·`PostService.kt`·`PostRepository.kt` 줄 번호만 고침). 같은 날 앞서 (줄 번호만 고침). 2026-12-27 (받는 시간 한도가 넘어간 주소까지 합친 값이 된 것에 맞춰 상수 표, §10, §11과 줄 번호만 고침). 2026-12-26 (§1 그림, §5-1, §5-3만 고침 — 유튜브 그림은 사본을 만들지 않음. 줄 번호도 맞춤). 2026-12-24 (줄 번호만 고침). 2026-12-23 (`PostRepository.kt`·`PostWriteProcessor.kt`·`PostDTO.kt` 줄 번호만 고침). 2026-12-21 (받는 함수의 이름 `onPostOGImageChanged`와 `PostDTO.kt` 줄 번호만 고침). 2026-12-20 (`application.yml`·`UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-12-19 (`PostService.kt` 줄 번호만 고침). 2026-12-17 (`PostService.kt`·`UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-12-16 (흐름 그림의 클래스 이름과 `PostWriteProcessor.kt`·`PostService.kt`·`PostRepository.kt` 줄 번호만 고침). 2026-12-15 (§10 본문 미리 읽기 설명과 §8의 `UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-11-26 (원본보다 작을 때만 사본을 두는 규칙, 2026-11-25 운영 소급 결과)
+> **마지막 검토**: 2026-12-31 (§5-3의 받기 규칙만 고침 — 응답을 받은 뒤 주소를 다시 검증함). 2026-12-29 (`PostRepository.kt` 줄 번호만 고침). 같은 날 앞서 (글을 지우는 순서가 `PostDeleteFlow.kt`로 옮겨진 것에 맞춰 §8 표와 줄 번호를 고침). 같은 날 앞서 (`PostWriteProcessor.kt`·`PostService.kt`·`PostRepository.kt` 줄 번호만 고침). 같은 날 앞서 (줄 번호만 고침). 2026-12-27 (받는 시간 한도가 넘어간 주소까지 합친 값이 된 것에 맞춰 상수 표, §10, §11과 줄 번호만 고침). 2026-12-26 (§1 그림, §5-1, §5-3만 고침 — 유튜브 그림은 사본을 만들지 않음. 줄 번호도 맞춤). 2026-12-24 (줄 번호만 고침). 2026-12-23 (`PostRepository.kt`·`PostWriteProcessor.kt`·`PostDTO.kt` 줄 번호만 고침). 2026-12-21 (받는 함수의 이름 `onPostOGImageChanged`와 `PostDTO.kt` 줄 번호만 고침). 2026-12-20 (`application.yml`·`UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-12-19 (`PostService.kt` 줄 번호만 고침). 2026-12-17 (`PostService.kt`·`UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-12-16 (흐름 그림의 클래스 이름과 `PostWriteProcessor.kt`·`PostService.kt`·`PostRepository.kt` 줄 번호만 고침). 2026-12-15 (§10 본문 미리 읽기 설명과 §8의 `UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-11-26 (원본보다 작을 때만 사본을 두는 규칙, 2026-11-25 운영 소급 결과)
 
 ## 1. 쉬운 설명
 
@@ -107,8 +107,8 @@ flowchart TD
 - **유튜브 그림은 받지 않는다**(`YoutubeVideoUrl.isThumbnail`, 2026-12-26). 유튜브 규정이 그림을 바꾸지 말라고 하고, 사본은 영상의 그림이
   바뀌어도 옛 그림이다([YOUTUBE-DATA.md](./YOUTUBE-DATA.md) §5-1). 소급이나 이미 맡겨진 잡이 불러도 이유 `youtube`로 끝난다.
 - **받기**(`UrlMetadataExtractor.safeConnectImage`): 리다이렉트를 직접 따라가며 매번 `SafeUrlValidator`로 검증한다. 공개 주소가 응답으로
-  내부 주소를 가리키는 우회를 막는다. 본문은 8MB+1바이트까지만 읽고 8MB를 넘으면 버린다. 2xx이고 `Content-Type`이 `image/`로
-  시작할 때만 다음으로 간다.
+  내부 주소를 가리키는 우회를 막는다. 응답을 받은 뒤에도 같은 주소를 다시 검증해, 그사이 DNS가 바뀌어 내부 주소에 접속했으면 버린다.
+  본문은 8MB+1바이트까지만 읽고 8MB를 넘으면 버린다. 2xx이고 `Content-Type`이 `image/`로 시작할 때만 다음으로 간다.
 - **읽기**(`OGThumbnailResizer`): 머리(헤더)의 가로×세로로 픽셀 수를 먼저 보고 5천만을 넘으면 풀지 않는다(작은 파일이 거대한
   그림으로 풀리는 압축 폭탄 방어). WBMP 읽기는 건너뛴다 — 머리가 0 두 바이트와 크기뿐이라 0으로 시작하는 아무 바이트나 WBMP로
   받아들인다(§10). JDK ImageIO에는 WebP 읽기가 없어 WebP는 사본을 만들지 않는다.
