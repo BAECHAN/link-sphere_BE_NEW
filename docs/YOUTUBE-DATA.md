@@ -8,7 +8,7 @@
 > **읽고 나면**: 글 제목이 저절로 바뀌거나 "볼 수 없는 영상이에요"가 된 이유를 찾고, 확인 주기와 안전장치를 바꾸고, 유튜브 값을 새로
 > 저장할 때 무엇을 함께 고쳐야 하는지 알 수 있다(§8).
 >
-> **마지막 검토**: 2026-12-28 (§5-1 표에 신고할 때 저장하는 글자만 더함). 2026-12-26
+> **마지막 검토**: 2026-12-31 (§5-2에 옛 제목 7건을 맞춘 일, §9에 첫 실행 확인만 더함). 2026-12-28 (§5-1 표에 신고할 때 저장하는 글자만 더함). 2026-12-26
 
 ## 1. 쉬운 설명
 
@@ -90,6 +90,11 @@ flowchart TD
 
 "직접 썼는지"를 표시하는 칸 대신 값을 비교한다. 표시를 두면 글을 고치는 모든 경로가 그 표시를 챙겨야 하지만, 값 비교는 수정 화면과 API가
 그대로여도 맞는다. AI가 빈약한 제목을 바꿔 쓸 때는 `video_title`도 같이 맞춘다(`PostAIResultProcessor`). 안 그러면 직접 쓴 제목으로 보인다.
+
+표의 마지막 줄은 첫 확인에서만 생긴다. 그때 그대로 둔 공개 글 10건 가운데 7건은 직접 쓴 제목이 아니라 올린 뒤에 바뀐 유튜브의 옛 제목으로
+보였다. 그대로 두면 저절로 바뀌지 않아 30일 규정을 지키지 못하므로 번호 SQL
+[`V40__sync_old_video_titles.sql`](../src/main/resources/db/migration/V40__sync_old_video_titles.sql)로 지금 제목에 맞춘다(2026-12-31 사용자
+결정). 직접 쓴 것인지는 두 제목을 사람이 비교해 판단했다.
 
 ### 5-3. 사라진 영상의 글
 
@@ -178,7 +183,7 @@ AI 요약을 직접 다룬 문장은 찾지 못했다. 유튜브가 문제로 �
 
 - 자동 테스트: `YoutubeRefreshServiceTest`(멈추는 조건), `YoutubeVideoClientHttpTest`(50개 묶음, 실패, 키 노출), 실제 Postgres로 보는
   `PostVideoRefreshIntegrationTest`·`CommentVideoRefreshIntegrationTest`·`LinkPreviewPurgeIntegrationTest`·`PostVideoTitleMigrationIntegrationTest`.
-- 운영 첫 실행의 결과는 [계획](./plans/2026-12-26-youtube-data-refresh.md)의 결과 블록에 적는다.
+- 운영 첫 실행(2026-12-30)의 결과는 [계획](./plans/2026-12-26-youtube-data-refresh.md)의 결과 블록에 있다.
 
 ## 10. 시행착오
 

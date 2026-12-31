@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import org.testcontainers.postgresql.PostgreSQLContainer
 
-// V21은 이미 있는 유튜브 글의 새 열을 미리보기 기록으로 채운다. 다른 통합 테스트의 DB는 비어 있어 그 부분이 보이지 않으므로, 같은
+// V21은 이미 있는 유튜브 글의 새 열을 미리보기 기록으로 채우고, V40은 고른 글의 제목을 받은 제목으로 맞춘다. 다른 통합 테스트의 DB는 비어 있어 그 부분이 보이지 않으므로, 같은
 // 컨테이너에 DB를 하나 더 만들어 글과 기록을 넣은 뒤 실행한다(PostAIRetryMigrationIntegrationTest와 같은 방식).
 @PostgresIntegrationTest
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
@@ -46,6 +46,29 @@ class PostVideoTitleMigrationIntegrationTest {
             setOf("유튜브 제목:유튜브 제목", "내가 쓴 제목:유튜브 제목", "짧은 영상:유튜브 제목", "재생목록:-", "다른 사이트:-", "비슷한 주소:-", "기록 없는 영상:-"),
             database.queryForList("SELECT title || ':' || COALESCE(video_title, '-') FROM posts WHERE video_checked_at IS NULL", String::class.java).toSet(),
         )
+    }
+
+    @Test
+    fun `고른 글의 제목만 받은 제목으로 맞추고 받은 제목이 없으면 그대로 둔다`() {
+        val database = emptyDatabase("post_old_video_title_migration")
+        migrate(database, "39")
+        database.update("INSERT INTO members (id, email, password, nickname) VALUES (gen_random_uuid(), 'a@example.com', 'enc', '회원')")
+        listOf(
+            Triple("0bb0b16c-b71a-473e-a92c-645ef7e0bc5c", "옛 제목", "새 제목"),
+            Triple("262b2cee-25f2-433d-828c-2b02a4ec01c9", "기록 없는 제목", null),
+            Triple("7584228d-d561-4605-a9e6-9b2bfad573e6", "내가 쓴 제목", "새 제목"),
+        ).forEach { (id, title, videoTitle) ->
+            database.update(
+                "INSERT INTO posts (id, user_id, url, title, video_title) SELECT ?::uuid, id, 'https://youtu.be/aaaaaaaaaaa', ?, ? FROM members",
+                id,
+                title,
+                videoTitle,
+            )
+        }
+
+        migrate(database, "40")
+
+        assertEquals(setOf("새 제목", "기록 없는 제목", "내가 쓴 제목"), database.queryForList("SELECT title FROM posts", String::class.java).toSet())
     }
 
     private fun insertPost(database: JdbcTemplate, title: String, url: String) {
