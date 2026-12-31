@@ -564,6 +564,18 @@
 
 ### Security
 
+- `post` 남의 비공개 글은 수정과 삭제에서도 없는 글로 답함
+  <details><summary>배경·구현</summary>
+
+  남의 비공개 글은 없는 글처럼 답해 글이 있다는 사실도 숨기는 것이 규칙인데, 수정, 공개 범위 변경, 삭제는 글쓴이인지를 먼저 봐서 403으로 답했다.
+  볼 수 있는 글인지를 먼저 보게 순서를 바꿔, 조회와 같은 404 `POST_NOT_FOUND`로 답한다. 운영자가 숨긴 남의 글도 조회와 같은 404 `POST_HIDDEN`이
+  된다. 남의 공개 글은 지금처럼 403이고 내 글은 그대로다. 404로 답한 시도는 `[Denied]` 로그에 남지 않는다. 계획은
+  `docs/plans/2026-12-31-private-post-not-found.md`. (`PostService.kt`, `PostWriteProcessor.requireOwnedBy`, `PostController.kt`의 API 설명,
+  `PostServiceTest.kt`, `HiddenPostVisibilityIntegrationTest.kt`, `docs/BE-ARCHITECTURE.md` §7-10,
+  [PR #373](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/373))
+
+  </details>
+
 - `post` 대표 그림의 사본을 만들 때 그림을 푸는 양에 상한을 둠
   <details><summary>배경·구현</summary>
 

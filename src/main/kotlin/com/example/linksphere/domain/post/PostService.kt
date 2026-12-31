@@ -306,9 +306,9 @@ class PostService(
     @Transactional
     fun updatePostVisibility(id: UUID, userId: UUID, request: PostVisibilityUpdateRequest): PostResponse {
         val post = postRepository.findById(id).orElseThrow { PostNotFoundException(id) }
-        if (post.userId != userId) throw ForbiddenException("You are not the owner of this post")
-        // 글쓴이에게도 숨긴 글을 막는다(PostWriteProcessor.requireOwnedBy와 같다)
+        // 글쓴이인지보다 먼저 본다(PostWriteProcessor.requireOwnedBy와 같다)
         PostVisibility.requireVisible(post, userId, id)
+        if (post.userId != userId) throw ForbiddenException("You are not the owner of this post")
 
         post.isPrivate = request.isPrivate
         return postResponseAssembler.toResponse(postRepository.save(post), userId)
@@ -317,8 +317,9 @@ class PostService(
     @Transactional
     fun deletePost(id: UUID, userId: UUID) {
         val post = postRepository.findById(id).orElseThrow { PostNotFoundException(id) }
-        if (post.userId != userId) throw ForbiddenException("You are not the owner of this post")
+        // 글쓴이인지보다 먼저 본다(PostWriteProcessor.requireOwnedBy와 같다)
         PostVisibility.requireVisible(post, userId, id)
+        if (post.userId != userId) throw ForbiddenException("You are not the owner of this post")
 
         postDeleteFlow.delete(post)
     }

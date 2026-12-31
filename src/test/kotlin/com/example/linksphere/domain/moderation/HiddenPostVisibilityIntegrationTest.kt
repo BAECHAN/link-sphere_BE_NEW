@@ -283,6 +283,17 @@ class HiddenPostVisibilityIntegrationTest {
     }
 
     @Test
+    fun `다른 회원이 고치거나 지우려 해도 글 화면처럼 숨긴 글이라고 알린다`() {
+        hide()
+
+        assertAll(
+            { assertThrows<PostHiddenException> { postService.updatePost(target, viewer, PostUpdateRequest(title = "고친 제목")) } },
+            { assertThrows<PostHiddenException> { postService.updatePostVisibility(target, viewer, PostVisibilityUpdateRequest(isPrivate = true)) } },
+            { assertThrows<PostHiddenException> { postService.deletePost(target, viewer) } },
+        )
+    }
+
+    @Test
     fun `글쓴이가 고치거나 전체 공개로 바꿔도 숨김이 풀리지 않는다`() {
         jdbc.update("UPDATE posts SET is_private = true WHERE id = ?", target)
         // 글을 읽어 둔 뒤에 숨긴다 - 옛 값(숨기지 않음)을 든 채 저장해도 숨김을 덮지 않아야 한다

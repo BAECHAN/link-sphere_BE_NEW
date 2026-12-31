@@ -333,6 +333,47 @@ class PostServiceTest {
         order.verify(postRepository).delete(post)
     }
 
+    // 403으로 답하면 없는 글(404)과 달라, 비공개 글이 있다는 것이 드러난다
+    @Test
+    fun `남의 비공개 글을 고치거나 지우려 하면 없는 글과 똑같이 답하고 아무것도 바꾸지 않는다`() {
+        val postId = UUID.randomUUID()
+        val missingId = UUID.randomUUID()
+        val post = privatePost(postId, ownerId = UUID.randomUUID())
+        `when`(postRepository.findById(postId)).thenReturn(Optional.of(post))
+        `when`(postRepository.findById(missingId)).thenReturn(Optional.empty())
+
+        listOf(postId, missingId).forEach { id ->
+            ownerOnlyRequests(id, userId = UUID.randomUUID()).forEach { (name, request) ->
+                assertThrows(PostNotFoundException::class.java, { request() }, name)
+            }
+        }
+
+        assertTrue(post.isPrivate)
+        verify(postRepository, never()).save(post)
+        verify(postRepository, never()).delete(post)
+        verifyNoInteractions(rateLimitService, eventPublisher)
+    }
+
+    @Test
+    fun `남의 공개 글을 고치거나 지우려 하면 권한이 없다고 답한다`() {
+        val postId = UUID.randomUUID()
+        val post = TablePost(id = postId, userId = UUID.randomUUID(), url = "https://example.com", title = "남의 글", isPrivate = false)
+        `when`(postRepository.findById(postId)).thenReturn(Optional.of(post))
+
+        ownerOnlyRequests(postId, userId = UUID.randomUUID()).forEach { (name, request) ->
+            assertThrows(ForbiddenException::class.java, { request() }, name)
+        }
+
+        verify(postRepository, never()).delete(post)
+    }
+
+    // 글쓴이만 할 수 있는 요청. 이름 → 그 요청
+    private fun ownerOnlyRequests(postId: UUID, userId: UUID): Map<String, () -> Unit> = mapOf(
+        "수정" to { postService.updatePost(postId, userId, PostUpdateRequest(url = "https://new.example.com")) },
+        "공개 범위 변경" to { postService.updatePostVisibility(postId, userId, PostVisibilityUpdateRequest(isPrivate = false)) },
+        "삭제" to { postService.deletePost(postId, userId) },
+    )
+
     // Kotlin에서 선언된 insertIgnoreConflict(userId: UUID, ...)는 파라미터가 non-null이라
     // ArgumentMatchers.any()의 실제 반환값(null)을 그대로 verify에 넘기면 NPE가 난다 —
     // OrphanImageCleanupRunnerTest.anyCollection()과 동일한 우회.
