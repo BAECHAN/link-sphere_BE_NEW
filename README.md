@@ -323,7 +323,7 @@ src/main/kotlin/com/example/linksphere/
 | -------- | ---------------------------------------- | --------------------------------------------- | ---- |
 | `POST`   | `/auth/signup`                           | 회원가입 (인증메일 자동 발송)                 | ❌   |
 | `POST`   | `/auth/login`                            | 로그인 (미인증 이메일이어도 성공)             | ❌   |
-| `POST`   | `/auth/refresh`                          | Access Token 갱신 (회전 + 재사용 탐지 + 회원 확인) | ❌   |
+| `POST`   | `/auth/refresh`                          | Access Token 갱신 (회전 + 재사용 탐지 + 회원 확인, 7일 안 쓰거나 30일이 지나면 다시 로그인) | ❌   |
 | `POST`   | `/auth/logout`                           | 로그아웃 (이 기기만)                          | ❌   |
 | `POST`   | `/auth/logout-all`                       | 로그아웃 (전체 기기)                          | ✅   |
 | `POST`   | `/auth/admin/login`                      | 관리자 로그인 1단계: 비밀번호 (관리자가 아니면 비밀번호가 틀린 것과 같은 401) | ❌   |

@@ -22,6 +22,7 @@ import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.Mockito.verifyNoMoreInteractions
 import org.mockito.Mockito.`when`
 import org.mockito.junit.jupiter.MockitoExtension
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
@@ -101,18 +102,18 @@ class MemberSessionServiceTest {
     fun `rotate는 유효한 refresh면 원자적으로 소비 처리하고 같은 family_id로 새 행을 만든다`() {
         val familyId = UUID.randomUUID()
         val memberId = UUID.randomUUID()
-        val refreshExpiresAt = Instant.now().plusSeconds(1000)
+        val startedAt = Instant.now().minus(Duration.ofDays(30)).plusSeconds(1000)
         val rawToken = "valid-refresh-token"
         val current = session(
             memberId = memberId,
             refreshTokenHash = SecureToken.hash(rawToken),
-            refreshExpiresAt = refreshExpiresAt,
             familyId = familyId,
         )
         `when`(memberSessionRepository.findByRefreshTokenHash(SecureToken.hash(rawToken))).thenReturn(current)
         // consumeRefreshIfActive가 1(성공)을 반환해야 회전이 진행된다 - 0이면(레이스에서
         // 졌거나 이미 revoke됨) 다른 분기로 빠진다(별도 테스트).
         `when`(memberSessionRepository.consumeRefreshIfActive(any(), any())).thenReturn(1)
+        `when`(memberSessionRepository.findFamilyStartedAt(familyId)).thenReturn(startedAt)
 
         val issued = memberSessionService.rotate(rawToken)
 
@@ -126,11 +127,9 @@ class MemberSessionServiceTest {
 
         assertEquals(memberId, newSession.memberId)
         assertEquals(familyId, newSession.familyId)
-        // 절대 수명은 연장되지 않는다 - 원래 refreshExpiresAt을 그대로 물려받는다.
-        assertEquals(refreshExpiresAt, newSession.refreshExpiresAt)
-        // access 만료도 그 절대 수명을 넘지 않는다(이 케이스는 1000초 여유가 있어 1시간보다
-        // 작으므로 실제로 캡을 맞고 refreshExpiresAt과 같아진다).
-        assertEquals(refreshExpiresAt, newSession.accessExpiresAt)
+        // 로그인한 지 30일이 되는 때까지만 늘어난다. access 만료도 그때를 넘지 않는다(남은 1000초가 1시간보다 짧다).
+        assertEquals(startedAt.plus(Duration.ofDays(30)), newSession.refreshExpiresAt)
+        assertEquals(startedAt.plus(Duration.ofDays(30)), newSession.accessExpiresAt)
 
         assertNotEquals(0L, issued.refreshExpiresInSeconds)
         // revokeFamily는 호출되지 않는다 - 정상 회전이지 재사용/레이스가 아니다.
@@ -169,20 +168,20 @@ class MemberSessionServiceTest {
     fun `rotate는 유예 안에 다시 온 refresh면(여러 탭 동시 갱신) 계열을 폐기하지 않고 같은 계열로 새 행을 만든다`() {
         val familyId = UUID.randomUUID()
         val memberId = UUID.randomUUID()
-        val refreshExpiresAt = Instant.now().plusSeconds(1000)
+        val startedAt = Instant.now().minus(Duration.ofDays(30)).plusSeconds(1000)
         val rawToken = "raced-token"
         // 처음 읽은 엔티티는 이긴 쪽 커밋 전 값이라 revokedAt이 null이다 - 판정은 이 값이 아니라
         // DB에서 다시 읽은 값(findRevokedAtById)으로 해야 한다.
         val current = session(
             memberId = memberId,
             refreshTokenHash = SecureToken.hash(rawToken),
-            refreshExpiresAt = refreshExpiresAt,
             familyId = familyId,
         )
         `when`(memberSessionRepository.findByRefreshTokenHash(SecureToken.hash(rawToken))).thenReturn(current)
         `when`(memberSessionRepository.consumeRefreshIfActive(any(), any())).thenReturn(0)
         `when`(memberSessionRepository.findRevokedAtById(any())).thenReturn(Instant.now().minusSeconds(3))
         `when`(memberSessionRepository.countActiveInFamily(any(), any())).thenReturn(1L)
+        `when`(memberSessionRepository.findFamilyStartedAt(familyId)).thenReturn(startedAt)
 
         val issued = memberSessionService.rotate(rawToken)
 
@@ -192,9 +191,9 @@ class MemberSessionServiceTest {
 
         assertEquals(memberId, newSession.memberId)
         assertEquals(familyId, newSession.familyId)
-        // 정상 회전과 같은 만료 규칙 - 절대 수명을 물려받고 access도 그 수명을 넘지 않는다.
-        assertEquals(refreshExpiresAt, newSession.refreshExpiresAt)
-        assertEquals(refreshExpiresAt, newSession.accessExpiresAt)
+        // 정상 회전과 같은 만료 규칙 - 로그인한 지 30일이 되는 때까지만 늘어나고 access도 그때를 넘지 않는다.
+        assertEquals(startedAt.plus(Duration.ofDays(30)), newSession.refreshExpiresAt)
+        assertEquals(startedAt.plus(Duration.ofDays(30)), newSession.accessExpiresAt)
         assertNotEquals(0L, issued.refreshExpiresInSeconds)
         verify(memberSessionRepository, never()).revokeFamily(any(), any())
     }

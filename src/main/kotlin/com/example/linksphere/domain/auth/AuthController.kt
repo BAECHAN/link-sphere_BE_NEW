@@ -71,7 +71,8 @@ class AuthController(
 
     @Operation(
         summary = "로그인",
-        description = "accessToken 은 본문으로, refreshToken 은 HttpOnly·Secure·SameSite=Lax 쿠키(최대 7일)로 내려간다. " +
+        description = "accessToken 은 본문으로, refreshToken 은 HttpOnly·Secure·SameSite=Lax 쿠키로 내려간다. " +
+            "refreshToken 은 갱신할 때마다 다시 7일을 가고, 로그인한 때부터 최대 30일이다. " +
             "둘 다 서버가 발급한 불투명 토큰이다(JWT 아님) - member_sessions 테이블로 매 요청마다 진위를 판정한다. " +
             "탈퇴 유예(14일) 중인 계정이면 이 로그인으로 탈퇴 신청이 자동 취소되고 deletionCancelled=true가 내려간다. " +
             "실패: 401 INVALID_CREDENTIALS(failedAttempts번째로 틀림) · 429 PASSWORD_LOCKED(이어서 5번 틀림, 메일로 재설정해야 풀림) · " +
