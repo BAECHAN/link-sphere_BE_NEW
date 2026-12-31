@@ -306,6 +306,15 @@
 
 ### Changed
 
+- `feed` 글 올리는 봇 세 명의 프로필 사진을 한 벌로 맞춤
+  <details><summary>배경·구현</summary>
+
+  프론트봇과 일상봇은 사진이 없어 닉네임 첫 글자만 보였다. 링크봇 사진을 색만 바꿔 만든 두 장을 넣고, 링크봇도 얼굴을 크게 자른 사진으로
+  바꾼다. 파일은 FE의 `public/bots/`에 있다([PR #908](https://github.com/BAECHAN/link-sphere_FE_NEW/pull/908)).
+  (`V41__set_bot_images.sql`(신규), `docs/RSS-FEED-BOT.md`, [PR #369](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/369))
+
+  </details>
+
 - `post` 유튜브 그림의 축소 사본을 만들지 않고 목록에서도 원본을 그림
   <details><summary>배경·구현</summary>
 
@@ -701,6 +710,9 @@
 
 ### Migration
 
+- FE 먼저, DB: `db/migration/V41__set_bot_images.sql`. 사진 파일이 있는 FE([PR #908](https://github.com/BAECHAN/link-sphere_FE_NEW/pull/908))가 배포된 뒤에
+  병합한다. 병합하면 배포가 승인을 기다린다. 봇 회원 세 명의 사진 주소만 바꾸고 표 구조와 코드는 그대로다. 링크봇의 예전 사진은 아무도
+  가리키지 않게 돼 `orphan-image-gc` 잡이 저장소에서 지운다. FE를 되돌려 파일이 없어지면 봇 사진이 닉네임 첫 글자로 보인다.
 - DB: `db/migration/V40__sync_old_video_titles.sql`. 병합하면 배포가 승인을 기다린다. 공개 글 7건의 제목을 마지막으로 받은 유튜브 제목으로 바꾼다.
   표 구조와 코드는 그대로라 FE 의존이 없고 옛 코드도 그대로 동작한다. 바꾸기 전 제목은 백업에만 남는다.
 - 배포 순서: infra(업로드 버킷 CORS가 `if-none-match`를 받음) → FE([PR #907](https://github.com/BAECHAN/link-sphere_FE_NEW/pull/907)) → BE([PR #368](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/368)).
