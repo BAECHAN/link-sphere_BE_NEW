@@ -576,6 +576,17 @@
 
 ### Security
 
+- `member` 탈퇴 회원의 영구 삭제가 실패하면 운영자에게 메일이 감
+  <details><summary>배경·구현</summary>
+
+  4일마다 도는 `account-purge` 잡은 회원마다 오류를 잡아 두고 나머지를 계속 처리하느라 늘 성공으로 끝났다. 실패는 로그에만 남아, 같은 회원이 계속
+  실패하면 개인정보가 남아 있어도 알 수 없었다. 이제 나머지를 다 처리한 뒤 실패가 있었으면 예외로 끝난다. 이미 있는 `link-sphere-api-errors` 알람이
+  메일을 보내고 Lambda가 두 번 더 시도한다. 새 알람과 AWS 설정은 없다. 로그를 확인한 2026-10-29부터는 운영에서 실패한 적이 없다. 메일을 받으면 볼 것은
+  `docs/TRAFFIC-MANAGEMENT.md` 8-2, 계획은 `docs/plans/2026-12-31-account-purge-failure-alarm.md`. (`AccountPurgeJobHandler.kt`,
+  [PR #377](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/377))
+
+  </details>
+
 - `config` 서버 상태를 보는 주소는 헬스 체크만 로그인 없이 열림
   <details><summary>배경·구현</summary>
 
