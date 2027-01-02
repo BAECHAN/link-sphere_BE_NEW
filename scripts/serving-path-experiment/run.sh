@@ -29,9 +29,12 @@ TOMCAT_CLASSES="base"
 # head가 가짜 Parameter Store에서 값을 찾는 경로의 첫 칸(LambdaParameters는 /<함수 이름>/<Spring 속성 이름>으로 읽는다)
 FUNCTION_NAME="link-sphere-api"
 
+# 앱은 운영처럼 권한이 적은 역할로 접속한다. 역할과 비밀번호는 prelude.sql이 만들고 권한은 V42가 준다
+APP_DB_PASSWORD="container-only"
+
 ENV_ARGS=(
   -e SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/exp
-  -e SPRING_DATASOURCE_USERNAME=postgres
+  -e SPRING_DATASOURCE_USERNAME=link_sphere_app
   -e SUPABASE_URL=http://supabase.invalid
   -e SUPABASE_BUCKET=experiment-dummy
   -e AWS_REGION=ap-northeast-1
@@ -50,7 +53,7 @@ ENV_ARGS=(
 
 # 비밀값 4개. head를 뺀 대상은 환경변수로 받는다(Tomcat은 LambdaHandler를 거치지 않고, 옛 커밋에는 LambdaParameters가 없다)
 SECRET_ENV_ARGS=(
-  -e SPRING_DATASOURCE_PASSWORD=experiment-db-password
+  -e SPRING_DATASOURCE_PASSWORD="$APP_DB_PASSWORD"
   -e GEMINI_API_KEY=experiment-dummy
   -e YOUTUBE_API_KEY=experiment-dummy
   -e SUPABASE_KEY=experiment-dummy
@@ -133,7 +136,7 @@ start_parameters() {
   docker run -d --name serving-parameters --network "$NETWORK" --network-alias parameters \
     -v "$DIR/FakeParameterStore.java:/fake/FakeParameterStore.java:ro" --entrypoint /var/lang/bin/java "$IMAGE" \
     /fake/FakeParameterStore.java \
-    "/$FUNCTION_NAME/spring.datasource.password=experiment-db-password" \
+    "/$FUNCTION_NAME/spring.datasource.password=$APP_DB_PASSWORD" \
     "/$FUNCTION_NAME/gemini.api.key=experiment-dummy" \
     "/$FUNCTION_NAME/youtube.api.key=experiment-dummy" \
     "/$FUNCTION_NAME/supabase.key=experiment-dummy" >/dev/null

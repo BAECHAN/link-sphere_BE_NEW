@@ -20,6 +20,14 @@
   둔 탭만 `TOKEN_EXPIRED` 대신 `INVALID_TOKEN`을 받아 자동 갱신 없이 로그인 만료로 안내된다. 이 표는 백업에 없어 지운 줄은 되살릴 수 없다. 계획은
   `docs/plans/2027-01-02-member-session-retention.md`. (`MemberSessionService.purgeExpired`, `MemberSessionRepository`,
   `AccountPurgeJobHandler`, [PR #387](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/387))
+- `infra` 앱이 DB에 접속할 때 쓸, 내용만 읽고 쓰는 계정의 권한을 만듦
+  <details><summary>배경·구현</summary>
+
+  앱이 표의 주인 `postgres`로 접속하고 있어, 앱이 뚫리면 데이터를 읽고 쓰는 것을 넘어 표를 지우거나 계정을 만드는 것까지 된다. 그래서 행을 읽고, 넣고,
+  고치고, 지우는 것만 되는 `link_sphere_app`을 둔다. 이번에는 권한만 만들고 앱은 아직 `postgres`로 접속한다. 앞으로 만드는 표에도 같은 권한이 저절로
+  붙는다. 통합 테스트와 서빙 경로 비교는 이제 이 계정으로 접속해, 권한이 빠지면 병합 전에 실패한다. 계획은 `docs/plans/2027-01-02-app-db-role.md`, 계정을
+  만드는 법은 `docs/DEPLOY.md` 16-3. (`V42__grant_app_role.sql`(신규), `PostgresIntegrationTest.kt`, `AppDBRoleIntegrationTest.kt`(신규), `prelude.sql`,
+  `scripts/serving-path-experiment/run.sh`, [PR #389](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/389))
 
   </details>
 
@@ -824,6 +832,9 @@
 
 ### Migration
 
+- DB: `db/migration/V42__grant_app_role.sql`. **병합하기 전에** Supabase SQL Editor에서 계정 `link_sphere_app`을 만든다(`docs/DEPLOY.md` 16-3). 없으면 이
+  파일이 실패하고 배포가 멈춘다. 병합하면 배포가 승인을 기다린다. 권한만 주고 표와 행은 그대로이며, 로컬에서 표를 잠그지 않는 것을 확인했다.
+  앱은 아직 이 계정을 쓰지 않아 옛 코드도 그대로 동작한다. FE 의존 없음.
 - FE 먼저, DB: `db/migration/V41__set_bot_images.sql`. 사진 파일이 있는 FE([PR #908](https://github.com/BAECHAN/link-sphere_FE_NEW/pull/908))가 배포된 뒤에
   병합한다. 병합하면 배포가 승인을 기다린다. 봇 회원 세 명의 사진 주소만 바꾸고 표 구조와 코드는 그대로다. 링크봇의 예전 사진은 아무도
   가리키지 않게 돼 `orphan-image-gc` 잡이 저장소에서 지운다. FE를 되돌려 파일이 없어지면 봇 사진이 닉네임 첫 글자로 보인다.

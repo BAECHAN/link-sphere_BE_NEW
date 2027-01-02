@@ -11,6 +11,8 @@ import com.example.linksphere.global.storage.UploadedImageUrls
 import com.example.linksphere.infra.aws.ImageBucket
 import com.example.linksphere.infra.aws.S3ImageStorage
 import com.example.linksphere.support.PostgresIntegrationTest
+import com.example.linksphere.support.emptyDatabase
+import org.flywaydb.core.Flyway
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -26,6 +28,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.security.authentication.TestingAuthenticationToken
 import org.testcontainers.containers.GenericContainer
+import org.testcontainers.postgresql.PostgreSQLContainer
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider
 import software.amazon.awssdk.core.sync.RequestBody
@@ -78,6 +81,8 @@ class ImageUploadIntegrationTest {
     }
 
     @Autowired private lateinit var jdbc: JdbcTemplate
+
+    @Autowired private lateinit var postgres: PostgreSQLContainer
 
     @Autowired private lateinit var repository: UploadedImageRepository
 
@@ -226,8 +231,10 @@ class ImageUploadIntegrationTest {
         jdbc.update("DELETE FROM members WHERE id = ?", member)
         assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM uploaded_images WHERE id = ?", Int::class.java, upload.uploadId))
 
-        // 되돌리기 SQL이다. 이 표를 가리키는 것이 있으면 CASCADE 없이는 실패한다. 테스트가 끝나면 롤백된다.
-        jdbc.execute("DROP TABLE uploaded_images")
+        // 되돌리기 SQL이다. 이 표를 가리키는 것이 있으면 CASCADE 없이는 실패한다. 표는 주인만 지울 수 있어 따로 만든 DB에서 실행한다.
+        val database = postgres.emptyDatabase("uploaded_images_rollback")
+        Flyway.configure().dataSource(database.dataSource).defaultSchema("flyway").load().migrate()
+        database.execute("DROP TABLE public.uploaded_images")
     }
 
     @Test

@@ -1,13 +1,12 @@
 package com.example.linksphere.domain.post
 
 import com.example.linksphere.support.PostgresIntegrationTest
+import com.example.linksphere.support.emptyDatabase
 import org.flywaydb.core.Flyway
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.core.io.ClassPathResource
 import org.springframework.jdbc.core.JdbcTemplate
-import org.springframework.jdbc.datasource.DriverManagerDataSource
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import org.testcontainers.postgresql.PostgreSQLContainer
@@ -20,11 +19,9 @@ class PostVideoTitleMigrationIntegrationTest {
 
     @Autowired private lateinit var postgres: PostgreSQLContainer
 
-    @Autowired private lateinit var jdbc: JdbcTemplate
-
     @Test
     fun `미리보기 기록이 있는 유튜브 영상 글만 받은 제목을 채우고 글 제목은 그대로 둔다`() {
-        val database = emptyDatabase("post_video_title_migration")
+        val database = postgres.emptyDatabase("post_video_title_migration")
         migrate(database, "20")
         database.update("INSERT INTO members (id, email, password, nickname) VALUES (gen_random_uuid(), 'a@example.com', 'enc', '회원')")
         listOf(
@@ -50,7 +47,7 @@ class PostVideoTitleMigrationIntegrationTest {
 
     @Test
     fun `고른 글의 제목만 받은 제목으로 맞추고 받은 제목이 없으면 그대로 둔다`() {
-        val database = emptyDatabase("post_old_video_title_migration")
+        val database = postgres.emptyDatabase("post_old_video_title_migration")
         migrate(database, "39")
         database.update("INSERT INTO members (id, email, password, nickname) VALUES (gen_random_uuid(), 'a@example.com', 'enc', '회원')")
         listOf(
@@ -73,15 +70,6 @@ class PostVideoTitleMigrationIntegrationTest {
 
     private fun insertPost(database: JdbcTemplate, title: String, url: String) {
         database.update("INSERT INTO posts (id, user_id, url, title) SELECT gen_random_uuid(), id, ?, ? FROM members", url, title)
-    }
-
-    private fun emptyDatabase(name: String): JdbcTemplate {
-        jdbc.execute("CREATE DATABASE $name")
-        val url = postgres.jdbcUrl.replace("/${postgres.databaseName}", "/$name")
-        val database = JdbcTemplate(DriverManagerDataSource(url, postgres.username, postgres.password))
-        // 역할은 DB가 아니라 서버에 하나라 컨테이너를 띄울 때 이미 만들었다
-        database.execute(ClassPathResource("db/prelude.sql").getContentAsString(Charsets.UTF_8).replace("CREATE ROLE adhoc_readonly;", ""))
-        return database
     }
 
     private fun migrate(database: JdbcTemplate, target: String) {
