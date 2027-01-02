@@ -1,10 +1,13 @@
 package com.example.linksphere.global.exception
 
 import com.fasterxml.jackson.annotation.JsonInclude
+import io.swagger.v3.oas.annotations.media.Schema
 import java.time.Instant
 
 data class ErrorResponse(
     val status: Int,
+    // 대부분 ErrorCode의 이름이고, Spring이 상태를 정하는 405·415 등은 목록에 없는 상태 이름이다
+    @get:Schema(anyOf = [ErrorCode::class, String::class])
     val code: String,
     val message: String,
     val timestamp: String = Instant.now().toString(),

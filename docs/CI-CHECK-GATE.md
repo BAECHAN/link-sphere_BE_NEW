@@ -1,6 +1,6 @@
 # Link-Sphere BE — CI 검사 게이트 정비 (2026-09-03)
 
-> 마지막 검토: 2026-12-21 (5장 표의 Gradle 캐시 키 행에 `deploy` 작업은 저장하지 않는다는 것을 더함). 같은 날 앞서 (6장에 배포도 Firebase 키 파일이 필요 없게 됐다는 문장만 더함). 같은 날 앞서 (5장 표의 배포 게이트 커맨드 행에 재검사 건너뛰기를 더하고 "재검사 건너뛰기 판정" 행을 더함). 2026-12-20 (4.3절에 Lambda 대상이 가짜 Parameter Store에서 비밀값을 읽는다는 것만 더함). 2026-12-19 (4.4절 `pr-body`와 5장 표의 해당 행을 더하고, 5장 표의 Gradle 캐시 키 행을 고침). 2026-12-16 (5장 표에 배포 작업 나누기와 DB 마이그레이션 규칙만 더함). 2026-11-10
+> 마지막 검토: 2027-01-02 (4.1절과 5장 표의 oasdiff 행만 고침 — 오류 응답도 비교하고, 응답 목록에서 값을 빼는 것을 막음). 2026-12-21 (5장 표의 Gradle 캐시 키 행에 `deploy` 작업은 저장하지 않는다는 것을 더함). 같은 날 앞서 (6장에 배포도 Firebase 키 파일이 필요 없게 됐다는 문장만 더함). 같은 날 앞서 (5장 표의 배포 게이트 커맨드 행에 재검사 건너뛰기를 더하고 "재검사 건너뛰기 판정" 행을 더함). 2026-12-20 (4.3절에 Lambda 대상이 가짜 Parameter Store에서 비밀값을 읽는다는 것만 더함). 2026-12-19 (4.4절 `pr-body`와 5장 표의 해당 행을 더하고, 5장 표의 Gradle 캐시 키 행을 고침). 2026-12-16 (5장 표에 배포 작업 나누기와 DB 마이그레이션 규칙만 더함). 2026-11-10
 
 ## 1. 쉬운 설명
 
@@ -119,11 +119,28 @@ flowchart TD
   curl -fsS https://linksphere.click/api/v3/api-docs | jq -S 'del(.servers)' > build/openapi/prod.json
   jq -S 'del(.servers)' build/openapi/openapi.json > build/openapi/pr.json
   docker run --rm -v "$PWD/build/openapi:/specs:ro" \
+    -v "$PWD/.github/oasdiff-levels.txt:/oasdiff-levels.txt:ro" \
     tufin/oasdiff:v1.35.0@sha256:82b1840a77335562bb11ce95f77ad31745a0c6f3a770929333ed1c5ef466e400 \
-    breaking /specs/prod.json /specs/pr.json --fail-on ERR
+    breaking /specs/prod.json /specs/pr.json --fail-on ERR --severity-levels /oasdiff-levels.txt \
+    --format githubactions
   ```
 
-- **보지 못하는 것**: 오류 응답(`ErrorResponse`)은 스펙에 없어 비교되지 않는다. 경로 변수 이름만 바뀌는 변경
+- **응답 목록의 값**(2027-01-02): 오류 code, 알림 종류, 숨긴 이유처럼 값이 정해진 응답은 값을 더해도, 빼도 실패한다. 더하는 것은
+  oasdiff가 처음부터 막고, 빼는 것은 `.github/oasdiff-levels.txt`가 막는다
+  ([설정 방법](https://github.com/oasdiff/oasdiff/blob/main/docs/BREAKING-CHANGES.md)). 직접 측정(v1.35.0, 스펙 사본을 `jq`로 고쳐 비교):
+
+  | 변경                         | 설정 없이 | 설정을 넣고 |
+  | ---------------------------- | --------- | ----------- |
+  | 오류 code 하나를 뺌          | exit 0    | exit 1      |
+  | 알림 종류 하나를 뺌          | exit 0    | exit 1      |
+  | 오류 code 하나를 더함        | exit 1    | exit 1      |
+  | 알림 종류 하나를 더함        | 재지 않음 | exit 1      |
+
+- **오류 code를 더하거나 뺄 때**: 오류 응답은 모든 API에 실려, code 하나만 바꿔도 API 수만큼 같은 줄이 나온다(91개 API면 91줄).
+  `breaking-api` 라벨은 그 PR의 깨지는 변경을 모두 통과시키므로, 붙이기 전에 위 로컬 명령의 출력에서
+  `::error`로 시작하는 줄 가운데 `schemas/ErrorCode`가 없는 줄이 있는지 먼저 본다. 있으면 다른 변경도 섞인 것이다.
+
+- **보지 못하는 것**: 어느 API가 어느 오류 code를 내는지는 스펙에 없다. 오류 응답은 모든 API에 같은 모양(`default`)으로 실린다. 경로 변수 이름만 바뀌는 변경
   (`{id}` → `{postId}`)은 요청 URL이 그대로라 기본 설정에서 깨지는 변경으로 보지 않는다 — 직접 측정(2026-10-30, v1.35.0):
   운영 스펙의 `/post/{id}`를 `/post/{postId}`로 바꾼 사본은 기본 설정에서 `No breaking changes to report` exit 0,
   `--include-path-params`를 주면 `api-path-removed-without-deprecation` 3건으로 exit 1이었다.
@@ -256,7 +273,7 @@ flowchart TD
 | 커버리지 보고 길이 상한 | 60,000자 — 넘으면 파일별 목록을 빼고 표만 남긴다(PR 댓글 한도 65,536자) | `scripts/coverage-report.py`의 `MAX_REPORT_LENGTH` |
 | API 호환성 게이트 트리거 | `pull_request` types `opened`·`synchronize`·`reopened`·`labeled`·`unlabeled`(필터 없음), 동시성 그룹 `api-compat-${{ github.ref }}`(ci.yml과 이름이 같으면 서로 취소한다) | `.github/workflows/api-compat.yml` |
 | 비교 기준 스펙 | `https://linksphere.click/api/v3/api-docs`(운영, curl 재시도 3회, 받지 못하면 실패) | `api-compat.yml`의 `PROD_SPEC_URL` |
-| oasdiff 버전 | `tufin/oasdiff:v1.35.0` 멀티 아키텍처 인덱스 digest 고정, `breaking --fail-on ERR` | `api-compat.yml`의 `OASDIFF_IMAGE` |
+| oasdiff 버전 | `tufin/oasdiff:v1.35.0` 멀티 아키텍처 인덱스 digest 고정, `breaking --fail-on ERR --severity-levels` | `api-compat.yml`의 `OASDIFF_IMAGE`, `.github/oasdiff-levels.txt` |
 | 깨지는 변경 승인 라벨 | `breaking-api` — 종료 코드 1만 통과, 경고 주석을 남김 | `api-compat.yml` "깨지는 변경 검사" 스텝 |
 | 서빙 경로 비교 트리거 | `pull_request`(경로 필터 없음 — 필수 체크라서), `workflow_dispatch`, 동시성 그룹 `serving-path-${{ github.ref }}`, 제한 30분, 잡 이름 `serving-path`(규칙셋이 이 이름을 가리킨다) | `.github/workflows/serving-path.yml` |
 | 서빙 경로 비교 판정 | 기대값 실패 0건, Tomcat과의 차이가 허용 목록과 글자까지 같음 | `compare.py`의 `gate_failures`, `accepted-differences.json` |

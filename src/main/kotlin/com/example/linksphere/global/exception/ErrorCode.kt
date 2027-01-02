@@ -1,12 +1,15 @@
 package com.example.linksphere.global.exception
 
+import io.swagger.v3.oas.annotations.media.Schema
 import org.springframework.http.HttpStatus
 
 /**
  * 오류 응답의 `code`와 HTTP 상태를 모은 목록. 화면은 이 이름으로 안내를 고르므로 이름을 바꾸면 FE와 관리자 사이트가 깨진다.
  * 새로 더하면 docs/BE-ARCHITECTURE.md §4 "code 표"에도 적는다(ErrorCodeDocTest가 둘을 대조한다). Spring이 상태를 정하는
  * 예외(405·415 등)는 상태 이름이 그대로 code가 되어 여기에 없다(GlobalExceptionHandler.handleSpringMvcException).
+ * FE와 관리자 사이트가 자기가 쓰는 code를 컴파일할 때 검사하도록 스펙에 이 이름(components.schemas.ErrorCode)으로 싣는다.
  */
+@Schema(enumAsRef = true)
 enum class ErrorCode(val status: HttpStatus) {
     // 400
     INVALID_INPUT(HttpStatus.BAD_REQUEST),

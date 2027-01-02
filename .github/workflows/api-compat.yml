@@ -71,12 +71,14 @@ jobs:
             changelog /specs/prod.json /specs/pr.json --format markdown >> "$GITHUB_STEP_SUMMARY"
 
       # 종료 코드: 0 = 깨지는 변경 없음, 1 = 깨지는 변경 있음, 그 밖(예: 102) = 스펙을 읽지 못함.
-      # breaking-api 라벨은 1만 통과시킨다 - 검사를 건너뛰는 게 아니라 "알고 병합한다"는 승인이라 보고는 그대로 남긴다
+      # breaking-api 라벨은 1만 통과시킨다 - 검사를 건너뛰는 게 아니라 "알고 병합한다"는 승인이라 보고는 그대로 남긴다.
+      # oasdiff는 응답 목록(오류 code, 알림 종류 등)에서 값을 빼는 것을 막지 않는다. oasdiff-levels.txt가 그것을 ERR로 올린다
       - name: 깨지는 변경 검사 (breaking-api 라벨이면 통과)
         run: |
           set +e
-          docker run --rm -v "$PWD/build/openapi:/specs:ro" "$OASDIFF_IMAGE" \
-            breaking /specs/prod.json /specs/pr.json --fail-on ERR --format githubactions
+          docker run --rm -v "$PWD/build/openapi:/specs:ro" \
+            -v "$PWD/.github/oasdiff-levels.txt:/oasdiff-levels.txt:ro" "$OASDIFF_IMAGE" \
+            breaking /specs/prod.json /specs/pr.json --fail-on ERR --severity-levels /oasdiff-levels.txt --format githubactions
           status=$?
           set -e
 
