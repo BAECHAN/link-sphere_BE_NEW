@@ -1,6 +1,6 @@
 # AWS Lambda SnapStart 배포 가이드
 
-> 마지막 검토: 2027-01-02 (앱이 `link_sphere_app`으로 접속하게 된 것에 12장·13-2의 6번·16-1 ③·16-3·로컬 설정만 맞춤). 같은 날 앞서 (3장의 함수 생성 명령에서 런타임만 `java17.al2023`으로 고침). 같은 날 앞서 (16-3 "앱이 접속하는 계정"을 더하고 12장·13-2의 4번만 맞춤). 같은 날 앞서 (4장의 비밀값·설정 설명을 `SECRETS-AND-CONFIG.md`로 옮기고 그곳을 가리키던 링크와 13-2의 6번만 고침). 같은 날 앞서 (배포 흐름 그림·배포 단계 표·Secrets 표·16장에 로그인한 사용자의 요청 검증 13-1번만 더함). 같은 날 앞서 (배포 단계 표 14·16번, "수동 개입이 필요한 경우"의 되돌리기 안내, "운영 로그 읽기"의 오류 번호로 찾는 쿼리만 더함). 2026-12-31 (10장의 실패한 건을 다시 시도하는 설명만 고침 — 메일이 오고 Lambda가 바로 다시 시도함). 2026-12-29 (15장에 주소 하나로 한 번만 올리는 것과 배포 순서만 더함). 같은 날 앞서 (4장 표의 `APP_CORS_ALLOWED_ORIGINS`·`APP_ADMIN_URL` 행만 고침 — 관리자 API의 허용 출처를 나눔). 같은 날 앞서 (13장에 백업이 찾지 않는 숨긴 댓글의 사진과, 완전히 지운 사진 때문에 실패했을 때 볼 곳만 더함). 같은 날 앞서 ("운영 로그 읽기"에 로그인과 막힌 요청을 찾는 쿼리만 더함). 같은 날 앞서 (16장 "SQL 파일을 쓸 때"에 새 칸의 통계만 더함). 같은 날 앞서 (5-2의 `CloudFront-Viewer-Address` 값 형식만 고침). 2026-12-28 (4장 표에 `APP_ADMIN_URL`·`APP_ADMIN_NETWORK_RESTRICTION`, Shadow JAR 크기 표에 webauthn4j 행, 17장 "관리자 로그인의 주소와 패스키"만 더함). 2026-12-27 (Shadow JAR 설정 표와 크기 표를 고치고 "jsoup의 버전별 클래스만 루트에 담는 이유"를 더함). 2026-12-26 (아키텍처 개요의 잡 목록과 11장의 룰 대상에 `youtube-refresh`만 더함). 2026-12-24 (8장의 피드 소스 추가 항목만 고침 — SQL 대신 관리자 API로 함). 2026-12-23 (8장의 설명, 소스 추가, 건수 조절 항목만 고침 — 봇이 셋이 되고 AI로 글을 고름). 같은 날 앞서 (8장의 피드 소스 추가 항목에서 관리자 역할이 없다고 적은 말만 고침). 같은 날 앞서 (4-1 "알아채는 길"에 멈춤 알람만 더함). 같은 날 앞서 (4-1의 옛 버전 문장과 백업 비밀번호 절 표의 한 칸에 버전 272 이하를 지운 것만 맞춤). 같은 날 앞서 (4-2에 Google에서 옛 키를 지운 것과 늦은 시각의 알림 확인만 더함). 2026-12-22 (같은 절에 "400이 나는 경로와 지운 뒤의 모습"만 더함). 같은 날 앞서 ("요청 경로를 serverless-java-container로 처리하는 이유"에 다른 방법과의 비교와 다시 볼 조건만 더함). 2026-12-21 (`CommentService`의 줄 번호만 고침). 같은 날 앞서 (배포 단계 표 3번에 캐시를 꺼내기만 한다는 것을 더함). 같은 날 앞서 (4-2를 운영에 켠 것에 맞춰 고치고 Google 등록 명령을 적음. 환경변수 개수를 8개로 맞춤. Secrets 표에서 Firebase 키를 빼고 배포 단계 표 4·5번과 `verifyShadowJar` 확인 목록만 맞춤). 같은 날 앞서 (4장에 4-2 "Firebase에 키 없이 인증하기"를 더함. 그때는 코드만 있고 꺼져 있었다). 2026-12-21 (Spring Boot 4 이동: "요청 경로를 serverless-java-container로 처리하는 이유"에 `ForwardedHeaderFilter` 우회와 로컬 웹 서버 설정을 더하고, 크기 표·의존성 업데이트·"취약점 알림이 오면"의 버전을 맞춤). 같은 날 앞서 ("배포 흐름"에 "배포 전 재검사 건너뛰기"를 더하고 파이프라인 그림과 `test` 행만 맞춤). 같은 날 앞서 ("AWS 초기 설정" 안내, 메모리 변경 순서, 4장 머리말, 4-1 "환경변수에 남은 값"을 환경변수가 `link-sphere-infra` 코드로 옮겨진 것에 맞춤). 2026-12-20 (Shadow JAR 절의 크기 표에 Netty를 뺀 행을 더하고 `verifyShadowJar` 확인 목록·배포 단계 표 5번 칸·"취약점 알림이 오면"의 예시만 맞춤). 2026-12-20 (4장 표에서 비밀값 4개를 빼고 4-1 "비밀값 4개는 Parameter Store에서 읽는다"를 더함. 13-2 복구 6번, 배포 단계 표 11번 칸, "수동 개입" 절, "로컬 개발 환경" 끝 문장, Shadow JAR 크기 표만 맞춤). 2026-12-20 ("취약점 알림이 오면" 절과 "액션 버전 관리" 표의 `dependency-submission.yml` 행만 더함). 2026-12-19 (Shadow JAR 절에 버전별 클래스를 담지 않는 설정과 크기 측정을 더하고 배포 단계 표의 5번 칸만 맞춤). 2026-12-19 (5-1장의 호출 권한 표와 롤백 안내만 고침). 2026-12-17 (13장 백업 범위에 구조만 백업하는 `password_attempts`를 더하고 13-3 행 수 비교에서 뺌). 2026-12-16 (16장 DB 마이그레이션(전과 후 비교 포함)과 구조 비교를 더하고 12장 쓰기 안내, 13장 백업 범위·복구 2~4번·13-4, "배포 흐름", Secrets 표만 맞춤. 11장 `MIN_AGE` 이유와 15장 "지울 때"에 등록하지 않은 이미지를 지우는 API만 더함. `warmUpAwsSdk()` 설명에 이미지 업로드 연습만 더함). 2026-11-25 (14장 og 이미지 사본을 더하고, "Lambda 실행 구조"의 잡 목록과 "SnapStart 동작 흐름"의 데우는 클라이언트만 고침). 2026-11-20 (환경변수 표의 `APP_FRONTEND_URL` 설명만 고침 — 미리보기 봇용 OG HTML의 `og:url`). 2026-11-16 (spring.factories 절에 "`minimize()`를 쓰지 않는 이유"만 더함). 2026-11-12 (13번 검증의 호출 구성만 고침). 2026-11-11 (SES 승인 전 영향 문단의 `PostService`·`CommentService` 줄 번호만 고침). 2026-11-10 (서빙 경로를 serverless-java-container로 옮긴 것에 맞춰 "Lambda 실행 구조", "요청 경로를 serverless-java-container로 처리하는 이유", "SnapStart 동작 흐름", spring.factories 절, 13번 검증, 시행착오 3·5·7의 메모만 고침. 2026-11-07에는 같은 절에 비교 실험 결과와 깨진 주소의 운영 측정만 더함. 2026-11-06에는 AWS 설정 변경 경로와 명령 실행 위치만 다시 봄. 같은 날 "MockMvc 방식을 사용하는 이유", "init 단계에서 워밍업을 실행하는 이유", "메모리 2048MB인 이유"만 다시 봄. 2026-11-05에는 TLS 인자·임시 조회 이메일 제외·덤프 처리·로그 가림·cursor 스모크 테스트·요청 경로·Lambda 실행 역할·백업 보존 설정·CDK 안내만 다시 봄. 전체 검토는 2026-10-30)
+> 마지막 검토: 2027-01-03 (코드와 다른 곳만 고침 — 되돌릴 수 있는 첫 버전과 #260 안내, 13-2의 6번에 준비 대기와 호출 검증, Shadow JAR 크기 표의 새 측정과 webauthn4j 0.32.1, 실행 역할 권한, 호출 권한 표, 11장의 타겟 수, 배포 단계 표 7번 등). 2027-01-02 (앱이 `link_sphere_app`으로 접속하게 된 것에 12장·13-2의 6번·16-1 ③·16-3·로컬 설정만 맞춤). 같은 날 앞서 (3장의 함수 생성 명령에서 런타임만 `java17.al2023`으로 고침). 같은 날 앞서 (16-3 "앱이 접속하는 계정"을 더하고 12장·13-2의 4번만 맞춤). 같은 날 앞서 (4장의 비밀값·설정 설명을 `SECRETS-AND-CONFIG.md`로 옮기고 그곳을 가리키던 링크와 13-2의 6번만 고침). 같은 날 앞서 (배포 흐름 그림·배포 단계 표·Secrets 표·16장에 로그인한 사용자의 요청 검증 13-1번만 더함). 같은 날 앞서 (배포 단계 표 14·16번, "수동 개입이 필요한 경우"의 되돌리기 안내, "운영 로그 읽기"의 오류 번호로 찾는 쿼리만 더함). 2026-12-31 (10장의 실패한 건을 다시 시도하는 설명만 고침 — 메일이 오고 Lambda가 바로 다시 시도함). 2026-12-29 (15장에 주소 하나로 한 번만 올리는 것과 배포 순서만 더함). 같은 날 앞서 (4장 표의 `APP_CORS_ALLOWED_ORIGINS`·`APP_ADMIN_URL` 행만 고침 — 관리자 API의 허용 출처를 나눔). 같은 날 앞서 (13장에 백업이 찾지 않는 숨긴 댓글의 사진과, 완전히 지운 사진 때문에 실패했을 때 볼 곳만 더함). 같은 날 앞서 ("운영 로그 읽기"에 로그인과 막힌 요청을 찾는 쿼리만 더함). 같은 날 앞서 (16장 "SQL 파일을 쓸 때"에 새 칸의 통계만 더함). 같은 날 앞서 (5-2의 `CloudFront-Viewer-Address` 값 형식만 고침). 2026-12-28 (4장 표에 `APP_ADMIN_URL`·`APP_ADMIN_NETWORK_RESTRICTION`, Shadow JAR 크기 표에 webauthn4j 행, 17장 "관리자 로그인의 주소와 패스키"만 더함). 2026-12-27 (Shadow JAR 설정 표와 크기 표를 고치고 "jsoup의 버전별 클래스만 루트에 담는 이유"를 더함). 2026-12-26 (아키텍처 개요의 잡 목록과 11장의 룰 대상에 `youtube-refresh`만 더함). 2026-12-24 (8장의 피드 소스 추가 항목만 고침 — SQL 대신 관리자 API로 함). 2026-12-23 (8장의 설명, 소스 추가, 건수 조절 항목만 고침 — 봇이 셋이 되고 AI로 글을 고름). 같은 날 앞서 (8장의 피드 소스 추가 항목에서 관리자 역할이 없다고 적은 말만 고침). 같은 날 앞서 (4-1 "알아채는 길"에 멈춤 알람만 더함). 같은 날 앞서 (4-1의 옛 버전 문장과 백업 비밀번호 절 표의 한 칸에 버전 272 이하를 지운 것만 맞춤). 같은 날 앞서 (4-2에 Google에서 옛 키를 지운 것과 늦은 시각의 알림 확인만 더함). 2026-12-22 (같은 절에 "400이 나는 경로와 지운 뒤의 모습"만 더함). 같은 날 앞서 ("요청 경로를 serverless-java-container로 처리하는 이유"에 다른 방법과의 비교와 다시 볼 조건만 더함). 2026-12-21 (`CommentService`의 줄 번호만 고침). 같은 날 앞서 (배포 단계 표 3번에 캐시를 꺼내기만 한다는 것을 더함). 같은 날 앞서 (4-2를 운영에 켠 것에 맞춰 고치고 Google 등록 명령을 적음. 환경변수 개수를 8개로 맞춤. Secrets 표에서 Firebase 키를 빼고 배포 단계 표 4·5번과 `verifyShadowJar` 확인 목록만 맞춤). 같은 날 앞서 (4장에 4-2 "Firebase에 키 없이 인증하기"를 더함. 그때는 코드만 있고 꺼져 있었다). 2026-12-21 (Spring Boot 4 이동: "요청 경로를 serverless-java-container로 처리하는 이유"에 `ForwardedHeaderFilter` 우회와 로컬 웹 서버 설정을 더하고, 크기 표·의존성 업데이트·"취약점 알림이 오면"의 버전을 맞춤). 같은 날 앞서 ("배포 흐름"에 "배포 전 재검사 건너뛰기"를 더하고 파이프라인 그림과 `test` 행만 맞춤). 같은 날 앞서 ("AWS 초기 설정" 안내, 메모리 변경 순서, 4장 머리말, 4-1 "환경변수에 남은 값"을 환경변수가 `link-sphere-infra` 코드로 옮겨진 것에 맞춤). 2026-12-20 (Shadow JAR 절의 크기 표에 Netty를 뺀 행을 더하고 `verifyShadowJar` 확인 목록·배포 단계 표 5번 칸·"취약점 알림이 오면"의 예시만 맞춤). 2026-12-20 (4장 표에서 비밀값 4개를 빼고 4-1 "비밀값 4개는 Parameter Store에서 읽는다"를 더함. 13-2 복구 6번, 배포 단계 표 11번 칸, "수동 개입" 절, "로컬 개발 환경" 끝 문장, Shadow JAR 크기 표만 맞춤). 2026-12-20 ("취약점 알림이 오면" 절과 "액션 버전 관리" 표의 `dependency-submission.yml` 행만 더함). 2026-12-19 (Shadow JAR 절에 버전별 클래스를 담지 않는 설정과 크기 측정을 더하고 배포 단계 표의 5번 칸만 맞춤). 2026-12-19 (5-1장의 호출 권한 표와 롤백 안내만 고침). 2026-12-17 (13장 백업 범위에 구조만 백업하는 `password_attempts`를 더하고 13-3 행 수 비교에서 뺌). 2026-12-16 (16장 DB 마이그레이션(전과 후 비교 포함)과 구조 비교를 더하고 12장 쓰기 안내, 13장 백업 범위·복구 2~4번·13-4, "배포 흐름", Secrets 표만 맞춤. 11장 `MIN_AGE` 이유와 15장 "지울 때"에 등록하지 않은 이미지를 지우는 API만 더함. `warmUpAwsSdk()` 설명에 이미지 업로드 연습만 더함). 2026-11-25 (14장 og 이미지 사본을 더하고, "Lambda 실행 구조"의 잡 목록과 "SnapStart 동작 흐름"의 데우는 클라이언트만 고침). 2026-11-20 (환경변수 표의 `APP_FRONTEND_URL` 설명만 고침 — 미리보기 봇용 OG HTML의 `og:url`). 2026-11-16 (spring.factories 절에 "`minimize()`를 쓰지 않는 이유"만 더함). 2026-11-12 (13번 검증의 호출 구성만 고침). 2026-11-11 (SES 승인 전 영향 문단의 `PostService`·`CommentService` 줄 번호만 고침). 2026-11-10 (서빙 경로를 serverless-java-container로 옮긴 것에 맞춰 "Lambda 실행 구조", "요청 경로를 serverless-java-container로 처리하는 이유", "SnapStart 동작 흐름", spring.factories 절, 13번 검증, 시행착오 3·5·7의 메모만 고침. 2026-11-07에는 같은 절에 비교 실험 결과와 깨진 주소의 운영 측정만 더함. 2026-11-06에는 AWS 설정 변경 경로와 명령 실행 위치만 다시 봄. 같은 날 "MockMvc 방식을 사용하는 이유", "init 단계에서 워밍업을 실행하는 이유", "메모리 2048MB인 이유"만 다시 봄. 2026-11-05에는 TLS 인자·임시 조회 이메일 제외·덤프 처리·로그 가림·cursor 스모크 테스트·요청 경로·Lambda 실행 역할·백업 보존 설정·CDK 안내만 다시 봄. 전체 검토는 2026-10-30)
 
 ## 아키텍처 개요
 
@@ -279,6 +279,7 @@ _"Java 런타임과 도구가 그 JAR 파일을 다중 릴리스 JAR 파일로 �
 | jsoup의 버전별 클래스를 더하기 전(2026-12-27, 기준 커밋 `1ccd76d`) | 102,605,087바이트 | 60,301개 | 257,323,336바이트 | 4,820,664바이트(약 4.6MB) |
 | 더한 뒤(이 행을 더한 PR의 빌드) | 102,614,302바이트 | 60,305개 | 257,342,472바이트 | 4,801,528바이트(약 4.6MB) |
 | 패스키 라이브러리(`webauthn4j-core`)를 더한 뒤(2026-12-28, 이 행을 더한 PR의 빌드) | 103,439,709바이트 | 60,857개 | 259,052,090바이트 | 3,091,910바이트(약 2.9MB) |
+| `webauthn4j-core`를 0.32.1로 올린 뒤(2027-01-03, 기준 커밋 `337ed71`) | 103,666,290바이트 | 60,962개 | 259,567,918바이트 | 2,576,082바이트(약 2.5MB) |
 
 MB는 한도 250MB와 같은 단위(1MB = 1,048,576바이트)로 적었다. 빠진 것은 `META-INF/versions/` 아래 3,019개(압축 푼 크기
 11,070,485바이트)뿐이다. 측정은 로컬에서 `./gradlew shadowJar`로 만든 JAR의 항목 크기를 더한 값이다. 로컬 JAR에는 로컬 설정 파일이
@@ -299,8 +300,10 @@ MB는 한도 250MB와 같은 단위(1MB = 1,048,576바이트)로 적었다. 빠�
 다섯째 행은 Spring Boot 4.2.1로 올린 뒤다. 넷째 행보다 압축 푼 크기가 11,533,209바이트 늘었다. `io/netty/` 아래 파일은 0개다.
 여섯째 행은 그 뒤 main에 들어온 변경까지 합친 값이고(무엇이 얼마를 더했는지는 나눠 재지 않았다), 일곱째 행은 jsoup의 버전별 클래스 4개를
 더한 뒤다(아래). 여덟째 행은 관리자 로그인의 패스키를 검사하는 `com.webauthn4j:webauthn4j-core` 0.31.11을 더한 뒤이고(2026-12-28),
-이 라이브러리와 함께 들어온 Jackson CBOR의 파일 520개가 압축을 풀면 1,582,966바이트다. 0.32부터는 압축 푼 크기가 약 14MB인 암호 라이브러리
-`bcprov`가 딸려 와 한도를 넘으므로, 자리를 만들기 전에는 올리지 않는다. 남은 여유가 약 2.9MB라 라이브러리를 더하기 전에는 이 표부터 다시 잰다.
+이 라이브러리와 함께 들어온 Jackson CBOR의 파일 520개가 압축을 풀면 1,582,966바이트다. 아홉째 행은 이 라이브러리를
+0.32.1로 올린 뒤다(#378). 여덟째 행과의 차이에는 그 사이 main에 들어온 다른 변경도 들어 있다(나눠 재지 않았다). 0.32.1은 압축 푼 크기가
+약 14MB인 암호 라이브러리 `bcprov`를 선택 의존성으로만 적어 JAR에 들어오지 않는다(만든 JAR에 `org/bouncycastle/` 아래 파일 0개). 이것을 직접
+더하거나 다른 의존성이 끌어오면 한도를 넘는다. 남은 여유가 약 2.5MB라 라이브러리를 더하기 전에는 이 표부터 다시 잰다.
 
 **jsoup의 버전별 클래스만 루트에 담는 이유** (2026-12-27 직접 측정, 기준 커밋 `1ccd76d`): jsoup 1.24.1은 연결 코드가 두 벌이다. 기본 자리의
 `UrlConnectionExecutor`는 시간 제한을 읽을 때마다 다시 세고, `META-INF/versions/11/`의 `HttpClientExecutor`(`java.net.http`)는 요청 하나의
@@ -396,7 +399,7 @@ job마다 임시 자격증명을 받아 기본 1시간 뒤 만료되므로 교�
 aws s3 mb s3://link-sphere-lambda-deploy --region ap-northeast-1
 ```
 - 퍼블릭 액세스: 모두 차단
-- 버전 관리: 활성화 권장
+- 버전 관리: 켜지 않음(7장의 만료 규칙만으로 옛 JAR이 지워진다)
 
 ### 3. Lambda 함수 생성
 
@@ -418,6 +421,11 @@ Lambda 실행 역할(`link-sphere-api-role-qd2sz01l`, 경로 `/service-role/`) �
 - 로그 쓰기: 관리형 정책 `AWSLambdaBasicExecutionRole-...`(함수를 콘솔에서 만들 때 생긴 고객 관리형 정책)
 - 메일 발송: 인라인 정책 `link-sphere-ses-send`(`ses:SendEmail`·`ses:SendRawEmail`, 9장)
 - 자기 호출: 인라인 정책 `link-sphere-api-self-invoke`(`lambda:InvokeFunction`, 이 함수만)
+- 비밀값 읽기: 인라인 정책 `link-sphere-api-parameters`(`ssm:GetParameters`, `/link-sphere-api/*`만). 없으면 시작에 실패한다([`SECRETS-AND-CONFIG.md`](./SECRETS-AND-CONFIG.md) §5)
+- og 이미지 사본: 인라인 정책 `link-sphere-api-og-thumbnails`(FE 버킷 `og-thumbnails/`에 쓰기·지우기, 14장)
+- 이미지 업로드: 인라인 정책 `link-sphere-api-image-uploads`(격리 버킷의 `incoming/` 쓰기·`processed/` 읽기·목록, FE 버킷 `uploads/` 쓰기·지우기, 15장)
+
+정책의 정본은 `link-sphere-infra`의 `lib/baseline-stack.ts`(`ApiRole`)다.
 
 > **메모리 2048MB인 이유**: Lambda는 메모리에 비례해 vCPU를 준다(1024MB ≈ 0.58 vCPU → 2048MB ≈ 1.15 vCPU). 콜드스타트 첫 요청은 클래스 로딩 위주의 CPU 바운드라 빨라질 것으로 기대해 올렸지만, 두 차례 측정이 서로 모순돼 **효과는 판단하지 못했다**([PERFORMANCE.md](./PERFORMANCE.md) 6장). 실사용 메모리는 460MB 수준이므로 메모리 자체가 목적이 아니다. 장애와 무관함이 확인됐고 Lambda 비용도 사실상 0이라 유지한다(같은 문서 8장, 청구액은 2026년 7월 1~25일의 1024MB 시절 값).
 
@@ -522,6 +530,7 @@ aws cloudfront create-origin-access-control --origin-access-control-config \
 |-----|--------|-----------|------|
 | `AllowCloudFrontServicePrincipal` / `AllowCloudFrontServicePrincipalInvokeFunction` | `lambda:InvokeFunctionUrl` / `lambda:InvokeFunction` | `cloudfront.amazonaws.com` | `source-arn`이 배포된 distribution(`E1ZZPXFS3GSVZ6`)으로 제한 |
 | `EventBridgeWarmup` / `EventBridgeFeedCrawl` | `lambda:InvokeFunction` | `events.amazonaws.com` | 6장·8장 EventBridge 룰 전용 |
+| 관리자 사이트용 2개(Sid는 CloudFormation이 정함) | `lambda:InvokeFunctionUrl` / `lambda:InvokeFunction` | `cloudfront.amazonaws.com` | 위 실측 뒤에 `link-sphere-infra`가 더했다(`lib/baseline-stack.ts`의 `AdminSiteUrlPermission`·`AdminSiteInvokePermission`, 코드로만 확인). 관리자 사이트의 distribution으로 제한 |
 
 누구나 호출할 수 있던 권한 2개(`FunctionURLAllowInvokeAction`, `FunctionURLAllowPublicAccess2`)는
 2026-12-19에 지웠다(link-sphere-infra #58).
@@ -611,7 +620,7 @@ aws events put-targets \
 
 ### 7. S3 배포 버킷 수명 주기 — 적용 완료 (2026-07-25)
 
-배포마다 85MB jar가 `deployments/`에 쌓이는데 정리 규칙이 없으면 계속 증가한다(실측: 39개 / 3.31GB). Lambda 컴퓨트보다 큰 비용 항목이 되므로 30일 만료 규칙을 건다.
+배포마다 jar(당시 약 85MB, 지금 크기는 "버전별 클래스를 담지 않는 이유"의 표)가 `deployments/`에 쌓이는데 정리 규칙이 없으면 계속 증가한다(실측: 39개 / 3.31GB). Lambda 컴퓨트보다 큰 비용 항목이 되므로 30일 만료 규칙을 건다.
 
 ```bash
 aws s3api put-bucket-lifecycle-configuration \
@@ -716,8 +725,8 @@ AWS가 안 알려줘서 추정이다). **같은 케이스(CaseId `17906656400078
 
 **영향(해소됨)**: 승인 전에는 검증되지 않은 수신자에게 비밀번호 재설정·이메일
 인증 메일이 실제로 전달되지 않아(API 호출 자체는 200으로 끝나므로 겉으로는
-성공처럼 보였다 - 9-1 마지막 문단 참고), `PostService`(76번째 줄 부근)·
-`CommentService`(168·235번째 줄 부근)가 `member.emailVerified`를 확인해
+성공처럼 보였다 - 9-1 마지막 문단 참고), `PostService`·
+`CommentService`가 `requireEmailVerified`로 확인해
 막는 글쓰기·댓글쓰기가 신규 가입자에게 사실상 영구히 막혀 있는 상태였다.
 지금은 인증 메일이 정상 도착하므로 이 문제는 해소됐다.
 
@@ -915,9 +924,9 @@ aws events put-targets \
      }]'
    ```
    `aws events list-targets-by-rule --rule link-sphere-feed-crawl --region ap-northeast-1`로
-   `feed-crawl`·`account-purge`·`orphan-image-gc` 세 타겟이 다 남아있는지 확인한다.
+   `feed-crawl`·`account-purge`·`orphan-image-gc`·`youtube-refresh` 네 타겟이 다 남아있는지 확인한다.
    유튜브 정보를 새로 확인하는 네 번째 대상 `youtube-refresh`([YOUTUBE-DATA.md](./YOUTUBE-DATA.md))는 `link-sphere-infra`의
-   `FeedCrawlRule`에 더한다. 이름을 아는 백엔드가 먼저 배포돼 있어야 한다.
+   `FeedCrawlRule`에 나중에 더했다. 타겟을 더할 때는 이름을 아는 백엔드가 먼저 배포돼 있어야 한다.
 
 - 스토리지 삭제 실패는 `SupabaseStorageClient.deleteObjectsByPublicUrls`와 `UploadedImageCleaner.delete`가 로그만 남기므로,
   다음 실행에서 같은 파일이 다시 후보로 잡혀 재시도된다(별도 재처리 코드 없음).
@@ -1032,7 +1041,7 @@ flowchart TD
 
 - **보존 설정이 빠져 있었다(2026-11-05 발견·적용)**: 아래 ③의 네 줄 중 버전 관리와 수명 주기 두 줄이 실제로는 적용돼 있지 않았다. CloudTrail에는 11-02의
   `CreateBucket`·`PutBucketPublicAccessBlock`만 남아 있어 앞 두 줄만 실행된 것으로 보인다(추정). CDK 편입 때 문서와 대조하다 찾았고 그날 적용했다. 이제 이 설정이 사라지면 매일 검사가 잡는다.
-- **빼는 것**: 세 테이블의 데이터는 계속 바뀌고 토큰 해시를 백업에 남기지 않으려고 뺀다. 그래서 복원하면 모두 다시
+- **빼는 것**: 네 테이블의 데이터는 계속 바뀌고 토큰 해시를 백업에 남기지 않으려고 뺀다. 그래서 복원하면 모두 다시
   로그인한다. 역할(`adhoc_readonly`·`backup_reader`)은 DB 전체 수준이라 public 덤프에 들어가지 않는다. 참조되지 않는
   이미지(GC가 지울 고아)도 뺀다.
 - **숨긴 댓글의 사진은 찾지 않는다**: 개인정보가 찍힌 사진은 운영자가 댓글을 숨긴 뒤 파일까지 지운다. 그 뒤에도 찾으면 매일 실패하고,
@@ -1195,8 +1204,21 @@ aws s3 ls s3://link-sphere-db-backup/ --recursive
    ```bash
    aws lambda wait function-updated --function-name link-sphere-api
    V=$(aws lambda publish-version --function-name link-sphere-api --query Version --output text)
+   aws lambda wait published-version-active --function-name link-sphere-api --qualifier "$V"
+   echo '{"rawPath":"/api/post","rawQueryString":"size=5","requestContext":{"http":{"method":"GET"}}}' > /tmp/event.json
+
+   for i in 1 2 3 4 5; do
+     aws lambda invoke --function-name "link-sphere-api:$V" --payload fileb:///tmp/event.json /tmp/out.json > /dev/null && jq -r '.statusCode' /tmp/out.json
+   done
+   ```
+
+   대기 명령이 오류 없이 끝나고 200이 다섯 번 나올 때만 `prod`를 옮긴다. 아니면 `prod`를 그대로 두고 원인부터 고친다([`SECRETS-AND-CONFIG.md`](./SECRETS-AND-CONFIG.md) §9-1):
+
+   ```bash
    aws lambda update-alias --function-name link-sphere-api --name prod --function-version "$V"
    ```
+
+   대기와 호출 검증은 배포 워크플로의 12·13번("배포 흐름")을 줄여 옮긴 것이고, 이 6번 절차를 실제로 실행해 본 적은 없다.
 
    끝나면 콘솔에서 바꾼 환경변수를 `link-sphere-infra` 코드에도 같은 값으로 적는다. 그대로 두면 다음 인프라 배포가 함수를 갱신할 때 옛 값으로
    돌아간다.
@@ -1635,6 +1657,8 @@ squash 병합한 뒤 워크플로별로 확인한다:
 | `pr-body.yml` | Dependabot PR에서는 건너뛰므로, 병합 뒤 처음 열리는 일반 PR |
 | `api-docs-pages.yml` | 병합 직후 자동(자기 파일이 경로 필터에 있음), 또는 `gh workflow run api-docs-pages.yml --ref main` |
 | `dependency-submission.yml` | 병합 직후 자동(자기 파일이 경로 필터에 있음), 또는 `gh workflow run dependency-submission.yml --ref main` |
+| `db-backup.yml`·`schema-drift-check.yml` | 매일 예약 실행(03:23·03:47 KST), 또는 `gh workflow run <파일 이름> --ref main` |
+| `db-admin.yml` | 수동 실행뿐이라 다음에 쓸 때(16장) |
 
 **oasdiff 이미지는 Dependabot이 올리지 않는다** — `api-compat.yml`은 액션이 아니라 `docker run`으로 oasdiff를 부르고,
 이미지를 태그가 아니라 멀티 아키텍처 인덱스 digest로 고정한다(`OASDIFF_IMAGE`, 이유는 `docs/CI-CHECK-GATE.md` §4.1).
@@ -1720,7 +1744,7 @@ main에서 빌드 설정(`build.gradle.kts`·`settings.gradle.kts`·`gradle/`)�
 | 4. (없음) | 2026-12-21까지 Firebase 키 파일을 만들던 단계다. 다른 절이 뒤 번호를 가리켜 번호는 당기지 않았다 |
 | 5. shadowJar 빌드 | `./gradlew shadowJar` → 모든 의존성 포함된 fat JAR, 이어서 `verifyShadowJar`가 중복 항목·병합 파일·`Multi-Release`·버전별 클래스(`META-INF/versions/`)·jsoup 새 연결 클래스·Netty·Firebase 키 파일을 확인 |
 | 6. JAR 검증 | 파일 존재 및 `LambdaHandler` 클래스 포함 여부 확인 |
-| 7. AWS 자격증명 | GitHub Secrets로 AWS 인증 |
+| 7. AWS 자격증명 | GitHub OIDC로 IAM 역할을 맡아 임시 자격증명을 받음(역할 ARN은 Secret `AWS_ROLE_ARN`) |
 | 8. S3 업로드 | `deployments/YYYYMMDD-HHMMSS.jar` 키로 업로드 |
 | 9. 코드 업데이트 | Lambda가 새 JAR를 참조하도록 변경 |
 | 10. 업데이트 대기 | `function-updated` waiter로 완료 확인 |
@@ -1775,6 +1799,8 @@ flowchart LR
 정상 배포는 위 파이프라인이 전부 처리하므로 아래 명령은 **롤백이나 CI 우회가
 필요한 예외 상황에만** 쓴다. 로컬 키에는 Lambda 호출·쓰기 권한이 없어(2026-11-06 회수) **CloudShell에서 실행한다.**
 방금 나간 배포를 되돌리는 것이면 그 배포 실행 화면의 "되돌리기"에 버전이 채워진 명령이 있다(16번).
+**되돌릴 버전은 353 이상이어야 한다.** 352 이하는 아래 호출 검증을 통과해도 나중에 시작에 실패할 수 있다. 이유와 꼭 가야 할 때 먼저 할 일은
+[`LAMBDA-CONFIG-ROLLBACK.md`](./LAMBDA-CONFIG-ROLLBACK.md#롤백-커맨드) "롤백 커맨드"가 정본이다.
 
 ```bash
 # 특정 버전으로 직접 호출 검증 (단발 확인 금지 — docs/LAMBDA-CONFIG-ROLLBACK.md 참고)
@@ -1787,7 +1813,8 @@ aws lambda update-alias --function-name link-sphere-api --name prod --function-v
 # 승격 후에도 CloudFront 경유로 다시 연속 호출해 확인
 ```
 
-> **글 수정 API를 바꾼 #260보다 앞 버전으로 되돌릴 때는 FE를 먼저 되돌린다.** #260 뒤에 나가는 화면은 글 수정에서 바꾼 칸만 보낸다. 앞
+> **화면이 새 API에 기대고 있으면 FE를 먼저 되돌린다.** 글 수정 API를 바꾼 #260이 그런 예다(그 앞 버전은 지워서 이제 돌아갈 수 없다).
+> #260 뒤에 나간 화면은 글 수정에서 바꾼 칸만 보낸다. 앞
 > 버전은 안 보낸 공개 여부를 공개로, 안 보낸 관심 분야를 빈 목록으로 저장하고, 안 보낸 제목은 링크에서 다시 가져온다. 그래서 BE만
 > 되돌리면 비공개 글의 제목만 고쳐도 글이 공개된다. 이미 열려 있던 새 화면은 새로고침해야 옛 화면이 된다. 계획은 FE
 > `docs/plans/2026-12-16-post-edit-changed-fields.md`.
@@ -1851,7 +1878,7 @@ FE `docs/DEPLOY.md`의 "CloudFront WAF (수동 관리)" 절 참고.
 ### 운영 로그 읽기 (요청 ID · JSON)
 
 2026-10-26부터 Lambda의 앱 로그는 한 줄짜리 JSON(Spring Boot structured logging, `logstash` 형식)이다 — `LambdaHandler`가
-기동 인자 `--logging.structured.format.console=logstash`를 넘긴다(로컬 `bootRun` 로그는 그대로 텍스트). 키는 평평하다:
+시스템 프로퍼티 `logging.structured.format.console`에 `logstash`를 넣는다(로컬 `bootRun` 로그는 그대로 텍스트). 키는 평평하다:
 `@timestamp`·`level`·`logger_name`·`thread_name`·`message`, 예외면 `stack_trace` 한 필드(예전에는 스택 한 건이 CloudWatch 이벤트
 약 110개로 쪼개졌다), 그리고 MDC의 `awsRequestId`. `awsRequestId`는 플랫폼 `START`·`REPORT` 줄의 `RequestId`와 같은 값이라,
 요청 하나의 로그를 이렇게 모은다. 이메일 형태는 모든 값에서 `<email>`로 가려지고(`EmailMaskingLogCustomizer`, 로컬 텍스트 로그는

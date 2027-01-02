@@ -4,7 +4,8 @@ import java.security.MessageDigest
 
 /**
  * Lambda Function URL이 CloudFront 없이 직접 호출되는 것을 막는 임시 잠금(Phase 0).
- * 진짜 잠금(OAC 전환)은 별도 라운드에서 다룬다 - docs/plans/2026-09-28-auth-hardening.md 참고.
+ * 진짜 잠금(OAC 전환)은 2026-09-29에 끝나, 직접 호출은 그보다 앞단인 Lambda IAM 인가에서 403으로 막힌다. 이 검사는
+ * ORIGIN_VERIFY_SECRET을 넣지 않아 늘 통과시킨다 - docs/DEPLOY.md 5-1 참고.
  *
  * CloudFront 오리진 설정에서 X-Origin-Verify 커스텀 헤더를 붙이도록 구성했다는 전제로,
  * 그 값이 ORIGIN_VERIFY_SECRET 환경변수와 일치하는지만 확인한다 - CloudFront를 거치지 않고

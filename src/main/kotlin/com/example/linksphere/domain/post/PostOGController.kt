@@ -27,7 +27,7 @@ class PostOGController(private val postOGService: PostOGService) {
     )
     @SecurityRequirements
     // produces를 걸지 않는다 - 걸면 Accept에 HTML이 없는 봇이 매핑 단계에서 406을 받는다. Content-Type은 아래 contentType()이 정하고,
-    // 미리 정해진 Content-Type이 있으면 Spring이 Accept 협상을 건너뛴다(spring-webmvc 6.2.19
+    // 미리 정해진 Content-Type이 있으면 Spring이 Accept 협상을 건너뛴다(spring-webmvc 7.1.1
     // AbstractMessageConverterMethodProcessor.writeWithMessageConverters의 isContentTypePreset)
     @GetMapping("/post/{postId}")
     fun getPostOgHtml(@PathVariable postId: String): ResponseEntity<String> = ResponseEntity.ok()

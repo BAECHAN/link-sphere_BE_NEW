@@ -7,7 +7,7 @@ spring:
   application:
     name: link-sphere_BE
   profiles:
-    active: secret  # 로컬: application-secret.yml 로딩 / Lambda: 환경변수로 오버라이드
+    active: secret  # 로컬: application-secret.yml 로딩 / Lambda: 비밀값은 Parameter Store(LambdaParameters), 나머지는 환경변수
   autoconfigure:
     # 인증은 SessionAuthenticationFilter만 한다. Boot 기본 사용자(InMemoryUserDetailsManager, 생성 비밀번호를 WARN으로 남김)는
     # oauth2-client가 클래스패스에 있어 저절로 꺼져 있었다 - 그 의존성을 지운 뒤(2026-10-26) 직접 끈다. @SpringBootApplication의
@@ -95,7 +95,7 @@ app:
     # 비밀번호 재설정·이메일 인증 메일의 링크를 만들 때와, 댓글에 붙은 주소가 우리 글인지
     # 가릴 때(PostLinkParser), 미리보기 봇용 OG HTML의 og:url을 만들 때(PostOGService) 쓴다.
     # APP_FRONTEND_URL 환경변수로 덮어쓸 수 있다
-    # (docs/DEPLOY.md 참고). 커스텀 도메인(linksphere.click) 확정 후 기본값을 이걸로
+    # (docs/SECRETS-AND-CONFIG.md §6 참고). 커스텀 도메인(linksphere.click) 확정 후 기본값을 이걸로
     # 바꿈(2026-09-29).
     url: https://linksphere.click
   admin:

@@ -80,7 +80,7 @@ jobs:
           fi
           FUNC="${{ vars.LAMBDA_FUNCTION_NAME }}"
           LATEST="${{ steps.check.outputs.latest_version }}"
-          BODY=$(printf 'prod alias가 아직 버전 %s을 가리키고 있는데, 최신 발행 버전은 %s입니다(발행된 지 %s시간 경과).\n\n검증 후 승격하세요 (docs/DEPLOY.md "prod 승격 (수동)" 참고):\n\n```bash\naws lambda invoke --function-name %s:%s --payload fileb://event.json /tmp/out.json\n# 안정적으로 나올 때까지 3~5회 반복\n\naws lambda update-alias --function-name %s --name prod --function-version %s\n```\n\n이 이슈는 승격되면 다음 정기 검사(6시간 이내)에서 자동으로 닫힙니다.' \
+          BODY=$(printf 'prod alias가 아직 버전 %s을 가리키고 있는데, 최신 발행 버전은 %s입니다(발행된 지 %s시간 경과).\n\n검증 후 승격하세요 (docs/DEPLOY.md "수동 개입이 필요한 경우" 참고):\n\n```bash\naws lambda invoke --function-name %s:%s --payload fileb://event.json /tmp/out.json\n# 안정적으로 나올 때까지 3~5회 반복\n\naws lambda update-alias --function-name %s --name prod --function-version %s\n```\n\n이 이슈는 승격되면 다음 정기 검사(6시간 이내)에서 자동으로 닫힙니다.' \
             "${{ steps.check.outputs.prod_version }}" "$LATEST" "${{ steps.check.outputs.age_hours }}" \
             "$FUNC" "$LATEST" "$FUNC" "$LATEST")
 

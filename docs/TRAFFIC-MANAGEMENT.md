@@ -6,7 +6,7 @@
 >
 > **읽고 나면**: 요청 한도 값을 바꾸거나 새 엔드포인트에 한도를 걸 수 있고, WAF·알람 콘솔 작업을 이 문서만 보고 할 수 있다
 >
-> **마지막 검토**: 2027-01-02 (8-2의 링크만 고침). 2026-12-31 (8-2만 고침 — 영구 삭제 실패도 메일로 오고, 왔을 때 볼 것을 더함). 같은 날 앞서 (5-7과 이를 가리키는 9-2의 한 줄만 더함 — 부하 테스트를 도입하지 않기로 함). 2026-12-29 (7-1 표의 이미지 업로드 행에 주소 하나로 한 번만 올리는 것만 더함). 같은 날 앞서 (5-4, 5-5, 6절의 키 표, 7-1, 11장만 고침 — 북마크함 검색, 폴더 수, 글 하나의 댓글에 한도를 둠). 같은 날 앞서 (5-5와 7-1 표에 신고 하루 20건을 더하고, 7-1 표의 목록 `size` 행에 알림과 관리자 사이트의 목록을 더함). 같은 날 앞서 (7-1에 한도에 걸린 요청을 로그에서 찾는 곳만 더함). 같은 날 앞서 (6절·7-1 표·8장만 고침 — IPv6은 앞 64비트로 묶어 셈). 2026-12-28 (6절의 키 표와 7-1 표에 관리자 복구 코드의 한도만 더함). 2026-12-27 (6절의 키 표와 7-1 표에 링크 미리보기의 1분 한도만 더함). 2026-12-24 (1장 그림과 7-2 표의 알람 개수만 맞춤). 2026-12-23 (6절의 두 키 표, 7-1 표, 7-1-1, 8장의 코드 위치만 고침 — 관리자 사이트 로그인의 틀린 횟수를 더함). 같은 날 앞서 (`PostController.kt` 줄 번호만 고침). 같은 날 앞서 (8-2에 멈춤 알람 `link-sphere-api-no-invocations`를 더하고 알람 개수만 맞춤). 2026-12-20 (`application.yml` 줄 번호만 고침). 같은 날 앞서 (5-5, 6장 버킷 표, 7-1 표, 11장만 고침 — 댓글 횟수 한도를 더함). 이전 2026-12-19 (8장 코드 위치 표의 함수 이름만 고침 — `requireNotExceeded`). 이전 2026-12-17 (7-1 표에 검색어 단어 수를 더하고 링크 미리보기 행만 고침). 같은 날 앞서 (7-1 표의 `AuthService` 줄 번호와 7-1-2의 하지 않는 것만 고침 — 키보드 모양은 더 막지 않기로 함). 같은 날 앞서 (5-3, 6절, 7-1 표의 로그인·비밀번호·가입 행, 7-1-1, 8장의 코드 위치, 12장 용어만 고침 — 비밀번호를 이어서 5번 틀리면 잠금). 2026-12-16 (5-3, 6절 버킷 표, 7-1 표의 로그인·비밀번호·글 수정 행과 줄 번호, 7-1-1, 8장의 코드 위치만 고침 — 비밀번호 시도를 표준에 맞춰 셈). 2026-12-16 (7-1 조회수 집계의 `PostService.kt` 줄 번호만 고침). 2026-12-16 (7-1 표의 이미지 업로드 한도 설명만 고침). 2026-12-16 (7-1 표의 `AuthService` 줄 번호만 고침). 2026-11-16 (7-1 표의 `AuthService`·`PasswordResetService` 줄 번호와 10장의 메서드 이름만 고침). 2026-11-15 (7-1 조회수 집계의 `PostService.kt` 줄 번호만 고침). 2026-11-12 (7-1의 글 등록·검색 임베딩 줄 번호, 10장의 검색 카운터 서술만 고침). 2026-11-11 (조회수 집계의 버킷 키·한도 행과 5-5, 6절의 행 삭제 조건, 7-1의 글 등록·업로드 줄 번호만 고침). 2026-11-10 (5-6의 서빙 경로 서술과 `LambdaHandler.kt` 줄 번호만 고침). 2026-11-07에는 코드화 범위 서술과 8-2 앱 500 지표 필터만 다시 봄
+> **마지막 검토**: 2027-01-03 (5-5, 6절의 키 표, 7-1 표의 목록 `size` 행, 8-2, 11장만 코드와 맞춤 — 메일이 오지 않는 잡 실패를 더함). 2027-01-02 (8-2의 링크만 고침). 2026-12-31 (8-2만 고침 — 영구 삭제 실패도 메일로 오고, 왔을 때 볼 것을 더함). 같은 날 앞서 (5-7과 이를 가리키는 9-2의 한 줄만 더함 — 부하 테스트를 도입하지 않기로 함). 2026-12-29 (7-1 표의 이미지 업로드 행에 주소 하나로 한 번만 올리는 것만 더함). 같은 날 앞서 (5-4, 5-5, 6절의 키 표, 7-1, 11장만 고침 — 북마크함 검색, 폴더 수, 글 하나의 댓글에 한도를 둠). 같은 날 앞서 (5-5와 7-1 표에 신고 하루 20건을 더하고, 7-1 표의 목록 `size` 행에 알림과 관리자 사이트의 목록을 더함). 같은 날 앞서 (7-1에 한도에 걸린 요청을 로그에서 찾는 곳만 더함). 같은 날 앞서 (6절·7-1 표·8장만 고침 — IPv6은 앞 64비트로 묶어 셈). 2026-12-28 (6절의 키 표와 7-1 표에 관리자 복구 코드의 한도만 더함). 2026-12-27 (6절의 키 표와 7-1 표에 링크 미리보기의 1분 한도만 더함). 2026-12-24 (1장 그림과 7-2 표의 알람 개수만 맞춤). 2026-12-23 (6절의 두 키 표, 7-1 표, 7-1-1, 8장의 코드 위치만 고침 — 관리자 사이트 로그인의 틀린 횟수를 더함). 같은 날 앞서 (`PostController.kt` 줄 번호만 고침). 같은 날 앞서 (8-2에 멈춤 알람 `link-sphere-api-no-invocations`를 더하고 알람 개수만 맞춤). 2026-12-20 (`application.yml` 줄 번호만 고침). 같은 날 앞서 (5-5, 6장 버킷 표, 7-1 표, 11장만 고침 — 댓글 횟수 한도를 더함). 이전 2026-12-19 (8장 코드 위치 표의 함수 이름만 고침 — `requireNotExceeded`). 이전 2026-12-17 (7-1 표에 검색어 단어 수를 더하고 링크 미리보기 행만 고침). 같은 날 앞서 (7-1 표의 `AuthService` 줄 번호와 7-1-2의 하지 않는 것만 고침 — 키보드 모양은 더 막지 않기로 함). 같은 날 앞서 (5-3, 6절, 7-1 표의 로그인·비밀번호·가입 행, 7-1-1, 8장의 코드 위치, 12장 용어만 고침 — 비밀번호를 이어서 5번 틀리면 잠금). 2026-12-16 (5-3, 6절 버킷 표, 7-1 표의 로그인·비밀번호·글 수정 행과 줄 번호, 7-1-1, 8장의 코드 위치만 고침 — 비밀번호 시도를 표준에 맞춰 셈). 2026-12-16 (7-1 조회수 집계의 `PostService.kt` 줄 번호만 고침). 2026-12-16 (7-1 표의 이미지 업로드 한도 설명만 고침). 2026-12-16 (7-1 표의 `AuthService` 줄 번호만 고침). 2026-11-16 (7-1 표의 `AuthService`·`PasswordResetService` 줄 번호와 10장의 메서드 이름만 고침). 2026-11-15 (7-1 조회수 집계의 `PostService.kt` 줄 번호만 고침). 2026-11-12 (7-1의 글 등록·검색 임베딩 줄 번호, 10장의 검색 카운터 서술만 고침). 2026-11-11 (조회수 집계의 버킷 키·한도 행과 5-5, 6절의 행 삭제 조건, 7-1의 글 등록·업로드 줄 번호만 고침). 2026-11-10 (5-6의 서빙 경로 서술과 `LambdaHandler.kt` 줄 번호만 고침). 2026-11-07에는 코드화 범위 서술과 8-2 앱 500 지표 필터만 다시 봄
 
 ## 1. 쉬운 설명
 
@@ -150,6 +150,8 @@ Google SRE 책은 과부하 대응으로 기능을 낮춰 응답하는 방법(gr
 올릴지 정하는 규칙이라 결과를 쓰는 곳과 한데 두었고, 봇은 이 메서드를 부르지 않는다(2026-11-11,
 [`BE-ARCHITECTURE.md`](BE-ARCHITECTURE.md) §7-3).
 
+링크를 다시 읽는 글 수정의 한도(`post-recrawl`)도 Service(`PostService.updatePost`)에 있다. 다시 읽을지는 저장된 링크와 비교해야 안다.
+
 댓글 한도도 Service(`CommentService.requireWithinRateLimit`)에 있다(2026-12-20). 댓글을 쓰는 봇이 없고, 수정이 외부 링크를 다시 읽는지는
 저장된 댓글과 비교해야 안다. 등록·답글은 DB 행을 잠그기 전에 세고, 이미 등록된 댓글을 같은 `Idempotency-Key`로 다시 보낸
 요청은 컨트롤러가 처음 댓글을 돌려주므로 세지 않는다(두 요청이 동시에 겹치면 한 번 더 셀 수 있다). 글이 없거나 중복이라 거절된 시도는
@@ -248,6 +250,11 @@ UTC 0시, 곧 한국 시각 오전 9시에 바뀌어서 "오늘은 더 신고할
 | `comment-burst:member:<회원ID>` | 회원 | 댓글·답글 등록, 링크를 다시 읽는 댓글 수정(1분) |
 | `comment:member:<회원ID>` | 회원 | 위와 같음(1시간) |
 | `login-fail:ip:<IP>` | IP | 로그인 실패(15분). 관리자 사이트 로그인도 함께 센다 |
+| `signup:ip:<IP>` | IP | 가입 |
+| `email-verify:<이메일 해시>` | 이메일 | 인증 메일 보내기 |
+| `email-verify:ip:<IP>` | IP | 위와 같음 |
+| `password-reset:<이메일 해시>` | 이메일 | 비밀번호 찾기 메일 보내기 |
+| `password-reset:ip:<IP>` | IP | 위와 같음 |
 | `admin-recovery:<회원ID>` | 회원 | 관리자 로그인의 복구 코드(1시간) |
 | `upload:member:<회원ID>` | 회원 | 이미지 업로드 시작 |
 | `upload-burst:member:<회원ID>` | 회원 | 이미지 업로드 시작 |
@@ -299,7 +306,7 @@ UTC 0시, 곧 한국 시각 오전 9시에 바뀌어서 "오늘은 더 신고할
 | 검색어 단어 수 | 같은 단어를 한 번만 세어 앞 10개만 글자로 찾음 (넘는 단어는 거절하지 않고 의미 검색에만 쓴다. 북마크함 검색도 같다) | `domain/post/PostSearchQuery.kt:80` |
 | 이미지 업로드 시작 | 회원당 1분 10장(`UPLOAD_LIMIT_PER_MINUTE`), 1시간 30장(`UPLOAD_LIMIT_PER_HOUR`). 1분 한도를 먼저 세어, 막힌 시도는 한 시간 몫을 쓰지 않는다. 주소를 줄 때 세고, 주소 하나로는 한 번만 올릴 수 있다(서명의 `If-None-Match: *`, 다시 올리면 S3가 412로 거절). 올린 뒤 등록하지 않거나 지운 이미지도 센다(`DELETE /upload/image/{uploadId}`는 몫을 돌려주지 않는다). FE는 안내 문구에 두 숫자를 적으므로 함께 고친다 | `domain/upload/ImageUploadController.kt` |
 | 링크 미리보기 | 회원당 1분 5회, 1시간 60회 (URL 입력마다 1회 크롤링, 읽은 결과는 10분 캐시, 읽지 못한 결과는 캐시하지 않음). 1분 한도를 먼저 세어, 막힌 시도는 한 시간 몫을 쓰지 않는다. 사이트를 읽는 시간은 넘어간 주소까지 합쳐 10초까지다(`UrlMetadataExtractor.kt` `TOTAL_TIMEOUT_MILLIS`) | `domain/post/LinkPreviewController.kt:29-32` |
-| 목록 `size` | 최대 50 (글 목록·북마크 폴더 글·내 댓글·알림, 관리자 사이트의 글 목록과 신고 목록) | `global/common/Paging.kt:10` |
+| 목록 `size` | 최대 50 (글 목록·북마크 폴더 글·내 댓글·알림, 관리자 사이트의 글 목록과 신고 목록, 이의 목록) | `global/common/Paging.kt:10` |
 | 로그인 실패 | 이메일당 연속 5회면 잠금(429 `PASSWORD_LOCKED`, 비밀번호 재설정으로만 풀림), IP당 15분 20회 | `domain/member/PasswordAttemptLimiter.kt:30`, `domain/auth/AuthService.kt:47-48` |
 | 관리자 사이트 로그인 실패 | 이메일당 연속 5회면 잠금. 일반 로그인과 따로 센다. IP는 일반 로그인과 합쳐서 15분 20회 | `domain/member/PasswordAttemptLimiter.kt:30`, `domain/auth/AuthService.kt:47-48` |
 | 관리자 복구 코드 | 회원당 1시간 10회. 비밀번호를 맞힌 뒤에만 넣을 수 있다. 코드는 무작위 값이라 찍어 맞힐 수 없고, 거듭 시도하는 것만 막는다 | `domain/auth/AdminPasskeyService.kt:167-168` |
@@ -547,7 +554,7 @@ API 함수 알람 4개가 SNS 주제 `link-sphere-alerts`로 운영자 메일을
 | 알람 | 지표 | 조건 | 잡는 것 |
 |---|---|---|---|
 | `link-sphere-api-app-5xx` | `LinkSphere/App5xx` (아래 로그 지표), Sum | 5분 동안 ≥ 1 | 컨트롤러까지 온 요청이 500으로 끝났다 |
-| `link-sphere-api-errors` | Lambda `Errors` (FunctionName=link-sphere-api), Sum | 5분 동안 ≥ 1 | 함수 자체가 예외로 끝났다 — 백그라운드 잡 실패(탈퇴 회원의 영구 삭제 실패 포함), 인증 필터의 DB 예외, 타임아웃 |
+| `link-sphere-api-errors` | Lambda `Errors` (FunctionName=link-sphere-api), Sum | 5분 동안 ≥ 1 | 함수 자체가 예외로 끝났다 — 백그라운드 잡 밖으로 나온 예외(탈퇴 회원의 영구 삭제 실패 포함), 인증 필터의 DB 예외, 타임아웃 |
 | `link-sphere-api-throttles` | Lambda `Throttles` (FunctionName=link-sphere-api), Sum | 5분 동안 ≥ 1 | 동시 실행 10칸이 다 찼다 — 한도 상향 요청을 검토할 신호 |
 | `link-sphere-api-no-invocations` | Lambda `Invocations` (FunctionName=link-sphere-api), Sum | 5분 칸 3개 모두 < 1, 기록 없음도 울림 | 함수가 멈췄다 — 스냅샷을 다시 만들다 시작에 실패한 경우 등(아래 "멈춤 알람") |
 
@@ -556,11 +563,13 @@ API 함수 알람 4개가 SNS 주제 `link-sphere-alerts`로 운영자 메일을
 내내 `Errors`는 0이었다. 그래서 앱 500은 로그 기반 지표(metric filter)로 따로 센다. 반대로 `Errors`에만
 잡히는 실패도 있다:
 
-- 백그라운드 잡(`LambdaHandler.dispatch`의 `ai-analysis`·`comment-postprocess`·`feed-crawl`·`feed-item`·
-  `account-purge`·`orphan-image-gc`)은 예외를 잡지 않아 그대로 함수 밖으로 나간다
-  (`src/main/kotlin/com/example/linksphere/LambdaHandler.kt:221-246`). 비동기 호출은 두 번 재시도하므로 실패 1건이
+- 백그라운드 잡(`ai-analysis`·`post-reanalysis`·`comment-postprocess`·`feed-crawl`·`feed-item`·`account-purge`·
+  `orphan-image-gc`·`youtube-refresh`·`og-thumbnail`·`og-thumbnail-backfill`) 밖으로 나온 예외는 `LambdaHandler.dispatch`가
+  잡지 않아 그대로 함수 밖으로 나간다. 비동기 호출은 두 번 재시도하므로 실패 1건이
   `Errors`를 최대 3번 올리지만, 임계값이 1이라 메일은 같다. 회원마다 오류를 잡아 두는 `account-purge`도 실패가 있었으면 다 돌고 난
-  뒤 예외로 끝난다(2026-12-31).
+  뒤 예외로 끝난다(2026-12-31). 잡이 안에서 잡고 넘어가는 실패는 정상 종료라 **메일이 오지 않고** 로그로 찾는다. AI 분석
+  (글의 분석 상태에도 남음), 다시 분석·피드 글·유튜브 새로 확인·사본 소급의 한 건, 피드 출처 하나 읽기(`feed_sources.last_error`에도
+  남음), 댓글 알림, 고아 이미지의 파일 지우기가 그렇다.
 - 인증 필터(`SessionAuthenticationFilter`)에서 난 예외는 `GlobalExceptionHandler`를 거치지 않아 로그 지표에
   안 잡히고, 함수 실패로 끝난다.
 - 타임아웃도 여기에 든다 — Lambda 문서는 `Errors`에 _"런타임이 던지는 예외"_ 가 포함되고 _"런타임은 타임아웃·설정
@@ -600,7 +609,7 @@ Synthetics) 대신 고른 것이다(infra 이슈 61, 2026-12-23 사용자 결정
 
 **로그 지표 패턴.** 지표 필터 `link-sphere-api-app-5xx`(비공개 저장소 `link-sphere-infra`의 `lib/baseline-stack.ts`)가
 아래 패턴에 맞는 로그 한 줄을 `App5xx` 1로 센다. Lambda 로그는 한 줄에 JSON 하나다(Spring Boot logstash 형식,
-`LambdaHandler.kt:98-107` — 키는 `@timestamp`·`level`·`logger_name`·`message`·`stack_trace`·`awsRequestId` 등). 앱 500은
+`LambdaHandler`의 `logging.structured.format.console` — 키는 `@timestamp`·`level`·`logger_name`·`message`·`stack_trace`·`awsRequestId` 등). 앱 500은
 `GlobalExceptionHandler`가 ERROR로 남기는 두 줄뿐이라(`Spring MVC error`·`Unhandled exception`) 그 로거로
 좁힌다. 모든 ERROR에 걸면 FCM·Gemini·메일의 일상적인 실패(각 서비스가 ERROR로 남기고 계속 진행)로 메일이
 쏟아진다. 2026-11-02 Logs Insights로 지난 30일을 세어 보니 ERROR는 1건(`PostAIService`)이었고
@@ -646,7 +655,7 @@ aws cloudwatch describe-alarms --region ap-northeast-1 --alarm-name-prefix link-
 3. `set-alarm-state`는 실제 지표와 상관없이 상태만 바꿔 메일 경로를 시험한다 — 경보 메일이 오고, 다음 평가(최대
    5분)에 조용히 OK로 돌아온다. 나머지 두 알람도 이름만 바꿔 같은 방법으로 시험한다.
 4. `lambda invoke`는 `Errors`를 실제로 한 번 올린다. 빈 `event`는 `CommentPostProcessEvent`의 필수 값
-   `commentId`가 없어 역직렬화(`LambdaHandler.kt:306`)에서 실패하므로 서비스는 호출되지 않는다(부작용 없음).
+   `commentId`가 없어 역직렬화(`CommentPostProcessJobHandler.handle`)에서 실패하므로 서비스는 호출되지 않는다(부작용 없음).
    동기 호출이라 재시도도 없다. 응답에 `"FunctionError": "Unhandled"`가 찍히고 5분 안에 errors 알람 메일이 온다.
 
 **전체 경로 확인.** 위 2·3번은 패턴과 메일 경로를 따로 볼 뿐이라, 로그 → 필터 → 지표 → 알람이 이어지는지는 실제 500이
@@ -821,7 +830,7 @@ CloudFront 보안 대시보드에서 10-02부터 차단이 늘고 국가가 다�
 - 비로그인 공개 조회 CloudFront 캐싱 — 인증 전달 방식 조사부터(5-6)
 - 좋아요·북마크 회원별 한도 (WAF IP 제한으로 충분하다고 보고 보류. 댓글은 2026-12-20에 더했다, 5-5)
 - Gemini 서킷 브레이커, SQS/DLQ 전환
-- WAF·CloudFront 설정의 코드화(IaC) — Lambda·알람·IAM 등은 비공개 저장소 `link-sphere-infra`의 코드로 관리해 PR로 바꾼다(2026-11-06부터, FE `docs/DEPLOY.md` "AWS 설정 코드화(CDK)"). WAF·CloudFront는 아직 그 범위 밖의 다음 후보라 레포와 어긋날 수 있다(CloudFront는 FE 매일 검사가 본다)
+- WAF·CloudFront 설정의 코드화(IaC) — Lambda·알람·IAM 등은 비공개 저장소 `link-sphere-infra`의 코드로 관리해 PR로 바꾼다(2026-11-06부터, FE `docs/DEPLOY.md` "AWS 설정 코드화(CDK)"). 회원 사이트의 WAF·CloudFront는 아직 그 범위 밖의 다음 후보라(관리자 사이트의 것은 그 저장소 코드에 있다) 레포와 어긋날 수 있다(CloudFront는 FE 매일 검사가 본다)
 
 ## 12. 용어 사전
 
