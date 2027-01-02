@@ -88,6 +88,30 @@ class CommentImageServiceTest {
     }
 
     @Test
+    fun `deleteImagesForPost 는 누군가 아바타로 쓰는 이미지를 지우지 않는다`() {
+        val postId = UUID.randomUUID()
+        val (avatarUrl, ownUrl) = imageUrls(2)
+
+        `when`(commentRepository.findAllContentByPostId(postId)).thenReturn(listOf("$avatarUrl\n$ownUrl"))
+        `when`(supabaseStorageClient.isManagedUrl(avatarUrl)).thenReturn(true)
+        `when`(supabaseStorageClient.isManagedUrl(ownUrl)).thenReturn(true)
+        `when`(memberService.isImageInUse(avatarUrl)).thenReturn(true)
+
+        TransactionSynchronizationManager.initSynchronization()
+        try {
+            commentImageService.deleteImagesForPost(postId)
+            TransactionSynchronizationManager.getSynchronizations().forEach { it.afterCommit() }
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization()
+        }
+
+        @Suppress("UNCHECKED_CAST")
+        val captor = ArgumentCaptor.forClass(Collection::class.java) as ArgumentCaptor<Collection<String>>
+        verify(supabaseStorageClient).deleteObjectsByPublicUrls(captureValue(captor))
+        assertEquals(listOf(ownUrl), captor.value.toList())
+    }
+
+    @Test
     fun `deleteImagesForPost 는 이미지가 없으면 정리 훅을 등록하지 않는다`() {
         val postId = UUID.randomUUID()
         `when`(commentRepository.findAllContentByPostId(postId)).thenReturn(listOf("내용"))

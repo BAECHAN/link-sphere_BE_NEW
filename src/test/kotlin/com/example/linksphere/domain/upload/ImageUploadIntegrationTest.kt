@@ -43,6 +43,8 @@ import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
+import java.sql.Timestamp
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
@@ -235,6 +237,21 @@ class ImageUploadIntegrationTest {
         val database = postgres.emptyDatabase("uploaded_images_rollback")
         Flyway.configure().dataSource(database.dataSource).defaultSchema("flyway").load().migrate()
         database.execute("DROP TABLE public.uploaded_images")
+    }
+
+    // 댓글을 쓰는 동안에는 올린 사진을 가리키는 댓글이 아직 없다. 시각을 보지 않으면 그 사진까지 정리된다(OrphanImageGCService)
+    @Test
+    fun `올린 지 24시간이 지난 기록만 정리 대상으로 찾는다`() {
+        val now = Instant.now()
+        val (old, recent) = listOf(25L, 23L).map { hoursAgo ->
+            UUID.randomUUID().also {
+                jdbc.update("INSERT INTO uploaded_images (id, member_id, status, created_at) VALUES (?, ?, 'READY', ?)", it, member, Timestamp.from(now.minus(Duration.ofHours(hoursAgo))))
+            }
+        }
+
+        val found = repository.findIdsCreatedBefore(now.minus(Duration.ofHours(24)))
+
+        assertEquals(mapOf("25시간 전" to true, "23시간 전" to false), mapOf("25시간 전" to (old in found), "23시간 전" to (recent in found)))
     }
 
     @Test

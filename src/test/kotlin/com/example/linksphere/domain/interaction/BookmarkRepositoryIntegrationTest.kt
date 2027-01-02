@@ -99,6 +99,16 @@ class BookmarkRepositoryIntegrationTest {
     }
 
     @Test
+    fun `폴더를 지우면 그 폴더에 담은 것만 빠진다`() {
+        bookmarkRepository.insertIgnoreConflict(userId, postId)
+        folderItemRepository.insertIgnoreConflict(userId, postId, folderA)
+        folderItemRepository.insertIgnoreConflict(userId, postId, folderB)
+
+        assertEquals(1, folderItemRepository.deleteByFolderId(folderA))
+        assertEquals(listOf(folderB), folderItemRepository.findFolderIdsByUserIdAndPostId(userId, postId))
+    }
+
+    @Test
     fun `일괄 DELETE 는 지울 행이 없어도 예외 없이 0을 돌려준다`() {
         assertEquals(0, bookmarkRepository.deleteByUserIdAndPostId(userId, postId))
         assertEquals(0, folderItemRepository.deleteByUserIdAndPostIdAndFolderId(userId, postId, folderA))
