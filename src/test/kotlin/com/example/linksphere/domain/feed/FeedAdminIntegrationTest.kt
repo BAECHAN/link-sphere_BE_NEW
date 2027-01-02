@@ -3,6 +3,7 @@ package com.example.linksphere.domain.feed
 import com.example.linksphere.domain.admin.AdminActionService
 import com.example.linksphere.domain.member.MemberService
 import com.example.linksphere.global.exception.DuplicateFeedSourceException
+import com.example.linksphere.global.exception.ErrorCode
 import com.example.linksphere.global.exception.FeedSourceNotFoundException
 import com.example.linksphere.global.exception.InvalidFeedException
 import com.example.linksphere.global.exception.InvalidInputException
@@ -121,7 +122,7 @@ class FeedAdminIntegrationTest {
     @Test
     fun `확인에 실패하면 저장도 기록도 하지 않는다`() {
         val id = insertSource("출처")
-        doThrow(InvalidFeedException(InvalidFeedException.FEED_NOT_DETECTED, "없음")).`when`(feedDetector).detect("$origin/none")
+        doThrow(InvalidFeedException(ErrorCode.FEED_NOT_DETECTED, "없음")).`when`(feedDetector).detect("$origin/none")
 
         assertThrows(InvalidFeedException::class.java) { feedAdminService.createSource(admin, FeedSourceSaveRequest("$origin/none", "새 출처", bot)) }
         assertThrows(InvalidFeedException::class.java) { feedAdminService.updateSource(admin, id, FeedSourceSaveRequest("$origin/none", "바꾼 이름", bot)) }

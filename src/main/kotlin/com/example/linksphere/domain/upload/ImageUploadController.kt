@@ -2,6 +2,7 @@ package com.example.linksphere.domain.upload
 
 import com.example.linksphere.global.common.ApiResponse
 import com.example.linksphere.global.common.getUserId
+import com.example.linksphere.global.exception.ErrorCode
 import com.example.linksphere.global.exception.RateLimitExceededException
 import com.example.linksphere.global.ratelimit.RateLimitService
 import io.swagger.v3.oas.annotations.Operation
@@ -44,8 +45,8 @@ class ImageUploadController(
     fun createUpload(@RequestBody request: ImageUploadRequest, authentication: Authentication): ApiResponse<ImageUploadResponse> {
         val memberId = memberIdOf(authentication)
         // 1분 한도를 먼저 센다. 거꾸로 하면 1분 한도에 막힌 시도도 한 시간 몫을 쓴다.
-        consume("upload-burst:member:$memberId", BURST_LIMIT, BURST_WINDOW, "UPLOAD_LIMIT_PER_MINUTE")
-        consume("upload:member:$memberId", HOURLY_LIMIT, HOURLY_WINDOW, "UPLOAD_LIMIT_PER_HOUR")
+        consume("upload-burst:member:$memberId", BURST_LIMIT, BURST_WINDOW, ErrorCode.UPLOAD_LIMIT_PER_MINUTE)
+        consume("upload:member:$memberId", HOURLY_LIMIT, HOURLY_WINDOW, ErrorCode.UPLOAD_LIMIT_PER_HOUR)
         return ApiResponse(HttpStatus.CREATED.value(), "이미지 업로드 주소 발급 성공", imageUploadService.createUpload(memberId, request))
     }
 
@@ -69,7 +70,7 @@ class ImageUploadController(
     }
 
     // 화면이 "1분에 10장"과 "한 시간에 30장"을 구분해 안내하도록 한도마다 다른 code로 바꾼다.
-    private fun consume(bucketKey: String, limit: Int, window: Duration, code: String) {
+    private fun consume(bucketKey: String, limit: Int, window: Duration, code: ErrorCode) {
         try {
             rateLimitService.consume(bucketKey, limit, window)
         } catch (e: RateLimitExceededException) {

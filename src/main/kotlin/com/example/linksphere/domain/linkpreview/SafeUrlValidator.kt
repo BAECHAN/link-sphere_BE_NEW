@@ -1,5 +1,6 @@
 package com.example.linksphere.domain.linkpreview
 
+import com.example.linksphere.global.exception.ErrorCode
 import com.example.linksphere.global.exception.InvalidUrlException
 import org.springframework.stereotype.Component
 import java.net.Inet4Address
@@ -19,27 +20,27 @@ import java.net.URISyntaxException
 class SafeUrlValidator {
 
     fun validate(url: String) {
-        if (url.isBlank()) throw InvalidUrlException(InvalidUrlException.INVALID_URL, "URL cannot be blank")
+        if (url.isBlank()) throw InvalidUrlException(ErrorCode.INVALID_URL, "URL cannot be blank")
 
         val uri =
             try {
                 URI(url)
             } catch (e: URISyntaxException) {
-                throw InvalidUrlException(InvalidUrlException.INVALID_URL, "Invalid URL format: $url")
+                throw InvalidUrlException(ErrorCode.INVALID_URL, "Invalid URL format: $url")
             }
 
         if (uri.scheme !in listOf("http", "https")) {
-            throw InvalidUrlException(InvalidUrlException.INVALID_URL, "URL must use http or https scheme")
+            throw InvalidUrlException(ErrorCode.INVALID_URL, "URL must use http or https scheme")
         }
 
         val host = uri.host
-        if (host.isNullOrBlank()) throw InvalidUrlException(InvalidUrlException.INVALID_URL, "Invalid URL format: $url")
+        if (host.isNullOrBlank()) throw InvalidUrlException(ErrorCode.INVALID_URL, "Invalid URL format: $url")
 
         val addresses =
             try {
                 InetAddress.getAllByName(host)
             } catch (e: Exception) {
-                throw InvalidUrlException(InvalidUrlException.URL_UNRESOLVABLE, "Cannot resolve host: $host")
+                throw InvalidUrlException(ErrorCode.URL_UNRESOLVABLE, "Cannot resolve host: $host")
             }
 
         val isPrivate =
@@ -53,7 +54,7 @@ class SafeUrlValidator {
                     isCarrierGradeNat(it)
             }
         if (isPrivate) {
-            throw InvalidUrlException(InvalidUrlException.URL_NOT_ALLOWED, "URL points to a private network address: $url")
+            throw InvalidUrlException(ErrorCode.URL_NOT_ALLOWED, "URL points to a private network address: $url")
         }
     }
 

@@ -8,6 +8,7 @@ import com.example.linksphere.global.config.SecurityConfig
 import com.example.linksphere.global.config.security.CustomAccessDeniedHandler
 import com.example.linksphere.global.config.security.CustomAuthenticationEntryPoint
 import com.example.linksphere.global.exception.DuplicateFeedSourceException
+import com.example.linksphere.global.exception.ErrorCode
 import com.example.linksphere.global.exception.FeedSourceNotFoundException
 import com.example.linksphere.global.exception.InvalidFeedException
 import org.junit.jupiter.api.Test
@@ -126,7 +127,7 @@ class FeedAdminSecurityTest {
         tokenFor(MemberRole.ADMIN)
         val failures =
             listOf(
-                InvalidFeedException(InvalidFeedException.FEED_UNREACHABLE, "막힘") to (400 to "FEED_UNREACHABLE"),
+                InvalidFeedException(ErrorCode.FEED_UNREACHABLE, "막힘") to (400 to "FEED_UNREACHABLE"),
                 DuplicateFeedSourceException("https://example.com/feed") to (409 to "DUPLICATE_FEED_SOURCE"),
                 FeedSourceNotFoundException(sourceId) to (404 to "FEED_SOURCE_NOT_FOUND"),
             )

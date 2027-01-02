@@ -1,5 +1,6 @@
 package com.example.linksphere.domain.linkpreview
 
+import com.example.linksphere.global.exception.ErrorCode
 import com.example.linksphere.global.exception.InvalidUrlException
 import org.junit.jupiter.api.Assertions.assertDoesNotThrow
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -67,11 +68,11 @@ class SafeUrlValidatorTest {
     fun `validate는 원인별 code를 붙인다 - 형식·스킴은 INVALID_URL, 내부망은 URL_NOT_ALLOWED`() {
         fun codeOf(url: String) = assertThrows(InvalidUrlException::class.java) { safeUrlValidator.validate(url) }.code
 
-        assertEquals(InvalidUrlException.INVALID_URL, codeOf(""))
-        assertEquals(InvalidUrlException.INVALID_URL, codeOf("ftp://example.com/"))
-        assertEquals(InvalidUrlException.INVALID_URL, codeOf("http:///no-host"))
-        assertEquals(InvalidUrlException.URL_NOT_ALLOWED, codeOf("http://127.0.0.1/"))
-        assertEquals(InvalidUrlException.URL_NOT_ALLOWED, codeOf("http://10.0.0.1/"))
+        assertEquals(ErrorCode.INVALID_URL, codeOf(""))
+        assertEquals(ErrorCode.INVALID_URL, codeOf("ftp://example.com/"))
+        assertEquals(ErrorCode.INVALID_URL, codeOf("http:///no-host"))
+        assertEquals(ErrorCode.URL_NOT_ALLOWED, codeOf("http://127.0.0.1/"))
+        assertEquals(ErrorCode.URL_NOT_ALLOWED, codeOf("http://10.0.0.1/"))
     }
 
     @Test
@@ -82,6 +83,6 @@ class SafeUrlValidatorTest {
                 safeUrlValidator.validate("https://no-such-host.invalid/")
             }
 
-        assertEquals(InvalidUrlException.URL_UNRESOLVABLE, e.code)
+        assertEquals(ErrorCode.URL_UNRESOLVABLE, e.code)
     }
 }

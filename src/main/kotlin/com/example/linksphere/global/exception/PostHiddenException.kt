@@ -7,5 +7,5 @@ import java.util.UUID
  * 자세한 이유는 글쓴이만 알아야 해서 싣지 않고, 권리를 침해했다는 요청 때문인지만 가른다.
  */
 class PostHiddenException(id: UUID, forRights: Boolean) : RuntimeException("Post is hidden with id: $id") {
-    val code = if (forRights) "POST_HIDDEN_FOR_RIGHTS" else "POST_HIDDEN"
+    val code = if (forRights) ErrorCode.POST_HIDDEN_FOR_RIGHTS else ErrorCode.POST_HIDDEN
 }

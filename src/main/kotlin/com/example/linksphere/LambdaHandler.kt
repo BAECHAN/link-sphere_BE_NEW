@@ -14,6 +14,7 @@ import com.amazonaws.services.lambda.runtime.Context
 import com.amazonaws.services.lambda.runtime.LambdaLogger
 import com.amazonaws.services.lambda.runtime.RequestStreamHandler
 import com.example.linksphere.global.common.EmailMaskingLogCustomizer
+import com.example.linksphere.global.exception.ErrorCode
 import com.example.linksphere.global.job.JobRunner
 import com.example.linksphere.infra.aws.S3ImageStorage
 import org.slf4j.MDC
@@ -232,11 +233,12 @@ class LambdaHandler : RequestStreamHandler {
         val domainName = event.at("/requestContext/domainName").asString("")
         val originVerifyHeader = findHeader(event, FunctionUrlOriginGuard.HEADER_NAME)
         if (!FunctionUrlOriginGuard.isAllowed(domainName, originVerifyHeader, System.getenv("ORIGIN_VERIFY_SECRET"))) {
+            val status = ErrorCode.FORBIDDEN.status.value()
             mapper.writeValue(
                 output,
                 mapOf(
-                    "statusCode" to 403,
-                    "body" to mapper.writeValueAsString(mapOf("status" to 403, "code" to "FORBIDDEN", "message" to "Forbidden")),
+                    "statusCode" to status,
+                    "body" to mapper.writeValueAsString(mapOf("status" to status, "code" to ErrorCode.FORBIDDEN.name, "message" to "Forbidden")),
                 ),
             )
             return

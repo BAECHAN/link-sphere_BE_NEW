@@ -1,6 +1,7 @@
 package com.example.linksphere.domain.upload
 
 import com.example.linksphere.domain.comment.CommentImageService
+import com.example.linksphere.global.exception.ErrorCode
 import com.example.linksphere.global.exception.InvalidImageException
 import com.example.linksphere.global.storage.ImageCheckResult
 import com.example.linksphere.global.storage.ImageStorage
@@ -42,7 +43,7 @@ class ImageUploadServiceTest {
     fun `받지 않는 형식은 기록하지 않고 거절한다`(contentType: String) {
         val rejected = assertThrows<InvalidImageException> { service.createUpload(UUID.randomUUID(), ImageUploadRequest(contentType, 1)) }
 
-        assertEquals("INVALID_IMAGE", rejected.code)
+        assertEquals(ErrorCode.INVALID_IMAGE, rejected.code)
         verifyNoInteractions(repository, storage)
     }
 

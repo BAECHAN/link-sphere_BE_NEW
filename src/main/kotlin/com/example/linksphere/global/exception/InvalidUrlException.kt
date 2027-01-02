@@ -9,15 +9,4 @@ package com.example.linksphere.global.exception
  * 게시글 등록·수정·미리보기뿐이고(크롤러 안의 재검증은 UrlMetadataExtractor가 삼킨다), FE도
  * INVALID_INPUT 코드로 분기하는 곳이 없어 하위 타입으로 묶어 얻는 게 없다(2026-10-03 grep 확인).
  */
-class InvalidUrlException(val code: String, message: String) : RuntimeException(message) {
-    companion object {
-        /** 빈 값·문법 오류·http(s)가 아닌 스킴·host 없음 */
-        const val INVALID_URL = "INVALID_URL"
-
-        /** DNS로 host를 찾을 수 없음 - 대개 도메인 오타 */
-        const val URL_UNRESOLVABLE = "URL_UNRESOLVABLE"
-
-        /** 사설·루프백·링크로컬 등 내부망 주소(SSRF 방지) */
-        const val URL_NOT_ALLOWED = "URL_NOT_ALLOWED"
-    }
-}
+class InvalidUrlException(val code: ErrorCode, message: String) : RuntimeException(message)

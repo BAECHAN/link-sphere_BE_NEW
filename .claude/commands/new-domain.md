@@ -223,18 +223,19 @@ class <Entity>NotFoundException(id: UUID) :
     RuntimeException("<Entity> not found: $id")
 ```
 
-### 7. `global/exception/GlobalExceptionHandler.kt` 에 핸들러 추가
+### 7. `global/exception/` 의 `ErrorCode.kt` 와 `GlobalExceptionHandler.kt` 에 추가
+
+`ErrorCode.kt`의 404 묶음에 더하고, `docs/BE-ARCHITECTURE.md` §4 code 표에도 같은 줄을 적는다(`ErrorCodeDocTest`가 대조한다).
+
+```kotlin
+<ENTITY>_NOT_FOUND(HttpStatus.NOT_FOUND),
+```
+
+핸들러:
 
 ```kotlin
 @ExceptionHandler(<Entity>NotFoundException::class)
-fun handle<Entity>NotFoundException(e: <Entity>NotFoundException): ResponseEntity<ErrorResponse> {
-    val response = ErrorResponse(
-        status = HttpStatus.NOT_FOUND.value(),
-        code = "<ENTITY>_NOT_FOUND",
-        message = e.message ?: "<Entity> not found"
-    )
-    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response)
-}
+fun handle<Entity>NotFoundException(e: <Entity>NotFoundException): ResponseEntity<ErrorResponse> = toResponse(ErrorCode.<ENTITY>_NOT_FOUND, e.message ?: "<Entity> not found")
 ```
 
 ---

@@ -1,6 +1,7 @@
 package com.example.linksphere.domain.feed
 
 import com.example.linksphere.domain.linkpreview.UrlMetadataExtractor
+import com.example.linksphere.global.exception.ErrorCode
 import com.example.linksphere.global.exception.InvalidFeedException
 import com.example.linksphere.global.exception.InvalidUrlException
 import com.example.linksphere.infra.youtube.YoutubeVideoClient
@@ -36,7 +37,7 @@ class FeedDetector(
     private fun detectChannel(url: String): DetectedFeed {
         val channel =
             read(url) { youtubeVideoClient.findChannel(url) }
-                ?: throw InvalidFeedException(InvalidFeedException.FEED_NOT_DETECTED, "Not a YouTube channel: $url")
+                ?: throw InvalidFeedException(ErrorCode.FEED_NOT_DETECTED, "Not a YouTube channel: $url")
         val channelUrl = "https://www.youtube.com/channel/${channel.id}"
 
         return toDetectedFeed(channelUrl, channel.title, read(channelUrl) { feedParser.fetch(channelUrl) })
@@ -46,10 +47,10 @@ class FeedDetector(
         val page = fetch(url)
         feedParser.parseFeed(page.body())?.let { return toDetectedFeed(url, it.title, it.entries) }
 
-        val feedUrl = findFeedLink(page) ?: throw InvalidFeedException(InvalidFeedException.FEED_NOT_DETECTED, "No feed found: $url")
+        val feedUrl = findFeedLink(page) ?: throw InvalidFeedException(ErrorCode.FEED_NOT_DETECTED, "No feed found: $url")
         val feed =
             feedParser.parseFeed(fetch(feedUrl).body())
-                ?: throw InvalidFeedException(InvalidFeedException.FEED_NOT_DETECTED, "Linked page is not a feed: $feedUrl")
+                ?: throw InvalidFeedException(ErrorCode.FEED_NOT_DETECTED, "Linked page is not a feed: $feedUrl")
 
         return toDetectedFeed(feedUrl, feed.title, feed.entries)
     }
@@ -79,12 +80,12 @@ class FeedDetector(
         throw e
     } catch (e: Exception) {
         logger.warn("[FeedDetector] 출처를 읽지 못함 - url: $url", e)
-        throw InvalidFeedException(InvalidFeedException.FEED_UNREACHABLE, "Cannot read $url")
+        throw InvalidFeedException(ErrorCode.FEED_UNREACHABLE, "Cannot read $url")
     }
 
     private fun toDetectedFeed(url: String, name: String?, entries: List<FeedEntry>): DetectedFeed {
         if (entries.isEmpty()) {
-            throw InvalidFeedException(InvalidFeedException.FEED_EMPTY, "Feed has no entries: $url")
+            throw InvalidFeedException(ErrorCode.FEED_EMPTY, "Feed has no entries: $url")
         }
 
         return DetectedFeed(url, name, entries.take(MAX_TITLES).map { it.title })

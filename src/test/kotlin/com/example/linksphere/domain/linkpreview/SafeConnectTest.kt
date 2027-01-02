@@ -1,5 +1,6 @@
 package com.example.linksphere.domain.linkpreview
 
+import com.example.linksphere.global.exception.ErrorCode
 import com.example.linksphere.global.exception.InvalidUrlException
 import com.example.linksphere.infra.youtube.YoutubeVideoClient
 import com.example.linksphere.infra.youtube.dto.YoutubeSnippet
@@ -156,8 +157,8 @@ class SafeConnectTest {
                 extractorRejectingAfterConnect(url).safeConnectImage(url, maxBodyBytes = 1024, timeoutMillis = 5000)
             }
 
-        assertEquals(InvalidUrlException.URL_NOT_ALLOWED, page.code)
-        assertEquals(InvalidUrlException.URL_NOT_ALLOWED, image.code)
+        assertEquals(ErrorCode.URL_NOT_ALLOWED, page.code)
+        assertEquals(ErrorCode.URL_NOT_ALLOWED, image.code)
         assertEquals(2, requests.get())
     }
 
@@ -179,7 +180,7 @@ class SafeConnectTest {
 
     private fun extractorRejectingAfterConnect(url: String): UrlMetadataExtractor {
         val validator = mock(SafeUrlValidator::class.java)
-        doNothing().doThrow(InvalidUrlException(InvalidUrlException.URL_NOT_ALLOWED, "private")).`when`(validator).validate(url)
+        doNothing().doThrow(InvalidUrlException(ErrorCode.URL_NOT_ALLOWED, "private")).`when`(validator).validate(url)
 
         return UrlMetadataExtractor(ObjectMapper(), validator, mock(YoutubeVideoClient::class.java))
     }

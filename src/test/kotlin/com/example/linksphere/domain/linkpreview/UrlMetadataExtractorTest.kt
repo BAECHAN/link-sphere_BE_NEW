@@ -1,5 +1,6 @@
 package com.example.linksphere.domain.linkpreview
 
+import com.example.linksphere.global.exception.ErrorCode
 import com.example.linksphere.global.exception.InvalidUrlException
 import com.example.linksphere.infra.youtube.YoutubeVideoClient
 import com.example.linksphere.infra.youtube.dto.YoutubeSnippet
@@ -376,9 +377,9 @@ class UrlMetadataExtractorTest {
 
     @Test
     fun `없는 주소와 시간 초과를 다른 실패와 나눈다`() {
-        assertEquals(PageContentFailure.PAGE_NOT_FOUND, PageContentFailure.from(InvalidUrlException(InvalidUrlException.URL_UNRESOLVABLE, "")))
+        assertEquals(PageContentFailure.PAGE_NOT_FOUND, PageContentFailure.from(InvalidUrlException(ErrorCode.URL_UNRESOLVABLE, "")))
         assertEquals(PageContentFailure.SITE_TIMEOUT, PageContentFailure.from(SocketTimeoutException()))
-        assertEquals(PageContentFailure.SITE_ERROR, PageContentFailure.from(InvalidUrlException(InvalidUrlException.URL_NOT_ALLOWED, "")))
+        assertEquals(PageContentFailure.SITE_ERROR, PageContentFailure.from(InvalidUrlException(ErrorCode.URL_NOT_ALLOWED, "")))
         assertEquals(PageContentFailure.SITE_ERROR, PageContentFailure.from(IllegalStateException()))
     }
 }

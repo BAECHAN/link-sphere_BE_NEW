@@ -59,7 +59,7 @@
 - **Never** Controller에서 비즈니스 로직 → 반드시 Service 레이어로 위임. 예외는 사용자 요청 경로에만 거는 레이트리밋(`rateLimitService.consume`)이다 — 봇(`FeedItemProcessor`)이 Service를 직접 부르므로 한도는 컨트롤러에서 건다(BE-ARCHITECTURE §3). 막을지가 서비스 안의 판단에 달려 있으면 서비스에서 센다(`PostService.updatePost` — 다시 크롤링할 때만, `CommentService` — 등록·답글과 다시 크롤링하는 수정). Repository 직접 참조는 `controllersMustNotDependOnRepositories`, 엔티티 참조는 `controllersMustNotDependOnEntities`가 막는다
 - **Never** Repository에서 직접 예외 throw → Service에서 처리 (`repositoriesMustNotConstructExceptions`가 막는다)
 - **Never** `IllegalArgumentException` throw → 의미가 뭉개진다(예전에는 핸들러가 404 `NOT_FOUND`로 바꿔 빈 댓글 같은 입력 오류가 "없음"으로 나갔다). 입력 오류는 `InvalidInputException`, 대상 없음은 `*NotFoundException`, 내부 불변조건 위반은 `IllegalStateException`(BE-ARCHITECTURE §4). `appCodeMustNotConstructIllegalArgumentException`가 막는다
-- **Never** `GlobalExceptionHandler` 수정 없이 새 예외 클래스 추가 → 핸들러에 `@ExceptionHandler` 반드시 등록 (`ExceptionHandlerCoverageTest`가 막는다)
+- **Never** `GlobalExceptionHandler` 수정 없이 새 예외 클래스 추가 → 핸들러에 `@ExceptionHandler` 반드시 등록 (`ExceptionHandlerCoverageTest`가 막는다). 새 code는 글자로 적지 않고 `ErrorCode`와 `docs/BE-ARCHITECTURE.md` §4 code 표에 함께 더한다 (`ErrorCodeDocTest`가 막는다. 글자로 적은 것은 `code = "…"`·`"code" to "…"` 모양만 잡는다)
 - **Never** Controller에서 직접 HTTP 상태코드 하드코딩 → `HttpStatus.*` 상수 사용 (`ApiResponse(HttpStatus.OK.value(), …)`, `HttpStatusLiteralTest`가 막는다)
 - **Never** Security 인증 없이 사용자 식별 → 인증 필수 엔드포인트는 `authentication: Authentication`(non-null), 비로그인을 허용하는 공개 엔드포인트만 `Authentication?` + `@SecurityRequirements`이고 null이면 비로그인으로 명시적으로 처리 (`ControllerSignatureRulesTest`가 막는다)
 - **Never** Lambda Web Adapter 레이어를 다시 붙이지 않는다 → 2026-07-25 502 장애의 직접 원인이었고, `LambdaHandler.warmUp()`은 이 레이어가 **없는 상태를 전제**로 한다. 붙이면 워밍업이 깨진다 (`docs/PERFORMANCE.md` 5장)
@@ -123,7 +123,7 @@ FE가 `docs/FE-ARCHITECTURE.md`를 정본으로 두고 CLAUDE.md에 요약표만
 | 공용 헬퍼 | §7-6·§7-10·§7-12 | 커밋 뒤 부수효과는 `TransactionCallbacks.afterCommit`, 비공개 글과 숨긴 글의 404는 `PostVisibility.requireVisible`(post 밖에서는 `PostLookupService.requireVisible`, 목록 쿼리는 `PostVisibility`의 조건 상수), 이메일 인증은 `MemberService.requireEmailVerified`(판정은 member 안의 `EmailVerificationGate`), 배치 마감은 `BatchJobLimits`, 이메일 정규화는 `EmailNormalizer` — 직접 복사하면 검사가 막는 것도 있다 |
 | 레이어 규칙·허용 예외 | §3 | 컨트롤러 레이트리밋 허용, 다른 도메인 Repository·엔티티를 직접 쓰는 곳은 0곳이고 새로 쓰지 않음(`ModuleBoundaryRulesTest` — `@Query` 문자열 속 이름도 본다), global → domain은 예외 없이 금지, 컨트롤러가 Service 스칼라를 DTO로 감싸기 허용 |
 | 패키지 의존 그래프 | §1·§9 | 실제 그래프는 `PackageGraphDocTest`가 문서와 대조한다. 순환은 없고 허용 간선도 0개다(`packagesMustBeFreeOfCyclesExceptDocumented`가 새 순환을 막는다) |
-| 예외 선택·code 표 | §4 | 입력 오류 `InvalidInputException`, 없음 `*NotFoundException`, 내부 불변조건 `IllegalStateException`, IAE 금지 |
+| 예외 선택·code 표 | §4 | 입력 오류 `InvalidInputException`, 없음 `*NotFoundException`, 내부 불변조건 `IllegalStateException`, IAE 금지. code와 HTTP 상태의 정본은 `ErrorCode.kt` |
 | 트랜잭션 | §6 | 새 코드는 클래스 `@Transactional(readOnly = true)` + 쓰기 메서드만 `@Transactional`. rollback-only·`saveAndFlush`·AFTER_COMMIT 예외 삼킴 주의 |
 | 멱등 insert + 상태 지정 API | §7-1 | `InteractionService.setPostLike` — 원하는 상태를 받아 `ON CONFLICT DO NOTHING` 또는 일괄 DELETE. 토글·`exists` 후 분기 금지 |
 | 조건부 UPDATE 선점 | §7-2 | `MemberSessionRepository.consumeRefreshIfActive` — 영향 행 수(0/1)로 경쟁의 승패를 가른다 |

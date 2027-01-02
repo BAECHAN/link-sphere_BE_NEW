@@ -36,6 +36,7 @@ import com.example.linksphere.domain.post.PostVisibilityUpdateRequest
 import com.example.linksphere.domain.post.PostWriteProcessor
 import com.example.linksphere.global.common.AdvisoryLock
 import com.example.linksphere.global.common.SupabaseStorageClient
+import com.example.linksphere.global.exception.ErrorCode
 import com.example.linksphere.global.exception.PostHiddenException
 import com.example.linksphere.global.exception.PostNotFoundException
 import com.example.linksphere.global.ratelimit.RateLimitService
@@ -178,7 +179,7 @@ class HiddenPostVisibilityIntegrationTest {
 
         listOf(viewer, null).forEach { reader ->
             assertAll(
-                { assertEquals("POST_HIDDEN", assertThrows<PostHiddenException> { postService.getPostById(target, reader) }.code) },
+                { assertEquals(ErrorCode.POST_HIDDEN, assertThrows<PostHiddenException> { postService.getPostById(target, reader) }.code) },
                 { assertThrows<PostHiddenException> { postService.recordView(target, reader, "203.0.113.1") } },
                 { assertThrows<PostHiddenException> { commentService.getComments(target, reader) } },
             )
@@ -189,7 +190,7 @@ class HiddenPostVisibilityIntegrationTest {
     fun `권리를 침해했다는 요청으로 숨긴 글은 다른 code로 알린다`() {
         hide(reason = HideReason.RIGHTS)
 
-        assertEquals("POST_HIDDEN_FOR_RIGHTS", assertThrows<PostHiddenException> { postService.getPostById(target, viewer) }.code)
+        assertEquals(ErrorCode.POST_HIDDEN_FOR_RIGHTS, assertThrows<PostHiddenException> { postService.getPostById(target, viewer) }.code)
     }
 
     @Test

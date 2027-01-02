@@ -15,84 +15,36 @@ class GlobalExceptionHandler {
     private val logger = LoggerFactory.getLogger(GlobalExceptionHandler::class.java)
 
     @ExceptionHandler(PostNotFoundException::class)
-    fun handlePostNotFoundException(e: PostNotFoundException): ResponseEntity<ErrorResponse> {
-        val response =
-            ErrorResponse(
-                status = HttpStatus.NOT_FOUND.value(),
-                code = "POST_NOT_FOUND",
-                message = e.message ?: "Post not found",
-            )
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response)
-    }
+    fun handlePostNotFoundException(e: PostNotFoundException): ResponseEntity<ErrorResponse> = toResponse(ErrorCode.POST_NOT_FOUND, e.message ?: "Post not found")
 
     @ExceptionHandler(PostHiddenException::class)
-    fun handlePostHiddenException(e: PostHiddenException): ResponseEntity<ErrorResponse> = ResponseEntity.status(HttpStatus.NOT_FOUND).body(
-        ErrorResponse(status = HttpStatus.NOT_FOUND.value(), code = e.code, message = e.message.orEmpty()),
-    )
+    fun handlePostHiddenException(e: PostHiddenException): ResponseEntity<ErrorResponse> = toResponse(e.code, e.message.orEmpty())
 
     @ExceptionHandler(CommentNotFoundException::class)
-    fun handleCommentNotFoundException(e: CommentNotFoundException): ResponseEntity<ErrorResponse> {
-        val response =
-            ErrorResponse(
-                status = HttpStatus.NOT_FOUND.value(),
-                code = "COMMENT_NOT_FOUND",
-                message = e.message ?: "Comment not found",
-            )
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response)
-    }
+    fun handleCommentNotFoundException(e: CommentNotFoundException): ResponseEntity<ErrorResponse> = toResponse(ErrorCode.COMMENT_NOT_FOUND, e.message ?: "Comment not found")
 
     @ExceptionHandler(CategoryNotFoundException::class)
-    fun handleCategoryNotFoundException(e: CategoryNotFoundException): ResponseEntity<ErrorResponse> {
-        val response =
-            ErrorResponse(
-                status = HttpStatus.NOT_FOUND.value(),
-                code = "CATEGORY_NOT_FOUND",
-                message = e.message ?: "Category not found",
-            )
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response)
-    }
+    fun handleCategoryNotFoundException(e: CategoryNotFoundException): ResponseEntity<ErrorResponse> = toResponse(ErrorCode.CATEGORY_NOT_FOUND, e.message ?: "Category not found")
 
     @ExceptionHandler(CommentDeletedException::class)
-    fun handleCommentDeletedException(e: CommentDeletedException): ResponseEntity<ErrorResponse> {
-        val response =
-            ErrorResponse(
-                status = HttpStatus.CONFLICT.value(),
-                code = "COMMENT_DELETED",
-                message = e.message ?: "Comment was deleted",
-            )
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(response)
-    }
+    fun handleCommentDeletedException(e: CommentDeletedException): ResponseEntity<ErrorResponse> = toResponse(ErrorCode.COMMENT_DELETED, e.message ?: "Comment was deleted")
 
     @ExceptionHandler(ContentNotHiddenException::class)
-    fun handleContentNotHiddenException(e: ContentNotHiddenException): ResponseEntity<ErrorResponse> = ResponseEntity.status(HttpStatus.CONFLICT).body(
-        ErrorResponse(status = HttpStatus.CONFLICT.value(), code = "CONTENT_NOT_HIDDEN", message = e.message.orEmpty()),
-    )
+    fun handleContentNotHiddenException(e: ContentNotHiddenException): ResponseEntity<ErrorResponse> = toResponse(ErrorCode.CONTENT_NOT_HIDDEN, e.message.orEmpty())
 
     @ExceptionHandler(AppealNotPendingException::class)
-    fun handleAppealNotPendingException(e: AppealNotPendingException): ResponseEntity<ErrorResponse> = ResponseEntity.status(HttpStatus.CONFLICT).body(
-        ErrorResponse(status = HttpStatus.CONFLICT.value(), code = "APPEAL_NOT_PENDING", message = e.message.orEmpty()),
-    )
+    fun handleAppealNotPendingException(e: AppealNotPendingException): ResponseEntity<ErrorResponse> = toResponse(ErrorCode.APPEAL_NOT_PENDING, e.message.orEmpty())
 
     @ExceptionHandler(InvalidImageException::class)
-    fun handleInvalidImageException(e: InvalidImageException): ResponseEntity<ErrorResponse> = ResponseEntity.badRequest().body(
-        ErrorResponse(status = HttpStatus.BAD_REQUEST.value(), code = e.code, message = e.message.orEmpty()),
-    )
+    fun handleInvalidImageException(e: InvalidImageException): ResponseEntity<ErrorResponse> = toResponse(e.code, e.message.orEmpty())
 
     @ExceptionHandler(UploadedImageNotFoundException::class)
-    fun handleUploadedImageNotFoundException(e: UploadedImageNotFoundException): ResponseEntity<ErrorResponse> = ResponseEntity.status(HttpStatus.NOT_FOUND).body(
-        ErrorResponse(status = HttpStatus.NOT_FOUND.value(), code = "UPLOADED_IMAGE_NOT_FOUND", message = e.message.orEmpty()),
-    )
+    fun handleUploadedImageNotFoundException(e: UploadedImageNotFoundException): ResponseEntity<ErrorResponse> = toResponse(ErrorCode.UPLOADED_IMAGE_NOT_FOUND, e.message.orEmpty())
 
     @ExceptionHandler(ForbiddenException::class)
     fun handleForbiddenException(e: ForbiddenException, request: HttpServletRequest): ResponseEntity<ErrorResponse> {
-        logDenied("FORBIDDEN", request)
-        val response =
-            ErrorResponse(
-                status = HttpStatus.FORBIDDEN.value(),
-                code = "FORBIDDEN",
-                message = e.message ?: "Access denied",
-            )
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response)
+        logDenied(ErrorCode.FORBIDDEN, request)
+        return toResponse(ErrorCode.FORBIDDEN, e.message ?: "Access denied")
     }
 
     // 컨트롤러 @PreAuthorize가 거절한 요청 - 역할에 그 권한이 없다(데모 계정의 계정 설정 변경 등, MemberRole). 메서드 보안이
@@ -100,294 +52,136 @@ class GlobalExceptionHandler {
     // 500 + "Unhandled exception" 로그(App5xx 알람)로 샌다. 코드는 URL 단계 거절(CustomAccessDeniedHandler)과 같은 ACCESS_DENIED다.
     @ExceptionHandler(org.springframework.security.access.AccessDeniedException::class)
     fun handleAccessDeniedException(e: org.springframework.security.access.AccessDeniedException, request: HttpServletRequest): ResponseEntity<ErrorResponse> {
-        logDenied("ACCESS_DENIED", request)
-        val response =
-            ErrorResponse(
-                status = HttpStatus.FORBIDDEN.value(),
-                code = "ACCESS_DENIED",
-                message = "Access is denied",
-            )
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response)
+        logDenied(ErrorCode.ACCESS_DENIED, request)
+        return toResponse(ErrorCode.ACCESS_DENIED, "Access is denied")
     }
 
     @ExceptionHandler(DuplicateMemberException::class)
     fun handleDuplicateMemberException(
         e: DuplicateMemberException,
-    ): ResponseEntity<ErrorResponse> {
-        val response =
-            ErrorResponse(
-                status = HttpStatus.CONFLICT.value(),
-                code = "DUPLICATE_MEMBER",
-                message = e.message ?: "Duplicate member",
-            )
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(response)
-    }
+    ): ResponseEntity<ErrorResponse> = toResponse(ErrorCode.DUPLICATE_MEMBER, e.message ?: "Duplicate member")
 
     @ExceptionHandler(DuplicateNicknameException::class)
     fun handleDuplicateNicknameException(
         e: DuplicateNicknameException,
-    ): ResponseEntity<ErrorResponse> {
-        val response =
-            ErrorResponse(
-                status = HttpStatus.CONFLICT.value(),
-                code = "DUPLICATE_NICKNAME",
-                message = e.message ?: "Duplicate nickname",
-            )
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(response)
-    }
+    ): ResponseEntity<ErrorResponse> = toResponse(ErrorCode.DUPLICATE_NICKNAME, e.message ?: "Duplicate nickname")
 
     @ExceptionHandler(DuplicatePostException::class)
     fun handleDuplicatePostException(
         e: DuplicatePostException,
-    ): ResponseEntity<ErrorResponse> {
-        val response =
-            ErrorResponse(
-                status = HttpStatus.CONFLICT.value(),
-                code = "DUPLICATE_POST",
-                message = e.message ?: "Duplicate post",
-            )
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(response)
-    }
+    ): ResponseEntity<ErrorResponse> = toResponse(ErrorCode.DUPLICATE_POST, e.message ?: "Duplicate post")
 
     @ExceptionHandler(DuplicateCommentException::class)
     fun handleDuplicateCommentException(
         e: DuplicateCommentException,
-    ): ResponseEntity<ErrorResponse> {
-        val response =
-            ErrorResponse(
-                status = HttpStatus.CONFLICT.value(),
-                code = "DUPLICATE_COMMENT",
-                message = e.message ?: "Duplicate comment",
-            )
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(response)
-    }
+    ): ResponseEntity<ErrorResponse> = toResponse(ErrorCode.DUPLICATE_COMMENT, e.message ?: "Duplicate comment")
 
     @ExceptionHandler(BookmarkFolderNotFoundException::class)
     fun handleBookmarkFolderNotFoundException(
         e: BookmarkFolderNotFoundException,
-    ): ResponseEntity<ErrorResponse> {
-        val response =
-            ErrorResponse(
-                status = HttpStatus.NOT_FOUND.value(),
-                code = "FOLDER_NOT_FOUND",
-                message = e.message ?: "Folder not found",
-            )
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response)
-    }
+    ): ResponseEntity<ErrorResponse> = toResponse(ErrorCode.FOLDER_NOT_FOUND, e.message ?: "Folder not found")
 
     @ExceptionHandler(DuplicateBookmarkFolderNameException::class)
     fun handleDuplicateBookmarkFolderNameException(
         e: DuplicateBookmarkFolderNameException,
-    ): ResponseEntity<ErrorResponse> {
-        val response =
-            ErrorResponse(
-                status = HttpStatus.CONFLICT.value(),
-                code = "DUPLICATE_FOLDER_NAME",
-                message = e.message ?: "Folder name already exists",
-            )
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(response)
-    }
+    ): ResponseEntity<ErrorResponse> = toResponse(ErrorCode.DUPLICATE_FOLDER_NAME, e.message ?: "Folder name already exists")
 
     // 북마크 저장 한도(BookmarkLimits) - 지금 상태로는 더 담을 수 없다는 뜻이라 DUPLICATE_*처럼 409다. 북마크를 지우면 풀린다
     @ExceptionHandler(BookmarkLimitExceededException::class)
     fun handleBookmarkLimitExceededException(
         e: BookmarkLimitExceededException,
-    ): ResponseEntity<ErrorResponse> {
-        val response =
-            ErrorResponse(
-                status = HttpStatus.CONFLICT.value(),
-                code = "BOOKMARK_LIMIT_EXCEEDED",
-                message = e.message ?: "Bookmark limit exceeded",
-            )
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(response)
-    }
+    ): ResponseEntity<ErrorResponse> = toResponse(ErrorCode.BOOKMARK_LIMIT_EXCEEDED, e.message ?: "Bookmark limit exceeded")
 
     // 회원당 폴더 수의 한도(BookmarkFolderLimits). 북마크 한도와 문구가 달라 code를 나눈다
     @ExceptionHandler(BookmarkFolderLimitExceededException::class)
     fun handleBookmarkFolderLimitExceededException(
         e: BookmarkFolderLimitExceededException,
-    ): ResponseEntity<ErrorResponse> {
-        val response =
-            ErrorResponse(
-                status = HttpStatus.CONFLICT.value(),
-                code = "BOOKMARK_FOLDER_LIMIT_EXCEEDED",
-                message = e.message ?: "Bookmark folder limit exceeded",
-            )
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(response)
-    }
+    ): ResponseEntity<ErrorResponse> = toResponse(ErrorCode.BOOKMARK_FOLDER_LIMIT_EXCEEDED, e.message ?: "Bookmark folder limit exceeded")
 
     // 글 하나에 달 수 있는 댓글의 한도(CommentLimits)
     @ExceptionHandler(CommentLimitExceededException::class)
     fun handleCommentLimitExceededException(
         e: CommentLimitExceededException,
-    ): ResponseEntity<ErrorResponse> {
-        val response =
-            ErrorResponse(
-                status = HttpStatus.CONFLICT.value(),
-                code = "COMMENT_LIMIT_EXCEEDED",
-                message = e.message ?: "Comment limit exceeded",
-            )
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(response)
-    }
+    ): ResponseEntity<ErrorResponse> = toResponse(ErrorCode.COMMENT_LIMIT_EXCEEDED, e.message ?: "Comment limit exceeded")
 
     @ExceptionHandler(InvalidCredentialsException::class)
     fun handleInvalidCredentialsException(
         e: InvalidCredentialsException,
     ): ResponseEntity<ErrorResponse> {
         val response =
-            ErrorResponse(
-                status = HttpStatus.UNAUTHORIZED.value(),
-                code = "INVALID_CREDENTIALS",
+            ErrorResponse.from(
+                code = ErrorCode.INVALID_CREDENTIALS,
                 message = e.message ?: "Invalid credentials",
                 failedAttempts = e.failedAttempts,
                 maxAttempts = e.maxAttempts,
             )
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response)
+        return ResponseEntity.status(ErrorCode.INVALID_CREDENTIALS.status).body(response)
     }
 
     // 423(Locked)이 아니라 429다 - 이 코드를 모르는 옛 화면도 429면 "시도가 너무 많다"고 안내한다
     @ExceptionHandler(PasswordLockedException::class)
     fun handlePasswordLockedException(e: PasswordLockedException, request: HttpServletRequest): ResponseEntity<ErrorResponse> {
-        logDenied("PASSWORD_LOCKED", request)
+        logDenied(ErrorCode.PASSWORD_LOCKED, request)
         val response =
-            ErrorResponse(
-                status = HttpStatus.TOO_MANY_REQUESTS.value(),
-                code = "PASSWORD_LOCKED",
+            ErrorResponse.from(
+                code = ErrorCode.PASSWORD_LOCKED,
                 message = e.message ?: "Password locked",
                 failedAttempts = e.failedAttempts,
                 maxAttempts = e.maxAttempts,
             )
-        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(response)
+        return ResponseEntity.status(ErrorCode.PASSWORD_LOCKED.status).body(response)
     }
 
     @ExceptionHandler(WeakPasswordException::class)
-    fun handleWeakPasswordException(e: WeakPasswordException): ResponseEntity<ErrorResponse> {
-        val response =
-            ErrorResponse(
-                status = HttpStatus.BAD_REQUEST.value(),
-                code = "WEAK_PASSWORD",
-                message = e.message ?: "Weak password",
-            )
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response)
-    }
+    fun handleWeakPasswordException(e: WeakPasswordException): ResponseEntity<ErrorResponse> = toResponse(ErrorCode.WEAK_PASSWORD, e.message ?: "Weak password")
 
     // 공개 엔드포인트가 로그인이 필요한 요청을 비로그인으로 받았을 때. 보안 진입점(CustomAuthenticationEntryPoint)의
     // "토큰 없음"과 같은 code·메시지로 낸다 - FE는 NOT_LOGGED_IN 하나로 두 경우를 같이 처리한다.
     @ExceptionHandler(LoginRequiredException::class)
-    fun handleLoginRequiredException(e: LoginRequiredException): ResponseEntity<ErrorResponse> {
-        val response =
-            ErrorResponse(
-                status = HttpStatus.UNAUTHORIZED.value(),
-                code = "NOT_LOGGED_IN",
-                message = e.message ?: "Authentication required",
-            )
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response)
-    }
+    fun handleLoginRequiredException(e: LoginRequiredException): ResponseEntity<ErrorResponse> = toResponse(ErrorCode.NOT_LOGGED_IN, e.message ?: "Authentication required")
 
     @ExceptionHandler(org.springframework.web.bind.MissingRequestCookieException::class)
     fun handleMissingRequestCookieException(
         _e: org.springframework.web.bind.MissingRequestCookieException,
-    ): ResponseEntity<ErrorResponse> {
-        val response =
-            ErrorResponse(
-                status = HttpStatus.UNAUTHORIZED.value(),
-                code = "MISSING_REFRESH_TOKEN",
-                message = "Refresh token is missing",
-            )
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response)
-    }
+    ): ResponseEntity<ErrorResponse> = toResponse(ErrorCode.MISSING_REFRESH_TOKEN, "Refresh token is missing")
 
     @ExceptionHandler(InvalidTokenException::class)
-    fun handleInvalidTokenException(e: InvalidTokenException): ResponseEntity<ErrorResponse> {
-        val response =
-            ErrorResponse(
-                status = HttpStatus.UNAUTHORIZED.value(),
-                code = "INVALID_REFRESH_TOKEN",
-                message = e.message ?: "Invalid token",
-            )
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response)
-    }
+    fun handleInvalidTokenException(e: InvalidTokenException): ResponseEntity<ErrorResponse> = toResponse(ErrorCode.INVALID_REFRESH_TOKEN, e.message ?: "Invalid token")
 
     // refresh에 실린 토큰의 회원이 쿠키 주인과 다름 - FE는 그 탭만 로그아웃한다(FE client.ts handleTokenExpired).
     // INVALID_REFRESH_TOKEN으로 내면 FE가 일반 갱신 실패로 보고 공유 세션 플래그까지 지운다.
     @ExceptionHandler(SessionMismatchException::class)
-    fun handleSessionMismatchException(e: SessionMismatchException): ResponseEntity<ErrorResponse> {
-        val response =
-            ErrorResponse(
-                status = HttpStatus.CONFLICT.value(),
-                code = "SESSION_MISMATCH",
-                message = e.message ?: "Session mismatch",
-            )
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(response)
-    }
+    fun handleSessionMismatchException(e: SessionMismatchException): ResponseEntity<ErrorResponse> = toResponse(ErrorCode.SESSION_MISMATCH, e.message ?: "Session mismatch")
 
     @ExceptionHandler(EmailNotVerifiedException::class)
-    fun handleEmailNotVerifiedException(e: EmailNotVerifiedException): ResponseEntity<ErrorResponse> {
-        val response =
-            ErrorResponse(
-                status = HttpStatus.FORBIDDEN.value(),
-                code = "EMAIL_NOT_VERIFIED",
-                message = e.message ?: "Email verification required",
-            )
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response)
-    }
+    fun handleEmailNotVerifiedException(e: EmailNotVerifiedException): ResponseEntity<ErrorResponse> = toResponse(ErrorCode.EMAIL_NOT_VERIFIED, e.message ?: "Email verification required")
 
     @ExceptionHandler(InvalidActionTokenException::class)
-    fun handleInvalidActionTokenException(e: InvalidActionTokenException): ResponseEntity<ErrorResponse> {
-        val response =
-            ErrorResponse(
-                status = HttpStatus.UNAUTHORIZED.value(),
-                code = "INVALID_ACTION_TOKEN",
-                message = e.message ?: "Invalid or expired token",
-            )
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response)
-    }
+    fun handleInvalidActionTokenException(e: InvalidActionTokenException): ResponseEntity<ErrorResponse> = toResponse(ErrorCode.INVALID_ACTION_TOKEN, e.message ?: "Invalid or expired token")
 
     @ExceptionHandler(InvalidPasskeyException::class)
-    fun handleInvalidPasskeyException(e: InvalidPasskeyException): ResponseEntity<ErrorResponse> {
-        val response =
-            ErrorResponse(
-                status = HttpStatus.UNAUTHORIZED.value(),
-                code = "INVALID_PASSKEY",
-                message = e.message ?: "Invalid passkey",
-            )
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response)
-    }
+    fun handleInvalidPasskeyException(e: InvalidPasskeyException): ResponseEntity<ErrorResponse> = toResponse(ErrorCode.INVALID_PASSKEY, e.message ?: "Invalid passkey")
 
     @ExceptionHandler(InvalidRecoveryCodeException::class)
-    fun handleInvalidRecoveryCodeException(e: InvalidRecoveryCodeException): ResponseEntity<ErrorResponse> {
-        val response =
-            ErrorResponse(
-                status = HttpStatus.UNAUTHORIZED.value(),
-                code = "INVALID_RECOVERY_CODE",
-                message = e.message ?: "Invalid recovery code",
-            )
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response)
-    }
+    fun handleInvalidRecoveryCodeException(e: InvalidRecoveryCodeException): ResponseEntity<ErrorResponse> = toResponse(ErrorCode.INVALID_RECOVERY_CODE, e.message ?: "Invalid recovery code")
 
     @ExceptionHandler(AdminNetworkNotAllowedException::class)
     fun handleAdminNetworkNotAllowedException(e: AdminNetworkNotAllowedException, request: HttpServletRequest): ResponseEntity<ErrorResponse> {
-        logDenied("ADMIN_NETWORK_NOT_ALLOWED", request)
+        logDenied(ErrorCode.ADMIN_NETWORK_NOT_ALLOWED, request)
         val response =
-            ErrorResponse(
-                status = HttpStatus.FORBIDDEN.value(),
-                code = "ADMIN_NETWORK_NOT_ALLOWED",
+            ErrorResponse.from(
+                code = ErrorCode.ADMIN_NETWORK_NOT_ALLOWED,
                 message = e.message ?: "This network is not allowed",
                 clientNetwork = e.clientNetwork,
             )
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response)
+        return ResponseEntity.status(ErrorCode.ADMIN_NETWORK_NOT_ALLOWED.status).body(response)
     }
 
     @ExceptionHandler(RateLimitExceededException::class)
     fun handleRateLimitExceededException(e: RateLimitExceededException, request: HttpServletRequest): ResponseEntity<ErrorResponse> {
         logDenied(e.code, request)
-        val response =
-            ErrorResponse(
-                status = HttpStatus.TOO_MANY_REQUESTS.value(),
-                code = e.code,
-                message = e.message ?: "Too many requests",
-            )
-        val builder = ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+        val response = ErrorResponse.from(e.code, e.message ?: "Too many requests")
+        val builder = ResponseEntity.status(e.code.status)
         e.retryAfterSeconds?.let { builder.header(HttpHeaders.RETRY_AFTER, it.toString()) }
         return builder.body(response)
     }
@@ -402,13 +196,7 @@ class GlobalExceptionHandler {
     ): ResponseEntity<ErrorResponse> {
         val message = e.constraintViolations.joinToString("; ") { "${it.propertyPath}: ${it.message}" }
         logger.warn("Constraint violation: {}", message)
-        val response =
-            ErrorResponse(
-                status = HttpStatus.BAD_REQUEST.value(),
-                code = "INVALID_INPUT",
-                message = message.ifBlank { "Invalid input" },
-            )
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response)
+        return toResponse(ErrorCode.INVALID_INPUT, message.ifBlank { "Invalid input" })
     }
 
     // 앱 코드는 IllegalArgumentException을 던지지 않는다(AppWideArchitectureRulesTest가 막는다) - 여기 오는 건
@@ -417,71 +205,31 @@ class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException::class)
     fun handleIllegalArgumentException(e: IllegalArgumentException): ResponseEntity<ErrorResponse> {
         logger.warn("Illegal argument: {}", e.message)
-        val response =
-            ErrorResponse(
-                status = HttpStatus.BAD_REQUEST.value(),
-                code = "INVALID_INPUT",
-                message = e.message ?: "Invalid input",
-            )
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response)
+        return toResponse(ErrorCode.INVALID_INPUT, e.message ?: "Invalid input")
     }
 
     @ExceptionHandler(InvalidUrlException::class)
     fun handleInvalidUrlException(e: InvalidUrlException): ResponseEntity<ErrorResponse> {
         logger.warn("Invalid url ({}): {}", e.code, e.message)
-        val response =
-            ErrorResponse(
-                status = HttpStatus.BAD_REQUEST.value(),
-                code = e.code,
-                message = e.message ?: "Invalid URL",
-            )
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response)
+        return toResponse(e.code, e.message ?: "Invalid URL")
     }
 
     @ExceptionHandler(InvalidFeedException::class)
     fun handleInvalidFeedException(e: InvalidFeedException): ResponseEntity<ErrorResponse> {
         logger.warn("Invalid feed ({}): {}", e.code, e.message)
-        val response =
-            ErrorResponse(
-                status = HttpStatus.BAD_REQUEST.value(),
-                code = e.code,
-                message = e.message ?: "Invalid feed",
-            )
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response)
+        return toResponse(e.code, e.message ?: "Invalid feed")
     }
 
     @ExceptionHandler(FeedSourceNotFoundException::class)
-    fun handleFeedSourceNotFoundException(e: FeedSourceNotFoundException): ResponseEntity<ErrorResponse> {
-        val response =
-            ErrorResponse(
-                status = HttpStatus.NOT_FOUND.value(),
-                code = "FEED_SOURCE_NOT_FOUND",
-                message = e.message ?: "Feed source not found",
-            )
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response)
-    }
+    fun handleFeedSourceNotFoundException(e: FeedSourceNotFoundException): ResponseEntity<ErrorResponse> = toResponse(ErrorCode.FEED_SOURCE_NOT_FOUND, e.message ?: "Feed source not found")
 
     @ExceptionHandler(DuplicateFeedSourceException::class)
-    fun handleDuplicateFeedSourceException(e: DuplicateFeedSourceException): ResponseEntity<ErrorResponse> {
-        val response =
-            ErrorResponse(
-                status = HttpStatus.CONFLICT.value(),
-                code = "DUPLICATE_FEED_SOURCE",
-                message = e.message ?: "Feed source already exists",
-            )
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(response)
-    }
+    fun handleDuplicateFeedSourceException(e: DuplicateFeedSourceException): ResponseEntity<ErrorResponse> = toResponse(ErrorCode.DUPLICATE_FEED_SOURCE, e.message ?: "Feed source already exists")
 
     @ExceptionHandler(InvalidInputException::class)
     fun handleInvalidInputException(e: InvalidInputException): ResponseEntity<ErrorResponse> {
         logger.warn("Invalid input: {}", e.message)
-        val response =
-            ErrorResponse(
-                status = HttpStatus.BAD_REQUEST.value(),
-                code = "INVALID_INPUT",
-                message = e.message ?: "Invalid input",
-            )
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response)
+        return toResponse(ErrorCode.INVALID_INPUT, e.message ?: "Invalid input")
     }
 
     // @Valid 검증 실패 - 이 핸들러가 없으면 handleException(500)으로 떨어진다
@@ -491,40 +239,18 @@ class GlobalExceptionHandler {
     ): ResponseEntity<ErrorResponse> {
         val message = e.bindingResult.fieldErrors.joinToString("; ") { "${it.field}: ${it.defaultMessage}" }
         logger.warn("Validation failed: {}", message)
-        val response =
-            ErrorResponse(
-                status = HttpStatus.BAD_REQUEST.value(),
-                code = "INVALID_INPUT",
-                message = message.ifBlank { "Invalid input" },
-            )
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response)
+        return toResponse(ErrorCode.INVALID_INPUT, message.ifBlank { "Invalid input" })
     }
 
     @ExceptionHandler(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException::class)
     fun handleMethodArgumentTypeMismatchException(
         e: org.springframework.web.method.annotation.MethodArgumentTypeMismatchException,
-    ): ResponseEntity<ErrorResponse> {
-        val response =
-            ErrorResponse(
-                status = HttpStatus.BAD_REQUEST.value(),
-                code = "INVALID_PATH_VARIABLE",
-                message = "Invalid value for parameter '${e.name}': ${e.value}",
-            )
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response)
-    }
+    ): ResponseEntity<ErrorResponse> = toResponse(ErrorCode.INVALID_PATH_VARIABLE, "Invalid value for parameter '${e.name}': ${e.value}")
 
     @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException::class)
     fun handleHttpMessageNotReadableException(
         e: org.springframework.http.converter.HttpMessageNotReadableException,
-    ): ResponseEntity<ErrorResponse> {
-        val response =
-            ErrorResponse(
-                status = HttpStatus.BAD_REQUEST.value(),
-                code = "INVALID_REQUEST_BODY",
-                message = "Invalid request body",
-            )
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response)
-    }
+    ): ResponseEntity<ErrorResponse> = toResponse(ErrorCode.INVALID_REQUEST_BODY, "Invalid request body")
 
     // DB UNIQUE 등 무결성 제약 위반 — Service 의 사전 체크와 DB 제약 사이 race condition 까지 흡수
     @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException::class)
@@ -532,13 +258,7 @@ class GlobalExceptionHandler {
         e: org.springframework.dao.DataIntegrityViolationException,
     ): ResponseEntity<ErrorResponse> {
         logger.warn("Data integrity violation: {}", e.mostSpecificCause.message)
-        val response =
-            ErrorResponse(
-                status = HttpStatus.CONFLICT.value(),
-                code = "DUPLICATE_RESOURCE",
-                message = "이미 존재하는 항목입니다.",
-            )
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(response)
+        return toResponse(ErrorCode.DUPLICATE_RESOURCE, "이미 존재하는 항목입니다.")
     }
 
     // 동시 요청끼리 부딪힌 경우 — 낙관적 락(엔티티로 지우려던 행을 다른 요청이 먼저 지움) · 비관적 락 ·
@@ -551,13 +271,7 @@ class GlobalExceptionHandler {
         e: org.springframework.dao.ConcurrencyFailureException,
     ): ResponseEntity<ErrorResponse> {
         logger.warn("Concurrency failure: {}", e.mostSpecificCause.message)
-        val response =
-            ErrorResponse(
-                status = HttpStatus.CONFLICT.value(),
-                code = "CONCURRENT_UPDATE",
-                message = "다른 요청과 동시에 처리되어 실패했습니다. 다시 시도해 주세요.",
-            )
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(response)
+        return toResponse(ErrorCode.CONCURRENT_UPDATE, "다른 요청과 동시에 처리되어 실패했습니다. 다시 시도해 주세요.")
     }
 
     // 정적 리소스가 클래스패스에 없을 때(예: 운영에 번들되지 않는 Swagger UI 경로) - 이 핸들러가
@@ -565,15 +279,7 @@ class GlobalExceptionHandler {
     @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException::class)
     fun handleNoResourceFoundException(
         e: org.springframework.web.servlet.resource.NoResourceFoundException,
-    ): ResponseEntity<ErrorResponse> {
-        val response =
-            ErrorResponse(
-                status = HttpStatus.NOT_FOUND.value(),
-                code = "NOT_FOUND",
-                message = "Resource not found: ${e.resourcePath}",
-            )
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response)
-    }
+    ): ResponseEntity<ErrorResponse> = toResponse(ErrorCode.NOT_FOUND, "Resource not found: ${e.resourcePath}")
 
     // Accept 헤더를 해석할 수 없거나(형식이 깨짐) JSON을 받지 않겠다는 요청 - 이 핸들러가 없으면
     // handleException(500)으로 떨어진다. 본문은 싣지 않는다: JSON을 쓰려면 같은 Accept로 다시 협상해야 해
@@ -614,7 +320,7 @@ class GlobalExceptionHandler {
         val response =
             ErrorResponse(
                 status = status.value(),
-                code = if (status == HttpStatus.BAD_REQUEST) "INVALID_INPUT" else status.name,
+                code = if (status == HttpStatus.BAD_REQUEST) ErrorCode.INVALID_INPUT.name else status.name,
                 message = e.message ?: status.reasonPhrase,
             )
         return ResponseEntity.status(status).headers(e.headers).body(response)
@@ -633,7 +339,7 @@ class GlobalExceptionHandler {
         val response =
             ErrorResponse(
                 status = status.value(),
-                code = if (status == HttpStatus.BAD_REQUEST) "INVALID_INPUT" else status.name,
+                code = if (status == HttpStatus.BAD_REQUEST) ErrorCode.INVALID_INPUT.name else status.name,
                 message = e.message ?: status.reasonPhrase,
             )
         return ResponseEntity.status(status).body(response)
@@ -642,19 +348,15 @@ class GlobalExceptionHandler {
     @ExceptionHandler(Exception::class)
     fun handleException(e: Exception): ResponseEntity<ErrorResponse> {
         logger.error("Unhandled exception", e)
-        val response =
-            ErrorResponse(
-                status = HttpStatus.INTERNAL_SERVER_ERROR.value(),
-                code = "INTERNAL_SERVER_ERROR",
-                message = "Internal Server Error",
-            )
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response)
+        return toResponse(ErrorCode.INTERNAL_SERVER_ERROR, "Internal Server Error")
     }
+
+    private fun toResponse(code: ErrorCode, message: String): ResponseEntity<ErrorResponse> = ResponseEntity.status(code.status).body(ErrorResponse.from(code, message))
 
     // 누가 어디서 무엇을 하려다 막혔는지 남긴다. 평소에도 늘 생기는 401과 이메일 미인증은 남기지 않는다. 주소의 `?` 뒤에는 검색어가
     // 들 수 있어 뺀다. remoteUser는 SessionAuthenticationFilter가 실은 회원 id이고 로그인하지 않았으면 null이다 - getUserId()는 global/common에
     // 있어 여기서 쓰면 패키지가 순환한다(CursorCodec이 이 패키지의 예외를 던진다). 찾는 법은 docs/DEPLOY.md "운영 로그 읽기"
-    private fun logDenied(code: String, request: HttpServletRequest) {
+    private fun logDenied(code: ErrorCode, request: HttpServletRequest) {
         logger.warn(
             "[Denied] {} - {} {}, memberId: {}, ip: {}",
             code,
