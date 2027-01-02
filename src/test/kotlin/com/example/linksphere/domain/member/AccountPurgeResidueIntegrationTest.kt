@@ -11,6 +11,8 @@ import com.example.linksphere.infra.fcm.FcmTokenMemberEventListener
 import com.example.linksphere.support.PostgresIntegrationTest
 import jakarta.persistence.EntityManager
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -31,6 +33,9 @@ import java.util.UUID
  * AccountDeletionService는 "회원이 지워졌다"(MemberPurgedEvent)만 알리고 세션·알림 토큰·북마크 같은 데이터는 그것을 가진
  * 패키지의 리스너가 지운다(PR-6). 듣는 쪽을 하나 빠뜨려도 예외 없이 끝나므로 이 테스트가 남은 행을 잡는다 - 어느 코드가
  * 지우는지는 보지 않고 결과만 본다. 남의 데이터를 건드리지 않는지도 함께 본다. 새 리스너를 만들면 아래 @Import에 더한다.
+ *
+ * 탈퇴 신청 취소(로그인)와 이 기기 로그아웃도 같은 두 회원으로 남에게 번지지 않는지 본다
+ * (docs/plans/2027-01-02-other-member-bulk-write-test.md).
  */
 @PostgresIntegrationTest
 @Import(
@@ -56,6 +61,10 @@ class AccountPurgeResidueIntegrationTest {
     }
 
     @Autowired private lateinit var accountDeletionService: AccountDeletionService
+
+    @Autowired private lateinit var memberService: MemberService
+
+    @Autowired private lateinit var memberSessionService: MemberSessionService
 
     @Autowired private lateinit var memberRepository: MemberRepository
 
@@ -127,6 +136,47 @@ class AccountPurgeResidueIntegrationTest {
         assertEquals(0, liveSessions(leaver))
         PURGED_TABLES.forEach { assertEquals(1, rows(it, stayer), it) }
         assertEquals(1, liveSessions(stayer))
+    }
+
+    // 남까지 "삭제 완료"로 표시되면 다음 차례에서 빠져 개인정보가 남는다. 둘 다 신청해 두어야 드러난다
+    @Test
+    fun `유예가 끝난 회원이 둘이면 한 명을 영구 삭제해도 다른 한 명은 다음 차례에 지워진다`() {
+        listOf(leaver, stayer).forEach { accountDeletionService.requestDeletion(it, RAW_PASSWORD) }
+        val cutoff = Instant.now().plusSeconds(1)
+
+        assertTrue(accountDeletionService.purge(leaver, cutoff))
+        entityManager.flush()
+        entityManager.clear()
+        assertEquals("stayer@example.com", memberRepository.findById(stayer).get().email)
+
+        assertTrue(accountDeletionService.purge(stayer, cutoff), "먼저 지운 회원과 함께 삭제 완료로 표시되면 안 된다")
+        entityManager.flush()
+        entityManager.clear()
+        assertEquals("deleted-$stayer@deleted.invalid", memberRepository.findById(stayer).get().email)
+    }
+
+    @Test
+    fun `탈퇴 신청을 취소해도 남의 신청은 그대로다`() {
+        listOf(leaver, stayer).forEach { accountDeletionService.requestDeletion(it, RAW_PASSWORD) }
+
+        val cancelled = memberService.cancelPendingDeletion(leaver)
+        entityManager.flush()
+        entityManager.clear()
+
+        assertNotNull(memberRepository.findById(stayer).get().deletionRequestedAt, "남의 탈퇴 신청이 취소되면 안 된다")
+        assertNull(memberRepository.findById(leaver).get().deletionRequestedAt)
+        assertTrue(cancelled)
+    }
+
+    @Test
+    fun `이 기기에서 로그아웃해도 내 다른 기기와 남의 로그인은 그대로다`() {
+        val thisDevice = memberSessionService.createSession(leaver)
+        entityManager.flush()
+        assertEquals(2, liveSessions(leaver))
+
+        memberSessionService.revokeByRefreshToken(thisDevice.refreshToken)
+
+        assertEquals(mapOf("내 다른 기기" to 1, "남의 로그인" to 1), mapOf("내 다른 기기" to liveSessions(leaver), "남의 로그인" to liveSessions(stayer)))
     }
 
     // password_attempts는 회원 번호 열이 없어 아래 표 검사에 걸리지 않는다
