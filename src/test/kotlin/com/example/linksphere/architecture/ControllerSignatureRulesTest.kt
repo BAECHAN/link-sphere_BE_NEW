@@ -1,6 +1,10 @@
 package com.example.linksphere.architecture
 
 import com.example.linksphere.global.common.ApiResponse
+import com.example.linksphere.support.BASE_PACKAGE
+import com.example.linksphere.support.MINIMUM_ENDPOINT_COUNT
+import com.example.linksphere.support.endpoints
+import com.example.linksphere.support.pathsOf
 import com.tngtech.archunit.core.domain.JavaMethod
 import com.tngtech.archunit.core.importer.ClassFileImporter
 import com.tngtech.archunit.core.importer.ImportOption
@@ -9,9 +13,7 @@ import jakarta.validation.Constraint
 import jakarta.validation.Valid
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider
 import org.springframework.core.annotation.AnnotatedElementUtils
-import org.springframework.core.type.filter.AnnotationTypeFilter
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.security.access.prepost.PreAuthorize
@@ -24,7 +26,6 @@ import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
-import java.lang.reflect.AnnotatedElement
 import java.lang.reflect.Method
 import java.lang.reflect.ParameterizedType
 import java.security.Principal
@@ -46,11 +47,6 @@ import kotlin.reflect.jvm.kotlinFunction
  * `ResponseEntity`와 201 상태 규칙은 메서드 본문(어떤 상수를 읽고 어떤 빌더 메서드를 부르는지)을 봐야 해서 ArchUnit 임포터로 바이트코드를 본다.
  */
 class ControllerSignatureRulesTest {
-
-    private val basePackage = "com.example.linksphere"
-
-    // 스캔이 아무것도 못 찾아 조용히 통과하는 것을 막는 하한선 - 정확한 개수가 아니다(2026-10 기준 엔드포인트 50여 개).
-    private val minimumEndpointCount = 40
 
     @Test
     fun `엔드포인트는 Principal이나 @AuthenticationPrincipal로 사용자를 받지 않는다`() {
@@ -224,12 +220,6 @@ class ControllerSignatureRulesTest {
         assertNoViolations(violations, "경로를 /admin/ 아래로 옮긴다(docs/BE-ARCHITECTURE.md §5 \"역할·권한\")")
     }
 
-    private fun pathsOf(controller: Class<*>, method: Method): List<String> {
-        fun paths(element: AnnotatedElement) = AnnotatedElementUtils.findMergedAnnotation(element, RequestMapping::class.java)?.path?.toList().orEmpty().ifEmpty { listOf("") }
-
-        return paths(controller).flatMap { base -> paths(method).map { "/" + (base + it).trimStart('/') } }
-    }
-
     private fun hasConstraints(type: Class<*>): Boolean = type.declaredFields.any { field ->
         field.annotations.any { it.annotationClass.java.isAnnotationPresent(Constraint::class.java) }
     }
@@ -248,14 +238,14 @@ class ControllerSignatureRulesTest {
 
     private fun endpointMethodsInBytecode(): List<JavaMethod> {
         val methods =
-            ClassFileImporter().withImportOption(ImportOption.DoNotIncludeTests()).importPackages(basePackage)
+            ClassFileImporter().withImportOption(ImportOption.DoNotIncludeTests()).importPackages(BASE_PACKAGE)
                 .filter { it.isAnnotatedWith(RestController::class.java) }
                 .flatMap { controller -> controller.methods.filter { it.isMetaAnnotatedWith(RequestMapping::class.java) } }
                 .sortedBy { it.fullName }
 
         assertTrue(
-            methods.size >= minimumEndpointCount,
-            "엔드포인트를 최소 $minimumEndpointCount 개 찾아야 하는데 ${methods.size}개만 찾았다(바이트코드 임포트).",
+            methods.size >= MINIMUM_ENDPOINT_COUNT,
+            "엔드포인트를 최소 $MINIMUM_ENDPOINT_COUNT 개 찾아야 하는데 ${methods.size}개만 찾았다(바이트코드 임포트).",
         )
         return methods
     }
@@ -291,27 +281,5 @@ class ControllerSignatureRulesTest {
                 appendLine(howToFix)
             },
         )
-    }
-
-    private fun endpoints(): List<Pair<Class<*>, Method>> {
-        val scanner = ClassPathScanningCandidateComponentProvider(false)
-        scanner.addIncludeFilter(AnnotationTypeFilter(RestController::class.java))
-        val endpoints =
-            scanner.findCandidateComponents(basePackage)
-                .mapNotNull { it.beanClassName }
-                .map { Class.forName(it) }
-                .sortedBy { it.name }
-                .flatMap { controller ->
-                    controller.declaredMethods
-                        .filter { !it.isSynthetic && AnnotatedElementUtils.hasAnnotation(it, RequestMapping::class.java) }
-                        .sortedBy { it.name }
-                        .map { controller to it }
-                }
-
-        assertTrue(
-            endpoints.size >= minimumEndpointCount,
-            "엔드포인트를 최소 $minimumEndpointCount 개 찾아야 하는데 ${endpoints.size}개만 찾았다. basePackage($basePackage)를 확인한다.",
-        )
-        return endpoints
     }
 }
