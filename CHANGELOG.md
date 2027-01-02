@@ -625,7 +625,7 @@
 
   서버가 표의 주인 `postgres`로 접속해, 서버가 뚫리면 표를 지우거나 계정을 만드는 것까지 됐다. 이제 [PR #389](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/389)에서
   권한을 만든 `link_sphere_app`으로 접속한다. DB 구조 변경은 지금처럼 승인받은 배포만 `postgres`로 한다. 비밀번호는 Parameter Store의 새 이름에서
-  읽어, 이전 버전이 읽는 값은 2주 동안 그대로 남는다. 화면과 API는 그대로다. 계획은 `docs/plans/2027-01-02-app-db-role.md`.
+  읽는다. 이전 버전이 읽던 값은 전환을 확인한 뒤 2027-01-03에 지웠다. 화면과 API는 그대로다. 계획은 `docs/plans/2027-01-02-app-db-role.md`.
   (`LambdaParameters.kt`, `LambdaParametersTest.kt`, `scripts/serving-path-experiment/run.sh`, `docs/SECRETS-AND-CONFIG.md` §5,
   [PR #392](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/392))
 
