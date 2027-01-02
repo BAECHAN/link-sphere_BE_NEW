@@ -20,7 +20,7 @@ WORK="${WORK:-$(mktemp -d)}"
 BASE="$(cat "$DIR/poc/BASE")"
 # #177(FunctionUrlQuery) 바로 전 커밋. 하네스가 + 차이를 잡아내는지 보는 대조군이다
 CONTROL_COMMIT="a220e25"
-IMAGE="public.ecr.aws/lambda/java:17"
+IMAGE="public.ecr.aws/lambda/java:17.al2023"
 ADAPTER_IMAGE="public.ecr.aws/awsguru/aws-lambda-adapter:1.1.0"
 NETWORK="serving-exp"
 TARGETS="${TARGETS:-tomcat mockmvc candidate-a candidate-b control}"
