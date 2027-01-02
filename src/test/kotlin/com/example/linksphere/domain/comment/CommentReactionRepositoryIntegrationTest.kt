@@ -35,6 +35,17 @@ class CommentReactionRepositoryIntegrationTest {
         assertEquals(0, commentReactionRepository.deleteByUserIdAndCommentId(userId, commentId))
     }
 
+    @Test
+    fun `댓글 좋아요를 모두 지워도 다른 댓글의 좋아요는 남는다`() {
+        seed()
+        val otherCommentId = UUID.randomUUID()
+        jdbc.update("INSERT INTO comments (id, post_id, user_id, content) VALUES (?, ?, ?, 'c')", otherCommentId, postId, userId)
+        listOf(commentId, otherCommentId).forEach { commentReactionRepository.insertIgnoreConflict(userId, it) }
+
+        assertEquals(1, commentReactionRepository.deleteByCommentId(commentId))
+        assertEquals(listOf(otherCommentId), commentReactionRepository.findAll().map { it.commentId })
+    }
+
     // 좋아요가 없는 댓글은 결과에 없다(호출부가 0으로 채운다)
     @Test
     fun `GROUP BY 개수 쿼리는 행을 다 읽어 센 값과 같다`() {

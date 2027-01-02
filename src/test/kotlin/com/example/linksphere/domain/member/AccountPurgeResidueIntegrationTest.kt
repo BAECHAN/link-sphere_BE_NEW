@@ -11,6 +11,7 @@ import com.example.linksphere.infra.fcm.FcmTokenMemberEventListener
 import com.example.linksphere.support.PostgresIntegrationTest
 import jakarta.persistence.EntityManager
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -23,6 +24,8 @@ import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 import org.springframework.security.crypto.password.PasswordEncoder
+import java.sql.Timestamp
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
@@ -40,6 +43,7 @@ import java.util.UUID
 @PostgresIntegrationTest
 @Import(
     AccountDeletionService::class,
+    AccountPurgeService::class,
     PasswordAttemptLimiter::class,
     MemberSessionService::class,
     MemberService::class,
@@ -61,6 +65,8 @@ class AccountPurgeResidueIntegrationTest {
     }
 
     @Autowired private lateinit var accountDeletionService: AccountDeletionService
+
+    @Autowired private lateinit var accountPurgeService: AccountPurgeService
 
     @Autowired private lateinit var memberService: MemberService
 
@@ -153,6 +159,24 @@ class AccountPurgeResidueIntegrationTest {
         entityManager.flush()
         entityManager.clear()
         assertEquals("deleted-$stayer@deleted.invalid", memberRepository.findById(stayer).get().email)
+    }
+
+    // 기간은 대상을 고를 때와 지우기 직전에 한 번씩 본다. 대상을 고르는 쪽이 빠지면 건너뛴 수가 늘고, 지우기 직전 쪽이 빠지면 purge가 true를 준다
+    @Test
+    fun `탈퇴를 신청한 지 14일이 안 된 회원은 정리하지 않는다`() {
+        val now = Instant.now()
+        listOf(leaver to 15L, stayer to 13L).forEach { (member, daysAgo) ->
+            accountDeletionService.requestDeletion(member, RAW_PASSWORD)
+            entityManager.flush()
+            jdbc.update("UPDATE members SET deletion_requested_at = ? WHERE id = ?", Timestamp.from(now.minus(Duration.ofDays(daysAgo))), member)
+        }
+        entityManager.clear()
+
+        assertEquals(AccountPurgeService.PurgeSummary(purged = 1, skipped = 0, failed = 0), accountPurgeService.purgeExpired(now))
+        assertFalse(accountDeletionService.purge(stayer, now.minus(Duration.ofDays(14))), "14일이 지나기 전에는 바로 불러도 지우면 안 된다")
+        entityManager.flush()
+        entityManager.clear()
+        assertEquals("stayer@example.com", memberRepository.findById(stayer).get().email)
     }
 
     @Test

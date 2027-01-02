@@ -275,6 +275,8 @@ class OtherMemberAccessIntegrationTest {
         insertFolder(strangerFolder, stranger)
         jdbc.update("INSERT INTO bookmarks (user_id, post_id) VALUES (?, ?)", owner, publicPost)
         jdbc.update("INSERT INTO bookmark_folder_items (user_id, post_id, folder_id) VALUES (?, ?, ?)", owner, publicPost, ownerFolder)
+        jdbc.update("INSERT INTO post_reactions (user_id, post_id) VALUES (?, ?)", owner, publicPost)
+        jdbc.update("INSERT INTO comment_reactions (user_id, comment_id) VALUES (?, ?)", owner, commentOnPublicPost)
 
         // 남의 알림을 기준으로 내 알림까지 확인한 것으로 바뀌는지도 보려면, 부르는 사람에게도 그보다 늦지 않은 알림이 있어야 한다
         val notifiedAt = Instant.now()
@@ -392,11 +394,13 @@ class OtherMemberAccessIntegrationTest {
         rejected<ForbiddenException>("CommentController.deleteComment", "commentId") { commentController.deleteComment(commentOnPublicPost, it) },
         visibleOnly("CommentLikeController.putCommentLike", "commentId", comment) { id, member -> commentLikeController.putCommentLike(id, member) },
         visibleOnly("CommentLikeController.deleteCommentLike", "commentId", comment) { id, member -> commentLikeController.deleteCommentLike(id, member) },
+        ignored("CommentLikeController.deleteCommentLike", "commentId", case = "공개 글") { commentLikeController.deleteCommentLike(commentOnPublicPost, it) },
     )
 
     private fun bookmarkAttempts() = listOf(
         visibleOnly("InteractionController.putPostLike", "postId") { id, member -> interactionController.putPostLike(id, member) },
         visibleOnly("InteractionController.deletePostLike", "postId") { id, member -> interactionController.deletePostLike(id, member) },
+        ignored("InteractionController.deletePostLike", "postId", case = "공개 글") { interactionController.deletePostLike(publicPost, it) },
         visibleOnly("InteractionController.putPostBookmark", "postId") { id, member -> interactionController.putPostBookmark(id, member) },
         visibleOnly("InteractionController.addBookmarkFolder", "postId") { id, member -> interactionController.addBookmarkFolder(id, folderOf(member), member) },
         rejected<ForbiddenException>("InteractionController.addBookmarkFolder", "folderId") { interactionController.addBookmarkFolder(publicPost, ownerFolder, it) },
@@ -535,8 +539,8 @@ class OtherMemberAccessIntegrationTest {
     )
 
     /** 남이 불러도 200이지만 아무것도 바뀌지 않고 주인만 아는 글자도 나오지 않는다. 주인이 부르면 DB가 바뀐다. */
-    private fun ignored(api: String, vararg idNames: String, allowed: (() -> Unit)? = null, request: (Authentication) -> Any?) = Attempt(
-        name = "$api(${idNames.joinToString()})",
+    private fun ignored(api: String, vararg idNames: String, case: String? = null, allowed: (() -> Unit)? = null, request: (Authentication) -> Any?) = Attempt(
+        name = listOfNotNull("$api(${idNames.joinToString()})", case).joinToString(" - "),
         ids = idNames.map { "$api($it)" },
         asStranger = { member -> assertFalse(SECRET in request(member).toString(), "주인만 아는 글자가 응답에 나왔다") },
         asAllowed = { before ->
