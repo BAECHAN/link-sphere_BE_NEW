@@ -299,7 +299,7 @@ src/main/kotlin/com/example/linksphere/
     │   ├── YoutubeVideoUrl.kt           # 주소에서 영상 id 뽑기, 유튜브 그림 주소인지 보기
     │   └── dto/
     └── fcm/
-        ├── AwsWorkloadIdentity.kt       # 키 없이 AWS 역할로 Google에 인증(운영, docs/DEPLOY.md 4-2)
+        ├── AwsWorkloadIdentity.kt       # 키 없이 AWS 역할로 Google에 인증(운영, docs/SECRETS-AND-CONFIG.md 7장)
         ├── FcmConfig.kt
         ├── FcmService.kt
         ├── FcmNotificationService.kt
@@ -563,7 +563,7 @@ supabase:
 > ⚠️ 이 파일은 `.gitignore`에 등록되어 있으므로 git에 커밋되지 않습니다.
 
 FCM을 사용하려면 `src/main/resources/firebase-service-account.json` 파일도 추가해야 합니다.
-로컬에서만 쓰는 파일입니다. 없으면 경고만 남기고 알림이 꺼집니다. 운영은 키 없이 인증합니다([docs/DEPLOY.md](docs/DEPLOY.md) 4-2).
+로컬에서만 쓰는 파일입니다. 없으면 경고만 남기고 알림이 꺼집니다. 운영은 키 없이 인증합니다([docs/SECRETS-AND-CONFIG.md](docs/SECRETS-AND-CONFIG.md) 7장).
 키는 Firebase Console > 프로젝트 설정 > 서비스 계정 > 새 비공개 키 생성에서 받습니다. 옛 키는 2026-12-23에 지워서 쓸 수 없습니다.
 
 ### 2. 실행
@@ -682,7 +682,8 @@ SnapStart 체크포인트 **이전**(`companion object init`)에 읽기 전용 �
 | Firebase 서비스 계정   | FCM 인증 (git 제외)  | `firebase-service-account.json` |
 
 위 표는 로컬 실행 기준입니다. 운영(Lambda)은 DB 비밀번호와 외부 서비스 키 3개를 AWS Parameter Store에서, 나머지 설정을 환경변수에서
-읽습니다([docs/DEPLOY.md](docs/DEPLOY.md) 4장). Firebase에는 키 없이 AWS 역할로 인증합니다(같은 문서 4-2).
+읽습니다. Firebase에는 키 없이 AWS 역할로 인증합니다. 모든 비밀값과 설정의 위치, 바꾸는 방법은
+[docs/SECRETS-AND-CONFIG.md](docs/SECRETS-AND-CONFIG.md)에 모아 두었습니다.
 
 ---
 
@@ -705,6 +706,7 @@ SnapStart 체크포인트 **이전**(`companion object init`)에 읽기 전용 �
 - [`docs/TRAFFIC-MANAGEMENT.md`](docs/TRAFFIC-MANAGEMENT.md) — 트래픽 관리 다층 방어: WAF IP 제한·앱 엔드포인트별 한도·검색 강등·알람과 콘솔 런북
 - [`docs/ACCOUNT-DELETION.md`](docs/ACCOUNT-DELETION.md) — 회원탈퇴 14일 유예기간: 즉시 익명화 대신 신청→유예→로그인 복구/만료 익명화 2단계로 바꾼 이유와 구조
 - [`docs/PAGINATION.md`](docs/PAGINATION.md) — 목록 페이지네이션: offset과 cursor를 합성 데이터로 비교한 실험, 전환된 cursor 구조와 판단 근거
+- [`docs/SECRETS-AND-CONFIG.md`](docs/SECRETS-AND-CONFIG.md) — 비밀값과 설정: 무엇이 어디에 있는지 위치표, 그 자리에 둔 이유, 바꾸고 더하는 순서, 서버가 시작하지 못할 때
 - [`docs/DATA-PROTECTION.md`](docs/DATA-PROTECTION.md) — 개인정보 보호 정책: 이메일 컬럼을 암호화하지 않기로 한 근거와 실제 유출 지점 보완
 - [`docs/OG-THUMBNAIL.md`](docs/OG-THUMBNAIL.md) — 피드 카드용 og 이미지 사본: 글을 쓸 때 서버가 줄인 사본을 만들어 두는 흐름, 늦게 온 잡을 버리는 방법, 기존 글 소급
 - [`docs/YOUTUBE-DATA.md`](docs/YOUTUBE-DATA.md) — 유튜브에서 받은 정보: 30일 규정, 4일마다 새로 확인하고 사라진 영상의 정보를 지우는 방법, 직접 쓴 제목을 지키는 방법
