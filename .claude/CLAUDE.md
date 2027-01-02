@@ -64,7 +64,7 @@
 - **Never** Security 인증 없이 사용자 식별 → 인증 필수 엔드포인트는 `authentication: Authentication`(non-null), 비로그인을 허용하는 공개 엔드포인트만 `Authentication?` + `@SecurityRequirements`이고 null이면 비로그인으로 명시적으로 처리 (`ControllerSignatureRulesTest`가 막는다)
 - **Never** Lambda Web Adapter 레이어를 다시 붙이지 않는다 → 2026-07-25 502 장애의 직접 원인이었고, `LambdaHandler.warmUp()`은 이 레이어가 **없는 상태를 전제**로 한다. 붙이면 워밍업이 깨진다 (`docs/PERFORMANCE.md` 5장)
 - **Never** 검증 없이 `prod` alias 이동 → 정상 배포는 2026-08-13부터 `deploy.yml`이
-  자동으로 처리한다(발행 → 새 버전 직접 5회 연속 호출 → 전부 통과해야 승격, 하나라도
+  자동으로 처리한다(발행 → 새 버전 직접 5회 연속 호출 → 데모 계정으로 로그인한 조회 → 전부 통과해야 승격, 하나라도
   실패하면 워크플로우가 죽고 `prod`는 이전 버전 유지). 이 규칙은 이제 **롤백 등
   CI를 우회하는 예외적 수동 개입에만** 적용된다 — 그럴 때도 반드시 버전을 **직접
   연속 호출**해 확인한 뒤 옮긴다. 위 장애는 "복원 후 첫 요청은 성공, 이후 실패"

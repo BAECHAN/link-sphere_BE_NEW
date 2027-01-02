@@ -353,6 +353,20 @@ jobs:
           echo "로그아웃 삭제 쿠키·HSTS 확인 완료"
 
       # ─────────────────────────────────────────────
+      # 13-1. 로그인한 사용자의 요청 검증 (자동 승격 게이트)
+      #     13번은 로그인하지 않은 요청만 보내, 북마크 폴더처럼 로그인해야 읽는 표가 깨진 버전도 통과했다.
+      #     README에 공개한 데모 계정으로 로그인해 조회만 하고 로그아웃한다. 하나라도 실패하면 승격하지 않는다.
+      #     GitHub Secrets: DEMO_PASSWORD
+      # ─────────────────────────────────────────────
+      - name: Verify new version as signed-in user
+        env:
+          FUNCTION_NAME: ${{ vars.LAMBDA_FUNCTION_NAME }}
+          VERSION: ${{ steps.publish.outputs.VERSION }}
+          DEMO_EMAIL: demo@linksphere.click
+          DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+        run: node scripts/verify-signed-in.mjs
+
+      # ─────────────────────────────────────────────
       # 14. 검증 통과 → prod alias 자동 승격
       #     옮기기 전에 지금 버전을 읽어 둔다(16번 되돌리기 안내). 읽지 못해도 승격은 한다.
       # ─────────────────────────────────────────────
