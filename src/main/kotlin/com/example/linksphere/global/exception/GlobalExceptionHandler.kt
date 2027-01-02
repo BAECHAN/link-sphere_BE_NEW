@@ -1,10 +1,14 @@
 package com.example.linksphere.global.exception
 
 import com.example.linksphere.global.web.ClientIPResolver
+import io.swagger.v3.oas.annotations.media.Content
+import io.swagger.v3.oas.annotations.media.Schema
+import io.swagger.v3.oas.annotations.responses.ApiResponse
 import jakarta.servlet.http.HttpServletRequest
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
+import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
@@ -345,6 +349,13 @@ class GlobalExceptionHandler {
         return ResponseEntity.status(status).body(response)
     }
 
+    // springdoc은 Exception 처리기에 적은 응답을 모든 API에 붙인다(springdoc 3.3.1 GenericResponseService의 isGlobalException).
+    // 그래서 이 한 곳에 적은 오류 응답이 스펙의 모든 API에 실린다
+    @ApiResponse(
+        responseCode = "default",
+        description = "오류 응답",
+        content = [Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = Schema(implementation = ErrorResponse::class))],
+    )
     @ExceptionHandler(Exception::class)
     fun handleException(e: Exception): ResponseEntity<ErrorResponse> {
         logger.error("Unhandled exception", e)

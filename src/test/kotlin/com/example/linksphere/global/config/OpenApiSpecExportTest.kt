@@ -1,6 +1,8 @@
 package com.example.linksphere.global.config
 
+import com.example.linksphere.global.exception.ErrorCode
 import com.example.linksphere.support.PostgresTestContainers
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
@@ -51,12 +53,7 @@ class OpenApiSpecExportTest {
 
     @Test
     fun `현재 코드의 OpenAPI 스펙을 파일로 남긴다`() {
-        val body = mockMvc.get("/v3/api-docs")
-            .andExpect { status { isOk() } }
-            .andReturn()
-            .response
-            .getContentAsString(Charsets.UTF_8)
-
+        val body = fetchSpec()
         val pathCount = ObjectMapper().readTree(body).path("paths").size()
         assertTrue(
             pathCount >= minimumPathCount,
@@ -67,4 +64,41 @@ class OpenApiSpecExportTest {
         Files.createDirectories(output.parent)
         Files.writeString(output, body)
     }
+
+    // FE와 관리자 사이트가 자기가 쓰는 code를 스펙의 ErrorCode로 검사할 수 있어야 한다
+    @Test
+    fun `스펙의 ErrorCode가 BE 목록과 같고 오류 응답의 code가 그것을 가리킨다`() {
+        val schemas = ObjectMapper().readTree(fetchSpec()).path("components").path("schemas")
+
+        assertEquals(
+            ErrorCode.entries.map { it.name },
+            schemas.path("ErrorCode").path("enum").toList().map { it.asString() },
+        )
+
+        // Spring이 상태를 정하는 405·415 등은 목록에 없는 상태 이름이 나가서 문자열도 받는다
+        val codeTypes = schemas.path("ErrorResponse").path("properties").path("code").path("anyOf").toList()
+        assertEquals(
+            listOf("#/components/schemas/ErrorCode", "string"),
+            codeTypes.map { it.path("\$ref").asString("").ifEmpty { it.path("type").asString("") } },
+        )
+    }
+
+    @Test
+    fun `모든 API에 오류 응답이 실린다`() {
+        val operations = ObjectMapper().readTree(fetchSpec()).path("paths").properties()
+            .flatMap { (path, methods) -> methods.properties().map { (method, operation) -> "$method $path" to operation } }
+        val missing = operations.filter { (_, operation) ->
+            operation.path("responses").path("default").path("content").path("application/json")
+                .path("schema").path("\$ref").asString("") != "#/components/schemas/ErrorResponse"
+        }
+
+        assertTrue(operations.size >= minimumPathCount, "API를 ${operations.size}개만 찾았다.")
+        assertEquals(emptyList<String>(), missing.map { it.first })
+    }
+
+    private fun fetchSpec(): String = mockMvc.get("/v3/api-docs")
+        .andExpect { status { isOk() } }
+        .andReturn()
+        .response
+        .getContentAsString(Charsets.UTF_8)
 }
