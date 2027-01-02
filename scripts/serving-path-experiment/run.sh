@@ -26,7 +26,7 @@ NETWORK="serving-exp"
 TARGETS="${TARGETS:-tomcat mockmvc candidate-a candidate-b control}"
 # Tomcat 대상이 쓰는 빌드. GATE=1이면 HEAD 빌드로 바꾼다
 TOMCAT_CLASSES="base"
-# head가 가짜 Parameter Store에서 값을 찾는 경로의 첫 칸(LambdaParameters는 /<함수 이름>/<Spring 속성 이름>으로 읽는다)
+# head가 가짜 Parameter Store에서 값을 찾는 경로의 첫 칸(LambdaParameters는 /<함수 이름>/<Spring 속성 이름>으로 읽고, DB 비밀번호만 끝에 접속 계정이 붙는다)
 FUNCTION_NAME="link-sphere-api"
 
 # 앱은 운영처럼 권한이 적은 역할로 접속한다. 역할과 비밀번호는 prelude.sql이 만들고 권한은 V42가 준다
@@ -136,7 +136,7 @@ start_parameters() {
   docker run -d --name serving-parameters --network "$NETWORK" --network-alias parameters \
     -v "$DIR/FakeParameterStore.java:/fake/FakeParameterStore.java:ro" --entrypoint /var/lang/bin/java "$IMAGE" \
     /fake/FakeParameterStore.java \
-    "/$FUNCTION_NAME/spring.datasource.password=$APP_DB_PASSWORD" \
+    "/$FUNCTION_NAME/spring.datasource.password.link_sphere_app=$APP_DB_PASSWORD" \
     "/$FUNCTION_NAME/gemini.api.key=experiment-dummy" \
     "/$FUNCTION_NAME/youtube.api.key=experiment-dummy" \
     "/$FUNCTION_NAME/supabase.key=experiment-dummy" >/dev/null
