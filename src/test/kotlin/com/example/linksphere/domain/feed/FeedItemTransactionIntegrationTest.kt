@@ -17,6 +17,7 @@ import com.example.linksphere.domain.post.PostSearchFlow
 import com.example.linksphere.domain.post.PostService
 import com.example.linksphere.domain.post.PostWriteProcessor
 import com.example.linksphere.global.common.AdvisoryLock
+import com.example.linksphere.global.exception.ErrorCode
 import com.example.linksphere.global.exception.InvalidUrlException
 import com.example.linksphere.global.job.JobPublisher
 import com.example.linksphere.global.ratelimit.RateLimitService
@@ -133,7 +134,7 @@ class FeedItemTransactionIntegrationTest {
     // 원장에 남으면 그 주소는 다시 수집되지 않는다
     @Test
     fun `글 저장이 실패하면 원장 기록도 되돌린다`() {
-        doThrow(InvalidUrlException(InvalidUrlException.INVALID_URL, "막힌 주소")).`when`(safeUrlValidator).validate(url)
+        doThrow(InvalidUrlException(ErrorCode.INVALID_URL, "막힌 주소")).`when`(safeUrlValidator).validate(url)
 
         runJob()
 

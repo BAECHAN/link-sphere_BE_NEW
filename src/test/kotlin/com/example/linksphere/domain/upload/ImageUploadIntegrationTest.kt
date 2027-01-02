@@ -1,6 +1,7 @@
 package com.example.linksphere.domain.upload
 
 import com.example.linksphere.domain.comment.CommentImageService
+import com.example.linksphere.global.exception.ErrorCode
 import com.example.linksphere.global.exception.InvalidImageException
 import com.example.linksphere.global.exception.RateLimitExceededException
 import com.example.linksphere.global.exception.UploadedImageNotFoundException
@@ -200,7 +201,7 @@ class ImageUploadIntegrationTest {
         repeat(10) { controller.createUpload(request, authentication) }
         repeat(2) {
             val blocked = assertThrows(RateLimitExceededException::class.java) { controller.createUpload(request, authentication) }
-            assertEquals("UPLOAD_LIMIT_PER_MINUTE", blocked.code)
+            assertEquals(ErrorCode.UPLOAD_LIMIT_PER_MINUTE, blocked.code)
             assertTrue(blocked.retryAfterSeconds!! in 1..60)
         }
 

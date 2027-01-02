@@ -278,6 +278,7 @@ src/main/kotlin/com/example/linksphere/
 │   │       └── RequestAuthenticationFilter.kt  # 요청 인증 필터 타입 — 구현은 auth의 SessionAuthenticationFilter
 │   └── exception/
 │       ├── GlobalExceptionHandler.kt    # 예외 → ErrorResponse(status, code, message)
+│       ├── ErrorCode.kt                 # 오류 code와 HTTP 상태의 목록
 │       ├── ErrorResponse.kt             # 오류 응답 봉투(비밀번호를 틀린 응답에는 횟수도 담음)
 │       └── *Exception.kt                # 커스텀 예외 34개 — status·code 표는 docs/BE-ARCHITECTURE.md §4
 ├── tools/                               # 로컬 1회성 CLI 7개(@Profile CommandLineRunner) — AI·임베딩·OG 이미지·언어 백필, 일본어 글 점검, 고아 이미지 정리, 피드 수동 수집

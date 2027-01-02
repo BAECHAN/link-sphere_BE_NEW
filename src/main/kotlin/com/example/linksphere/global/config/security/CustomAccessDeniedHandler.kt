@@ -1,5 +1,6 @@
 package com.example.linksphere.global.config.security
 
+import com.example.linksphere.global.exception.ErrorCode
 import com.example.linksphere.global.exception.ErrorResponse
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
@@ -17,14 +18,9 @@ class CustomAccessDeniedHandler(private val objectMapper: ObjectMapper) : Access
         response: HttpServletResponse,
         accessDeniedException: AccessDeniedException,
     ) {
-        val errorResponse =
-            ErrorResponse(
-                status = HttpServletResponse.SC_FORBIDDEN,
-                code = "ACCESS_DENIED",
-                message = "Access is denied",
-            )
+        val errorResponse = ErrorResponse.from(ErrorCode.ACCESS_DENIED, "Access is denied")
 
-        response.status = HttpServletResponse.SC_FORBIDDEN
+        response.status = ErrorCode.ACCESS_DENIED.status.value()
         response.contentType = MediaType.APPLICATION_JSON_VALUE
         response.characterEncoding = "UTF-8"
         response.writer.write(objectMapper.writeValueAsString(errorResponse))

@@ -20,6 +20,7 @@ import com.example.linksphere.global.common.Paging
 import com.example.linksphere.global.exception.BookmarkFolderNotFoundException
 import com.example.linksphere.global.exception.DuplicatePostException
 import com.example.linksphere.global.exception.EmailNotVerifiedException
+import com.example.linksphere.global.exception.ErrorCode
 import com.example.linksphere.global.exception.ForbiddenException
 import com.example.linksphere.global.exception.InvalidInputException
 import com.example.linksphere.global.exception.InvalidUrlException
@@ -1276,7 +1277,7 @@ class PostServiceTest {
     fun `previewLink는 URL 검증에 실패하면 캐시·크롤링을 건드리지 않는다`() {
         val userId = UUID.randomUUID()
         val url = "http://169.254.169.254/latest"
-        doThrow(InvalidUrlException(InvalidUrlException.URL_NOT_ALLOWED, "blocked")).`when`(safeUrlValidator).validate(url)
+        doThrow(InvalidUrlException(ErrorCode.URL_NOT_ALLOWED, "blocked")).`when`(safeUrlValidator).validate(url)
 
         assertThrows(InvalidUrlException::class.java) { postService.previewLink(userId, url) }
 

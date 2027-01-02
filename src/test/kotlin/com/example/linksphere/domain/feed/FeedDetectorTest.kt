@@ -2,6 +2,7 @@ package com.example.linksphere.domain.feed
 
 import com.example.linksphere.domain.linkpreview.SafeUrlValidator
 import com.example.linksphere.domain.linkpreview.UrlMetadataExtractor
+import com.example.linksphere.global.exception.ErrorCode
 import com.example.linksphere.global.exception.InvalidFeedException
 import com.example.linksphere.global.exception.InvalidUrlException
 import com.example.linksphere.infra.youtube.YoutubeVideoClient
@@ -121,26 +122,26 @@ class FeedDetectorTest {
     fun `페이지에 적힌 피드 주소가 내부망이면 읽지 않고 막는다`() {
         pages["/blog"] = 200 to """<html><head><link rel="alternate" type="application/rss+xml" href="http://169.254.169.254/latest/meta-data"></head></html>"""
 
-        assertEquals(InvalidUrlException.URL_NOT_ALLOWED, assertThrows(InvalidUrlException::class.java) { detector.detect("$origin/blog") }.code)
+        assertEquals(ErrorCode.URL_NOT_ALLOWED, assertThrows(InvalidUrlException::class.java) { detector.detect("$origin/blog") }.code)
     }
 
     @Test
     fun `피드가 내부망으로 옮겨 가라고 답하면 막는다`() {
         pages["/rss.xml"] = 302 to "http://10.0.0.1/rss.xml"
 
-        assertEquals(InvalidUrlException.URL_NOT_ALLOWED, assertThrows(InvalidUrlException::class.java) { detector.detect("$origin/rss.xml") }.code)
+        assertEquals(ErrorCode.URL_NOT_ALLOWED, assertThrows(InvalidUrlException::class.java) { detector.detect("$origin/rss.xml") }.code)
     }
 
     @ParameterizedTest
     @ValueSource(strings = ["http://10.0.0.1/feed", "http://localhost/feed", "http://[::1]/feed"])
     fun `넣은 주소가 내부망이면 막는다`(url: String) {
-        assertEquals(InvalidUrlException.URL_NOT_ALLOWED, assertThrows(InvalidUrlException::class.java) { detector.detect(url) }.code)
+        assertEquals(ErrorCode.URL_NOT_ALLOWED, assertThrows(InvalidUrlException::class.java) { detector.detect(url) }.code)
     }
 
     @ParameterizedTest
     @ValueSource(strings = ["toss.tech/rss.xml", "ftp://example.com/feed", "주소 아님"])
     fun `http 주소가 아니면 INVALID_URL이다`(url: String) {
-        assertEquals(InvalidUrlException.INVALID_URL, assertThrows(InvalidUrlException::class.java) { detector.detect(url) }.code)
+        assertEquals(ErrorCode.INVALID_URL, assertThrows(InvalidUrlException::class.java) { detector.detect(url) }.code)
     }
 
     @ParameterizedTest
@@ -148,21 +149,21 @@ class FeedDetectorTest {
     fun `오류로 답하면 FEED_UNREACHABLE이다`(status: Int) {
         pages["/rss.xml"] = status to rss("막힌 피드", "글")
 
-        assertEquals(InvalidFeedException.FEED_UNREACHABLE, failureOf("$origin/rss.xml"))
+        assertEquals(ErrorCode.FEED_UNREACHABLE, failureOf("$origin/rss.xml"))
     }
 
     @Test
     fun `접속하지 못하면 FEED_UNREACHABLE이다`() {
         server.stop(0)
 
-        assertEquals(InvalidFeedException.FEED_UNREACHABLE, failureOf("$origin/rss.xml"))
+        assertEquals(ErrorCode.FEED_UNREACHABLE, failureOf("$origin/rss.xml"))
     }
 
     @Test
     fun `피드를 적지 않은 페이지면 FEED_NOT_DETECTED이다`() {
         pages["/"] = 200 to """<html><head><title>블로그</title><link rel="alternate" type="application/json" href="/feed.json"></head></html>"""
 
-        assertEquals(InvalidFeedException.FEED_NOT_DETECTED, failureOf("$origin/"))
+        assertEquals(ErrorCode.FEED_NOT_DETECTED, failureOf("$origin/"))
         assertEquals(listOf("/"), received)
     }
 
@@ -172,7 +173,7 @@ class FeedDetectorTest {
         pages["/"] = 200 to page
         pages["/again"] = 200 to page
 
-        assertEquals(InvalidFeedException.FEED_NOT_DETECTED, failureOf("$origin/"))
+        assertEquals(ErrorCode.FEED_NOT_DETECTED, failureOf("$origin/"))
         assertEquals(listOf("/", "/again"), received)
     }
 
@@ -180,7 +181,7 @@ class FeedDetectorTest {
     fun `글이 없는 피드면 FEED_EMPTY이다`() {
         pages["/rss.xml"] = 200 to rss("빈 피드")
 
-        assertEquals(InvalidFeedException.FEED_EMPTY, failureOf("$origin/rss.xml"))
+        assertEquals(ErrorCode.FEED_EMPTY, failureOf("$origin/rss.xml"))
     }
 
     @ParameterizedTest
@@ -195,8 +196,8 @@ class FeedDetectorTest {
     // 영상 주소 같은 유튜브의 다른 페이지에도 읽히지 않는 피드(feeds/videos.xml)가 적혀 있어, 페이지를 읽지 않는다
     @Test
     fun `채널이 아닌 유튜브 주소면 FEED_NOT_DETECTED이다`() {
-        assertEquals(InvalidFeedException.FEED_NOT_DETECTED, failureOf("https://www.youtube.com/watch?v=dQw4w9WgXcQ"))
-        assertEquals(InvalidFeedException.FEED_NOT_DETECTED, failureOf("https://youtu.be/dQw4w9WgXcQ"))
+        assertEquals(ErrorCode.FEED_NOT_DETECTED, failureOf("https://www.youtube.com/watch?v=dQw4w9WgXcQ"))
+        assertEquals(ErrorCode.FEED_NOT_DETECTED, failureOf("https://youtu.be/dQw4w9WgXcQ"))
     }
 
     // YoutubeVideoClient가 3분 이하 영상을 뺀 목록이 비어 있는 채널
@@ -205,17 +206,17 @@ class FeedDetectorTest {
         doReturn(YoutubeChannel(CHANNEL_ID, "쇼츠만")).`when`(youtubeVideoClient).findChannel("https://www.youtube.com/@shorts")
         doReturn(emptyList<YoutubeVideo>()).`when`(youtubeVideoClient).findRecentVideos(CHANNEL_ID)
 
-        assertEquals(InvalidFeedException.FEED_EMPTY, failureOf("https://www.youtube.com/@shorts"))
+        assertEquals(ErrorCode.FEED_EMPTY, failureOf("https://www.youtube.com/@shorts"))
     }
 
     @Test
     fun `유튜브가 오류로 답하면 FEED_UNREACHABLE이다`() {
         doThrow(IllegalStateException("한도 초과")).`when`(youtubeVideoClient).findChannel("https://www.youtube.com/@toss")
 
-        assertEquals(InvalidFeedException.FEED_UNREACHABLE, failureOf("https://www.youtube.com/@toss"))
+        assertEquals(ErrorCode.FEED_UNREACHABLE, failureOf("https://www.youtube.com/@toss"))
     }
 
-    private fun failureOf(url: String): String = assertThrows(InvalidFeedException::class.java) { detector.detect(url) }.code
+    private fun failureOf(url: String): ErrorCode = assertThrows(InvalidFeedException::class.java) { detector.detect(url) }.code
 
     private fun rss(title: String, vararg titles: String) = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><rss version=\"2.0\"><channel><title>$title</title>" +
         titles.joinToString("") { "<item><title>$it</title><link>https://example.com/$it</link></item>" } + "</channel></rss>"

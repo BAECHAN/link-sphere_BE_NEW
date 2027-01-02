@@ -1,5 +1,6 @@
 package com.example.linksphere.domain.linkpreview
 
+import com.example.linksphere.global.exception.ErrorCode
 import com.example.linksphere.global.exception.InvalidUrlException
 import java.net.SocketTimeoutException
 import java.net.http.HttpTimeoutException
@@ -24,7 +25,7 @@ enum class PageContentFailure {
         fun from(exception: Exception): PageContentFailure = when {
             // 응답을 기다리다 끊기면 앞의 것, 본문을 받다 끊기면 뒤의 것이다
             exception is HttpTimeoutException || exception is SocketTimeoutException -> SITE_TIMEOUT
-            exception is InvalidUrlException && exception.code == InvalidUrlException.URL_UNRESOLVABLE -> PAGE_NOT_FOUND
+            exception is InvalidUrlException && exception.code == ErrorCode.URL_UNRESOLVABLE -> PAGE_NOT_FOUND
             else -> SITE_ERROR
         }
     }
