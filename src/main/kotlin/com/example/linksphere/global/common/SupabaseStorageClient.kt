@@ -24,7 +24,7 @@ class SupabaseStorageClient(
 ) {
     private val logger = LoggerFactory.getLogger(SupabaseStorageClient::class.java)
 
-    // 타임아웃을 주지 않은 SimpleClientHttpRequestFactory는 연결·읽기 타임아웃이 없다(spring-web 6.2.14는 값이 -1이면
+    // 타임아웃을 주지 않은 SimpleClientHttpRequestFactory는 연결·읽기 타임아웃이 없다(spring-web 7.1.1은 값이 -1이면
     // 설정하지 않는다) - Supabase가 응답을 멈추면 부른 쪽이 Lambda 제한시간(120초)까지 붙잡힌다. 요청 경로 최악 13초 <
     // CloudFront origin 30초, 고아 이미지 GC 최악 90+13초 < 120초가 되게 잡았다(실측 지연 데이터는 없는 판단값,
     // docs/plans/2026-10-25-be-architecture-audit.md PR-S). RestTemplate(Spring 8에서 삭제)에서 옮길 때 DELETE+본문을 보내는

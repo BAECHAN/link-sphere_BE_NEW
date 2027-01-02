@@ -228,8 +228,8 @@ class LambdaHandler : RequestStreamHandler {
             return
         }
 
-        // Phase 0: CloudFront를 거치지 않고 Function URL을 직접 두드린 요청을 막는다
-        // (FunctionUrlOriginGuard 참고, docs/plans/2026-09-28-auth-hardening.md).
+        // Phase 0: CloudFront를 거치지 않고 Function URL을 직접 두드린 요청을 막던 임시 검사. 지금은 Lambda IAM 인가가 앞에서 막고
+        // 이 검사는 시크릿이 없어 늘 통과시킨다(FunctionUrlOriginGuard 참고, docs/DEPLOY.md 5-1).
         val domainName = event.at("/requestContext/domainName").asString("")
         val originVerifyHeader = findHeader(event, FunctionUrlOriginGuard.HEADER_NAME)
         if (!FunctionUrlOriginGuard.isAllowed(domainName, originVerifyHeader, System.getenv("ORIGIN_VERIFY_SECRET"))) {

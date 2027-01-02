@@ -15,10 +15,10 @@
 
 | 구분           | 기술                                              |
 | -------------- | ------------------------------------------------- |
-| **Language**   | Kotlin 2.4.21                                     |
+| **Language**   | Kotlin 2.5.0                                      |
 | **Framework**  | Spring Boot 4.2.1                                 |
 | **JDK**        | Java 17                                           |
-| **Build Tool** | Gradle 9.9.3 (Kotlin DSL) + Shadow JAR(`com.gradleup.shadow` 9.6.1) |
+| **Build Tool** | Gradle 9.9.4 (Kotlin DSL) + Shadow JAR(`com.gradleup.shadow` 9.6.1) |
 | **Database**   | Supabase (PostgreSQL)                             |
 | **ORM**        | Spring Data JPA / Hibernate                       |
 | **Auth**       | 서버 관리 세션 토큰(access/refresh, member_sessions 테이블) + Spring Security |
@@ -27,7 +27,7 @@
 | **Push**       | Firebase Cloud Messaging (firebase-admin 9.12.0) |
 | **Storage**    | S3 (이미지 업로드), Supabase Storage (2026-12-16 전에 올린 이미지) |
 | **Mail**       | AWS SES (비밀번호 찾기·이메일 인증)               |
-| **API Docs**   | SpringDoc OpenAPI 2.10.1 (Swagger UI: 로컬, GitHub Pages 읽기 전용) |
+| **API Docs**   | SpringDoc OpenAPI 3.3.1 (Swagger UI: 로컬, GitHub Pages 읽기 전용) |
 | **Infra**      | AWS Lambda (SnapStart) + CRaC                     |
 | **기타**       | Jsoup (HTML 파싱), Jackson, Spring Boot Actuator  |
 
@@ -245,7 +245,7 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── SeekPredicate.kt             # "이 키 다음부터" 조건식(방향 혼합)
 │   │   ├── LikePattern.kt               # 입력한 글자를 LIKE로 그대로 찾는 패턴(%·_ 이스케이프)
 │   │   ├── KeysetQuery.kt               # cursor 목록 조회(WHERE·파생 테이블 형태)
-│   │   ├── BatchJobLimits.kt            # 배치 잡 공용 마감(90초) — 예약 배치 2종과 og 이미지 사본 소급
+│   │   ├── BatchJobLimits.kt            # 배치 잡 공용 마감(90초) — 예약 배치 3종과 og 이미지 사본 소급
 │   │   ├── TransactionCallbacks.kt      # 커밋 뒤 실행 등록(afterCommit)
 │   │   └── SupabaseStorageClient.kt     # 2026-12-16 전에 올린 Supabase 이미지의 목록 조회·삭제
 │   ├── web/
@@ -280,7 +280,7 @@ src/main/kotlin/com/example/linksphere/
 │       ├── GlobalExceptionHandler.kt    # 예외 → ErrorResponse(status, code, message)
 │       ├── ErrorCode.kt                 # 오류 code와 HTTP 상태의 목록
 │       ├── ErrorResponse.kt             # 오류 응답 봉투(비밀번호를 틀린 응답에는 횟수도 담음)
-│       └── *Exception.kt                # 커스텀 예외 34개 — status·code 표는 docs/BE-ARCHITECTURE.md §4
+│       └── *Exception.kt                # 커스텀 예외 36개 — status·code 표는 docs/BE-ARCHITECTURE.md §4
 ├── tools/                               # 로컬 1회성 CLI 7개(@Profile CommandLineRunner) — AI·임베딩·OG 이미지·언어 백필, 일본어 글 점검, 고아 이미지 정리, 피드 수동 수집
 └── infra/
     ├── ai/
@@ -366,7 +366,7 @@ src/main/kotlin/com/example/linksphere/
 그 요청만 이리로 보낸다. 항상 비로그인 기준이라 공개 글만 그 글의 제목·설명·썸네일이 실리고, 볼 수 없는 글·없는 글은 사이트 이름·소개만
 실린다(`PostOGController`).
 
-**게시글 목록 쿼리 파라미터**: `category`, `search`, `filter`, `nickname`, `cursor`, `size`. 첫 쪽은 `cursor` 없이 요청하고 다음 쪽은 응답의 `nextCursor`를 보낸다(`null`이면 끝). `page`는 받지 않는다([`docs/PAGINATION.md`](docs/PAGINATION.md) §5.1).
+**게시글 목록 쿼리 파라미터**: `category`, `search`, `filter`, `nickname`, `author`, `cursor`, `size`. 첫 쪽은 `cursor` 없이 요청하고 다음 쪽은 응답의 `nextCursor`를 보낸다(`null`이면 끝). `page`는 받지 않는다([`docs/PAGINATION.md`](docs/PAGINATION.md) §5.1).
 
 ### 💬 Comment (`/post/{postId}/comment`, `/comment/{id}`)
 

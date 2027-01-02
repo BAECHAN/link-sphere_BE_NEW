@@ -160,8 +160,8 @@ class ControllerSignatureRulesTest {
         assertNoViolations(violations, "헤더를 붙이지 않으면 ApiResponse를 그대로 반환한다(상태는 @ResponseStatus)")
     }
 
-    // DTO 필드에 제약(@NotBlank·@Size 등)을 달았는데 @Valid를 빼면 제약이 조용히 무시된다. 지금은 Auth·FCM의 10곳이 제약 + @Valid,
-    // 나머지 13곳은 제약 없이 Service에서 검증한다(BE-ARCHITECTURE "남은 것" — 통일 안 함, 2026-10-26 사용자 결정). 제약을 단
+    // DTO 필드에 제약(@NotBlank·@Size 등)을 달았는데 @Valid를 빼면 제약이 조용히 무시된다. 제약을 단 DTO는 @Valid로 받고
+    // 나머지는 제약 없이 Service에서 검증한다(BE-ARCHITECTURE "남은 것" — 통일 안 함, 2026-10-26 사용자 결정). 제약을 단
     // DTO는 반드시 @Valid로 받게만 고정한다.
     @Test
     fun `제약 어노테이션이 있는 요청 본문은 @Valid로 받는다`() {

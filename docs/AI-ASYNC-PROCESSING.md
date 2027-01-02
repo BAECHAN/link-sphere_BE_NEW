@@ -1,6 +1,6 @@
 # Link-Sphere BE — 게시글 AI 분석 비동기화 (2026-08-01)
 
-> 마지막 검토: 2027-01-02 (§5.7의 링크만 고침). 2026-12-28 (`PostWriteProcessor.kt` 줄 번호만 고침). 2026-12-27 (§5.11의 크롤링 시간 설명과 줄 번호만 고침). 2026-12-24 (§5.11에 분석할 때마다 남기는 기록을 더함). 같은 날 앞서 (§5.11만 고침 — 글마다 상태와 이유를 남기고 다시 맡길 수 있는 글을 넓힘). 2026-12-23 (`PostWriteProcessor.kt` 줄 번호만 고침). 같은 날 앞서 (§5.4의 조회 함수 이름과 §5.7의 줄 번호만 고침 — 봇이 셋이 됨). 같은 날 앞서 (§5.11만 고침 — 관리자가 화면에서 다시 맡기는 길을 더함). 2026-12-21 (§6.4의 검색어 임베딩 줄만 고침 — 그대로 두기로 함). 같은 날 앞서 (이벤트와 받는 함수의 이름만 고침 — `PostContentCrawledEvent`, `onPostContentCrawled`). 같은 날 앞서 (§2·§4·§5.4·§6의 함수 이름만 고침 — AI 분석 함수의 이름이 `analyzePost`로 바뀜). 2026-12-20 (Spring Boot 4 이동: YouTube 본문 추출의 JSON 읽는 법과 `UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-12-20 (§5.7 설정 표의 YouTube 키가 있는 자리만 고침). 2026-12-17 (§2의 미리보기 캐시 설명과 `UrlMetadataExtractor.kt` 줄 번호만 고침 — 읽지 못한 결과는 보관하지 않음). 2026-12-16 (§2의 흐름도와 §7.2 "검사" 행만 고치고 §6.5를 더함 — 카테고리 분류가 실패해도 요약을 저장함). 2026-12-16 (§7.2·§7.3을 고치고 §7.4를 더함 — 요약을 항상 한국어로 쓰게 함). 2026-12-16 (§6.4의 크롤링·카테고리 항목과 YouTube 본문 흐름 그림의 줄 번호만 고침 — 크롤링하는 동안 DB 연결을 놓음). 2026-12-16 (§7을 더하고 옛 §7 교훈은 §8이 됨, §2의 프롬프트 설명과 §5.1의 답 형식 설명을 맞춤 — 외부 글과 지시를 나누고 JSON으로 답을 받음). 2026-12-16 (§2의 흐름도·저장 설명만 고치고 §4.6·§6과 §7의 교훈 5번을 더함, 옛 §6 교훈은 §7이 됨 — 분석하는 사이의 글 수정을 덮지 않게 함). 2026-11-16 (§2의 발행·처리 클래스 이름, §2.2 로컬 환경 동작, §4.3의 처리기 코드만 고침 — 뒷일 전달을 `global/job`으로 옮김). 2026-11-15 (YouTube 본문 흐름 그림의 `PostService.kt` 줄 번호만 고침). 2026-11-11 (YouTube 본문 흐름 그림의 `PostService.kt` 줄 번호만 고침). 2026-11-10 (§2 내부 작업 분기 설명의 서빙 경로 이름만 고침). 이전 2026-11-04
+> 마지막 검토: 2027-01-03 (§3의 IAM 예시, §5.3의 게이트 설명, §5.7의 호출 순서, §7.3의 호출 횟수만 고침). 2027-01-02 (§5.7의 링크만 고침). 2026-12-28 (`PostWriteProcessor.kt` 줄 번호만 고침). 2026-12-27 (§5.11의 크롤링 시간 설명과 줄 번호만 고침). 2026-12-24 (§5.11에 분석할 때마다 남기는 기록을 더함). 같은 날 앞서 (§5.11만 고침 — 글마다 상태와 이유를 남기고 다시 맡길 수 있는 글을 넓힘). 2026-12-23 (`PostWriteProcessor.kt` 줄 번호만 고침). 같은 날 앞서 (§5.4의 조회 함수 이름과 §5.7의 줄 번호만 고침 — 봇이 셋이 됨). 같은 날 앞서 (§5.11만 고침 — 관리자가 화면에서 다시 맡기는 길을 더함). 2026-12-21 (§6.4의 검색어 임베딩 줄만 고침 — 그대로 두기로 함). 같은 날 앞서 (이벤트와 받는 함수의 이름만 고침 — `PostContentCrawledEvent`, `onPostContentCrawled`). 같은 날 앞서 (§2·§4·§5.4·§6의 함수 이름만 고침 — AI 분석 함수의 이름이 `analyzePost`로 바뀜). 2026-12-20 (Spring Boot 4 이동: YouTube 본문 추출의 JSON 읽는 법과 `UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-12-20 (§5.7 설정 표의 YouTube 키가 있는 자리만 고침). 2026-12-17 (§2의 미리보기 캐시 설명과 `UrlMetadataExtractor.kt` 줄 번호만 고침 — 읽지 못한 결과는 보관하지 않음). 2026-12-16 (§2의 흐름도와 §7.2 "검사" 행만 고치고 §6.5를 더함 — 카테고리 분류가 실패해도 요약을 저장함). 2026-12-16 (§7.2·§7.3을 고치고 §7.4를 더함 — 요약을 항상 한국어로 쓰게 함). 2026-12-16 (§6.4의 크롤링·카테고리 항목과 YouTube 본문 흐름 그림의 줄 번호만 고침 — 크롤링하는 동안 DB 연결을 놓음). 2026-12-16 (§7을 더하고 옛 §7 교훈은 §8이 됨, §2의 프롬프트 설명과 §5.1의 답 형식 설명을 맞춤 — 외부 글과 지시를 나누고 JSON으로 답을 받음). 2026-12-16 (§2의 흐름도·저장 설명만 고치고 §4.6·§6과 §7의 교훈 5번을 더함, 옛 §6 교훈은 §7이 됨 — 분석하는 사이의 글 수정을 덮지 않게 함). 2026-11-16 (§2의 발행·처리 클래스 이름, §2.2 로컬 환경 동작, §4.3의 처리기 코드만 고침 — 뒷일 전달을 `global/job`으로 옮김). 2026-11-15 (YouTube 본문 흐름 그림의 `PostService.kt` 줄 번호만 고침). 2026-11-11 (YouTube 본문 흐름 그림의 `PostService.kt` 줄 번호만 고침). 2026-11-10 (§2 내부 작업 분기 설명의 서빙 경로 이름만 고침). 이전 2026-11-04
 
 ## 1. 문제
 
@@ -192,14 +192,17 @@ IAM 정책도 qualifier 포함 여부에 따라 리소스 ARN 매칭이 달라�
 `arn:...:function:link-sphere-api`(qualifier 없음)와 `arn:...:function:link-sphere-api:prod`는
 IAM 입장에서 다른 문자열이라, 정책의 `Resource`가 정확히 전자로만 돼 있으면 후자
 호출은 매치되지 않아 `AccessDenied`가 난다. 이 저장소의 GitHub Actions 배포용
-IAM 정책([DEPLOY.md](./DEPLOY.md) 1절)도 정확히 이 이유로 끝에 와일드카드를 붙여둔다:
+IAM 정책([DEPLOY.md](./DEPLOY.md) 1절)도 정확히 이 이유로 qualifier 없는 ARN과 qualifier가 붙는 ARN(`:*`)을 함께 적어 둔다:
 
 ```json
-"Resource": "arn:aws:lambda:ap-northeast-1:*:function:link-sphere-api*"
+"Resource": [
+  "arn:aws:lambda:ap-northeast-1:<계정 ID>:function:link-sphere-api",
+  "arn:aws:lambda:ap-northeast-1:<계정 ID>:function:link-sphere-api:*"
+]
 ```
 
-`LambdaSelfInvoker`가 self-invoke할 때 필요한 `lambda:InvokeFunction` 권한도 같은
-패턴(`arn:aws:lambda:ap-northeast-1:<account>:function:link-sphere-api*`)으로
+`LambdaSelfInvoker`가 self-invoke할 때 필요한 `lambda:InvokeFunction` 권한은
+`arn:aws:lambda:ap-northeast-1:<account>:function:link-sphere-api*`로
 Lambda 실행 역할에 부여해야 한다.
 
 ## 4. 시행착오 2 — AI 처리 중 삭제 시 예외 처리 (핵심)
@@ -365,8 +368,8 @@ TAGS: AI, 학습, 미래 교육, 자기계발
 
 ### 5.3 원인 ③ — 크롤링 403 차단으로 AI 이벤트 자체가 미발행
 
-`PostService.createPost`는 `metadata.pageContent == null`이면 `aiStatus=NONE`
-으로 두고 이벤트를 발행하지 않는다(§2.2 코드와 같은 게이트). RSS 봇이 수집한
+`PostService.createPost`가 부르는 `PostWriteProcessor.create`는 본문(`pageContent`)이 없으면 `aiStatus=NONE`
+으로 두고 이벤트를 발행하지 않는다. RSS 봇이 수집한
 `news.hada.io`(GeekNews)·`medium.com`이 봇 UA를 403으로 차단해 이 경로를
 탔다. RSS 피드 자체에는 본문이 들어 있었으므로, `FeedParser`가 `content:encoded`
 / Atom `content`를 파싱해 크롤링 실패 시 폴백으로 쓰도록 배선했다(자세한
@@ -595,8 +598,9 @@ flowchart TD
 `infra/youtube/YoutubeVideoClient.fetchSnippet(url)`이 `videos.list?part=snippet`으로
 영상 설명을 가져온다. `UrlMetadataExtractor.extract()`가 YouTube URL이면 이걸 가장 먼저
 시도하고, 실패하면(아래 표) `null`을 돌려받아 기존 스크래핑 → oEmbed 경로로 그대로
-떨어진다 — 두 경로 다 한 줄도 고치지 않았다. 차단되지 않은 IP(로컬·백필 실행 환경)에서는
-Data API 없이도 스크래핑이 그대로 성공하므로 왕복도 쿼터도 늘지 않는다.
+떨어진다 — 두 경로 다 한 줄도 고치지 않았다. Data API는 키가 있으면 차단 여부와 상관없이 먼저
+부르므로 차단되지 않은 IP(로컬·백필 실행 환경)에서도 쿼터를 쓴다. 설명이 40자(`MIN_META_DESCRIPTION_LENGTH`)
+이상이면 HTML은 읽지 않고, 그보다 짧으면 실패처럼 스크래핑으로 넘어간다.
 
 | 실패 케이스 | 실제 응답 | 처리 |
 | --- | --- | --- |
@@ -621,12 +625,12 @@ videoId는 `YoutubeVideoUrl.findVideoId`가 `watch?v=`·`youtu.be/`·`shorts|emb
 | 키 | `youtube.api.key` — 로컬은 설정 파일, Lambda는 Parameter Store의 `/link-sphere-api/youtube.api.key`(BE #291이 배포된 버전부터. 그 전 버전은 환경변수 `YOUTUBE_API_KEY`). 기본값 빈 문자열 | `docs/SECRETS-AND-CONFIG.md` §5 |
 | 쿼터 | `videos.list` 1 unit / 일일 10,000 units(레포 밖 — Google Cloud 콘솔) | — |
 
-**등록 요청 경로의 왕복 수는 늘지 않는다**:
+**API가 성공하면 등록 요청 경로의 왕복 수는 늘지 않는다**:
 
 | 상황 | 이전 | 이후 |
 | --- | --- | --- |
-| Lambda, 차단됨 | HTML(5s) + oEmbed(5s) 최대 10s | HTML(5s) + Data API(3s) 최대 8s(설명 확보 성공 시 oEmbed는 스킵) |
-| 로컬 / 차단 안 됨 | HTML(5s) | 변화 없음 — HTML 스크래핑이 그대로 성공해 Data API 자체를 안 부른다 |
+| Lambda, 차단됨 | HTML(5s) + oEmbed(5s) 최대 10s | Data API(connect·read 각 3s) 한 번. 실패하거나 설명이 40자 미만이면 HTML(넘어간 주소까지 합쳐 10s)과 필요할 때 oEmbed가 이어진다 |
+| 로컬 / 차단 안 됨 | HTML(5s) | 위와 같다 — Data API가 성공하면 HTML을 읽지 않는다 |
 
 **백필 — 밀린 글의 함정**: `PostAIBackfillRunner`의 대상 산출(`PostAIBackfillRunner.kt:79-88`)은
 `(봇 글 중 aiSummary=null) + (PENDING/FAILED & 1시간 경과) + (url LIKE %urlLike%)`를 **OR로
@@ -1053,7 +1057,7 @@ _"강제되는 경계로 여기지 말라"_ (번역, [OWASP](https://cheatsheets
 ### 7.3 프롬프트·스키마·모델을 바꿀 때
 
 가짜 서버로 도는 `GeminiClientHttpTest`는 필드 이름이 틀려 Google이 400을 주는 것을 못 잡는다. 400이면 예비 모델로도 넘어가지 않아
-새 글이 모두 `FAILED`가 되므로, 병합 전에 진짜 Gemini를 한 번 부른다. DB에는 연결하지 않고 12번 부른다
+새 글이 모두 `FAILED`가 되므로, 병합 전에 진짜 Gemini를 한 번 부른다. DB에는 연결하지 않고 14번 부른다
 (요약이 한국어가 아니거나 Google이 과부하(5xx)라 다시 부르면 그만큼 늘어난다).
 
 ```bash

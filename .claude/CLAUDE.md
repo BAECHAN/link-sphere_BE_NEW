@@ -183,7 +183,7 @@ FE가 `docs/FE-ARCHITECTURE.md`를 정본으로 두고 CLAUDE.md에 요약표만
 **규칙**
 - DB 변경은 `Migration`(실행할 번호 파일 명시) 섹션을 쓴다.
 - `test` 커밋도 기록하지 않는다.
-- 요약 줄의 스코프는 `post` `comment` `auth` `member` `bookmark` `category` `upload` `infra` `fcm` `config` 중 하나다.
+- 요약 줄의 스코프는 `post` `comment` `auth` `member` `bookmark` `category` `upload` `notification` `feed` `linkpreview` `infra` `fcm` `config` 중 하나다.
 - `### Migration`·`### Notes`는 접지 않는다 — 배포 시 반드시 봐야 하는 정보다.
 
 **릴리즈 시점** (버전 확정)

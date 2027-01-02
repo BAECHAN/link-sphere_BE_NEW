@@ -36,7 +36,7 @@ val shadowAppendedFiles = listOf(
     "META-INF/spring/org.springframework.boot.actuate.autoconfigure.web.ManagementContextConfiguration.imports",
 )
 
-// 로컬 개발에서만 쓰는 Firebase 서비스 계정 키 파일(git 제외). 운영은 키 없이 인증한다(docs/DEPLOY.md 4-2).
+// 로컬 개발에서만 쓰는 Firebase 서비스 계정 키 파일(git 제외). 운영은 키 없이 인증한다(docs/SECRETS-AND-CONFIG.md §7).
 val firebaseKeyFile = "firebase-service-account.json"
 
 // jsoup은 연결 코드가 두 벌이다. Java 11부터 쓰는 새 코드(java.net.http)는 timeout이 요청 하나의 전체 시간이고, 기본 코드
@@ -300,8 +300,8 @@ dependencies {
     // firebase-admin이 의존하는 JacksonFactory가 classpath에서 누락되는 문제 해결
     implementation("com.google.http-client:google-http-client-jackson2:2.2.1")
 
-    // 관리자 사이트의 패스키 응답(서명·주소·일회용 값)을 확인한다(PasskeyValidator). Spring Security 7.2의 패스키 모듈이 쓰는 버전에
-    // 맞춘다 - 0.32부터는 압축을 풀면 14MB인 bcprov가 딸려 와 Lambda의 250MB 한도에 들어가지 않는다(docs/DEPLOY.md)
+    // 관리자 사이트의 패스키 응답(서명·주소·일회용 값)을 확인한다(PasskeyValidator). 압축을 풀면 14MB인 bcprov는
+    // 선택 의존성이라 JAR에 들어오지 않는다(0.32.1에서 확인). 들어오면 Lambda의 250MB 한도를 넘는다(docs/DEPLOY.md)
     implementation("com.webauthn4j:webauthn4j-core:0.32.1.RELEASE")
     // 테스트에서 브라우저와 인증기 대신 패스키를 만들고 서명한다
     testImplementation("com.webauthn4j:webauthn4j-test:0.32.1.RELEASE")
@@ -416,7 +416,7 @@ tasks.register<Test>("openApiSpec") {
 // 프롬프트·출력 스키마·모델을 바꾼 PR에서 진짜 Gemini의 답을 확인한다. 환경 변수 GEMINI_API_KEY가 있어야 하고, CI에서는 돌지 않는다.
 // 부르는 법은 docs/AI-ASYNC-PROCESSING.md §7.
 tasks.register<Test>("geminiLiveTest") {
-    description = "진짜 Gemini를 12번 불러 요청 모양과 답을 확인한다(GEMINI_API_KEY 필요)."
+    description = "진짜 Gemini를 14번 불러 요청 모양과 답을 확인한다(GEMINI_API_KEY 필요)."
     group = "verification"
     testClassesDirs = sourceSets.test.get().output.classesDirs
     classpath = sourceSets.test.get().runtimeClasspath

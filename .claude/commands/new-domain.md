@@ -55,7 +55,7 @@ class Table<Entity>(
     val createdAt: Instant = Instant.now(),
 
     @Column(name = "updated_at")
-    var updatedAt: Instant = Instant.now()
+    var updatedAt: Instant = Instant.now(),
 )
 ```
 
@@ -91,25 +91,29 @@ import java.time.Instant
 import java.util.UUID
 
 data class Create<Entity>Request(
-    // TODO: 생성에 필요한 필드
+    // TODO: 생성에 필요한 필드(data class라 하나도 없으면 컴파일되지 않는다)
 )
 
 data class Update<Entity>Request(
-    // TODO: 수정에 필요한 필드
+    // TODO: 수정에 필요한 필드(위와 같다)
 )
 
 data class <Entity>Response(
     val id: UUID,
     // TODO: 응답에 포함할 필드
-    val createdAt: Instant
+    val createdAt: Instant,
 )
 ```
 
 ### 4. `domain/<domain>/<Entity>Service.kt` — 비즈니스 로직
 
+import는 이름순으로 둔다(ktlint가 막는다).
+
 ```kotlin
 package com.example.linksphere.domain.<domain>
 
+import com.example.linksphere.global.exception.ForbiddenException
+import com.example.linksphere.global.exception.<Entity>NotFoundException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
@@ -117,11 +121,9 @@ import java.util.UUID
 @Service
 @Transactional(readOnly = true) // 새 코드는 클래스 readOnly + 쓰기 메서드만 @Transactional(BE-ARCHITECTURE §6)
 class <Entity>Service(
-    private val <entity>Repository: <Entity>Repository
+    private val <entity>Repository: <Entity>Repository,
 ) {
-    fun get<Entity>s(userId: UUID): List<<Entity>Response> {
-        return <entity>Repository.findByUserId(userId).map { it.toResponse() }
-    }
+    fun get<Entity>s(userId: UUID): List<<Entity>Response> = <entity>Repository.findByUserId(userId).map { it.toResponse() }
 
     @Transactional
     fun create<Entity>(userId: UUID, request: Create<Entity>Request): <Entity>Response {
@@ -154,7 +156,7 @@ class <Entity>Service(
     private fun Table<Entity>.toResponse() = <Entity>Response(
         id = id,
         // TODO: 필드 매핑
-        createdAt = createdAt
+        createdAt = createdAt,
     )
 }
 ```
@@ -166,44 +168,53 @@ package com.example.linksphere.domain.<domain>
 
 import com.example.linksphere.global.common.ApiResponse
 import com.example.linksphere.global.common.getUserId
+import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.tags.Tag
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.Authentication
 import org.springframework.web.bind.annotation.*
 import java.util.UUID
 
+@Tag(name = "<Entity>", description = "TODO: 이 API 묶음이 하는 일")
 @RestController
 @RequestMapping("/<domain-path>")
 class <Entity>Controller(private val <entity>Service: <Entity>Service) {
 
+    @Operation(summary = "<Entity> 목록 조회")
     @GetMapping
     fun get<Entity>s(authentication: Authentication): ApiResponse<List<<Entity>Response>> {
         val userId = authentication.getUserId() ?: throw IllegalStateException("User not authenticated")
         return ApiResponse(HttpStatus.OK.value(), "<Entity> 목록 조회 성공", <entity>Service.get<Entity>s(userId))
     }
 
+    // TODO: 두 번 오면 둘이 만들어지는 등록이면 Idempotency-Key를 받는다(아래 "등록을 두 번 보냈을 때")
+    @Operation(summary = "<Entity> 생성", description = "HTTP 상태와 본문 status 모두 201 이다.")
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     fun create<Entity>(
         @RequestBody request: Create<Entity>Request,
-        authentication: Authentication
+        authentication: Authentication,
     ): ApiResponse<<Entity>Response> {
         val userId = authentication.getUserId() ?: throw IllegalStateException("User not authenticated")
         return ApiResponse(HttpStatus.CREATED.value(), "<Entity> 생성 성공", <entity>Service.create<Entity>(userId, request))
     }
 
+    @Operation(summary = "<Entity> 수정", description = "실패: 404 <ENTITY>_NOT_FOUND · 403 FORBIDDEN(남의 것)")
     @PatchMapping("/{id}")
     fun update<Entity>(
         @PathVariable id: UUID,
         @RequestBody request: Update<Entity>Request,
-        authentication: Authentication
+        authentication: Authentication,
     ): ApiResponse<<Entity>Response> {
         val userId = authentication.getUserId() ?: throw IllegalStateException("User not authenticated")
         return ApiResponse(HttpStatus.OK.value(), "<Entity> 수정 성공", <entity>Service.update<Entity>(id, userId, request))
     }
 
+    @Operation(summary = "<Entity> 삭제", description = "실패: 404 <ENTITY>_NOT_FOUND · 403 FORBIDDEN(남의 것)")
     @DeleteMapping("/{id}")
     fun delete<Entity>(
         @PathVariable id: UUID,
-        authentication: Authentication
+        authentication: Authentication,
     ): ApiResponse<Unit> {
         val userId = authentication.getUserId() ?: throw IllegalStateException("User not authenticated")
         <entity>Service.delete<Entity>(id, userId)
@@ -212,6 +223,11 @@ class <Entity>Controller(private val <entity>Service: <Entity>Service) {
 }
 ```
 
+**등록을 두 번 보냈을 때** — 201을 주는 POST는 다음 중 하나를 고른다. 고르지 않으면 `ControllerSignatureRulesTest`가 실패한다(BE-ARCHITECTURE §7-14).
+
+- 둘이 만들어지면 안 되는데 막는 것이 없으면 `Idempotency-Key` 헤더를 받는다. 선례는 `PostController.createPost`다.
+- 유니크 제약 등이 이미 막으면 그 테스트의 `createsWithoutIdempotencyKey`에 이유를 적는다.
+
 ### 6. `global/exception/<Entity>NotFoundException.kt`
 
 ```kotlin
@@ -219,8 +235,7 @@ package com.example.linksphere.global.exception
 
 import java.util.UUID
 
-class <Entity>NotFoundException(id: UUID) :
-    RuntimeException("<Entity> not found: $id")
+class <Entity>NotFoundException(id: UUID) : RuntimeException("<Entity> not found: $id")
 ```
 
 ### 7. `global/exception/` 의 `ErrorCode.kt` 와 `GlobalExceptionHandler.kt` 에 추가
@@ -249,3 +264,5 @@ fun handle<Entity>NotFoundException(e: <Entity>NotFoundException): ResponseEntit
 3. 인증 없이 접근 가능한 엔드포인트가 있으면 `SecurityConfig.kt`에 경로를 하나씩 추가하고(로그인 여부로 응답이 달라지는
    GET은 `.access{}`), 컨트롤러 파라미터는 `Authentication?` + `@SecurityRequirements`로 바꿔야 함(BE-ARCHITECTURE §5)
 4. DB 테이블 생성 SQL이 필요하면 `src/main/resources/db/migration/`에 다음 번호(`V<번호>__<설명>.sql`)로 추가하고 표 이름은 `public.<표>`로 적음(`docs/DEPLOY.md` 16장)
+5. `docs/BE-ARCHITECTURE.md` §10 "새 엔드포인트"·"새 도메인"·"새 예외" 체크리스트를 항목마다 확인하고, 아직 하지 않은 것(표의 RLS·외래 키 인덱스,
+   `OtherMemberAccessIntegrationTest`의 표, 탈퇴 때 지우는 리스너, `breaking-api` 라벨 등)을 알려 준다

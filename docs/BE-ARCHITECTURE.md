@@ -7,7 +7,7 @@
 > **읽고 나면**: 요청이 어느 코드를 거치는지, 레이어끼리 무엇을 참조하고 어떤 타입을 주고받는지(§3) 따라갈 수 있고, 자동 검사(§2)와 선례 패턴(§7)에 맞춰 새 코드를 쓸 수 있다.
 > 지금 코드가 규칙과 어긋나는 곳은 §9에 모아 두었다 — 그쪽을 본떠 쓰지 않는다.
 >
-> **마지막 검토**: 2027-01-02 (§8 표에 "앱 DB 계정의 권한"만 더함). 같은 날 앞서 (§1 잡 표의 `account-purge` 행과 패키지 그래프만 고침 — 만든 지 93일 지난 로그인 세션도 지움). 같은 날 앞서 (§8 표의 "남의 것 접근"만 고침 — id 없이 내 것 전체를 바꾸는 일이 남에게 번지지 않는지 보는 곳을 더함). 같은 날 앞서 (§4와 §10 "새 엔드포인트"·"새 예외"만 고침 — 오류 응답과 `ErrorCode`를 스펙에 실음). 같은 날 앞서 (§8 표의 "남의 것 접근"과 §10 "새 엔드포인트"의 한 줄만 고침 — id 없이 내 것을 조회하는 API도 확인함). 같은 날 앞서 (§4 code 표의 정본을 `ErrorCode`로 바꾸고 앱 밖에서 나는 오류를 더함. §2 검사 표와 §10 "새 예외"도 맞춤). 같은 날 앞서 (§8 표의 "남의 것 접근"과 §10 "새 엔드포인트"의 한 줄만 더함). 2026-12-31 (§1 잡 표의 `account-purge` 행과 §7-7만 고침 — 영구 삭제가 실패하면 잡이 예외로 끝남). 같은 날 앞서 (§5의 공개 경로 규칙에 Actuator의 예를 더함). 같은 날 앞서 (§5 "역할·권한"의 로그인 기간만 고침 — 회원 로그인이 갱신할 때마다 늘어나고 30일에 끝남). 같은 날 앞서 (§7-10만 고침 — 알림 요약과 답글 푸시도 볼 수 있는 글일 때만 나감). 같은 날 앞서 (§7-10만 고침 — 작성자만 하는 일도 볼 수 있는 글인지를 먼저 봄). 같은 날 앞서 ("남은 것"의 DNS 재해석 항목만 고침 — 응답을 받은 뒤 주소를 다시 검증함). 2026-12-29 (§1 패키지 그래프, §3의 컨트롤러 레이트리밋, §4 code 표, §7-12만 고침 — 폴더 수와 글 하나의 댓글에 한도를 더함). 같은 날 앞서 (§2 검사 표와 §5 "역할·권한"에 사이트마다 허용 출처를 나눈 것을 더함). 같은 날 앞서 (§1 패키지 그래프, §4 code 표, §5 "역할·권한", §7-9만 고침 — 신고와 숨기기의 결과를 알리고 이의를 받는 기능을 더함). 같은 날 앞서 (§1의 잡 표와 패키지 그래프, §5 "역할·권한", §7-5, §7-9, §9만 고침 — 회원이 글과 댓글을 신고하는 기능을 더하고 정리 잡을 `domain/purge`로 옮김). 같은 날 앞서 (§4에 막힌 요청의 로그를, §5 "역할·권한"에 관리자 로그인이 앱 로그에 남는 것을 더함). 같은 날 앞서 (§1 패키지 그래프, §4 code 표, §5 "역할·권한", §7-10만 고침 — 운영자가 글과 댓글을 숨기는 기능을 더함). 같은 날 앞서 (§1의 `global/ratelimit` 행, §2 검사 표, §7-3의 조회자 구분만 고침 — IPv6은 앞 64비트로 묶어 셈). 2026-12-28 (§4의 쿠키 개수와 §5 "역할·권한"의 관리자 로그인만 고침 — 패스키와 접속 주소 제한을 더함). 2026-12-27 (§7-12에 `LinkPreviewLimits`만 더함). 2026-12-26 (§1의 잡 표와 패키지 그래프만 고침 — 유튜브 정보를 새로 확인하는 잡 `youtube-refresh`를 더함). 2026-12-24 (§1 패키지 그래프, §4 code 표, §5 권한 표만 고침 — 봇이 읽는 출처를 관리하는 API를 더함). 같은 날 앞서 (§5 권한 표에 `ADMIN_POST_VIEW`만 더함). 2026-12-23 (§2 검사 표와 §7-14만 고침 — 201을 주는 POST가 `Idempotency-Key`를 받거나 이유를 적게 하는 검사를 더함). 같은 날 앞서 (§1의 패키지 그래프와 §5 "역할·권한"만 고침 — 관리자 사이트의 로그인을 따로 둠). 같은 날 앞서 (§3 `*Service`의 예에 `PostMemoService`만 더함). 같은 날 앞서 (§1의 잡 표와 패키지 그래프만 고침 — 피드 수집이 AI로 글을 고르고 봇마다 일을 맡김). 같은 날 앞서 (§1의 그림·잡 표·패키지 그래프, §2 검사 표, §5 "역할·권한"만 고침 — 관리자 역할과 다시 분석 잡 `post-reanalysis`를 더함). 같은 날 앞서 (§7의 입력 한도 목록에 `PostMemoLimits`만 더함). 이전 2026-12-22 (§7-8의 다른 패키지 값으로 거르는 두 항목만 고침 — 글 목록에 작성자 필터를 더함). 이전 2026-12-21 (§1 잡 표와 패키지 그래프, §3 `*Port`의 예와 "클래스와 함수가 커졌을 때", §9 알림 발송 행만 고침 — 서버에 저장하는 알림함 `domain/notification`을 더함). 같은 날 앞서 (§9만 고침 — 알림 발송에 시간 제한을 넣고 트랜잭션을 나누는 것은 미룬 것을 적음). 같은 날 앞서 (§9만 고침 — 검색어 임베딩은 그대로 두기로 하고 이유를 적음). 같은 날 앞서 (폴더 이름 다섯 곳만 고침 — 백엔드의 `Folder…` 이름을 `BookmarkFolder…`로 바꾼 것을 맞춤). 같은 날 앞서 (§3 "클래스와 함수가 커졌을 때"만 고침 — `PostService`를 그대로 둔 이유를 더함). 같은 날 앞서 (§3 "클래스와 함수가 커졌을 때"와 §7-6만 고침 — 댓글 이미지 정리를 `CommentImageService`로 뗀 것을 맞춤). 같은 날 앞서 (§3에 "클래스와 함수가 커졌을 때"만 더함 — 나눌지 살펴보는 참고 숫자). 같은 날 앞서 (§1 잡 표, §2 검사 표, §3 "이벤트"·"파일별 역할", §7-5만 고침 — 이벤트의 이름과 위치, 받는 함수의 이름을 정하고 바뀐 이름을 맞춤). 같은 날 앞서 (§2 검사 표, §3 "역할 접미사", §10만 고침 — 외부 서비스를 부르는 클래스를 `*Client`로 쓰는 기준을 더하고 바뀐 이름을 맞춤). 같은 날 앞서 (§2 검사 표, §3 "역할 접미사", §10만 고침 — `@Service`와 `@Component`를 이름으로 가르는 규칙을 더함). 같은 날 앞서 (§2 검사 표, §3 "약어 표기", §10만 고침 — 두 글자 약어를 모두 대문자로 쓰는 규칙을 더하고 바뀐 이름을 맞춤). 같은 날 앞서 ("남은 것"의 "없어질 예정인 기능"만 고침 — Firebase 발송을 FID로 바꿔 남은 것이 없음). 같은 날 앞서 (§3에 "다른 도메인에 일을 시키는 방법"만 더함 — 직접 부르기·`*Port`·이벤트를 고르는 기준). 같은 날 앞서 (§3의 참조 표와 "다른 도메인의 것은 어디까지 쓰나"만 고침 — 다른 도메인의 저장소도 된다고 틀리게 적힌 칸을 바로잡고 기준을 적음). 같은 날 앞서 (§3 "함수 이름"만 고침 — 지우는 낱말 네 개와 `resolve…`의 뜻을 더함). 같은 날 앞서 (§2 검사 표, §3 "함수 이름", §7-8, §10만 고침 — 여러 개짜리 함수의 `List`·`Map` 접미사를 복수형으로 되돌리고 `s` 짝 검사를 뺌). 같은 날 앞서 (§1 잡 표의 `orphan-image-gc` 행만 고침 — `OrphanImageGCService.collect`가 `purgeOrphans`로 바뀜). 같은 날 앞서 (§1 잡 표, §2 검사 표, §3 "함수 이름", §6·§7-5의 함수 이름, §10만 고침 — 함수 이름에 `Job`을 넣지 않는 규칙을 더하고 바뀐 함수 이름을 맞춤). 같은 날 앞서 (Spring Boot 4 이동: §11 지원 버전 행과 "남은 것"의 같은 항목만 고침). 같은 날 앞서 ("남은 것"의 2026-10-31 `integrationTest` 항목에 재검사 건너뛰기만 덧붙임). 2026-12-20 (§2 검사 표, §3 "함수 이름", §7-8, §10만 고침 — 하나짜리와 여러 개짜리 함수의 이름 규칙을 더하고 바뀐 함수 이름을 맞춤). 같은 날 앞서 (§1 패키지 역할 표의 `infra` 행만 고침 — `infra/fcm`이 `domain`을 참조하는 예외를 적음). 같은 날 앞서 (§1 패키지 그래프의 comment → ratelimit과 §3 컨트롤러 레이트리밋 항목만 고침 — 댓글 횟수 한도를 더함). 같은 날 앞서 ("남은 것"의 Spring Boot 4 항목과 §11 표의 지원 버전 행만 고침 — 3.5.16에 걸리는 취약점 권고가 나옴). 이전 2026-12-19 (§3 "조회 함수의 인자를 묶을 때"에 피드의 예와 화면이 보낸 글자의 기준만 더함). 같은 날 앞서 (§3에 "조회 함수의 인자를 묶을 때"만 더함 — 북마크 목록 조회의 인자를 묶음). 같은 날 앞서 (§3의 다른 도메인 금지 항목과 `*Finder` 기준, §7-8의 내 댓글 항목, §11의 Spring Modulith 행, "남은 것"의 linkpreview 항목만 고침 — 목록 조회를 `*Finder`로 떼는 기준을 정하고 Modulith 도입을 보류로 바꿈). 같은 날 앞서 (§2 검사 표, §3의 함수 이름·역할 접미사 표, §10의 새 클래스·함수 항목, §7의 바뀐 함수 이름만 고침 — 이름 규칙을 정하고 테스트로 막음). 이전 2026-12-17 (§1의 `global/common` 목록과 §6의 외부 호출 항목만 고침 — 봇이 먼저 읽은 결과를 인자로 넘김, LIKE 패턴 함수). 같은 날 앞서 (§5 세션 토큰 항목과 §7-2의 세션을 바꾸는 코드 항목만 고침 — 세션을 바꾸기 전에 회원을 잠금). 같은 날 앞서 (§1 잡 표의 `account-purge`와 패키지 그래프의 member → ratelimit, §3 컨트롤러 레이트리밋, §4의 오류 응답과 code 표, §7-12의 예시만 고침 — 비밀번호를 이어서 5번 틀리면 잠금, 쉬운 비밀번호 막기). 이전 2026-12-16 (§7-5의 잠그고 다시 읽기 항목에 댓글과 잠그는 순서만 더함). 이전 2026-12-16 (§1 패키지 그래프의 member → ratelimit, §3 컨트롤러 레이트리밋 항목만 고침 — 비밀번호 시도와 링크를 다시 읽는 글 수정의 한도를 더함). 이전 2026-12-16 (§5 "역할을 추가하려면", §8 표의 DB 구조 규칙 행, §10 "새 도메인" 항목만 고침 — DB 구조를 검사하는 테스트를 더함). 이전 2026-12-16 (§1 잡 표의 `feed-item`, §3 접미사 표의 `*Processor` 행, §6의 선언 위치와 외부 호출 항목, §7-5·§7-14의 저장 클래스와 크롤링 횟수, §9 표의 외부 호출 행만 고침 — 크롤링하는 동안 DB 연결을 놓음). 이전 2026-12-16 (§7-6에 등록하지 않은 이미지를 지우는 API만 더함). 이전 2026-12-16 (§3 접미사 표의 `*Processor` 행, §6의 외부 호출 항목, §7-5의 원본이 바뀌는 잡 항목, §9 표의 외부 호출 행만 고침 — AI 분석이 그 사이의 글 수정을 덮지 않게 함). 이전 2026-12-15 (§1 패키지 역할·그래프의 `global/storage`, §4 code 표의 이미지 업로드 세 행만 고침 — 내용으로 검사하는 이미지 업로드 API를 더함). 이전 2026-11-30 (§1 잡 표의 `comment-postprocess` 맡기는 조건만 고침 — 댓글 수정은 다시 크롤링할 외부 링크가 있을 때만 뒷일을 맡김). 이전 2026-11-25 (§1 그림·잡 표·패키지 역할·그래프, §7-5·§7-7·§7-11만 고침 — og 이미지 사본 잡 두 개와 사본 저장 인터페이스 `global/storage`를 더함). 이전 2026-11-23 (§4 code 표의 `LoginRequiredException` 행, §5 공개 GET 항목, §7-8 id 집합 필터 문장만 고침 — 토큰 없이 보낸 로그인 전용 `filter`를 401로 거절함). 이전 2026-11-19 (§2 반환 규칙 행과 §4 성공 응답의 HTML 예외만 고침 — 메신저 미리보기 봇용 OG HTML 엔드포인트를 더함). 같은 날 앞서 (§7-8·§7-10의 `PostLookupService` 항목만 고침 — 댓글의 우리 글 링크 카드를 글에서 직접 읽게 함). 이전 2026-11-18 (§7-8의 id 집합 필터 항목만 고침 — `filter=isLiked`가 최근 좋아요 10,000개만 넘기게 함). 같은 날 앞서 (§4 실패 표의 `BOOKMARK_LIMIT_EXCEEDED` 행과 §7 상수 항목의 `BookmarkLimits`만 고침 — 회원당 북마크 저장 한도를 더함). 이전 2026-11-17 (§2 검사 표와 §3의 다른 도메인 금지 항목만 고침 — `@Query` 문자열에 적은 다른 패키지의 엔티티·테이블 이름 검사를 더함). 이전 2026-11-16 (§2·§3의 위반 수, §5 역할·권한 흐름, §6 메서드 이름만 고침 — auth가 회원 테이블을 조인하지 않고 역할을 member에 묻게 함). 같은 날 앞서 (§1 그래프, §2·§3의 위반 수, §3 접미사 표, §7-5만 고침 — 탈퇴 로직을 member로 옮기고 다른 패키지의 데이터는 동기 이벤트를 듣는 쪽이 지우게 함). 같은 날 앞서 (§1 패키지 역할·그래프, §2 검사 표, §3 global → domain 예외, §9 순환 간선만 고침 — `ErrorResponse`를 `global/exception`으로 옮기고 `SecurityConfig`가 auth 필터의 구체 타입을 모르게 함). 같은 날 앞서 (§1 잡 표·패키지 역할·그래프, §3 접미사 표, §7-5, §9 순환 간선만 고침 — 뒷일 전달을 `global/job`으로 옮김). 이전 2026-11-15 (§1 패키지 그래프, §8 순수 함수 테스트 예시 경로, "남은 것"의 linkpreview 항목만 고침. 같은 날 §11 도구 선택 표의 Detekt 행도 고침). 이전 2026-11-12 (§4 실패 표의 `page=-1` 예, §7-8 N+1의 `countQuery` 예, §7-9 페이징의 `page` 서술만 고침, 같은 날 `page` 400 코드 제거를 반영). 이전 2026-11-11 (§3 컨트롤러·Service에 두는 한도와 §7-3 조회 기록만 고침). 이전 2026-11-10 (§1 요청 파이프라인의 서빙 경로만 고침), 2026-11-07
+> **마지막 검토**: 2027-01-03 (전체를 코드와 대조해 §2·§4·§5·§6·§7·§8·§11과 "남은 것"의 어긋난 곳을 고침. 날짜가 달린 지난 기록과 운영 설정은 대조하지 않음). 2027-01-02 (§8 표에 "앱 DB 계정의 권한"만 더함). 같은 날 앞서 (§1 잡 표의 `account-purge` 행과 패키지 그래프만 고침 — 만든 지 93일 지난 로그인 세션도 지움). 같은 날 앞서 (§8 표의 "남의 것 접근"만 고침 — id 없이 내 것 전체를 바꾸는 일이 남에게 번지지 않는지 보는 곳을 더함). 같은 날 앞서 (§4와 §10 "새 엔드포인트"·"새 예외"만 고침 — 오류 응답과 `ErrorCode`를 스펙에 실음). 같은 날 앞서 (§8 표의 "남의 것 접근"과 §10 "새 엔드포인트"의 한 줄만 고침 — id 없이 내 것을 조회하는 API도 확인함). 같은 날 앞서 (§4 code 표의 정본을 `ErrorCode`로 바꾸고 앱 밖에서 나는 오류를 더함. §2 검사 표와 §10 "새 예외"도 맞춤). 같은 날 앞서 (§8 표의 "남의 것 접근"과 §10 "새 엔드포인트"의 한 줄만 더함). 2026-12-31 (§1 잡 표의 `account-purge` 행과 §7-7만 고침 — 영구 삭제가 실패하면 잡이 예외로 끝남). 같은 날 앞서 (§5의 공개 경로 규칙에 Actuator의 예를 더함). 같은 날 앞서 (§5 "역할·권한"의 로그인 기간만 고침 — 회원 로그인이 갱신할 때마다 늘어나고 30일에 끝남). 같은 날 앞서 (§7-10만 고침 — 알림 요약과 답글 푸시도 볼 수 있는 글일 때만 나감). 같은 날 앞서 (§7-10만 고침 — 작성자만 하는 일도 볼 수 있는 글인지를 먼저 봄). 같은 날 앞서 ("남은 것"의 DNS 재해석 항목만 고침 — 응답을 받은 뒤 주소를 다시 검증함). 2026-12-29 (§1 패키지 그래프, §3의 컨트롤러 레이트리밋, §4 code 표, §7-12만 고침 — 폴더 수와 글 하나의 댓글에 한도를 더함). 같은 날 앞서 (§2 검사 표와 §5 "역할·권한"에 사이트마다 허용 출처를 나눈 것을 더함). 같은 날 앞서 (§1 패키지 그래프, §4 code 표, §5 "역할·권한", §7-9만 고침 — 신고와 숨기기의 결과를 알리고 이의를 받는 기능을 더함). 같은 날 앞서 (§1의 잡 표와 패키지 그래프, §5 "역할·권한", §7-5, §7-9, §9만 고침 — 회원이 글과 댓글을 신고하는 기능을 더하고 정리 잡을 `domain/purge`로 옮김). 같은 날 앞서 (§4에 막힌 요청의 로그를, §5 "역할·권한"에 관리자 로그인이 앱 로그에 남는 것을 더함). 같은 날 앞서 (§1 패키지 그래프, §4 code 표, §5 "역할·권한", §7-10만 고침 — 운영자가 글과 댓글을 숨기는 기능을 더함). 같은 날 앞서 (§1의 `global/ratelimit` 행, §2 검사 표, §7-3의 조회자 구분만 고침 — IPv6은 앞 64비트로 묶어 셈). 2026-12-28 (§4의 쿠키 개수와 §5 "역할·권한"의 관리자 로그인만 고침 — 패스키와 접속 주소 제한을 더함). 2026-12-27 (§7-12에 `LinkPreviewLimits`만 더함). 2026-12-26 (§1의 잡 표와 패키지 그래프만 고침 — 유튜브 정보를 새로 확인하는 잡 `youtube-refresh`를 더함). 2026-12-24 (§1 패키지 그래프, §4 code 표, §5 권한 표만 고침 — 봇이 읽는 출처를 관리하는 API를 더함). 같은 날 앞서 (§5 권한 표에 `ADMIN_POST_VIEW`만 더함). 2026-12-23 (§2 검사 표와 §7-14만 고침 — 201을 주는 POST가 `Idempotency-Key`를 받거나 이유를 적게 하는 검사를 더함). 같은 날 앞서 (§1의 패키지 그래프와 §5 "역할·권한"만 고침 — 관리자 사이트의 로그인을 따로 둠). 같은 날 앞서 (§3 `*Service`의 예에 `PostMemoService`만 더함). 같은 날 앞서 (§1의 잡 표와 패키지 그래프만 고침 — 피드 수집이 AI로 글을 고르고 봇마다 일을 맡김). 같은 날 앞서 (§1의 그림·잡 표·패키지 그래프, §2 검사 표, §5 "역할·권한"만 고침 — 관리자 역할과 다시 분석 잡 `post-reanalysis`를 더함). 같은 날 앞서 (§7의 입력 한도 목록에 `PostMemoLimits`만 더함). 이전 2026-12-22 (§7-8의 다른 패키지 값으로 거르는 두 항목만 고침 — 글 목록에 작성자 필터를 더함). 이전 2026-12-21 (§1 잡 표와 패키지 그래프, §3 `*Port`의 예와 "클래스와 함수가 커졌을 때", §9 알림 발송 행만 고침 — 서버에 저장하는 알림함 `domain/notification`을 더함). 같은 날 앞서 (§9만 고침 — 알림 발송에 시간 제한을 넣고 트랜잭션을 나누는 것은 미룬 것을 적음). 같은 날 앞서 (§9만 고침 — 검색어 임베딩은 그대로 두기로 하고 이유를 적음). 같은 날 앞서 (폴더 이름 다섯 곳만 고침 — 백엔드의 `Folder…` 이름을 `BookmarkFolder…`로 바꾼 것을 맞춤). 같은 날 앞서 (§3 "클래스와 함수가 커졌을 때"만 고침 — `PostService`를 그대로 둔 이유를 더함). 같은 날 앞서 (§3 "클래스와 함수가 커졌을 때"와 §7-6만 고침 — 댓글 이미지 정리를 `CommentImageService`로 뗀 것을 맞춤). 같은 날 앞서 (§3에 "클래스와 함수가 커졌을 때"만 더함 — 나눌지 살펴보는 참고 숫자). 같은 날 앞서 (§1 잡 표, §2 검사 표, §3 "이벤트"·"파일별 역할", §7-5만 고침 — 이벤트의 이름과 위치, 받는 함수의 이름을 정하고 바뀐 이름을 맞춤). 같은 날 앞서 (§2 검사 표, §3 "역할 접미사", §10만 고침 — 외부 서비스를 부르는 클래스를 `*Client`로 쓰는 기준을 더하고 바뀐 이름을 맞춤). 같은 날 앞서 (§2 검사 표, §3 "역할 접미사", §10만 고침 — `@Service`와 `@Component`를 이름으로 가르는 규칙을 더함). 같은 날 앞서 (§2 검사 표, §3 "약어 표기", §10만 고침 — 두 글자 약어를 모두 대문자로 쓰는 규칙을 더하고 바뀐 이름을 맞춤). 같은 날 앞서 ("남은 것"의 "없어질 예정인 기능"만 고침 — Firebase 발송을 FID로 바꿔 남은 것이 없음). 같은 날 앞서 (§3에 "다른 도메인에 일을 시키는 방법"만 더함 — 직접 부르기·`*Port`·이벤트를 고르는 기준). 같은 날 앞서 (§3의 참조 표와 "다른 도메인의 것은 어디까지 쓰나"만 고침 — 다른 도메인의 저장소도 된다고 틀리게 적힌 칸을 바로잡고 기준을 적음). 같은 날 앞서 (§3 "함수 이름"만 고침 — 지우는 낱말 네 개와 `resolve…`의 뜻을 더함). 같은 날 앞서 (§2 검사 표, §3 "함수 이름", §7-8, §10만 고침 — 여러 개짜리 함수의 `List`·`Map` 접미사를 복수형으로 되돌리고 `s` 짝 검사를 뺌). 같은 날 앞서 (§1 잡 표의 `orphan-image-gc` 행만 고침 — `OrphanImageGCService.collect`가 `purgeOrphans`로 바뀜). 같은 날 앞서 (§1 잡 표, §2 검사 표, §3 "함수 이름", §6·§7-5의 함수 이름, §10만 고침 — 함수 이름에 `Job`을 넣지 않는 규칙을 더하고 바뀐 함수 이름을 맞춤). 같은 날 앞서 (Spring Boot 4 이동: §11 지원 버전 행과 "남은 것"의 같은 항목만 고침). 같은 날 앞서 ("남은 것"의 2026-10-31 `integrationTest` 항목에 재검사 건너뛰기만 덧붙임). 2026-12-20 (§2 검사 표, §3 "함수 이름", §7-8, §10만 고침 — 하나짜리와 여러 개짜리 함수의 이름 규칙을 더하고 바뀐 함수 이름을 맞춤). 같은 날 앞서 (§1 패키지 역할 표의 `infra` 행만 고침 — `infra/fcm`이 `domain`을 참조하는 예외를 적음). 같은 날 앞서 (§1 패키지 그래프의 comment → ratelimit과 §3 컨트롤러 레이트리밋 항목만 고침 — 댓글 횟수 한도를 더함). 같은 날 앞서 ("남은 것"의 Spring Boot 4 항목과 §11 표의 지원 버전 행만 고침 — 3.5.16에 걸리는 취약점 권고가 나옴). 이전 2026-12-19 (§3 "조회 함수의 인자를 묶을 때"에 피드의 예와 화면이 보낸 글자의 기준만 더함). 같은 날 앞서 (§3에 "조회 함수의 인자를 묶을 때"만 더함 — 북마크 목록 조회의 인자를 묶음). 같은 날 앞서 (§3의 다른 도메인 금지 항목과 `*Finder` 기준, §7-8의 내 댓글 항목, §11의 Spring Modulith 행, "남은 것"의 linkpreview 항목만 고침 — 목록 조회를 `*Finder`로 떼는 기준을 정하고 Modulith 도입을 보류로 바꿈). 같은 날 앞서 (§2 검사 표, §3의 함수 이름·역할 접미사 표, §10의 새 클래스·함수 항목, §7의 바뀐 함수 이름만 고침 — 이름 규칙을 정하고 테스트로 막음). 이전 2026-12-17 (§1의 `global/common` 목록과 §6의 외부 호출 항목만 고침 — 봇이 먼저 읽은 결과를 인자로 넘김, LIKE 패턴 함수). 같은 날 앞서 (§5 세션 토큰 항목과 §7-2의 세션을 바꾸는 코드 항목만 고침 — 세션을 바꾸기 전에 회원을 잠금). 같은 날 앞서 (§1 잡 표의 `account-purge`와 패키지 그래프의 member → ratelimit, §3 컨트롤러 레이트리밋, §4의 오류 응답과 code 표, §7-12의 예시만 고침 — 비밀번호를 이어서 5번 틀리면 잠금, 쉬운 비밀번호 막기). 이전 2026-12-16 (§7-5의 잠그고 다시 읽기 항목에 댓글과 잠그는 순서만 더함). 이전 2026-12-16 (§1 패키지 그래프의 member → ratelimit, §3 컨트롤러 레이트리밋 항목만 고침 — 비밀번호 시도와 링크를 다시 읽는 글 수정의 한도를 더함). 이전 2026-12-16 (§5 "역할을 추가하려면", §8 표의 DB 구조 규칙 행, §10 "새 도메인" 항목만 고침 — DB 구조를 검사하는 테스트를 더함). 이전 2026-12-16 (§1 잡 표의 `feed-item`, §3 접미사 표의 `*Processor` 행, §6의 선언 위치와 외부 호출 항목, §7-5·§7-14의 저장 클래스와 크롤링 횟수, §9 표의 외부 호출 행만 고침 — 크롤링하는 동안 DB 연결을 놓음). 이전 2026-12-16 (§7-6에 등록하지 않은 이미지를 지우는 API만 더함). 이전 2026-12-16 (§3 접미사 표의 `*Processor` 행, §6의 외부 호출 항목, §7-5의 원본이 바뀌는 잡 항목, §9 표의 외부 호출 행만 고침 — AI 분석이 그 사이의 글 수정을 덮지 않게 함). 이전 2026-12-15 (§1 패키지 역할·그래프의 `global/storage`, §4 code 표의 이미지 업로드 세 행만 고침 — 내용으로 검사하는 이미지 업로드 API를 더함). 이전 2026-11-30 (§1 잡 표의 `comment-postprocess` 맡기는 조건만 고침 — 댓글 수정은 다시 크롤링할 외부 링크가 있을 때만 뒷일을 맡김). 이전 2026-11-25 (§1 그림·잡 표·패키지 역할·그래프, §7-5·§7-7·§7-11만 고침 — og 이미지 사본 잡 두 개와 사본 저장 인터페이스 `global/storage`를 더함). 이전 2026-11-23 (§4 code 표의 `LoginRequiredException` 행, §5 공개 GET 항목, §7-8 id 집합 필터 문장만 고침 — 토큰 없이 보낸 로그인 전용 `filter`를 401로 거절함). 이전 2026-11-19 (§2 반환 규칙 행과 §4 성공 응답의 HTML 예외만 고침 — 메신저 미리보기 봇용 OG HTML 엔드포인트를 더함). 같은 날 앞서 (§7-8·§7-10의 `PostLookupService` 항목만 고침 — 댓글의 우리 글 링크 카드를 글에서 직접 읽게 함). 이전 2026-11-18 (§7-8의 id 집합 필터 항목만 고침 — `filter=isLiked`가 최근 좋아요 10,000개만 넘기게 함). 같은 날 앞서 (§4 실패 표의 `BOOKMARK_LIMIT_EXCEEDED` 행과 §7 상수 항목의 `BookmarkLimits`만 고침 — 회원당 북마크 저장 한도를 더함). 이전 2026-11-17 (§2 검사 표와 §3의 다른 도메인 금지 항목만 고침 — `@Query` 문자열에 적은 다른 패키지의 엔티티·테이블 이름 검사를 더함). 이전 2026-11-16 (§2·§3의 위반 수, §5 역할·권한 흐름, §6 메서드 이름만 고침 — auth가 회원 테이블을 조인하지 않고 역할을 member에 묻게 함). 같은 날 앞서 (§1 그래프, §2·§3의 위반 수, §3 접미사 표, §7-5만 고침 — 탈퇴 로직을 member로 옮기고 다른 패키지의 데이터는 동기 이벤트를 듣는 쪽이 지우게 함). 같은 날 앞서 (§1 패키지 역할·그래프, §2 검사 표, §3 global → domain 예외, §9 순환 간선만 고침 — `ErrorResponse`를 `global/exception`으로 옮기고 `SecurityConfig`가 auth 필터의 구체 타입을 모르게 함). 같은 날 앞서 (§1 잡 표·패키지 역할·그래프, §3 접미사 표, §7-5, §9 순환 간선만 고침 — 뒷일 전달을 `global/job`으로 옮김). 이전 2026-11-15 (§1 패키지 그래프, §8 순수 함수 테스트 예시 경로, "남은 것"의 linkpreview 항목만 고침. 같은 날 §11 도구 선택 표의 Detekt 행도 고침). 이전 2026-11-12 (§4 실패 표의 `page=-1` 예, §7-8 N+1의 `countQuery` 예, §7-9 페이징의 `page` 서술만 고침, 같은 날 `page` 400 코드 제거를 반영). 이전 2026-11-11 (§3 컨트롤러·Service에 두는 한도와 §7-3 조회 기록만 고침). 이전 2026-11-10 (§1 요청 파이프라인의 서빙 경로만 고침), 2026-11-07
 
 시스템 전체(CloudFront·S3·Lambda·배포 파이프라인)는 FE 레포
 [`docs/SYSTEM-ARCHITECTURE.md`](https://github.com/BAECHAN/link-sphere_FE_NEW/blob/main/docs/SYSTEM-ARCHITECTURE.md)가,
@@ -243,6 +243,7 @@ flowchart LR
 | `본문 status가 201인 엔드포인트는 HTTP 상태도 201이다` | 본문 `HttpStatus.CREATED`와 `@ResponseStatus(CREATED)` 중 하나만 있음(바이트코드의 상수 읽기를 본다) | 위와 같음 |
 | `201을 주는 POST는 Idempotency-Key를 받거나 받지 않는 이유가 적혀 있다` | 다시 보내면 같은 것이 둘 만들어지는 등록 API — 키가 없어도 되는 곳은 `createsWithoutIdempotencyKey`에 이유를 적는다(§7-14). 200을 주는 POST(메일 요청 등)는 보지 않는다 | 위와 같음 |
 | `ResponseEntity는 응답 헤더를 붙이는 엔드포인트만 반환한다` | 헤더 빌더(`header`·`headers`·`cacheControl`)를 부르지 않는데 `ResponseEntity` 반환 — 같은 클래스의 private 함수 한 단계까지 따라간다 | 위와 같음 |
+| `DELETE 엔드포인트는 요청 본문을 받지 않는다` | 본문을 받는 `DELETE` — CloudFront OAC 서명 단계에서 403으로 막혀 Lambda에 닿지 못한다(`docs/DEPLOY.md` 5-1) | 위와 같음 |
 | `controllersMustNotDependOnEntities` | `@RestController`가 `@Entity`(`Table*`)를 참조 | `architecture/LayerSkeletonRulesTest.kt` |
 | `nothingDependsOnControllers` | 컨트롤러 밖의 코드가 `@RestController`를 참조 | 위와 같음 |
 | `domainCodeMustNotDependOnWebTypes` | 컨트롤러·서블릿 필터 밖의 domain·infra 코드가 서블릿·`ResponseEntity`·`ApiResponse`·`ErrorResponse`·`web.bind.annotation`을 참조 | 위와 같음 |
@@ -573,7 +574,7 @@ Service에는 권한 확인, cursor 문자열을 풀고 만들기, 응답 만들
   함께 켤 수 있는 조건은 `PostListQuery.onlyMine`·`onlyPrivate`처럼 조건마다 이름 붙은 칸을 둔다(2026-12-19 사용자 결정,
   `docs/plans/2026-12-19-post-list-query.md`).
 - **정렬을 조건에 넣지 않는 이유** — 정렬을 바꿔도 찾는 항목은 같고, 정렬은 cursor에 담기는 값의 모양과 짝이다. Spring Data의
-  [`findAll(spec, sort)`](https://docs.spring.io/spring-data/jpa/docs/3.5.x/api/org/springframework/data/jpa/repository/JpaSpecificationExecutor.html)도
+  [`findAll(spec, sort)`](https://docs.spring.io/spring-data/jpa/reference/4.2/api/java/org/springframework/data/jpa/repository/JpaSpecificationExecutor.html)도
   조건과 정렬을 따로 받는다. 인자를 이렇게 묶으라고 적은 공식 규칙은 찾지 못했고, 나누는 기준은 이 레포의 것이다.
 - **Boolean 인자** — 부르는 줄만 보고 뜻이 분명하지 않으면 이름을 적는다(`withTotal = true`).
   [Kotlin 코딩 규칙](https://kotlinlang.org/docs/coding-conventions.html#named-arguments)을 따른 것이다.
@@ -711,6 +712,7 @@ code와 HTTP 상태의 정본은 `global/exception/ErrorCode.kt`다. 이 표는 
 | Spring `DataIntegrityViolationException` | 409 | `DUPLICATE_RESOURCE` |
 | Spring `ConcurrencyFailureException` | 409 | `CONCURRENT_UPDATE` |
 | Spring `NoResourceFoundException` | 404 | `NOT_FOUND` |
+| Tomcat `InvalidParameterException`(로컬 Tomcat에서만 난다) | 예외가 정한 상태(기본 400, 한도 초과 413) | 400이면 `INVALID_INPUT`, 그 밖은 상태 이름 |
 | Spring `HttpMediaTypeNotAcceptableException` | 406 | (본문 없음) |
 | 그 밖의 Spring MVC 표준 예외(`ErrorResponse` 구현 — 405 메서드·415 Content-Type·400 필수 파라미터 누락 등) | 예외가 정한 상태(405는 `Allow` 헤더 포함) | 400이면 `INVALID_INPUT`, 그 밖은 상태 이름(`METHOD_NOT_ALLOWED`, `UNSUPPORTED_MEDIA_TYPE` …) |
 | Spring Security `AccessDeniedException`(메서드 보안 `@PreAuthorize` 거부, §5 "역할·권한") | 403 | `ACCESS_DENIED` |
@@ -766,7 +768,7 @@ fun getPosts(authentication: Authentication?, ...): ApiResponse<PostPageResponse
   컨트롤러 레이트리밋, 근거 주석이 달린 companion 상수가 다 있다.
 - **공개 경로는 `SecurityConfig`에 하나씩 나열한다** — `/auth/**` 같은 와일드카드는 `/auth/logout-all`처럼 인증이 필요한
   경로까지 연다. 서버 상태를 보는 Actuator도 `/actuator/health`만 연다(2026-12-31). `application.yml`에서 기능을 더 켜면 누가 볼 수 있는지도
-  여기서 함께 정한다. 정하지 않으면 로그인한 회원 모두에게 열린다. 로그인 여부에 따라 응답이 달라지는 공개 GET(`/post`, `/post/*`, `/post/*/comment`)은 `permitAll()`이
+  여기서 함께 정한다. 정하지 않으면 로그인한 회원 모두에게 열린다. 로그인 여부에 따라 응답이 달라지는 공개 GET(`/post`, `/post/*`, `/post/*/comment`)과 조회 기록(`POST /post/*/view`)은 `permitAll()`이
   아니라 `.access { … getAttribute("exception") == null }`을 쓴다 — 토큰 없이 오면 허용하고, 만료·무효 토큰이면 401을
   돌려 FE가 갱신하게 한다(#104, [`plans/2026-10-20-public-get-expired-token-401.md`](plans/2026-10-20-public-get-expired-token-401.md)).
 - **공개 GET이어도 로그인한 사람 기준으로만 뜻이 있는 요청은 서비스가 `LoginRequiredException`으로 거절한다** — `GET /post`에
@@ -780,7 +782,7 @@ fun getPosts(authentication: Authentication?, ...): ApiResponse<PostPageResponse
 ### 역할·권한
 
 회원마다 역할(`members.role`)이 하나 있고, 역할이 가진 권한만 그 엔드포인트를 부를 수 있다. 지금 권한으로 막는 곳은
-계정 설정 4개([`plans/2026-11-02-safety-net-top3.md`](plans/2026-11-02-safety-net-top3.md) Phase D), 신고하기, 관리자 기능 18개
+계정 설정 4개([`plans/2026-11-02-safety-net-top3.md`](plans/2026-11-02-safety-net-top3.md) Phase D), 신고하기, 관리자 기능 20개
 ([`plans/2026-12-23-admin-ai-analysis.md`](plans/2026-12-23-admin-ai-analysis.md),
 [`plans/2026-12-23-post-management.md`](plans/2026-12-23-post-management.md),
 [`plans/2026-12-24-bot-management.md`](plans/2026-12-24-bot-management.md),
@@ -904,19 +906,19 @@ API(`GET /report/pending`)는 막을 역할이 없어 권한 표에 넣지 않�
   `PostAIService.analyzePost`(순서만 맡음)과 `PostAIResultProcessor`(짧은 트랜잭션들), 크롤링은 `PostService.createPost`·`updatePost`와
   `PostWriteProcessor`다. 쓰기가 문장 하나면 저장소 메서드에 `@Transactional`을 붙인다(`CommentRepository.updateLinkPreviewIfLinkUrl`).
   외부 결과와 다른 쓰기를 한 트랜잭션으로 묶어야 하면 먼저 받아 인자로 넘긴다(`FeedItemProcessor.prefetch`). 클래스 선언을
-  `SUPPORTS`·`NOT_SUPPORTED`로 덮지 않는다 — 트랜잭션이 없어도 그 범위 전체가 DB 연결을 나눠 쓸 수 있다(spring-tx 6.2.19
-  `AbstractPlatformTransactionManager.java:413-420`·`:435-443`, 기본값 `SYNCHRONIZATION_ALWAYS`). 아직 어긋나는 곳은 §9.
+  `SUPPORTS`·`NOT_SUPPORTED`로 덮지 않는다 — 트랜잭션이 없어도 그 범위 전체가 DB 연결을 나눠 쓸 수 있다(spring-tx 7.1.1
+  `AbstractPlatformTransactionManager`의 `getTransaction`·`handleExistingTransaction`, 기본값 `SYNCHRONIZATION_ALWAYS`). 아직 어긋나는 곳은 §9.
 - **rollback-only 함정** — `@Transactional` 메서드에서 예외가 경계를 넘으면, 호출부가 잡고 정상 종료해도 커밋 때
   `UnexpectedRollbackException`(500)이 난다. "없음"을 정상 흐름으로 다뤄야 하면 예외 대신 null을 돌려준다
   (`MemberService.findCredentialsByEmailOrNull` 주석, [`TRAFFIC-MANAGEMENT.md`](TRAFFIC-MANAGEMENT.md) 시행착오).
   **같은 트랜잭션 안에서 난 DB 오류는 try로 삼켜도 커밋을 막는다** — Hibernate가 `PersistenceException`(NoResult 등 4종
   제외)에서 트랜잭션을 롤백 전용으로 표시하고, Spring은 커밋 때 그 표시를 보고 롤백한 뒤 `UnexpectedRollbackException`을
-  던진다(hibernate-core 6.6.36 `ExceptionConverterImpl.rollbackIfNecessary`, spring-tx 6.2.14 `AbstractPlatformTransactionManager.commit`, 2026-10-25 업스트림 태그 소스로 확인). 실패해도 바깥 작업이 살아야 하는 부수 작업(알림 등)은
+  던진다(hibernate-core 7.4.18 `ExceptionConverterImpl.rollbackIfNecessary`, spring-tx 7.1.1 `AbstractPlatformTransactionManager.commit`, 2027-01-03 설치본 바이트코드로 확인). 실패해도 바깥 작업이 살아야 하는 부수 작업(알림 등)은
   REQUIRES_NEW로 떼어 낸다(`FcmService.sendToUser`, `FcmServiceIntegrationTest`).
 - **제약 위반을 그 자리에서 잡으려면 `saveAndFlush`(이름 변경 등 dirty checking이면 `flush()`)** — `save()`는 INSERT를
-  커밋 때까지 미뤄 try 블록 밖에서 예외가 난다 — `save()`는 `persist`/`merge`만 하고(spring-data-jpa 3.5.6
+  커밋 때까지 미뤄 try 블록 밖에서 예외가 난다 — `save()`는 `persist`/`merge`만 하고(spring-data-jpa 4.2.1
   `SimpleJpaRepository.save`), Hibernate는 id를 미리 만든 엔티티의 INSERT를 `ActionQueue`에 넣어 flush 때 실행한다
-  (hibernate-core 6.6.36 `AbstractSaveEventListener.addInsertAction`). `@GeneratedValue` UUID(`MemberServiceIntegrationTest`)든 앱이 만든
+  (hibernate-core 7.4.18 `AbstractSaveEventListener.addInsertAction`). `@GeneratedValue` UUID(`MemberServiceIntegrationTest`)든 앱이 만든
   UUID(`BookmarkFolderRepositoryIntegrationTest`)든 같다 — 선례는 `MemberService.signup`, `BookmarkFolderService.createBookmarkFolder`. 같은 이유로 방금 `save()`한 행을 FK로 가리키는
   네이티브 쿼리 앞에서는 `flush()`를 부른다(`PostWriteProcessor.create`가 `PostInteractionPort.bookmarkNewPost`를 부르기 전). 2026-11-16에
   이 `flush()`를 빼고 실제 Postgres 테스트를 돌렸을 때는 통과했다(`PostInteractionPortIntegrationTest`) — 원인은 추적하지 않았고
@@ -924,8 +926,8 @@ API(`GET /report/pending`)는 막을 역할이 없어 권한 표에 넣지 않�
 - **REQUIRES_NEW** — 호출부가 바로 예외를 던져 롤백돼도 남아야 하는 기록(로그인 실패 카운트, 재사용 탐지 시 계열 폐기)만
   쓴다(`RateLimitService` KDoc). 커밋 뒤의 이벤트에서 DB를 고칠 때도 쓴다(`UploadedImageRepository.deleteByIds`) — 끝난 트랜잭션에는
   합류할 수 없다. 같은 행에 쓰기 락을 쥔 채 부르면 교착하니 그 경로는 읽기만 한다.
-- **AFTER_COMMIT 리스너의 예외는 삼켜진다** — spring-tx 6.2.14 `TransactionSynchronizationUtils.invokeAfterCompletion`이
-  `catch (Throwable)` 후 error 로그만 남긴다(2026-10-25 업스트림 v6.2.14 소스로 확인). 그래서 self-invoke 발사가 실패하면
+- **AFTER_COMMIT 리스너의 예외는 삼켜진다** — spring-tx 7.1.1 `TransactionSynchronizationUtils.invokeAfterCompletion`이
+  `catch (Throwable)` 후 error 로그만 남긴다(2027-01-03 설치본 바이트코드로 확인). 그래서 self-invoke 발사가 실패하면
   요청은 성공하고 잡만 사라진다 — 복구 경로는 [`AI-ASYNC-PROCESSING.md`](AI-ASYNC-PROCESSING.md) §5.2.
 
 ---
@@ -1046,7 +1048,7 @@ if (memberActionTokenRepository.consumeIfActive(token.id, Instant.now()) == 0) {
 
 - **언제**: 롤백되면 하면 안 되는 외부 부수효과(스토리지 파일 삭제, 토큰 링크가 담긴 메일)를 같은 요청 안에서 할 때.
 - **정석**: `TransactionCallbacks.afterCommit { … }`(`global/common`) — `CommentImageService.deleteUnusedImages`의 이미지 삭제,
-  `AuthService.sendVerificationEmail`·`PasswordResetService.requestReset`의 메일. 트랜잭션 밖에서 부르면 예외다.
+  `AuthService.sendVerificationEmail`·`PasswordResetService.requestReset`·`AdminAuthService.sendAlert`의 메일. 트랜잭션 밖에서 부르면 예외다.
 - 삭제 실패는 로그만 남긴다 — 남은 파일은 고아 이미지 GC(§7-7)가 회수한다.
 - 파일을 가진 패키지가 부르는 쪽을 이미 참조하고 있으면 이벤트로 넘긴다 — 댓글은 `CommentImagesRemovedEvent`만 내고,
   `upload`의 `UploadedImageCleaner`가 AFTER_COMMIT에 듣고 사본과 기록을 지운다(파일 먼저, 기록 나중). 올렸지만 등록하지 않은 이미지를 지우는 API
@@ -1060,6 +1062,7 @@ if (memberActionTokenRepository.consumeIfActive(token.id, Instant.now()) == 0) {
 - **정석**: `AccountPurgeService.purgeExpired`(`FeedCrawlService`, `OrphanImageGCService`, 사람이 부르는 `OGThumbnailBackfillService`도 같은 형태)
 - **모양**: 대상 id를 한 번에 조회 → 90초 데드라인(Lambda 120초 안) → 항목마다 별도 빈의 `@Transactional` 메서드를
   `runCatching`으로 호출해 한 건 실패가 나머지를 막지 않게 → 남은 건 다음 실행으로 → 요약 로그(`purged=…, failed=…`).
+  `FeedCrawlService`는 둘이 다르다 — 뒤이어 AI로 고를 시간을 남기려고 출처 읽기를 50초에 끊고, 항목 처리는 `feed-item` 잡으로 넘긴다.
 
 ```kotlin
 for (id in ids) {
@@ -1108,7 +1111,7 @@ for (id in ids) {
 
 ### 7-9. 페이징
 
-- **언제**: 쪽 번호 없이 이어 붙이는 목록 API. 세 목록(피드·북마크·내 댓글)이 `cursor`·`size`를 받고 `nextCursor`를 돌려준다.
+- **언제**: 쪽 번호 없이 이어 붙이는 목록 API. 네 목록(피드·북마크·내 댓글·알림)이 `cursor`·`size`를 받고 `nextCursor`를 돌려준다.
 - **정석**: `Paging.coerceSize(size)`로 1~50으로 묶고(무제한 size 요청 방어) size+1개를 읽어 다음 쪽 유무를 정한다. 조회는 `KeysetQuery`로 한다 — 조건을 WHERE에 바로 쓰는 `directRows`, 파생 테이블에서 계산하는 `derivedRows` 중 첫 키에 맞는 것을 고른다. cursor는 `CursorCodec`으로 만들고 읽으며, 못 읽으면 `InvalidInputException`이다. 왜 형태가 둘인지와 키 표는 [`PAGINATION.md`](PAGINATION.md) §5.
 - 마지막 정렬 키는 동점을 끊는 고유 값이고 NULL이면 안 된다. 비교에서 빠져 그 행을 다시는 읽지 못한다.
 - 회원이 보는 목록은 `page`를 받지 않는다. cursor 전환 전 번들이 보내는 값이지만 다른 모르는 쿼리 파라미터처럼 무시한다(400으로 끝내던 코드를 지운 이유와 대가는 [`PAGINATION.md`](PAGINATION.md) §5.1).
@@ -1148,8 +1151,8 @@ for (id in ids) {
 - **모양**: `RestClient` + `JdkClientHttpRequestFactory`로 **connect·read 타임아웃을 명시**한다 → 실패는 warn 로그 후
   null 반환 → 호출부가 폴백한다. 키 설정은 `@Value("\${키:}")` 기본값으로 비어 있어도 부팅되게 한다. AWS SDK 클라이언트는
   SnapStart 때문에 `by lazy`(`MailClient`)이고, SDK 초기화는 `LambdaHandler.warmUpAwsSdk`가 스냅샷 전에 한다(새 클라이언트는 그 인자에 더한다). 요청 안에서 부르는 AWS SDK 호출은 `apiCallTimeout`으로 한 번의 호출(재시도 포함)을 끊는다(`S3ThumbnailStorage`). 응답 파싱은 `internal` 순수 함수로 떼어 테스트한다.
-- **안티패턴**: 기본 생성자 `RestTemplate()` — 타임아웃이 없다(spring-web 6.2.14 `SimpleClientHttpRequestFactory`는
-  timeout이 -1이면 설정하지 않음, 2026-10-25 업스트림 소스로 확인). `SupabaseStorageClient`가 이것을 써서 옛 업로드 서명
+- **안티패턴**: 기본 생성자 `RestTemplate()` — 타임아웃이 없다(spring-web 7.1.1 `SimpleClientHttpRequestFactory`는
+  timeout이 -1이면 설정하지 않음, 2027-01-03 설치본 바이트코드로 확인). `SupabaseStorageClient`가 이것을 써서 옛 업로드 서명
   요청이 끝없이 멈췄다 — 지금은 타임아웃을 건 같은 팩토리를 `RestClient`에 넘긴다(`RestTemplate`은 Spring Framework 7.1에서
   deprecated, 8.0에서 삭제 예정이라 2026-12-21에 옮겼다).
 
@@ -1250,6 +1253,7 @@ FE와 BE가 같은 테스트 원칙을 쓰면서 층 구성과 도구를 다르�
 | DB 구조 규칙 | `@PostgresIntegrationTest`에서 Postgres 카탈로그를 읽어 검사(RLS·외래 키 인덱스·시각 열 타입·역할 제약). 일부러 어긴 것은 이유와 함께 예외 목록에 둔다 | `architecture/DBCatalogRulesIntegrationTest.kt` |
 | 남의 것 접근 | `@PostgresIntegrationTest`에서 id를 받는 회원 API마다 컨트롤러 함수를 남의 id로 불러, 거절되거나 모든 표가 그대로인지 본 뒤 주인으로 불러 성공하는지 본다. id 없이 내 것을 조회하는 API는 남이 데이터를 더한 뒤에도 내 응답이 그대로인지 본다. 표에 없는 API가 있으면 실패한다. id 없이 내 것 전체를 바꾸는 일(이 기기 로그아웃·탈퇴 신청과 취소·영구 삭제)은 두 회원에게 같은 데이터를 넣고 남의 것이 그대로인지 따로 보며, 이쪽은 새로 만든 API를 빠뜨려도 알려 주지 않는다 | `architecture/OtherMemberAccessIntegrationTest.kt`, `domain/member/AccountPurgeResidueIntegrationTest.kt` |
 | 순수 함수 | 일반 클래스에서 직접 호출 | `domain/linkpreview/WeakTitleDetectorTest.kt` |
+| 조회 한 번의 SQL 문 수 | `@PostgresIntegrationTest`에서 조회마다 Hibernate가 준비한 문장 수를 고정한다. 의도해서 바뀌었으면 숫자를 고치고 PR 본문에 전후를 적는다 | `architecture/QueryCountBaselineIntegrationTest.kt` |
 | 아키텍처 | ArchUnit `@AnalyzeClasses` + `@ArchTest` | `architecture/AppWideArchitectureRulesTest.kt` |
 
 - 테스트 이름은 백틱 한국어 문장이다.
@@ -1357,7 +1361,7 @@ FE와 BE가 같은 테스트 원칙을 쓰면서 층 구성과 도구를 다르�
 | 에러 응답 형식 | [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem Details. Spring은 `ProblemDetail`과 `ResponseEntityExceptionHandler`를 준다 | 자체 봉투 `ErrorResponse(status, code, message)` | 유지 — FE가 최상위 `code`로 분기한다. 전환하면 모든 에러 응답 모양이 바뀐다. Spring MVC 표준 예외는 상태·헤더를 그대로 쓰는 핸들러 하나(`handleSpringMvcException`)로 맞췄다 |
 | 생성 응답 | [RFC 9110 §9.3.3](https://www.rfc-editor.org/rfc/rfc9110#section-9.3.3) | HTTP 201(`@ResponseStatus`, 2026-10-26 전에는 본문만 201) | 따른다. `Location`은 "남은 것" |
 | 405 응답 | [RFC 9110 §10.2.1](https://www.rfc-editor.org/rfc/rfc9110#section-10.2.1) | 405 + `Allow`(`handleSpringMvcException`, 2026-10-26 전에는 500) | 따른다 |
-| 경계 입력 검증 | Bean Validation(`@Valid`) | `@RequestBody` 23곳 중 10곳 | 방식 혼재로 둔다 — `PostCreateRequest`는 봇 경로(`FeedItemProcessor`)도 쓰므로 Service 검증이 어차피 필요하다 |
+| 경계 입력 검증 | Bean Validation(`@Valid`) | 제약을 단 요청 DTO는 `@Valid`, 나머지는 Service에서 검증 | 방식 혼재로 둔다 — `PostCreateRequest`는 봇 경로(`FeedItemProcessor`)도 쓰므로 Service 검증이 어차피 필요하다 |
 | 모듈 순환 | [Spring Modulith 검증](https://docs.spring.io/spring-modulith/reference/verification.html), ArchUnit `slices().beFreeOfCycles()` | 순환 없음, 허용 간선 0개(§9) | 새 순환을 막는다 |
 | 관측성 | 구조화 로그·요청 상관 ID | 앱 로그는 logstash JSON 한 줄 + MDC `awsRequestId`(2026-10-26, `LambdaHandler`·`AsyncConfig`). Lambda LogFormat은 Text 유지 | 따른다 — 찾는 법은 `DEPLOY.md` "운영 로그 읽기" |
 | 멱등 등록 | [IETF 초안](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/)(RFC 아님) `Idempotency-Key`. 처리 중인 같은 키는 409를 권한다 | 필수 헤더 + 행에 저장(§7-14). 처리 중이면 기다렸다가 같은 결과 | 이름·필수 시 400은 따른다. 처리 중 409는 따르지 않는다 - 키를 행에 두면 커밋 전까지 "처리 중"을 알 수 없고, 기다리면 사용자가 바로 성공을 받는다 |
@@ -1368,11 +1372,11 @@ FE와 BE가 같은 테스트 원칙을 쓰면서 층 구성과 도구를 다르�
 - RFC 9110 §9.3.3은 _"POST 요청을 처리한 결과로 원 서버에 자원이 하나 이상 만들어졌다면, 원 서버는 만들어진 주 자원을
   가리키는 Location 헤더와 함께 201 (Created) 응답을 보내야 한다(SHOULD)"_ 고 쓴다.
 - RFC 9110 §10.2.1은 _"원 서버는 405 (Method Not Allowed) 응답에 Allow 헤더를 반드시(MUST) 만들어야 한다"_ 고 쓴다.
-- Spring Framework 6.2 문서는 `ResponseEntityExceptionHandler`를 _"모든 Spring MVC 예외와 ErrorResponseException을 처리하고
+- Spring Framework 7.1 문서는 `ResponseEntityExceptionHandler`를 _"모든 Spring MVC 예외와 ErrorResponseException을 처리하고
   본문 있는 오류 응답을 그리는 @ControllerAdvice용 편의 기반 클래스"_ 로 소개한다
-  ([Error Responses](https://docs.spring.io/spring-framework/reference/6.2/web/webmvc/mvc-ann-rest-exceptions.html)). 이 레포는
+  ([Error Responses](https://docs.spring.io/spring-framework/reference/7.1/web/webmvc/mvc-ann-rest-exceptions.html)). 이 레포는
   상속하지 않는다 — 우리 핸들러 4개(`MethodArgumentNotValidException` 등)와 같은 예외가 겹쳐 기동이 실패한다
-  (spring-web 6.2.14 `ExceptionHandlerMethodResolver.java:142-145`).
+  (spring-web 7.1.1 `ExceptionHandlerMethodResolver.addExceptionMapping`).
 - Spring Modulith 검증 문서는 _"애플리케이션 모듈 수준에 순환이 없다 — 모듈 사이 의존은 방향 있는 비순환 그래프여야 한다"_ 를
   검증 항목으로 둔다.
 
@@ -1383,7 +1387,7 @@ FE와 BE가 같은 테스트 원칙을 쓰면서 층 구성과 도구를 다르�
 | ArchUnit 1.5.1 | ✅ 이미 사용 | 바이트코드를 보므로 Kotlin도 그대로 검사한다. 필요한 API(`slices().ignoreDependency`, `Source.getFileName`)가 설치본에 있다 |
 | JUnit 리플렉션·소스 스캔 | ✅ 이미 사용 | Kotlin nullability(`ControllerSignatureRulesTest`)·상수 인자(`HttpStatusLiteralTest`)·문서 대조(`PackageGraphDocTest`)처럼 ArchUnit 규칙 문법으로 안 되는 것 |
 | Spring Modulith | ⏸ 보류(2026-12-19 사용자 결정, `docs/plans/2026-12-19-finder-criteria.md`) — 안 씀 | 2026-11-15에는 학습을 위해 3단계로 도입하기로 했다가 보류로 바꿨다. 그때 본 문제(순환, 다른 기능의 테이블 직접 사용)는 §2의 테스트가 막고 있다. 다시 검토할 때: 개발자가 늘 때, 기능을 따로 배포해야 할 때, 지금 테스트로 못 막는 얽힘이 생길 때. 도구는 쓰지 않아도 방향은 따른다 — 다른 기능의 데이터는 id로만 가리키고 JPA 연관관계를 두지 않는다([Spring Modulith 개발자의 답변](https://github.com/spring-projects/spring-modulith/discussions/1270#discussioncomment-14556868)). 다른 점은 기능 사이의 외래 키(FK)다. [같은 저장소의 답변](https://github.com/spring-projects/spring-modulith/discussions/930)은 피하는 쪽을 권하지만, 글이 지워졌는데 북마크만 남는 일을 DB가 막아 주고 DB를 나눌 계획이 없어 유지한다. 도입할 때 알아 둘 것: [Fundamentals](https://docs.spring.io/spring-modulith/reference/fundamentals.html)에 따르면 _"기본적으로 메인 패키지의 직계 하위 패키지 하나하나를 애플리케이션 모듈 패키지로 본다"_ (번역) — 이 레포에서는 `domain`·`global`·`infra`·`tools` 4덩어리가 돼 도메인을 구분하지 못한다. 도메인을 모듈로 나누려면 감지 방식을 따로 설정하고, 순환(§9)부터 풀어야 한다 |
-| Detekt | ❌ | 아키텍처 규칙(2026-10-26)에 이어 버그·냄새 패턴 검사 용도로도 검토했다(2026-11-15). 안정판 1.23.8은 Kotlin 2.0.21 기준이고, 2.0은 Kotlin 2.4.10 기준 alpha만 있다([호환 표](https://detekt.dev/docs/introduction/compatibility/), [릴리스](https://github.com/detekt/detekt/releases), 이 레포는 2.4.21). 스타일 검사는 ktlint와 겹친다. [Allegro 기술 블로그](https://blog.allegro.tech/2026/03/static-code-analysis-kotlin.html)(2026-03)도 비교 끝에 _"ktlint를 유지하라"_ (번역)고 권하고, detekt는 반복되는 특정 문제를 막을 때 쓰라고 한다. 재검토 조건: detekt 정식판이 이 레포의 Kotlin 버전을 지원하고, 이 레포에 같은 종류의 버그가 반복될 때 |
+| Detekt | ❌ | 아키텍처 규칙(2026-10-26)에 이어 버그·냄새 패턴 검사 용도로도 검토했다(2026-11-15). 안정판 1.23.8은 Kotlin 2.0.21 기준이고, 2.0은 Kotlin 2.4.10 기준 alpha만 있다([호환 표](https://detekt.dev/docs/introduction/compatibility/), [릴리스](https://github.com/detekt/detekt/releases), 검토할 때 이 레포는 2.4.21). 스타일 검사는 ktlint와 겹친다. [Allegro 기술 블로그](https://blog.allegro.tech/2026/03/static-code-analysis-kotlin.html)(2026-03)도 비교 끝에 _"ktlint를 유지하라"_ (번역)고 권하고, detekt는 반복되는 특정 문제를 막을 때 쓰라고 한다. 재검토 조건: detekt 정식판이 이 레포의 Kotlin 버전을 지원하고, 이 레포에 같은 종류의 버그가 반복될 때 |
 | Konsist | ❌ | 이번에 강제한 규칙은 모두 바이트코드·리플렉션으로 된다 |
 
 ---
@@ -1407,7 +1411,7 @@ FE와 BE가 같은 테스트 원칙을 쓰면서 층 구성과 도구를 다르�
   - 엔티티 ID 생성 4종 — §7-13이 이미 "바꾸지 않음"으로 정했다. 새 엔티티의 `@GeneratedValue`만 검사로 막는다
     (`generatedIdsOnlyOnLegacyEntities`).
   - 커밋 뒤 처리 3종 — 비동기 잡 발행은 AFTER_COMMIT 리스너(`CommentPostProcessService`·`PostAIService`), 메일·스토리지 삭제는
-    `TransactionCallbacks.afterCommit`(5곳), 트랜잭션이 없는 피드 크롤링은 바로 맡긴다(`FeedCrawlService`). 2026-10-26에
+    `TransactionCallbacks.afterCommit`, 트랜잭션이 없는 피드 크롤링은 바로 맡긴다(`FeedCrawlService`). 2026-10-26에
     합친 것은 인라인 `registerSynchronization` 복사본 5곳뿐이다.
 - **2026-10-26에 정리한 중복**: 커밋 뒤 처리 복사본(`TransactionCallbacks`), 비공개 글·이메일 인증 게이트(`PostVisibility`·
   `EmailVerificationGate`), `CommentService` 검증 3벌·응답 변환 2벌, 90초 마감(`BatchJobLimits`)·이메일 정규화

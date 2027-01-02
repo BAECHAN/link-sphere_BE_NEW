@@ -778,6 +778,9 @@
   보낸다. 알림이 왔을 때 할 일은 `docs/DEPLOY.md` "취약점 알림이 오면", 계획은 `docs/plans/2026-12-20-security-hardening.md`.
   (`build.gradle.kts`, `dependency-submission.yml`(신규),
   [PR #287](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/287))
+
+  </details>
+
 - `comment` 댓글 쓰기를 회원당 1분 5개, 1시간 60개로 제한함
   <details><summary>배경·구현</summary>
 

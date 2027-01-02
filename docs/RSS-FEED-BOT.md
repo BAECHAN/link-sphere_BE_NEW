@@ -8,7 +8,7 @@
 > **읽고 나면**: 이 문서만 보고 피드 소스를 추가/제거하거나, 수집 주기·건수를 조정하거나,
 > 버그를 재현·수정할 수 있다 (§9 참고).
 >
-> **마지막 검토**: 2026-12-31(1장과 9장에 봇의 프로필 사진만 더함). 2026-12-27(3장의 접속 설정과 설정값 표에 출처와 원문을 읽는 시간 한도만 더함). 같은 날 앞서(설정값 표에 제목·설명·그림 주소의 길이 상한만 더함). 2026-12-26(12장의 유튜브 30일 규정 항목만 고침 — 새로 확인하는 잡이 생김). 2026-12-24(6장의 칸 설명과 9.1장의 `GET /admin/feed` 설명에 등록한 시각만 더함). 같은 날(관리자 API로 출처와 관심사를 고칠 수 있게 된 것에 맞춰 6·8·9장을 고치고, 실패한 시각을 남기게 돼 6장의 칸 설명을 고침 — [계획](./plans/2026-12-24-bot-management.md)). 2026-12-23(봇 3명, 유튜브 채널, AI로 고르기에 맞춰 1·3·4·5·6·8·9·12·13장을 고침 — [계획](./plans/2026-12-23-interest-bots.md)). 2026-12-21(Stage B 그림의 함수 이름만 고침 — `processFeedItemAll`로 바뀜). 2026-12-17(Stage B 그림과 먼저 읽는 이유만 고침 — 읽은 원문을 캐시 대신 직접 넘김). 2026-12-16(봇이 원문을 먼저 읽는 단계만 더함: 1장, Stage B 그림과 이유, 코드 표). 2026-11-07(운영 파라미터 표의 실행 주기 변경 방법만 고침). 2026-11-06(룰 변경을 infra PR로 한다는 서술만 고침). 2026-11-05(룰 값을 CDK 코드가 기록한다는 서술만 고침). 2026-09-29 (EventBridge 룰이 `account-purge`와 공유되는 사실,
+> **마지막 검토**: 2027-01-03(8·9·13장의 룰 대상, 본문 폴백, 잡 분기, 재수집 설명만 고침). 2026-12-31(1장과 9장에 봇의 프로필 사진만 더함). 2026-12-27(3장의 접속 설정과 설정값 표에 출처와 원문을 읽는 시간 한도만 더함). 같은 날 앞서(설정값 표에 제목·설명·그림 주소의 길이 상한만 더함). 2026-12-26(12장의 유튜브 30일 규정 항목만 고침 — 새로 확인하는 잡이 생김). 2026-12-24(6장의 칸 설명과 9.1장의 `GET /admin/feed` 설명에 등록한 시각만 더함). 같은 날(관리자 API로 출처와 관심사를 고칠 수 있게 된 것에 맞춰 6·8·9장을 고치고, 실패한 시각을 남기게 돼 6장의 칸 설명을 고침 — [계획](./plans/2026-12-24-bot-management.md)). 2026-12-23(봇 3명, 유튜브 채널, AI로 고르기에 맞춰 1·3·4·5·6·8·9·12·13장을 고침 — [계획](./plans/2026-12-23-interest-bots.md)). 2026-12-21(Stage B 그림의 함수 이름만 고침 — `processFeedItemAll`로 바뀜). 2026-12-17(Stage B 그림과 먼저 읽는 이유만 고침 — 읽은 원문을 캐시 대신 직접 넘김). 2026-12-16(봇이 원문을 먼저 읽는 단계만 더함: 1장, Stage B 그림과 이유, 코드 표). 2026-11-07(운영 파라미터 표의 실행 주기 변경 방법만 고침). 2026-11-06(룰 변경을 infra PR로 한다는 서술만 고침). 2026-11-05(룰 값을 CDK 코드가 기록한다는 서술만 고침). 2026-09-29 (EventBridge 룰이 `account-purge`와 공유되는 사실,
 > Stage C의 임베딩 생성 단계, 오래된 절 참조 정정 반영)
 
 ## 1. RSS가 뭔가요?
@@ -290,7 +290,7 @@ nullable + `ON DELETE SET NULL`로 둬서, 봇 글을 관리자가 지워도 원
 
 | 파라미터 | 값 | 실제 위치 |
 | --- | --- | --- |
-| 실행 주기 | 4일마다 UTC 22:00 (KST 오전 7시) | **AWS EventBridge 룰 자체** (`link-sphere-feed-crawl`, `cron(0 22 */4 * ? *)`) — 이 레포 안 어떤 파일에도 이 cron 표현식을 담은 "설정 파일"은 없다. 값은 비공개 저장소 `link-sphere-infra`의 CDK 코드(`FeedCrawlRule`)에 있고, 그 저장소에 PR을 올려 바꾼다(2026-11-06부터, `docs/DEPLOY.md` 8장). **이 룰은 봇 전용이 아니다** — 같은 룰에 `account-purge`(회원탈퇴 14일 유예 정리) 타겟도 붙어 있다([`docs/ACCOUNT-DELETION.md`](./ACCOUNT-DELETION.md) 참고) |
+| 실행 주기 | 4일마다 UTC 22:00 (KST 오전 7시) | **AWS EventBridge 룰 자체** (`link-sphere-feed-crawl`, `cron(0 22 */4 * ? *)`) — 이 레포 안 어떤 파일에도 이 cron 표현식을 담은 "설정 파일"은 없다. 값은 비공개 저장소 `link-sphere-infra`의 CDK 코드(`FeedCrawlRule`)에 있고, 그 저장소에 PR을 올려 바꾼다(2026-11-06부터, `docs/DEPLOY.md` 8장). **이 룰은 봇 전용이 아니다** — 같은 룰에 `account-purge`(회원탈퇴 14일 유예 정리)·`orphan-image-gc`(고아 이미지 정리)·`youtube-refresh`(유튜브 정보 새로 확인) 타겟도 붙어 있다([`docs/ACCOUNT-DELETION.md`](./ACCOUNT-DELETION.md), [`docs/YOUTUBE-DATA.md`](./YOUTUBE-DATA.md) 참고) |
 | 소스당 후보 수 | 5 | `FeedCrawlService.kt:33` `MAX_CANDIDATES_PER_SOURCE`. 올리는 것은 소스당 1건이다 |
 | 봇당 최대 건수 | 2 | `FeedCrawlService.kt:34` `MAX_ITEMS_PER_BOT` |
 | 전체 최대 건수 | 5 | `FeedCrawlService.kt:35` `MAX_ITEMS_TOTAL` |
@@ -301,7 +301,7 @@ nullable + `ON DELETE SET NULL`로 둬서, 봇 글을 관리자가 지워도 원
 | 유튜브에서 빼는 길이 | 180초 이하 | `YoutubeVideoClient.kt:217` `MAX_SHORTS_DURATION` |
 | 봇과 관심사(3명) | `feed_bots` 테이블 | DB. 관심사는 관리자 API로 고친다(재배포 불필요) |
 | 피드 소스 목록(28개, 1개 비활성) | `feed_sources` 테이블 | DB (`sql/create_feed_sources.sql`과 `V13`이 시딩 기록 — 그 뒤의 추가·수정·삭제는 관리자 API로 한다, 재배포 불필요) |
-| 크롤링 본문 최소 길이 | 1,000자 | `UrlMetadataExtractor.kt` `MIN_PAGE_CONTENT_LENGTH` — 이 밑이면 네비·푸터 같은 껍데기로 보고 `null` 처리해 RSS 본문 폴백으로 넘긴다(`docs/AI-ASYNC-PROCESSING.md` §5.5) |
+| 크롤링 본문 최소 길이 | 1,000자 | `UrlMetadataExtractor.kt` `MIN_PAGE_CONTENT_LENGTH` — 이 밑이면 네비·푸터 같은 껍데기로 보고 본문으로 쓰지 않는다. JSON-LD `articleBody`·설명, og:description(40자 이상)에서도 못 얻으면 `null`이 돼 RSS 본문 폴백으로 넘긴다(`docs/AI-ASYNC-PROCESSING.md` §5.5) |
 | 메타 설명(og:description 등) 최소 길이 | 40자 | `UrlMetadataExtractor.kt` `MIN_META_DESCRIPTION_LENGTH` |
 | 제목 최대 길이 | 300자 | `LinkPreviewLimits.kt` `MAX_TITLE_LENGTH` — 피드에서 읽은 제목(`FeedParser`)과 원문 페이지의 제목(`UrlMetadataExtractor.extract`)에 함께 쓴다. 넘으면 끝에 `…`를 붙여 300자로 줄인다 |
 | 설명 최대 길이 | 1,000자 | `LinkPreviewLimits.kt` `MAX_DESCRIPTION_LENGTH` — 넘으면 제목처럼 줄인다 |
@@ -318,11 +318,12 @@ nullable + `ON DELETE SET NULL`로 둬서, 봇 글을 관리자가 지워도 원
 PR을 올린다. 병합하면 시험 단계를 거쳐 운영에 적용된다. `aws events put-rule`을 직접 실행하면
 코드와 실제가 달라져 다음 인프라 배포가 멈춘다(2026-11-06부터).
 
-> ⚠️ 이 룰의 스케줄(`cron(0 22 */4 * ? *)`)을 바꾸면 **탈퇴 계정 정리
-> 주기도 함께 바뀐다** — `link-sphere-feed-crawl` 룰에는 `feed-crawl`
-> 타겟과 `account-purge` 타겟이 함께 붙어 있다(전용 EventBridge 룰이 아니다,
+> ⚠️ 이 룰의 스케줄(`cron(0 22 */4 * ? *)`)을 바꾸면 **같은 룰의 다른 잡
+> 주기도 함께 바뀐다** — `link-sphere-feed-crawl` 룰에는 `feed-crawl`·`account-purge`·
+> `orphan-image-gc`·`youtube-refresh` 타겟이 함께 붙어 있다(전용 EventBridge 룰이 아니다,
 > [`docs/ACCOUNT-DELETION.md`](./ACCOUNT-DELETION.md) 참고). 주기를 늘리면
-> 탈퇴 유예가 만료된 계정이 실제 퍼지되기까지의 최대 지연도 함께 늘어난다.
+> 탈퇴 유예가 만료된 계정이 실제 퍼지되기까지의 최대 지연과 고아 이미지 정리가 늦어지고,
+> 유튜브 정보를 30일 안에 새로 확인하는 횟수도 줄어든다([`docs/YOUTUBE-DATA.md`](./YOUTUBE-DATA.md) §7).
 
 **`cron(0 22 */4 * ? *)`의 트레이드오프**: day-of-month에 `*/4`를 쓰면 매월
 1·5·9·13·17·21·25·29일에 실행되므로 월 경계(예: 1/29 → 2/1)에서 실제 간격이
@@ -345,7 +346,7 @@ PR을 올린다. 병합하면 시험 단계를 거쳐 운영에 적용된다. `a
 
 | 단계 | 파일 |
 | --- | --- |
-| Stage A 진입 · Lambda 잡 분기 | `LambdaHandler.kt` — 페이로드의 `linksphereJob` 값으로 분기. 이 표는 RSS 봇이 쓰는 값(`feed-crawl`/`feed-item`/`ai-analysis`)만 다룬다 — 실제 전체 값에는 `comment-postprocess`·`account-purge`도 있다(이 문서 범위 밖) |
+| Stage A 진입 · Lambda 잡 분기 | `LambdaHandler.kt` → `global/job/JobRunner.kt` — `JobRunner`가 페이로드의 `linksphereJob` 값으로 분기. 이 표는 RSS 봇이 쓰는 값(`feed-crawl`/`feed-item`/`ai-analysis`)만 다룬다 — 전체 값은 [BE-ARCHITECTURE.md](./BE-ARCHITECTURE.md) §1 잡 표 참고 |
 | Stage A 본체 | `domain/feed/FeedCrawlService.kt` |
 | RSS/Atom 파싱, 유튜브 주소 구분 | `domain/feed/FeedParser.kt` |
 | 유튜브 채널의 새 영상 | `infra/youtube/YoutubeVideoClient.kt` `findRecentVideos` |
@@ -368,13 +369,13 @@ PR을 올린다. 병합하면 시험 단계를 거쳐 운영에 적용된다. `a
 
 | 하고 싶은 것 | 방법 |
 | --- | --- |
-| 피드 소스 추가·수정·일시중단·삭제 | 관리자 API(아래). 관리자 사이트의 "봇 관리" 화면용이고, 화면은 이 API가 배포된 뒤에 나간다 — **재배포 불필요** |
+| 피드 소스 추가·수정·일시중단·삭제 | 관리자 API(아래). 관리자 사이트의 "봇 관리" 화면용이다 — **재배포 불필요** |
 | 봇의 관심사 변경 | 같은 관리자 API — **재배포 불필요** |
 | 봇 새로 만들기 | 회원 계정이 필요해 번호 붙은 SQL로만 한다(`V12` 참고) |
 | 봇의 프로필 사진 변경 | FE `public/bots/`에 새 이름으로 파일을 넣어 먼저 배포하고, 번호 붙은 SQL로 주소를 바꾼다(`V41` 참고). 같은 이름으로 덮으면 브라우저에 옛 사진이 남을 수 있다 |
 | 실행 시각 변경 | `link-sphere-infra`의 `FeedCrawlRule` 일정을 고쳐 PR |
 | 수집 건수 조정 | `FeedCrawlService`의 companion object 상수(§8 표) 수정 — 재배포 필요 |
-| 특정 글 재수집 강제 | `feed_items`에서 해당 `normalized_url` 행을 DELETE — 다음 실행 때 새 후보로 다시 잡힌다 |
+| 특정 글 재수집 강제 | 옛 글이 남아 있으면 먼저 지운 뒤(봇 등록은 중복 URL 검사를 타지 않아 같은 글이 하나 더 생긴다) `feed_items`에서 해당 `normalized_url` 행을 DELETE. 다음 실행에서 후보(14일 이내, 출처당 5개)에 들고 AI가 골라야 다시 올라온다 |
 | 로컬에서 안전하게 돌려보기 | `./gradlew bootRun --args='--spring.profiles.active=secret,feed-crawl'` — dry-run이 기본(후보만 출력), `--commit`을 붙여야 실제로 게시글이 생성된다(`FeedCrawlRunner.kt`) |
 | 테스트 실행 | `./gradlew test --tests '*Feed*'`. 지시문을 고쳤으면 진짜 모델로도 본다(`GEMINI_API_KEY`를 넣고 `./gradlew geminiLiveTest`) |
 | 프로덕션에서 수동 1회 실행 | §10의 `aws lambda invoke` 커맨드를 CloudShell에서 실행(로컬 키에는 호출 권한이 없다) |
@@ -527,10 +528,10 @@ flush 미보장이 겹치는, 로컬/운영 환경 차이가 아니라 순수하
   크롤링에는 쓰지 않는다(§6)
 - **self-invoke** — Lambda가 처리 도중 자기 자신을 다시 호출해 나머지 작업을
   넘기는 패턴. 120초 타임아웃을 우회하는 이 레포의 관례(`docs/AI-ASYNC-PROCESSING.md`)
-- **`linksphereJob`** — self-invoke 페이로드에 담기는 마커 필드. `LambdaHandler`가
+- **`linksphereJob`** — self-invoke 페이로드에 담기는 마커 필드. `JobRunner`가
   이 값으로 어느 Stage를 실행할지 분기한다. RSS 봇이 쓰는 값은
-  `feed-crawl`/`feed-item`/`ai-analysis`이고, 이 레포 전체에는 그 외에도
-  `comment-postprocess`·`account-purge` 값이 있다(이 문서 범위 밖)
+  `feed-crawl`/`feed-item`/`ai-analysis`이고, 이 레포 전체에는 그 외의 값도 있다
+  ([BE-ARCHITECTURE.md](./BE-ARCHITECTURE.md) §1, 이 문서 범위 밖)
 - **Stage A / B / C** — 이 문서에서 편의상 붙인 이름. 코드에는 "Stage"라는 이름의
   클래스나 상수가 없다 — 발견(RSS·유튜브, AI로 고르기)/등록(크롤링)/분석(AI)의 3단계를 가리킨다
 - **`ai_status`** — `posts` 테이블의 AI 분석 진행 상태(`NONE`/`PENDING`/`COMPLETED`/`FAILED`).

@@ -47,8 +47,8 @@ class TableMember(
     val role: MemberRole = MemberRole.USER,
 ) {
     // 익명화 완료(퍼지) 또는 유예 중(퍼지 대기) 둘 다 "남에게는 탈퇴한 것처럼 보여야 한다"는
-    // 점에서 같다 - CommentService·PostResponseAssembler·CommentPostProcessService·닉네임
-    // 검색(PostRepositoryImpl)이 모두 이 기준 하나로 통일해 판단한다.
+    // 점에서 같다 - CommentService·PostResponseAssembler·CommentPostProcessService가 이 기준 하나로
+    // 판단한다. 닉네임 검색(MemberRepository)은 쿼리라 같은 기준을 따로 적는다 - 바꾸면 함께 고친다.
     val isWithdrawn: Boolean
         get() = deletedAt != null || deletionRequestedAt != null
 

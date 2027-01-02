@@ -8,7 +8,7 @@
 > **읽고 나면**: 사본이 언제 생기고 지워지는지 말할 수 있고, 크기·상한 값을 바꾸거나 사본이 없는 글의 이유를 로그로 찾고, 기존 글
 > 소급을 다시 돌릴 수 있다(§8).
 >
-> **마지막 검토**: 2026-12-31 (§5-3의 읽기 규칙, §7의 값과 이유, §10과 줄 번호만 고침 — 그림을 푸는 양에 상한을 둠). 같은 날 앞서 (§5-3의 받기 규칙만 고침 — 응답을 받은 뒤 주소를 다시 검증함). 2026-12-29 (`PostRepository.kt` 줄 번호만 고침). 같은 날 앞서 (글을 지우는 순서가 `PostDeleteFlow.kt`로 옮겨진 것에 맞춰 §8 표와 줄 번호를 고침). 같은 날 앞서 (`PostWriteProcessor.kt`·`PostService.kt`·`PostRepository.kt` 줄 번호만 고침). 같은 날 앞서 (줄 번호만 고침). 2026-12-27 (받는 시간 한도가 넘어간 주소까지 합친 값이 된 것에 맞춰 상수 표, §10, §11과 줄 번호만 고침). 2026-12-26 (§1 그림, §5-1, §5-3만 고침 — 유튜브 그림은 사본을 만들지 않음. 줄 번호도 맞춤). 2026-12-24 (줄 번호만 고침). 2026-12-23 (`PostRepository.kt`·`PostWriteProcessor.kt`·`PostDTO.kt` 줄 번호만 고침). 2026-12-21 (받는 함수의 이름 `onPostOGImageChanged`와 `PostDTO.kt` 줄 번호만 고침). 2026-12-20 (`application.yml`·`UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-12-19 (`PostService.kt` 줄 번호만 고침). 2026-12-17 (`PostService.kt`·`UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-12-16 (흐름 그림의 클래스 이름과 `PostWriteProcessor.kt`·`PostService.kt`·`PostRepository.kt` 줄 번호만 고침). 2026-12-15 (§10 본문 미리 읽기 설명과 §8의 `UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-11-26 (원본보다 작을 때만 사본을 두는 규칙, 2026-11-25 운영 소급 결과)
+> **마지막 검토**: 2027-01-03 (§1 그림의 삭제 클래스, §6의 null 뜻, §7의 설정 위치와 reason 표, §8의 FE 부품만 고침). 2026-12-31 (§5-3의 읽기 규칙, §7의 값과 이유, §10과 줄 번호만 고침 — 그림을 푸는 양에 상한을 둠). 같은 날 앞서 (§5-3의 받기 규칙만 고침 — 응답을 받은 뒤 주소를 다시 검증함). 2026-12-29 (`PostRepository.kt` 줄 번호만 고침). 같은 날 앞서 (글을 지우는 순서가 `PostDeleteFlow.kt`로 옮겨진 것에 맞춰 §8 표와 줄 번호를 고침). 같은 날 앞서 (`PostWriteProcessor.kt`·`PostService.kt`·`PostRepository.kt` 줄 번호만 고침). 같은 날 앞서 (줄 번호만 고침). 2026-12-27 (받는 시간 한도가 넘어간 주소까지 합친 값이 된 것에 맞춰 상수 표, §10, §11과 줄 번호만 고침). 2026-12-26 (§1 그림, §5-1, §5-3만 고침 — 유튜브 그림은 사본을 만들지 않음. 줄 번호도 맞춤). 2026-12-24 (줄 번호만 고침). 2026-12-23 (`PostRepository.kt`·`PostWriteProcessor.kt`·`PostDTO.kt` 줄 번호만 고침). 2026-12-21 (받는 함수의 이름 `onPostOGImageChanged`와 `PostDTO.kt` 줄 번호만 고침). 2026-12-20 (`application.yml`·`UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-12-19 (`PostService.kt` 줄 번호만 고침). 2026-12-17 (`PostService.kt`·`UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-12-16 (흐름 그림의 클래스 이름과 `PostWriteProcessor.kt`·`PostService.kt`·`PostRepository.kt` 줄 번호만 고침). 2026-12-15 (§10 본문 미리 읽기 설명과 §8의 `UrlMetadataExtractor.kt` 줄 번호만 고침). 2026-11-26 (원본보다 작을 때만 사본을 두는 규칙, 2026-11-25 운영 소급 결과)
 
 ## 1. 쉬운 설명
 
@@ -22,7 +22,7 @@
 
 ```mermaid
 flowchart TD
-  A["글 등록 · og 이미지 주소 변경 · 글 삭제<br/>(등록·수정은 PostWriteProcessor, 삭제는 PostService, 한 트랜잭션)"] --> B["주소가 바뀌었으면 사본 주소 비우기<br/>UPDATE posts SET og_image_thumbnail = NULL"]
+  A["글 등록 · og 이미지 주소 변경 · 글 삭제<br/>(등록·수정은 PostWriteProcessor, 삭제는 PostDeleteFlow, 한 트랜잭션)"] --> B["주소가 바뀌었으면 사본 주소 비우기<br/>UPDATE posts SET og_image_thumbnail = NULL"]
   B --> C["PostOGImageChangedEvent<br/>(이전 주소, 새 주소)"]
   C --> D["커밋 뒤 OGThumbnailService.onPostOGImageChanged<br/>이전 주소의 사본 이름 두 개(jpg·png) 지우기"]
   D -->|"새 주소 있음"| E["JobPublisher.publish('og-thumbnail')<br/>운영: Lambda 비동기 self-invoke"]
@@ -163,7 +163,7 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
 
 | 값 | 뜻 |
 | --- | --- |
-| null | 사본이 없다(아직 안 만듦, 못 만듦, 줄여도 원본보다 작지 않음, 저장 꺼짐). FE는 `og_image` 원본을 그린다 |
+| null | 사본이 없다(아직 안 만듦, 못 만듦, 줄여도 원본보다 작지 않음, 저장 꺼짐, 유튜브 그림). FE는 `og_image` 원본을 그린다 |
 | `https://linksphere.click/og-thumbnails/…` | 지금 `og_image`로 만든 사본의 절대 주소 |
 
 글 응답(`PostResponse`)은 `ogImage` 옆에 `ogImageThumbnail`(null 허용)을 낸다(`PostResponseAssembler.kt:120`). 공유 미리보기(`/og/post/{id}`),
@@ -182,7 +182,7 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
 | 원본 받기 한도 10초(넘어간 주소와 본문까지 합친 시간 §10) | `OGThumbnailService.kt:51`(`FETCH_TIMEOUT_MILLIS`) |
 | 사본 캐시 헤더 `public, max-age=31536000, immutable` | `OGThumbnailService.kt:54`(`CACHE_CONTROL`) |
 | S3 호출 한도 10초 | `S3ThumbnailStorage.kt:48`(`apiCallTimeout`) |
-| 저장 구현·버킷·리전·접두어·공개 주소 | `application.yml:113-123`(`app.og-thumbnail`), 운영의 `s3`는 `LambdaHandler.kt:103` |
+| 저장 구현·버킷·리전·접두어·공개 주소 | `application.yml`의 `app.og-thumbnail`, 운영의 `s3`는 `LambdaHandler.kt`가 넣는 `app.og-thumbnail.storage` |
 | 소급 한 번의 건수(기본 1)·시작점 | 잡 입력 `limit`·`cursor`(`OGThumbnailBackfillJobHandler.kt:19-20`) |
 | 소급 마감 90초 | `BatchJobLimits.kt:10`(`DEADLINE_MILLIS`, 예약 배치와 공용) |
 
@@ -191,6 +191,7 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
 | reason | 뜻 |
 | --- | --- |
 | `storage-off` | 저장이 `skip`이다(로컬·테스트) |
+| `youtube` | 유튜브 그림이라 사본을 만들지 않는다(§5-3) |
 | `url-rejected` | 주소 검증 실패(내부 주소로 가는 리다이렉트 포함) |
 | `timeout` · `fetch-error` · `redirect-error` | 받기 시간 초과 · 그 밖의 입출력 오류 · 리다이렉트가 너무 많거나 `Location` 없음 |
 | `status-<코드>` · `not-image` · `too-large` | 2xx 아님 · `image/*` 아님 · 8MB 초과 |
@@ -215,7 +216,7 @@ Lambda는 도쿄, 버킷은 서울이라 리전을 설정으로 따로 받는다
 | 조회·갱신 쿼리 | `domain/post/PostRepository.kt:253-261,288-298` | 예 |
 | 소급 | `domain/post/OGThumbnailBackfillService.kt:44`, `OGThumbnailBackfillJobHandler.kt` | 예 |
 | 응답 필드 | `domain/post/PostDTO.kt:91`, `PostResponseAssembler.kt:120` | 예 |
-| FE가 사본을 고르는 곳 | FE `PostCard`(FE 계획 PR 4) | FE 별도 배포 |
+| FE가 사본을 고르는 곳 | FE `PostCard`(FE 계획 PR 4), `PostRow` | FE 별도 배포 |
 
 **이렇게 고치려면**
 
