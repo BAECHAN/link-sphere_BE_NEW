@@ -26,6 +26,7 @@ import com.example.linksphere.domain.linkpreview.LinkPreviewService
 import com.example.linksphere.domain.linkpreview.SafeUrlValidator
 import com.example.linksphere.domain.linkpreview.UrlMetadata
 import com.example.linksphere.domain.linkpreview.UrlMetadataExtractor
+import com.example.linksphere.domain.member.MemberController
 import com.example.linksphere.domain.member.MemberService
 import com.example.linksphere.domain.moderation.AppealController
 import com.example.linksphere.domain.moderation.AppealRequest
@@ -40,6 +41,7 @@ import com.example.linksphere.domain.moderation.ReportService
 import com.example.linksphere.domain.moderation.insertComment
 import com.example.linksphere.domain.moderation.insertMember
 import com.example.linksphere.domain.moderation.insertPost
+import com.example.linksphere.domain.moderation.insertReport
 import com.example.linksphere.domain.notification.MarkNotificationsReadRequest
 import com.example.linksphere.domain.notification.MarkNotificationsSeenRequest
 import com.example.linksphere.domain.notification.NotificationController
@@ -79,6 +81,7 @@ import com.example.linksphere.infra.ai.GeminiClient
 import com.example.linksphere.infra.fcm.DeleteFcmTokenRequest
 import com.example.linksphere.infra.fcm.FcmTokenController
 import com.example.linksphere.infra.fcm.FcmTokenService
+import com.example.linksphere.support.BASE_PACKAGE
 import com.example.linksphere.support.PostgresIntegrationTest
 import com.example.linksphere.support.endpoints
 import com.example.linksphere.support.pathsOf
@@ -97,16 +100,21 @@ import org.junit.jupiter.params.provider.MethodSource
 import org.mockito.BDDMockito.given
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Import
+import org.springframework.core.annotation.AnnotatedElementUtils
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.Authentication
 import org.springframework.test.context.TestPropertySource
 import org.springframework.test.context.bean.override.mockito.MockitoBean
+import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestHeader
 import java.lang.reflect.Method
+import java.sql.Timestamp
+import java.time.Duration
+import java.time.Instant
 import java.util.UUID
 import kotlin.reflect.KClass
 import kotlin.reflect.KParameter
@@ -118,16 +126,16 @@ import kotlin.reflect.jvm.jvmErasure
 import kotlin.reflect.jvm.kotlinFunction
 
 /**
- * id를 받는 회원 API마다 남의 id를 넣어, 거절되거나 아무것도 바뀌지 않는지 실제 Postgres로 본다
- * (docs/plans/2027-01-02-other-member-access-test.md). 로그인했는지만 보고 그 회원의 것인지는 보지 않는 API를 막는다.
+ * 회원이 남의 것을 읽거나 바꿀 수 없는지 실제 Postgres로 본다. 로그인했는지만 보고 그 회원의 것인지는 보지 않는 API를 막는다.
  *
- * id를 받는 회원 API를 새로 만들면 [attempts]에 한 줄을 더한다. 빠뜨리면 두 번째 테스트가 실패한다. 관리자 API(`/admin`, `/auth/admin`)는
+ * - id를 받는 API([attempts]): 남의 id를 넣어, 거절되거나 아무것도 바뀌지 않는지 본다(docs/plans/2027-01-02-other-member-access-test.md).
+ * - id를 받지 않는 조회 API([listings]): 남이 무엇을 더해도 내 응답이 그대로인지 본다(docs/plans/2027-01-02-other-member-list-test.md).
+ *
+ * 회원 API를 새로 만들면 둘 중 하나에 한 줄을 더한다. 빠뜨리면 "모두 표에 있다" 테스트가 실패한다. 관리자 API(`/admin`, `/auth/admin`)는
  * 남의 것을 다루는 것이 일이라 뺀다 - 권한 표시는 ControllerSignatureRulesTest가 본다.
  *
- * 볼 수 있는 글인지와 글쓴이인지를 차례로 보는 API는 비공개 글과 공개 글을 둘 다 넣는다. 하나만 넣어도 두 번째 테스트는 통과한다.
- *
- * 두 번째 테스트는 경로 변수와 UUID만 찾는다. 쿼리나 본문에 글자로 받는 id는 [textIds]에 손으로 적는다. 본문 안에 겹쳐 든 객체의 id와
- * 글자 안에 든 id(댓글의 이미지 주소)는 보지 않는다.
+ * 스스로 찾는 id는 경로 변수, UUID, 이름이 Id나 Ids로 끝나는 글자다. 이름으로 알 수 없는 글자 id는 [textIds]에 손으로 적는다. 글자 안에 든
+ * id(댓글의 이미지 주소)와, id 없이 내 것 전체를 바꾸는 API(모든 기기에서 로그아웃 등)는 보지 않는다.
  */
 @PostgresIntegrationTest
 @Import(
@@ -142,6 +150,7 @@ import kotlin.reflect.jvm.kotlinFunction
     AppealController::class,
     ImageUploadController::class,
     FcmTokenController::class,
+    MemberController::class,
     PostService::class,
     PostWriteProcessor::class,
     PostAIAnalysisLogService::class,
@@ -207,6 +216,8 @@ class OtherMemberAccessIntegrationTest {
 
     @Autowired private lateinit var fcmTokenController: FcmTokenController
 
+    @Autowired private lateinit var memberController: MemberController
+
     @Autowired private lateinit var entityManager: EntityManager
 
     @Autowired private lateinit var jdbc: JdbcTemplate
@@ -265,9 +276,10 @@ class OtherMemberAccessIntegrationTest {
         jdbc.update("INSERT INTO bookmarks (user_id, post_id) VALUES (?, ?)", owner, publicPost)
         jdbc.update("INSERT INTO bookmark_folder_items (user_id, post_id, folder_id) VALUES (?, ?, ?)", owner, publicPost, ownerFolder)
 
-        insertNotification(ownerNotification, owner)
-        // 남의 알림을 기준으로 내 알림까지 확인한 것으로 바뀌는지도 보려면 부르는 사람의 알림도 있어야 한다
-        insertNotification(UUID.randomUUID(), stranger)
+        // 남의 알림을 기준으로 내 알림까지 확인한 것으로 바뀌는지도 보려면, 부르는 사람에게도 그보다 늦지 않은 알림이 있어야 한다
+        val notifiedAt = Instant.now()
+        insertNotification(ownerNotification, owner, publicPost, commentOnPublicPost, notifiedAt)
+        insertNotification(UUID.randomUUID(), stranger, publicPost, commentOnPublicPost, notifiedAt)
 
         jdbc.update("INSERT INTO uploaded_images (id, member_id, status, completed_at) VALUES (?, ?, 'READY', now())", ownerImage, owner)
         jdbc.update("INSERT INTO fcm_tokens (user_id, token) VALUES (?, ?)", owner, OWNER_TOKEN)
@@ -298,6 +310,33 @@ class OtherMemberAccessIntegrationTest {
         assertEquals(emptySet<String>(), (covered + sharedIds.keys) - received, "이제 없는 API나 id다. attempts()나 sharedIds에서 뺀다")
     }
 
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("listings")
+    fun `남이 무엇을 더해도 내 조회 결과는 그대로다`(listing: Listing) {
+        // 다음 쪽까지 읽히게 두 회원 모두 두 개씩 준비한다
+        listOf(stranger, owner).forEach { member -> listOf(3L, 4L).forEach { addPrivateThings(member, hoursAgo = it) } }
+        val mine = listing.read(stranger.login())
+        val theirs = listing.read(owner.login())
+
+        listing.othersAct()
+        entityManager.clear()
+
+        assertEquals(mine, listing.read(stranger.login()), "남이 더한 것이 내 응답에 섞였다 - 그 회원의 것만 읽는 조건이 빠졌다")
+        // 더한 것이 누구에게도 보이지 않으면 위의 비교는 늘 통과한다
+        assertNotEquals(theirs, listing.read(owner.login()), "더한 본인에게도 보이지 않는다 - 준비한 데이터를 확인한다")
+    }
+
+    @Test
+    fun `id 없이 조회하는 회원 API는 모두 표에 있다`() {
+        val reads = endpoints().filter { (controller, method) -> !isAdmin(controller, method) && AnnotatedElementUtils.hasAnnotation(method, GetMapping::class.java) }
+        val withoutId = reads.filter { (controller, method) -> idsOf(controller, method).isEmpty() }.map(::nameOf).toSet()
+        val covered = listings().map { it.api }.toSet()
+
+        assertTrue(withoutId.isNotEmpty(), "id 없이 조회하는 API를 하나도 찾지 못했다 - 찾는 방법을 확인한다")
+        assertEquals(emptySet<String>(), withoutId - covered - sharedReads.keys, "listings()에 더한다. 내 것을 주는 API가 아니면 sharedReads에 이유를 적는다")
+        assertEquals(emptySet<String>(), covered + sharedReads.keys - reads.map(::nameOf).toSet(), "이제 없는 API다. listings()나 sharedReads에서 뺀다")
+    }
+
     /** 남의 id를 넣은 요청 하나. [ids]는 `컨트롤러.함수(id 이름)`이다. */
     class Attempt(
         private val name: String,
@@ -308,19 +347,31 @@ class OtherMemberAccessIntegrationTest {
         override fun toString() = name
     }
 
+    /** id 없이 내 것을 읽는 요청 하나. [api]는 `컨트롤러.함수`다. */
+    class Listing(
+        val api: String,
+        private val case: String?,
+        val othersAct: () -> Unit,
+        val read: (Authentication) -> Any?,
+    ) {
+        override fun toString() = listOfNotNull(api, case).joinToString(" - ")
+    }
+
+    /** 글이나 댓글의 id. 표를 만들 때는 아직 데이터가 없어 부를 때 읽는다. */
+    private class Target(val onPrivatePost: () -> UUID, val onPublicPost: () -> UUID)
+
+    private val post = Target({ privatePost }, { publicPost })
+    private val comment = Target({ commentOnPrivatePost }, { commentOnPublicPost })
+
     private fun attempts(): List<Attempt> = postAttempts() + commentAttempts() + bookmarkAttempts() + otherAttempts()
 
     private fun postAttempts() = listOf(
-        rejected<PostNotFoundException>("PostController.getPostById", "id") { postController.getPostById(privatePost, it) },
-        rejected<PostNotFoundException>("PostController.recordPostView", "id") { postController.recordPostView(privatePost, it, MockHttpServletRequest()) },
-        rejected<PostNotFoundException>("PostController.updateMemo", "id") { postController.updateMemo(privatePost, PostMemoUpdateRequest("메모"), it) },
-        // 비공개 글만 넣으면 볼 수 있는 글인지에서 먼저 막혀, 글쓴이인지 보는 줄이 지워져도 모른다
-        rejected<PostNotFoundException>("PostController.updatePost", "id", case = "비공개 글") { postController.updatePost(privatePost, PostUpdateRequest(title = "고친 제목"), it) },
-        rejected<ForbiddenException>("PostController.updatePost", "id", case = "공개 글") { postController.updatePost(publicPost, PostUpdateRequest(title = "고친 제목"), it) },
-        rejected<PostNotFoundException>("PostController.updateVisibility", "id", case = "비공개 글") { postController.updateVisibility(privatePost, PostVisibilityUpdateRequest(isPrivate = false), it) },
-        rejected<ForbiddenException>("PostController.updateVisibility", "id", case = "공개 글") { postController.updateVisibility(publicPost, PostVisibilityUpdateRequest(isPrivate = true), it) },
-        rejected<PostNotFoundException>("PostController.deletePost", "id", case = "비공개 글") { postController.deletePost(privatePost, it) },
-        rejected<ForbiddenException>("PostController.deletePost", "id", case = "공개 글") { postController.deletePost(publicPost, it) },
+        visibleOnly("PostController.getPostById", "id") { id, member -> postController.getPostById(id, member) },
+        visibleOnly("PostController.recordPostView", "id") { id, member -> postController.recordPostView(id, member, MockHttpServletRequest()) },
+        visibleOnly("PostController.updateMemo", "id") { id, member -> postController.updateMemo(id, PostMemoUpdateRequest("메모"), member) },
+        *authorOnly("PostController.updatePost", "id") { id, member -> postController.updatePost(id, PostUpdateRequest(title = "고친 제목"), member) },
+        *authorOnly("PostController.updateVisibility", "id") { id, member -> postController.updateVisibility(id, PostVisibilityUpdateRequest(isPrivate = id == publicPost), member) },
+        *authorOnly("PostController.deletePost", "id") { id, member -> postController.deletePost(id, member) },
         // 글을 저장한 뒤에 폴더를 확인하고, 거절하면 롤백이 글까지 되돌린다
         rejected<ForbiddenException>("PostController.createPost", "folderIds", undoneByRollback = true) {
             postController.createPost(UUID.randomUUID(), PostCreateRequest(url = NEW_URL, folderIds = listOf(ownerFolder)), it)
@@ -334,23 +385,23 @@ class OtherMemberAccessIntegrationTest {
     )
 
     private fun commentAttempts() = listOf(
-        rejected<PostNotFoundException>("CommentController.getComments", "postId") { commentController.getComments(privatePost, it) },
-        rejected<PostNotFoundException>("CommentController.createComment", "postId") { commentController.createComment(privatePost, UUID.randomUUID(), CreateCommentRequest("새 댓글"), it) },
-        rejected<PostNotFoundException>("CommentController.createReply", "commentId") { commentController.createReply(commentOnPrivatePost, UUID.randomUUID(), CreateCommentRequest("답글"), it) },
+        visibleOnly("CommentController.getComments", "postId") { id, member -> commentController.getComments(id, member) },
+        visibleOnly("CommentController.createComment", "postId") { id, member -> commentController.createComment(id, UUID.randomUUID(), CreateCommentRequest("새 댓글"), member) },
+        visibleOnly("CommentController.createReply", "commentId", comment) { id, member -> commentController.createReply(id, UUID.randomUUID(), CreateCommentRequest("답글"), member) },
         rejected<ForbiddenException>("CommentController.updateComment", "commentId") { commentController.updateComment(commentOnPublicPost, CreateCommentRequest("고친 댓글"), it) },
         rejected<ForbiddenException>("CommentController.deleteComment", "commentId") { commentController.deleteComment(commentOnPublicPost, it) },
-        rejected<PostNotFoundException>("CommentLikeController.putCommentLike", "commentId") { commentLikeController.putCommentLike(commentOnPrivatePost, it) },
-        rejected<PostNotFoundException>("CommentLikeController.deleteCommentLike", "commentId") { commentLikeController.deleteCommentLike(commentOnPrivatePost, it) },
+        visibleOnly("CommentLikeController.putCommentLike", "commentId", comment) { id, member -> commentLikeController.putCommentLike(id, member) },
+        visibleOnly("CommentLikeController.deleteCommentLike", "commentId", comment) { id, member -> commentLikeController.deleteCommentLike(id, member) },
     )
 
     private fun bookmarkAttempts() = listOf(
-        rejected<PostNotFoundException>("InteractionController.putPostLike", "postId") { interactionController.putPostLike(privatePost, it) },
-        rejected<PostNotFoundException>("InteractionController.deletePostLike", "postId") { interactionController.deletePostLike(privatePost, it) },
-        rejected<PostNotFoundException>("InteractionController.putPostBookmark", "postId") { interactionController.putPostBookmark(privatePost, it) },
-        rejected<PostNotFoundException>("InteractionController.addBookmarkFolder", "postId") { interactionController.addBookmarkFolder(privatePost, folderOf(it), it) },
+        visibleOnly("InteractionController.putPostLike", "postId") { id, member -> interactionController.putPostLike(id, member) },
+        visibleOnly("InteractionController.deletePostLike", "postId") { id, member -> interactionController.deletePostLike(id, member) },
+        visibleOnly("InteractionController.putPostBookmark", "postId") { id, member -> interactionController.putPostBookmark(id, member) },
+        visibleOnly("InteractionController.addBookmarkFolder", "postId") { id, member -> interactionController.addBookmarkFolder(id, folderOf(member), member) },
         rejected<ForbiddenException>("InteractionController.addBookmarkFolder", "folderId") { interactionController.addBookmarkFolder(publicPost, ownerFolder, it) },
-        rejected<PostNotFoundException>("InteractionController.batchAddBookmarksToFolder", "postIds") {
-            interactionController.batchAddBookmarksToFolder(folderOf(it), BatchFolderBookmarksRequest(listOf(privatePost)), it)
+        visibleOnly("InteractionController.batchAddBookmarksToFolder", "postIds") { id, member ->
+            interactionController.batchAddBookmarksToFolder(folderOf(member), BatchFolderBookmarksRequest(listOf(id)), member)
         },
         rejected<ForbiddenException>("InteractionController.batchAddBookmarksToFolder", "folderId") {
             interactionController.batchAddBookmarksToFolder(ownerFolder, BatchFolderBookmarksRequest(listOf(publicPost)), it)
@@ -376,35 +427,106 @@ class OtherMemberAccessIntegrationTest {
     private fun otherAttempts() = listOf(
         ignored("NotificationController.markSeen", "throughId") { notificationController.markSeen(MarkNotificationsSeenRequest(ownerNotification), it) },
         ignored("NotificationController.markRead", "ids") { notificationController.markRead(MarkNotificationsReadRequest(listOf(ownerNotification)), it) },
-        // 자기 글은 신고할 수 없어 주인 대신 같은 사람이 공개 글을 신고한다
-        rejected<PostNotFoundException>("ReportController.report", "targetId", allowed = { report(publicPost, stranger.login()) }) { report(privatePost, it) },
+        // 자기 글은 신고할 수 없다
+        visibleOnly("ReportController.report", "targetId", authorCanToo = false) { id, member ->
+            reportController.report(ReportRequest(ModerationTarget.POST, id, ReportReason.SPAM), member)
+        },
         rejected<ContentNotHiddenException>("AppealController.appeal", "targetId") { appealController.appeal(AppealRequest(ModerationTarget.POST, hiddenPost, "다시 봐 주세요"), it) },
         rejected<UploadedImageNotFoundException>("ImageUploadController.complete", "uploadId") { imageUploadController.complete(ownerImage, it) },
         rejected<UploadedImageNotFoundException>("ImageUploadController.delete", "uploadId") { imageUploadController.delete(ownerImage, it) },
         ignored("FcmTokenController.deleteToken", "token") { fcmTokenController.deleteToken(it, DeleteFcmTokenRequest(OWNER_TOKEN)) },
     )
 
+    private fun listings() = listOf(
+        feed("전체"),
+        feed("검색", search = "글자"),
+        feed("내 글만", filter = "isMyPosts", othersAct = ::addOwnerThingsOnPublicPosts),
+        feed("비공개 글만", filter = "isPrivate"),
+        feed("북마크한 글만", filter = "isBookmarked", othersAct = ::addOwnerThingsOnPublicPosts),
+        feed("좋아요한 글만", filter = "isLiked", othersAct = ::addOwnerThingsOnPublicPosts),
+        unchanged("BookmarkFolderController.getBookmarkFolders") { bookmarkFolderController.getBookmarkFolders(it).data },
+        bookmarks("all"),
+        bookmarks("uncategorized"),
+        unchanged("NotificationController.getNotifications", othersAct = ::addOwnerThingsOnPublicPosts) { member ->
+            allPages { cursor -> notificationController.getNotifications(cursor, 1, member).data.let { it to it.nextCursor } }
+        },
+        unchanged("NotificationController.getSummary", othersAct = ::addOwnerThingsOnPublicPosts) { notificationController.getSummary(it).data },
+        unchanged("CommentController.getMyComments", othersAct = ::addOwnerThingsOnPublicPosts) { member ->
+            allPages { cursor -> commentController.getMyComments(cursor, 1, member).data.let { it to it.nextCursor } }
+        },
+        unchanged("ReportController.getPendingReports") { reportController.getPendingReports(it).data },
+        unchanged("AppealController.getAppeals") { appealController.getAppeals(it).data },
+        unchanged("MemberController.getAccount") { memberController.getAccount(it).data },
+    )
+
+    private fun feed(case: String, search: String? = null, filter: String? = null, othersAct: () -> Unit = ::addOwnerThings) = unchanged("PostController.getAllPosts", case, othersAct) { member ->
+        allPages { cursor ->
+            postController.getAllPosts(category = null, search, filter, nickname = null, author = null, cursor, size = 1, member, MockHttpServletRequest()).data.let { it to it.nextCursor }
+        }
+    }
+
+    private fun bookmarks(folderKey: String) = unchanged("BookmarkFolderController.getBookmarkedPosts", folderKey, ::addOwnerThingsOnPublicPosts) { member ->
+        allPages { cursor -> bookmarkFolderController.getBookmarkedPosts(folderKey, sort = null, search = null, cursor, size = 1, member).data.let { it to it.nextCursor } }
+    }
+
+    // id 없이 조회하지만 내 것을 주지 않는 API와 그 이유
+    private val sharedReads = mapOf(
+        "CategoryController.getAllCategories" to "카테고리는 주인이 없는 공통 목록이다",
+        "LinkPreviewController.previewLink" to "바깥 페이지의 정보다",
+        "AuthController.checkEmailAvailability" to "가입할 수 있는 이메일인지 누구에게나 답한다",
+        "MemberController.checkNicknameAvailability" to "쓸 수 있는 닉네임인지 누구에게나 답한다",
+    )
+
     // 누구나 보는 것의 id와 그 이유
     private val sharedIds = mapOf("CategoryController.getCategoryBySlug(slug)" to "카테고리는 주인이 없는 공통 목록이다")
 
-    // 본문에 UUID가 아니라 글자로 받아 스스로 찾지 못하는 id. 토큰 등록(registerToken)은 일부러 뺀다 - 한 기기에서 다른 회원으로
+    // 글자로 받고 이름도 Id로 끝나지 않아 스스로 찾지 못하는 id. 토큰 등록(registerToken)은 일부러 뺀다 - 한 기기에서 다른 회원으로
     // 로그인하면 그 기기의 토큰이 새 회원의 것이 되어야 한다(FcmTokenRepository.upsertToken)
     private val textIds = setOf("FcmTokenController.deleteToken(token)")
 
-    /** 남이 부르면 [E]로 거절된다. 주인이 부르면 성공한다. 주인이 할 수 없는 요청이면 [allowed]에 대신 성공해야 할 요청을 넣는다. */
-    private inline fun <reified E : Exception> rejected(
+    /** 글쓴이만 하는 요청. 남이 부르면 비공개 글은 없는 글로, 공개 글은 권한이 없다고 거절된다. */
+    private fun authorOnly(api: String, id: String, request: (UUID, Authentication) -> Any?) = arrayOf(
+        rejectedWith(PostNotFoundException::class, api, id, case = "비공개 글") { request(privatePost, it) },
+        rejectedWith(ForbiddenException::class, api, id, case = "공개 글") { request(publicPost, it) },
+    )
+
+    /** 글을 볼 수 있으면 누구나 하는 요청. 남이 부르면 비공개 글은 없는 글로 거절되고 공개 글은 성공한다. 글쓴이는 비공개 글에도 성공한다. */
+    private fun visibleOnly(api: String, id: String, target: Target = post, authorCanToo: Boolean = true, request: (UUID, Authentication) -> Any?) = rejectedWith(
+        PostNotFoundException::class,
+        api,
+        id,
+        allowed = {
+            if (authorCanToo) {
+                assertNotNull(request(target.onPrivatePost(), owner.login()))
+            }
+
+            request(target.onPublicPost(), stranger.login())
+        },
+    ) { request(target.onPrivatePost(), it) }
+
+    /** 남이 부르면 [E]로 거절된다. 주인이 부르면 성공한다. */
+    private inline fun <reified E : Exception> rejected(api: String, id: String, undoneByRollback: Boolean = false, noinline request: (Authentication) -> Any?): Attempt {
+        // 비공개 글만 넣으면 볼 수 있는 글인지에서 먼저 막혀, 글쓴이인지 보는 줄이 없어도 모른다
+        require(E::class != PostNotFoundException::class) { "$api: 글쓴이만 하는 요청이면 authorOnly, 볼 수 있으면 누구나 하는 요청이면 visibleOnly를 쓴다" }
+
+        return rejectedWith(E::class, api, id, undoneByRollback = undoneByRollback, request = request)
+    }
+
+    /** [allowed]는 거절되지 않아야 하는 요청이다. 없으면 주인이 같은 요청을 부른다. */
+    private fun rejectedWith(
+        expected: KClass<out Exception>,
         api: String,
         id: String,
         case: String? = null,
         undoneByRollback: Boolean = false,
-        noinline allowed: (() -> Any?)? = null,
-        noinline request: (Authentication) -> Any?,
+        allowed: (() -> Any?)? = null,
+        request: (Authentication) -> Any?,
     ) = Attempt(
         name = listOfNotNull("$api($id)", case).joinToString(" - "),
         ids = listOf("$api($id)"),
         asStranger = { member ->
             val outcome = runCatching { if (undoneByRollback) inSavepoint { request(member) } else request(member) }
-            assertInstanceOf(E::class.java, outcome.exceptionOrNull(), "남의 것인데 기대한 대로 거절하지 않았다")
+            assertInstanceOf(expected.java, outcome.exceptionOrNull(), "남의 것인데 기대한 대로 거절하지 않았다")
         },
         asAllowed = {
             assertNotNull(if (allowed == null) request(owner.login()) else allowed())
@@ -426,6 +548,16 @@ class OtherMemberAccessIntegrationTest {
             }
         },
     )
+
+    private fun unchanged(api: String, case: String? = null, othersAct: () -> Unit = ::addOwnerThings, read: (Authentication) -> Any?) = Listing(api, case, othersAct, read)
+
+    /** 첫 쪽과 다음 쪽의 쿼리가 달라 끝까지 이어 읽는다. [read]는 그 쪽과 다음 쪽의 cursor를 준다. */
+    private fun allPages(read: (cursor: String?) -> Pair<Any, String?>): List<Any> {
+        val pages = generateSequence(read(null)) { (_, next) -> next?.let(read) }.take(MAX_PAGES).map { it.first }.toList()
+        assertTrue(pages.size in 2 until MAX_PAGES, "다음 쪽을 읽지 않았거나 끝나지 않는다(${pages.size}쪽)")
+
+        return pages
+    }
 
     // 운영에서는 요청마다 롤백되지만 여기서는 테스트의 트랜잭션에 합류해 남는다. 그 요청이 쓴 것만 되돌린다
     private fun inSavepoint(request: () -> Any?): Any? {
@@ -452,38 +584,107 @@ class OtherMemberAccessIntegrationTest {
 
     private fun isAdmin(controller: Class<*>, method: Method): Boolean = pathsOf(controller, method).all { it.startsWith("/admin") || it.startsWith("/auth/admin") }
 
-    /** 이 API가 받는 id. 경로 변수는 모두, 쿼리와 본문의 칸은 UUID(목록 포함)만 센다. 재전송을 가리는 Idempotency-Key는 헤더라 빠진다. */
+    private fun nameOf(endpoint: Pair<Class<*>, Method>): String = "${endpoint.first.simpleName}.${endpoint.second.name}"
+
+    /** 이 API가 받는 id. 경로 변수는 모두, 쿼리와 본문의 칸은 [isId]인 것만 센다. 재전송을 가리는 Idempotency-Key는 헤더라 빠진다. */
     private fun idsOf(controller: Class<*>, method: Method): List<String> {
+        val api = nameOf(controller to method)
         val parameters = method.kotlinFunction?.parameters.orEmpty().filter { it.kind == KParameter.Kind.VALUE && it.findAnnotation<RequestHeader>() == null }
 
         return parameters.flatMap { parameter ->
-            val fields = if (parameter.hasAnnotation<RequestBody>()) parameter.type.jvmErasure.memberProperties.map { it.name to it.returnType } else emptyList()
-            val direct = parameter.name.takeIf { parameter.hasAnnotation<PathVariable>() || holdsId(parameter.type) }
-            val names = listOfNotNull(direct) + fields.filter { (name, type) -> holdsId(type) || "${controller.simpleName}.${method.name}($name)" in textIds }.map { it.first }
+            val name = parameter.name.orEmpty()
+            val fields = if (parameter.hasAnnotation<RequestBody>()) fieldsOf(parameter.type) else emptyList()
+            val direct = listOf(name).filter { parameter.hasAnnotation<PathVariable>() || isId(name, parameter.type) }
 
-            names.map { "${controller.simpleName}.${method.name}($it)" }
+            (direct + fields.filter { (field, type) -> isId(field, type) || "$api($field)" in textIds }.map { it.first }).map { "$api($it)" }
         }
     }
 
-    private fun holdsId(type: KType): Boolean = type.classifier == UUID::class || (type.classifier as? KClass<*>)?.let { Collection::class.java.isAssignableFrom(it.java) } == true && type.arguments.any { it.type?.classifier == UUID::class }
+    /** 본문의 칸. 우리가 만든 객체가 겹쳐 있으면 그 안의 칸까지 `바깥.안`으로 준다. */
+    private fun fieldsOf(type: KType, prefix: String = "", outer: Set<KClass<*>> = emptySet()): List<Pair<String, KType>> {
+        val kClass = elementOf(type).jvmErasure
+
+        if (kClass.qualifiedName?.startsWith(BASE_PACKAGE) != true || kClass.java.isEnum || kClass in outer) {
+            return emptyList()
+        }
+
+        return kClass.memberProperties.flatMap { listOf(prefix + it.name to it.returnType) + fieldsOf(it.returnType, "$prefix${it.name}.", outer + kClass) }
+    }
+
+    private fun isId(name: String, type: KType): Boolean = when (elementOf(type).classifier) {
+        UUID::class -> true
+        String::class -> name.endsWith("Id") || name.endsWith("Ids")
+        else -> false
+    }
+
+    // 목록이면 담은 것의 타입
+    private fun elementOf(type: KType): KType = type.takeIf { Collection::class.java.isAssignableFrom(it.jvmErasure.java) }?.arguments?.firstOrNull()?.type ?: type
 
     private fun UUID.login(): Authentication = UsernamePasswordAuthenticationToken(toString(), null, emptyList())
 
     private fun folderOf(member: Authentication): UUID = if (member.name == owner.toString()) ownerFolder else strangerFolder
 
-    private fun report(post: UUID, member: Authentication) = reportController.report(ReportRequest(ModerationTarget.POST, post, ReportReason.SPAM), member)
+    /** 이 회원만 보는 것을 하나씩 더한다. */
+    private fun addPrivateThings(member: UUID, hoursAgo: Long) {
+        val at = Instant.now().minus(Duration.ofHours(hoursAgo))
+        val (post, hidden) = List(2) { jdbc.insertPost(member, title = SECRET, isPrivate = true) }
+        jdbc.update("UPDATE posts SET hidden_reason = 'SPAM' WHERE id = ?", hidden)
+        listOf(post, hidden).forEach { setCreatedAt("posts", it, at) }
+        jdbc.update(
+            "INSERT INTO content_hides (id, target_type, target_id, author_id, reason, created_at) VALUES (gen_random_uuid(), 'POST', ?, ?, 'SPAM', ?)",
+            hidden,
+            member,
+            Timestamp.from(at),
+        )
 
-    private fun insertFolder(id: UUID, member: UUID) {
-        jdbc.update("INSERT INTO bookmark_folders (id, user_id, name) VALUES (?, ?, ?)", id, member, SECRET)
+        addActivity(post, member, at)
+        insertFolder(UUID.randomUUID(), member, name = "$SECRET $hoursAgo")
+        jdbc.insertReport(ModerationTarget.POST, post, reporter = member, author = member, createdAt = at)
     }
 
-    private fun insertNotification(id: UUID, recipient: UUID) {
+    // 부르는 회원의 것(3·4시간 전)보다 새것과 오래된 것을 모두 넣는다. 한쪽만 넣으면 첫 쪽이나 다음 쪽 가운데 하나에서만 섞이는 것을 놓친다
+    private fun addOwnerThings() {
+        listOf(0L, 9L).forEach { addPrivateThings(owner, hoursAgo = it) }
+        jdbc.update("INSERT INTO post_memos (user_id, post_id, content) VALUES (?, ?, ?)", owner, publicPost, SECRET)
+        jdbc.update("UPDATE members SET email = ? WHERE id = ?", "changed@example.com", owner)
+    }
+
+    // 글과 그 글의 북마크·좋아요·댓글·알림은 볼 수 없는 글이면 따로 거른다. 비공개 글로 넣으면 거기서 빠져, 누구의 것인지 보는 조건이 없어도 모른다
+    private fun addOwnerThingsOnPublicPosts() {
+        listOf(0L, 9L).forEach { hoursAgo ->
+            val at = Instant.now().minus(Duration.ofHours(hoursAgo))
+            val post = jdbc.insertPost(owner, title = PUBLIC_TITLE)
+            setCreatedAt("posts", post, at)
+            addActivity(post, owner, at)
+        }
+    }
+
+    /** 이 회원이 글에 좋아요·북마크·댓글을 남기고 알림을 받는다. */
+    private fun addActivity(post: UUID, member: UUID, at: Instant) {
+        jdbc.update("INSERT INTO post_reactions (user_id, post_id) VALUES (?, ?)", member, post)
+        jdbc.update("INSERT INTO bookmarks (user_id, post_id, created_at) VALUES (?, ?, ?)", member, post, Timestamp.from(at))
+
+        val comment = jdbc.insertComment(post, member, content = SECRET)
+        setCreatedAt("comments", comment, at)
+        insertNotification(UUID.randomUUID(), member, post, comment, at)
+    }
+
+    private fun setCreatedAt(table: String, id: UUID, at: Instant) {
+        jdbc.update("UPDATE $table SET created_at = ? WHERE id = ?", Timestamp.from(at), id)
+    }
+
+    private fun insertFolder(id: UUID, member: UUID, name: String = SECRET) {
+        jdbc.update("INSERT INTO bookmark_folders (id, user_id, name) VALUES (?, ?, ?)", id, member, name)
+    }
+
+    private fun insertNotification(id: UUID, recipient: UUID, post: UUID, comment: UUID, at: Instant) {
         jdbc.update(
-            "INSERT INTO notifications (id, recipient_id, type, post_id, comment_id, created_at) VALUES (?, ?, 'COMMENT', ?, ?, now())",
+            "INSERT INTO notifications (id, recipient_id, type, post_id, comment_id, created_at) VALUES (?, ?, 'COMMENT', ?, ?, ?)",
             id,
             recipient,
-            publicPost,
-            commentOnPublicPost,
+            post,
+            comment,
+            Timestamp.from(at),
         )
     }
 
@@ -492,5 +693,6 @@ class OtherMemberAccessIntegrationTest {
         const val PUBLIC_TITLE = "모두 보는 제목"
         const val NEW_URL = "https://example.com/new"
         const val OWNER_TOKEN = "owner-token"
+        const val MAX_PAGES = 50
     }
 }
