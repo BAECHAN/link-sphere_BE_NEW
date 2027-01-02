@@ -11,6 +11,18 @@
 
 ### Added
 
+- `auth` 만든 지 93일 지난 로그인 기록을 4일마다 지움
+  <details><summary>배경·구현</summary>
+
+  로그인하거나 갱신할 때마다 `member_sessions`에 한 줄씩 쌓이는데 지우는 코드가 없었다. 이제 `account-purge` 잡이 만든 지 93일 지난 줄을 지운다.
+  93일은 통신비밀보호법 시행령의 로그 보관 기간 3개월에 하루를 더한 값이다. 로그인은 길어도 30일이라 쓰는 중인 로그인은 지워지지 않고, 이 관계가
+  깨지면 테스트가 막는다. 이미 만료된 줄이라 토큰 재사용 탐지와 로그아웃의 동작은 같다. 93일 넘게 요청 없이 열어
+  둔 탭만 `TOKEN_EXPIRED` 대신 `INVALID_TOKEN`을 받아 자동 갱신 없이 로그인 만료로 안내된다. 이 표는 백업에 없어 지운 줄은 되살릴 수 없다. 계획은
+  `docs/plans/2027-01-02-member-session-retention.md`. (`MemberSessionService.purgeExpired`, `MemberSessionRepository`,
+  `AccountPurgeJobHandler`, [PR #387](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/387))
+
+  </details>
+
 - `infra` 새 버전을 공개하기 전에 로그인한 사용자의 조회도 확인함
   <details><summary>배경·구현</summary>
 

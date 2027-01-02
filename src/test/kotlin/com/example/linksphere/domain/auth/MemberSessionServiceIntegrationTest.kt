@@ -169,6 +169,51 @@ class MemberSessionServiceIntegrationTest {
         assertNear(Duration.ofDays(7), expiresAt(refreshed, "refresh_expires_at"))
     }
 
+    // ── 오래된 행 정리 (docs/plans/2027-01-02-member-session-retention.md) ──────────
+
+    @Test
+    fun `purgeExpired는 만든 지 93일이 지난 행만 지운다`() {
+        // 다른 통합 테스트가 남긴 행(실행 시각 근처)이 지워지지 않게 과거를 지금으로 둔다
+        val now = Instant.parse("2020-06-10T00:00:00Z")
+        val past = sessionCreatedAt(now.minus(Duration.ofDays(93)).minusSeconds(1))
+        val boundary = sessionCreatedAt(now.minus(Duration.ofDays(93)))
+        val recent = sessionCreatedAt(now)
+
+        assertEquals(1, memberSessionService.purgeExpired(now))
+
+        assertEquals(
+            setOf(boundary, recent).map { SecureToken.hash(it.refreshToken) }.toSet(),
+            jdbc.queryForList("SELECT refresh_token_hash FROM member_sessions WHERE member_id = ?", String::class.java, memberA).toSet(),
+        )
+        assertThrows(InvalidTokenException::class.java) { memberSessionService.rotate(past.refreshToken) }
+    }
+
+    @Test
+    fun `지워진 refresh를 다시 내도 거절만 하고 같은 회원의 살아 있는 로그인은 그대로다`() {
+        val old = sessionCreatedAt(Instant.now().minus(Duration.ofDays(94)))
+        val live = memberSessionService.createSession(memberA)
+
+        memberSessionService.purgeExpired()
+
+        assertEquals(1L, sessionCount(memberA))
+        assertThrows(InvalidTokenException::class.java) { memberSessionService.rotate(old.refreshToken) }
+        assertNull(revokedAt(live.refreshToken))
+        memberSessionService.rotate(live.refreshToken)
+    }
+
+    /** createdAt에 로그인하고 갱신하지 않아 7일 뒤 만료된 memberA의 세션. */
+    private fun sessionCreatedAt(createdAt: Instant): IssuedSession {
+        val session = memberSessionService.createSession(memberA)
+        jdbc.update(
+            "UPDATE member_sessions SET created_at = ?, refresh_expires_at = ? WHERE refresh_token_hash = ?",
+            Timestamp.from(createdAt),
+            Timestamp.from(createdAt.plus(Duration.ofDays(7))),
+            SecureToken.hash(session.refreshToken),
+        )
+
+        return session
+    }
+
     // rotate는 JVM 시각(Instant.now())과 비교하므로 DB now()가 아니라 JVM 시각으로 넣는다 - Docker VM 시계와 어긋날 수 있다
     private fun minuteAgo(): Timestamp = Timestamp.from(Instant.now().minusSeconds(60))
 

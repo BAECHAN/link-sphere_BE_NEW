@@ -8,7 +8,7 @@
 > **읽고 나면**: 이메일 컬럼을 왜 암호화하지 않는지 설명할 수 있고, 언제 다시 검토해야 하는지 알며, 로그 가림·행 삭제·보존
 > 기간·중복 검사 한도를 고칠 수 있다.
 >
-> **마지막 검토**: 2027-01-02 (§5-3의 DB 비밀번호 행만 고침 — 옛 버전을 이미 지운 것을 반영하고 링크를 바꿈). 2026-12-29 (§5-2의 알림함과 숨긴 기록 행에 운영자가 처리한 알림과 이의를 더하고 §7·§8의 줄 번호를 고침). 같은 날 앞서 (§5-2에 신고 `content_reports`를 더하고, 접속 기록과 숨긴 기록을 지우는 때를 §5-2·§7·§8에 적음). 같은 날 앞서 (§5-2·§5-3의 앱 로그 행과 고시 제8조 문장만 고침 — 로그인과 막힌 요청의 회원 id·IP가 남음). 같은 날 앞서 (§5-2에 숨긴 기록 `content_hides`를, §5-4에 관리자 권한을 준 기록을 더하고, 관리자 작업 기록 행의 대상에 댓글만 더함). 같은 날 앞서 (§5-2·§6의 레이트리밋 키만 고침 — IPv6은 앞 64비트만 남김). 2026-12-28 (§5-2에 관리자의 패스키·복구 코드·허용 주소를 더하고 접속 기록 행만 고침). 2026-12-27 (중복 검사 한도의 설명에서 링크 미리보기 한도를 1시간 한도로 구분만 함). 2026-12-26 (§7에 링크 미리보기 보존만 더함). 2026-12-24 (§5-2의 관리자 작업 기록 행만 고침 — 대상에 봇의 출처와 봇을 더함). 같은 날 앞서 (§5-2에 글의 분석 기록 `post_ai_analysis_logs`만 더함). 2026-12-23 (§5-2에 관리자 사이트 접속 기록 `admin_access_logs`를 더하고 §5-3의 접속기록 문장과 §6의 키 표만 고침). 같은 날 앞서 (§5-2의 나만 보는 메모 행만 고침 — 남의 글에도 적을 수 있게 됨). 같은 날 앞서 (§5-2에 관리자 작업 기록 `admin_actions`만 더함). 같은 날 앞서 (§5-2에 나만 보는 메모 `post_memos` 행만 더함). 같은 날 앞서 (§5-1 2026-12-21 덧붙임에 옛 버전 272개를 지운 것만 더함). 2026-12-21 (§1 그림, §5-2, §7, §8의 행 삭제에 서버에 저장하는 알림함 `notifications`를 더함). 같은 날 앞서 (§5-2 "FCM 토큰" 행에 값이 FID로 바뀐 것만 더함). 2026-12-21 (Spring Boot 4 이동: "기능 자체" 목록의 버전 표기만 고침). 2026-12-21 (§5-1 덧붙임과 §5-3 앱의 DB 비밀번호 행에 환경변수에서 비밀값이 빠진 것만 반영). 2026-12-20 (§5-1에 운영 비밀값 이전 덧붙임과 §5-3에 앱의 DB 비밀번호 행만 더함). 2026-12-20 (§6 레이트리밋 키에 댓글 한도만 더함). 2026-12-17 (§5-2·§5-3·§6·§7·§8에 비밀번호 실패 기록 `password_attempts`를 더하고 그 줄 번호만 고침). 2026-12-16 (§6 레이트리밋 키와 §7 행 보존의 줄 번호만 고침 — 비밀번호 시도 키를 더함). 2026-12-16 (§5-3에 AI 분석 로그 행만 더함). 2026-12-16 (§5-2 업로드 기록이 지워지는 때만 고침). 2026-12-16 (§5-3에 로그인 응답 시간 행만 더함). 2026-12-15 (§9 운영 재확인 결과만 더함). 2026-11-11 (조회 기록 키와 레이트리밋 행 보존 서술, 행 삭제 주기의 룰 이름만 고침). 2026-11-10 (`LambdaHandler.kt` 줄 번호만 고침). 2026-11-06 로그 보존 기간을 바꾸는 경로만 고침. 2026-11-05 최초 작성
+> **마지막 검토**: 2027-01-02 (로그인 세션 `member_sessions`를 §1 그림·§5-2·§5-3·§7·§8에 더하고, 앱 로그 90일이 3개월에 모자라는 것을 §11에 적음). 같은 날 앞서 (§5-3의 DB 비밀번호 행만 고침 — 옛 버전을 이미 지운 것을 반영하고 링크를 바꿈). 2026-12-29 (§5-2의 알림함과 숨긴 기록 행에 운영자가 처리한 알림과 이의를 더하고 §7·§8의 줄 번호를 고침). 같은 날 앞서 (§5-2에 신고 `content_reports`를 더하고, 접속 기록과 숨긴 기록을 지우는 때를 §5-2·§7·§8에 적음). 같은 날 앞서 (§5-2·§5-3의 앱 로그 행과 고시 제8조 문장만 고침 — 로그인과 막힌 요청의 회원 id·IP가 남음). 같은 날 앞서 (§5-2에 숨긴 기록 `content_hides`를, §5-4에 관리자 권한을 준 기록을 더하고, 관리자 작업 기록 행의 대상에 댓글만 더함). 같은 날 앞서 (§5-2·§6의 레이트리밋 키만 고침 — IPv6은 앞 64비트만 남김). 2026-12-28 (§5-2에 관리자의 패스키·복구 코드·허용 주소를 더하고 접속 기록 행만 고침). 2026-12-27 (중복 검사 한도의 설명에서 링크 미리보기 한도를 1시간 한도로 구분만 함). 2026-12-26 (§7에 링크 미리보기 보존만 더함). 2026-12-24 (§5-2의 관리자 작업 기록 행만 고침 — 대상에 봇의 출처와 봇을 더함). 같은 날 앞서 (§5-2에 글의 분석 기록 `post_ai_analysis_logs`만 더함). 2026-12-23 (§5-2에 관리자 사이트 접속 기록 `admin_access_logs`를 더하고 §5-3의 접속기록 문장과 §6의 키 표만 고침). 같은 날 앞서 (§5-2의 나만 보는 메모 행만 고침 — 남의 글에도 적을 수 있게 됨). 같은 날 앞서 (§5-2에 관리자 작업 기록 `admin_actions`만 더함). 같은 날 앞서 (§5-2에 나만 보는 메모 `post_memos` 행만 더함). 같은 날 앞서 (§5-1 2026-12-21 덧붙임에 옛 버전 272개를 지운 것만 더함). 2026-12-21 (§1 그림, §5-2, §7, §8의 행 삭제에 서버에 저장하는 알림함 `notifications`를 더함). 같은 날 앞서 (§5-2 "FCM 토큰" 행에 값이 FID로 바뀐 것만 더함). 2026-12-21 (Spring Boot 4 이동: "기능 자체" 목록의 버전 표기만 고침). 2026-12-21 (§5-1 덧붙임과 §5-3 앱의 DB 비밀번호 행에 환경변수에서 비밀값이 빠진 것만 반영). 2026-12-20 (§5-1에 운영 비밀값 이전 덧붙임과 §5-3에 앱의 DB 비밀번호 행만 더함). 2026-12-20 (§6 레이트리밋 키에 댓글 한도만 더함). 2026-12-17 (§5-2·§5-3·§6·§7·§8에 비밀번호 실패 기록 `password_attempts`를 더하고 그 줄 번호만 고침). 2026-12-16 (§6 레이트리밋 키와 §7 행 보존의 줄 번호만 고침 — 비밀번호 시도 키를 더함). 2026-12-16 (§5-3에 AI 분석 로그 행만 더함). 2026-12-16 (§5-2 업로드 기록이 지워지는 때만 고침). 2026-12-16 (§5-3에 로그인 응답 시간 행만 더함). 2026-12-15 (§9 운영 재확인 결과만 더함). 2026-11-11 (조회 기록 키와 레이트리밋 행 보존 서술, 행 삭제 주기의 룰 이름만 고침). 2026-11-10 (`LambdaHandler.kt` 줄 번호만 고침). 2026-11-06 로그 보존 기간을 바꾸는 경로만 고침. 2026-11-05 최초 작성
 
 ## 1. 쉬운 설명
 
@@ -26,6 +26,7 @@ flowchart LR
   L -->|"이메일 해시·IP 키<br/>하루 지난 행은 잡이 삭제"| R[("auth_rate_limits")]
   L -->|"이메일 해시·회원 id와 틀린 횟수<br/>30일 지난 행은 잡이 삭제, 잠금은 남김"| W[("password_attempts")]
   L -->|"받는 사람·글·댓글 id와 읽은 시각<br/>90일 지난 행은 잡이 삭제"| N[("notifications")]
+  L -->|"회원 id와 로그인·갱신 시각<br/>93일 지난 행은 잡이 삭제"| M[("member_sessions")]
   D -->|"SSE-S3, 30일 + 이전 버전 30일"| S["S3 덤프"]
   S -->|"CloudShell·컨테이너 안에서만 복구"| P["복구 작업 환경"]
   D -->|"email SELECT 권한 없음"| A["임시 조회 계정"]
@@ -109,6 +110,7 @@ flowchart LR
 | 이메일 원문 `members.email` | 평문, Supabase 저장소 암호화에 의존 | TLS | 탈퇴 유예 14일 뒤 잡이 `deleted-<id>@deleted.invalid`로 치환 |
 | 이메일 해시·IP `auth_rate_limits.bucket_key` | 솔트 없는 SHA-256, IP 원문(IPv6은 앞 64비트). 조회 기록 키에는 IP와 본 글 id가 함께 든다. **개인정보로 다룬다** | TLS | 하루 지난 행을 잡이 삭제, 최대 약 5일. 덤프에는 구조만 들어감 |
 | 비밀번호 실패 기록 `password_attempts.attempt_key` | 솔트 없는 이메일 SHA-256 또는 회원 id, 틀린 횟수와 마지막 시각. 가입하지 않은 이메일도 남는다. **개인정보로 다룬다** | TLS | 맞히거나 메일로 비밀번호를 재설정하면 바로. 나머지는 30일 지난 행을 잡이 삭제(최대 약 34일). 회원의 잠금만 풀리거나 탈퇴가 끝날 때까지. 덤프에는 구조만 들어감 |
+| 로그인 세션 `member_sessions` | 회원 id, 로그인하거나 갱신한 시각, 끝나는 시각과 끊은 시각, 같은 로그인을 묶는 번호, 로그인한 사이트, 토큰의 SHA-256. 토큰은 무작위 값이라 해시로 로그인할 수 없고 IP와 기기 정보는 담지 않는다. 어느 회원이 언제 서비스를 썼는지가 남으므로 **개인정보로 다룬다** | TLS | 만든 지 93일 지난 행을 잡이 삭제(최대 약 97일). 탈퇴해도 그때까지 남는다. 덤프에는 구조만 들어감 |
 | 앱 로그 | 이메일 형태를 `<email>`로 가림. 로컬 텍스트 로그는 제외. 로그인 성공·실패·로그아웃, 관리자 로그인의 비밀번호 통과, 막힌 요청(권한·잠금·횟수 초과)은 회원 id, IP 원문, 막힌 경로를 남기므로 **개인정보로 다룬다**(2026-12-29, 사용자 결정). 비밀번호·토큰·입력한 이메일은 적지 않는다 | AWS 내부 | 90일. 그 안에 탈퇴해도 남는다 |
 | DB 덤프 | SSE-S3 | HTTPS | 30일 + 이전 버전 30일(최대 약 60일) |
 | FCM 토큰(2026-12-21부터 새로 저장되는 값은 FID, 앱이 설치된 브라우저마다 Firebase가 붙이는 번호) | 평문(현행 유지, §11) | TLS | 해제·탈퇴 때까지 |
@@ -147,7 +149,7 @@ flowchart LR
 
 고시 제8조의 1년 보관은 _"개인정보처리시스템에 접속한 자(다만, 정보주체는 제외한다)"_ 의 접속기록이다. 회원 요청을 처리하는 앱 로그와는 별개로
 읽어 90일로 정했는데, 이 해석은 법무 확인을 받지 않았다. 일반 회원의 로그인 기록도 같은 이유로 앱 로그에 90일만 둔다. IP를 함께 남기는
-근거는 제6조 제1항 제2호 _"접속한 인터넷 프로토콜(IP) 주소 등을 분석하여 개인정보 유출 시도 탐지 및 대응"_ 이다(2026-12-29). 관리자 사이트에 들어온 사람의 접속기록은 앱 로그와 따로 `admin_access_logs`에
+근거는 제6조 제1항 제2호 _"접속한 인터넷 프로토콜(IP) 주소 등을 분석하여 개인정보 유출 시도 탐지 및 대응"_ 이다(2026-12-29). DB의 로그인 세션(`member_sessions`)에는 IP가 없고 93일 둔다(§7). 관리자 사이트에 들어온 사람의 접속기록은 앱 로그와 따로 `admin_access_logs`에
 남긴다(2026-12-23).
 
 ### 5-4. 관리자 권한을 주고 뺀 기록
@@ -196,6 +198,7 @@ flowchart LR
 | 신고할 때의 글자 보존 | 90일 | `domain/moderation/ReportService.kt:26` | 사용자 결정(같은 계획) |
 | 숨긴 기록 보존(이의와 답 포함) | 360일 | `domain/moderation/ContentHideService.kt:18` | 회원에게 "최대 1년"이라고 알릴 값이라, 4일마다 도는 잡이 늦게 지워도 1년을 넘지 않게 잡았다 |
 | 관리자 사이트 접속 기록 보존 | 366일 | `domain/admin/AdminAccessLogService.kt:11` | 고시 제8조가 1년 이상 두라고 한다. 윤년에도 1년이 되게 하루를 더했다 |
+| 로그인 세션 보존 | 93일 | `domain/auth/MemberSessionService.kt:63` | 사용자 결정(2027-01-02, [계획](./plans/2027-01-02-member-session-retention.md)). [통신비밀보호법 시행령](https://www.law.go.kr/법령/통신비밀보호법시행령) 제41조 제2항 제2호가 인터넷 로그기록자료를 _"3개월"_ 이상 두게 한다. 가장 긴 3개월(92일)에 하루를 더했다. 이 법이 우리에게 적용되는지는 판단하지 못했다(§11). 로그인이 가는 최대 기간(`SessionSite.maxLifetime`, 30일)보다 길어야 하고 `MemberSessionServiceTest`가 확인한다 |
 | 행 삭제 주기 | 4일 | `link-sphere-feed-crawl` EventBridge 룰의 `account-purge` 타겟(레포 밖, [`DEPLOY.md`](./DEPLOY.md) 10장) | 새 룰 없이 기존 잡에 얹었다. 그래서 최대 약 5일 |
 | 중복 검사 한도 | IP당 1시간 60회 | `domain/auth/AuthController.kt:58-59` | 계측값이 아닌 판단. 링크 미리보기의 1시간 한도와 같은 값이고 FE는 500ms 디바운스로 호출한다 |
 | 로그 보존 | 90일 | CloudWatch 설정(레포 밖). 그룹 4개: `/aws/lambda/link-sphere-api`, `/aws/lambda/link-sphere-be-lambda`, `/aws/apprunner/link-sphere-be/c09223138fad464093519b142e13daf3/application`, 같은 경로의 `/service` | 사고를 늦게 발견해도 볼 수 있는 기간으로 잡은 판단. 지난 로그는 되돌릴 수 없다 |
@@ -206,7 +209,7 @@ flowchart LR
 | --- | --- |
 | 로그 가림 | `global/common/EmailMaskingLogCustomizer.kt`, 등록은 `LambdaHandler.kt:106` |
 | TLS 강제 | `LambdaHandler.kt:107` |
-| 행 삭제 | `RateLimitService.purgeExpired`(`:90`) → `RateLimitRepository.deleteOlderThan`, `PasswordAttemptLimiter.purgeExpired`(`:76`) → `PasswordAttemptRepository.deleteStale`, `NotificationService.purgeExpired`(`:170`) → `NotificationRepository.deleteByCreatedAtBefore`, `ReportService.purgeExpired`(`:96`) → `ContentReportRepository.deleteByCreatedAtBefore`·`clearSnapshotsByCreatedAtBefore`, `ContentHideService.purgeExpired`(`:133`), `AdminAccessLogService.purgeExpired`(`:56`) → `AdminAccessLogRepository.deleteByCreatedAtBefore`. 모두 `domain/purge/AccountPurgeJobHandler.kt`가 부른다 |
+| 행 삭제 | `RateLimitService.purgeExpired`(`:90`) → `RateLimitRepository.deleteOlderThan`, `PasswordAttemptLimiter.purgeExpired`(`:76`) → `PasswordAttemptRepository.deleteStale`, `NotificationService.purgeExpired`(`:175`) → `NotificationRepository.deleteByCreatedAtBefore`, `ReportService.purgeExpired`(`:96`) → `ContentReportRepository.deleteByCreatedAtBefore`·`clearSnapshotsByCreatedAtBefore`, `ContentHideService.purgeExpired`(`:133`), `AdminAccessLogService.purgeExpired`(`:56`) → `AdminAccessLogRepository.deleteByCreatedAtBefore`, `MemberSessionService.purgeExpired`(`:268`) → `MemberSessionRepository.deleteByCreatedAtBefore`. 모두 `domain/purge/AccountPurgeJobHandler.kt`가 부른다 |
 | 중복 검사 한도 | `AuthController.checkEmailAvailability` |
 | 임시 조회 권한 | Supabase, SQL은 [`DEPLOY.md`](./DEPLOY.md) 12장 |
 
@@ -265,6 +268,9 @@ flowchart LR
   유료 결제·기업 고객이 생길 때.
 - **확인하지 못한 법적 판단:** 이 서비스가 고시·법의 적용 대상인지, FileVault가 제7조 제5항을 충족하는지, 암호화가 유출 신고를 면제하는지. 개인정보위
   [2026 작성지침](https://www.privacy.go.kr/front/bbs/bbsView.do?bbsNo=BBSMSTR_000000000049&bbscttNo=20885) PDF도 읽지 못했다(10MB 초과로 도구 실패).
+- **앱 로그의 로그인 기록은 3개월에 하루이틀 모자란다:** 로그인 기록은 앱 로그에도 IP와 함께 남는데 보존이 90일이다. 통신비밀보호법 시행령 제41조가
+  적용된다면 3개월(최대 92일)을 채우지 못한다. 우리가 이 법의 전기통신사업자인지 판단하지 못해 그대로 둔다(2027-01-02). 재검토 조건: 법무 확인에서
+  적용 대상이라고 나올 때.
 - **`sslmode=verify-full`:** 인증서까지 검증하는 단계는 범위 밖이다.
 - **FCM 토큰 평문 저장, 가입 여부 응답 자체:** 범위 밖이고 현행을 유지한다.
 

@@ -1,6 +1,7 @@
 package com.example.linksphere.domain.purge
 
 import com.example.linksphere.domain.admin.AdminAccessLogService
+import com.example.linksphere.domain.auth.MemberSessionService
 import com.example.linksphere.domain.linkpreview.LinkPreviewService
 import com.example.linksphere.domain.member.AccountPurgeService
 import com.example.linksphere.domain.member.PasswordAttemptLimiter
@@ -33,6 +34,7 @@ class AccountPurgeJobHandlerTest {
     private val reportService = mock(ReportService::class.java)
     private val contentHideService = mock(ContentHideService::class.java)
     private val adminAccessLogService = mock(AdminAccessLogService::class.java)
+    private val memberSessionService = mock(MemberSessionService::class.java)
 
     private val handler =
         AccountPurgeJobHandler(
@@ -44,11 +46,12 @@ class AccountPurgeJobHandlerTest {
             reportService,
             contentHideService,
             adminAccessLogService,
+            memberSessionService,
         )
 
     // 하나라도 빠지면 예외 없이 개인정보가 쌓인다(docs/DATA-PROTECTION.md)
     @Test
-    fun `탈퇴 계정, 끝난 한도 기록, 오래된 비밀번호 실패 기록, 오래된 알림, 지난 링크 미리보기, 지난 신고와 숨긴 기록과 접속 기록을 모두 정리한다`() {
+    fun `탈퇴 계정, 끝난 한도 기록, 오래된 비밀번호 실패 기록, 오래된 알림, 지난 링크 미리보기, 지난 신고와 숨긴 기록과 접속 기록과 로그인 세션을 모두 정리한다`() {
         handler.handle(JsonNodeFactory.instance.objectNode())
 
         assertEveryPurgeCalled()
@@ -83,6 +86,7 @@ class AccountPurgeJobHandlerTest {
             reportService,
             contentHideService,
             adminAccessLogService,
+            memberSessionService,
         ).forEach { target ->
             assertTrue(mockingDetails(target).invocations.any { it.method.name.startsWith("purgeExpired") }, target.toString())
         }
