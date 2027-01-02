@@ -9,6 +9,8 @@
 
 ## [Unreleased]
 
+## [0.13.0] - 2027-01-03
+
 ### Added
 
 - `auth` 만든 지 93일 지난 로그인 기록을 4일마다 지움
@@ -3675,7 +3677,8 @@
   - `bookmark_folders` 테이블 생성 (`user_id` + `name` UNIQUE)
   - `bookmarks` 테이블에 `folder_id` 컬럼 및 FK(`ON DELETE SET NULL`) 추가
 
-[Unreleased]: https://github.com/BAECHAN/link-sphere_BE_NEW/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/BAECHAN/link-sphere_BE_NEW/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/BAECHAN/link-sphere_BE_NEW/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/BAECHAN/link-sphere_BE_NEW/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/BAECHAN/link-sphere_BE_NEW/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/BAECHAN/link-sphere_BE_NEW/compare/v0.9.0...v0.10.0
