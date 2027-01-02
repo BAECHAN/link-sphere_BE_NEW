@@ -51,7 +51,7 @@ interface MemberSessionRepository : JpaRepository<TableMemberSession, UUID> {
     fun countActiveInFamily(@Param("familyId") familyId: UUID?, @Param("now") now: Instant?): Long
 
     // 이 계열이 처음 로그인한 시각(MemberSessionService.rotate). 로그인한 때부터 SessionSite.maxLifetime을 넘기지 않게 셀 때
-    // 쓴다. 살아 있는 계열의 첫 행을 지우면 상한이 뒤로 밀리므로, 오래된 행을 정리하게 되면 계열이 끝난 것만 지운다.
+    // 쓴다. 살아 있는 계열의 첫 행을 지우면 상한이 뒤로 밀린다. 그래서 MemberSessionService.RETENTION은 maxLifetime보다 길다.
     @Query("SELECT MIN(s.createdAt) FROM TableMemberSession s WHERE s.familyId = :familyId")
     fun findFamilyStartedAt(@Param("familyId") familyId: UUID?): Instant?
 
@@ -92,4 +92,9 @@ interface MemberSessionRepository : JpaRepository<TableMemberSession, UUID> {
     @Modifying
     @Query("UPDATE TableMemberSession s SET s.revokedAt = :now WHERE s.memberId = :memberId AND s.site = :site AND s.revokedAt IS NULL")
     fun revokeAllActiveForMemberOnSite(@Param("memberId") memberId: UUID?, @Param("site") site: SessionSite?, @Param("now") now: Instant?): Int
+
+    // MemberSessionService.purgeExpired 전용
+    @Modifying
+    @Query("DELETE FROM TableMemberSession s WHERE s.createdAt < :cutoff")
+    fun deleteByCreatedAtBefore(@Param("cutoff") cutoff: Instant): Int
 }

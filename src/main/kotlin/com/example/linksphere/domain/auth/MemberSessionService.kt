@@ -58,6 +58,10 @@ class MemberSessionService(
         // 기본 30초, Auth0 leeway 기본 꺼짐 - docs/plans/2026-10-12-refresh-reuse-leeway.md).
         private val REUSE_LEEWAY = Duration.ofSeconds(10)
 
+        // 만든 지 이만큼 지난 행을 지운다. 통신비밀보호법 시행령 41조의 로그 보관 기간 3개월(가장 길면 92일)에 하루를 더했다
+        // (docs/DATA-PROTECTION.md §7). SessionSite.maxLifetime보다 길어야 살아 있는 계열의 첫 행이 남는다(findFamilyStartedAt).
+        val RETENTION: Duration = Duration.ofDays(93)
+
         // 세 실패 경로(못 찾음·만료·재사용의심) 모두 같은 메시지를 쓴다 - "재사용 탐지됨"처럼
         // 구체적인 사유를 노출하면 탈취한 쪽에게 "들켰다"는 신호를 주게 된다(PR #42 리뷰에서
         // 발견 - 제거된 JwtException 핸들러의 "실패 사유를 그대로 노출하지 않는다" 원칙과도
@@ -255,6 +259,13 @@ class MemberSessionService(
     fun revokeAllForMemberOnSite(memberId: UUID, site: SessionSite) {
         memberSessionRepository.revokeAllActiveForMemberOnSite(memberId, site, Instant.now())
     }
+
+    /**
+     * 만든 지 RETENTION이 지난 행을 지우고 지운 행 수를 돌려준다. 이미 만료된 행이라 지워도 rotate의 응답은 같다 - 재사용 탐지까지
+     * 가지 않고 같은 InvalidTokenException으로 끝난다.
+     */
+    @Transactional
+    fun purgeExpired(now: Instant = Instant.now()): Int = memberSessionRepository.deleteByCreatedAtBefore(now.minus(RETENTION))
 
     /** SessionAuthenticationFilter가 매 요청마다 access 토큰을 판정할 때 쓴다. */
     fun checkAccessToken(rawAccessToken: String): AccessTokenCheck {

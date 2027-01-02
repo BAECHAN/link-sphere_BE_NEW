@@ -214,7 +214,7 @@ src/main/kotlin/com/example/linksphere/
 │   │   ├── ReportReason.kt / ReportResolution.kt  # 신고 이유 9가지, 신고를 닫은 결과 4가지
 │   │   ├── TableContentReport.kt        # 신고마다 한 행(이유·신고할 때의 글자·처리한 때와 결과)
 │   │   └── TableContentHide.kt          # 숨길 때마다 한 행(이유·메모·되돌린 때·이의와 답)
-│   ├── purge/                           # 보관 기간이 지난 것을 4일마다 치우는 잡(여러 도메인을 부르기만 함)
+│   ├── purge/                           # 보관 기간이 지난 것(로그인 세션 포함)을 4일마다 치우는 잡(여러 도메인을 부르기만 함)
 │   │   └── AccountPurgeJobHandler.kt    # account-purge 잡 처리기
 │   ├── feed/                            # RSS 피드 자동 수집 (봇 계정)과 봇이 읽는 출처 관리
 │   │   ├── FeedCrawlService.kt          # Stage A: 후보 모으기 → AI로 고르기 → 봇마다 뒷일로 맡김

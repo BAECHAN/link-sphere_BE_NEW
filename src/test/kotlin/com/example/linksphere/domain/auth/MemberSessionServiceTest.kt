@@ -8,6 +8,7 @@ import com.example.linksphere.global.exception.SessionMismatchException
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.ArgumentCaptor
@@ -532,5 +533,15 @@ class MemberSessionServiceTest {
         `when`(memberService.findRole(memberId)).thenReturn(null)
 
         assertEquals(AccessTokenCheck.Invalid, memberSessionService.checkAccessToken(rawToken))
+    }
+
+    // ── purgeExpired ─────────────────────────────────────────────
+
+    // 짧으면 살아 있는 로그인의 첫 행이 지워져 "로그인한 때부터 최대 30일"이 뒤로 밀린다(MemberSessionRepository.findFamilyStartedAt)
+    @Test
+    fun `세션 행은 어느 사이트의 로그인 최대 기간보다도 오래 둔다`() {
+        SessionSite.entries.forEach { site ->
+            assertTrue(MemberSessionService.RETENTION > site.maxLifetime, "$site 의 최대 기간은 ${site.maxLifetime}")
+        }
     }
 }
