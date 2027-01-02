@@ -20,6 +20,9 @@
   둔 탭만 `TOKEN_EXPIRED` 대신 `INVALID_TOKEN`을 받아 자동 갱신 없이 로그인 만료로 안내된다. 이 표는 백업에 없어 지운 줄은 되살릴 수 없다. 계획은
   `docs/plans/2027-01-02-member-session-retention.md`. (`MemberSessionService.purgeExpired`, `MemberSessionRepository`,
   `AccountPurgeJobHandler`, [PR #387](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/387))
+
+  </details>
+
 - `infra` 앱이 DB에 접속할 때 쓸, 내용만 읽고 쓰는 계정의 권한을 만듦
   <details><summary>배경·구현</summary>
 
@@ -617,6 +620,17 @@
 
 ### Security
 
+- `infra` 서버가 DB에 접속하는 계정을 내용만 읽고 쓰는 계정으로 바꿈
+  <details><summary>배경·구현</summary>
+
+  서버가 표의 주인 `postgres`로 접속해, 서버가 뚫리면 표를 지우거나 계정을 만드는 것까지 됐다. 이제 [PR #389](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/389)에서
+  권한을 만든 `link_sphere_app`으로 접속한다. DB 구조 변경은 지금처럼 승인받은 배포만 `postgres`로 한다. 비밀번호는 Parameter Store의 새 이름에서
+  읽어, 이전 버전이 읽는 값은 2주 동안 그대로 남는다. 화면과 API는 그대로다. 계획은 `docs/plans/2027-01-02-app-db-role.md`.
+  (`LambdaParameters.kt`, `LambdaParametersTest.kt`, `scripts/serving-path-experiment/run.sh`, `docs/SECRETS-AND-CONFIG.md` §5,
+  [PR #392](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/392))
+
+  </details>
+
 - `member` 탈퇴 회원의 영구 삭제가 실패하면 운영자에게 메일이 감
   <details><summary>배경·구현</summary>
 
@@ -832,6 +846,9 @@
 
 ### Migration
 
+- 배포 순서: infra(비공개 저장소, `SPRING_DATASOURCE_USERNAME`을 `link_sphere_app`으로) → 바로 BE([PR #392](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/392)).
+  사용자 이름과 비밀번호가 짝이라 둘 사이에 나간 BE 배포는 DB에 붙지 못해 공개되지 않고, 운영은 이전 버전을 유지한다. 되돌릴 때는 `prod`를 직전 버전으로
+  옮긴 뒤 둘을 함께 되돌린다. 로컬 서버는 비밀 설정 파일의 DB 사용자 이름과 비밀번호 두 줄을 바꾼다. DB 변경 없음, FE 의존 없음.
 - DB: `db/migration/V42__grant_app_role.sql`. **병합하기 전에** Supabase SQL Editor에서 계정 `link_sphere_app`을 만든다(`docs/DEPLOY.md` 16-3). 없으면 이
   파일이 실패하고 배포가 멈춘다. 병합하면 배포가 승인을 기다린다. 권한만 주고 표와 행은 그대로이며, 로컬에서 표를 잠그지 않는 것을 확인했다.
   앱은 아직 이 계정을 쓰지 않아 옛 코드도 그대로 동작한다. FE 의존 없음.

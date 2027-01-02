@@ -8,7 +8,7 @@
 > **읽고 나면**: 어떤 값이 어디에 있는지 바로 찾고(§2), 왜 거기 두었는지 말할 수 있고(§4), 비밀값과 설정을 바꾸거나 새로 더하고(§8), 서버가
 > 시작하지 못할 때 무엇을 볼지 안다(§9).
 >
-> **마지막 검토**: 2027-01-02 (처음 씀 — `DEPLOY.md` 4장·4-1·4-2에서 옮기고 위치표와 쉬운 설명을 더함)
+> **마지막 검토**: 2027-01-02 (앱이 DB 구조 변경과 다른 계정을 쓰게 된 것에 §2-2·§5·§6·§8만 맞춤). 같은 날 앞서 (처음 씀 — `DEPLOY.md` 4장·4-1·4-2에서 옮기고 위치표와 쉬운 설명을 더함)
 
 실제 비밀값은 이 문서에 적지 않는다. 공개 저장소라서 이름과 위치, 바꾸는 방법만 적는다. 낯선 낱말은 §3과 §11에서 찾는다.
 
@@ -78,8 +78,8 @@ GitHub Secrets는 GitHub이 저장소마다 비밀을 맡아 두었다가 자동
 | 운영 DB 조회용 비밀번호 | 내 컴퓨터의 `~/.pgpass` | 읽기 전용 계정으로 운영 DB를 잠깐 볼 때 | [`DEPLOY.md`](./DEPLOY.md) 12장 |
 | AWS 키 `link-sphere-user` | 내 컴퓨터의 AWS CLI 설정 | 로컬에서 AWS를 조회할 때. 쓰기는 되지 않고 비밀값도 읽지 못한다 | [`DATA-PROTECTION.md`](./DATA-PROTECTION.md) §5-3 |
 
-DB에 붙는 계정은 셋이다. **서버와 DB 구조 변경(`FLYWAY_*`)은 같은 계정과 비밀번호를 써서, 바꿀 때 두 곳을 함께 고친다(§8-1).** 백업용과 조회용은
-비밀번호가 따로 있는 읽기 전용 계정이다.
+DB에 붙는 계정은 넷이고 비밀번호도 모두 다르다. **서버는 내용만 읽고 쓰는 `link_sphere_app`, DB 구조 변경(`FLYWAY_*`)은 표의 주인 `postgres`를
+쓴다(2027-01-03부터, 나눈 이유는 [`DEPLOY.md`](./DEPLOY.md) 16-3).** 백업용과 조회용은 읽기 전용 계정이다.
 
 [fe-deploy]: https://github.com/BAECHAN/link-sphere_FE_NEW/blob/main/docs/DEPLOY.md
 
@@ -154,12 +154,16 @@ flowchart LR
 
 | Parameter Store 이름 | Spring 속성 | 값 |
 | --- | --- | --- |
-| `/link-sphere-api/spring.datasource.password` | `spring.datasource.password` | Supabase DB 비밀번호 |
+| `/link-sphere-api/spring.datasource.password.link_sphere_app` | `spring.datasource.password` | DB 계정 `link_sphere_app`의 비밀번호 |
 | `/link-sphere-api/gemini.api.key` | `gemini.api.key` | Gemini API 키 |
 | `/link-sphere-api/youtube.api.key` | `youtube.api.key` | YouTube Data API v3 키(영상 설명 추출용, `docs/AI-ASYNC-PROCESSING.md` §5.7) |
 | `/link-sphere-api/supabase.key` | `supabase.key` | Supabase service role key |
 
-- **이름**: `/<함수 이름>/<Spring 속성 이름>`이다. 함수 이름은 Lambda가 주는 환경변수 `AWS_LAMBDA_FUNCTION_NAME`에서 읽는다.
+- **이름**: `/<함수 이름>/<Spring 속성 이름>`이다. 함수 이름은 Lambda가 주는 환경변수 `AWS_LAMBDA_FUNCTION_NAME`에서 읽는다. DB 비밀번호만 끝에
+  접속 계정을 붙인다. 계정을 바꿀 때 같은 이름에 덮어쓰면, 이전 버전의 스냅샷이 다시 만들어질 때(§9-1) 옛 사용자 이름과 새 비밀번호로 시작해
+  실패하기 때문이다. 사용자 이름은 §6의 `SPRING_DATASOURCE_USERNAME`에 있어 **둘은 짝으로 바꾼다.**
+- **옛 이름 `/link-sphere-api/spring.datasource.password`**: 전환 전 버전이 읽는 `postgres`의 비밀번호다. 이전 버전으로 되돌릴 수 있게 전환 뒤
+  2주 동안만 남기고 지운다(`docs/plans/2027-01-02-app-db-role.md` Phase 3). 새 버전은 읽지 않는다.
 - **읽는 때**: `LambdaHandler`의 init에서 Spring을 띄우기 전에 한 번 읽는다. 요청을 처리할 때는 읽지 않는다. 한 번의 시도는 3초에 끊고,
   다시 시도해도 3번·10초를 넘기지 않는다(`LambdaParameters.client`).
 - **값이 없거나 읽지 못하면**: 빠진 이름만 적은 예외로 시작이 실패한다. 환경변수나 다른 값으로 대신하지 않는다. 예외와 로그에 값은
@@ -186,7 +190,7 @@ flowchart LR
 | 키 | 설명 |
 |----|------|
 | `SPRING_DATASOURCE_URL` | `jdbc:postgresql://...supabase.com:6543/postgres?prepareThreshold=0` |
-| `SPRING_DATASOURCE_USERNAME` | Supabase DB 사용자명 |
+| `SPRING_DATASOURCE_USERNAME` | DB 사용자 이름 `link_sphere_app.<ref>`. §5의 비밀번호와 짝이라 하나만 바꾸면 새 버전이 DB에 붙지 못한다 |
 | `SUPABASE_BUCKET` | Supabase 스토리지 버킷명 |
 | `SUPABASE_URL` | `https://<project>.supabase.co` |
 | `ORIGIN_VERIFY_SECRET` | **이 표에서 이것만 비밀값이고, 지금은 넣지 않았다.** CloudFront가 오리진 커스텀 헤더로 붙이는 값([`DEPLOY.md`](./DEPLOY.md) 5-1). 미설정 시 그 검사는 건너뛴다(fail-open) |
@@ -335,8 +339,12 @@ Parameter Store만 고쳐서는 운영에 적용되지 않는다. 값이 스냅�
 외부 서비스의 키면 새 키를 먼저 발급받아 1번에 넣고, 옛 키는 3번까지 확인한 뒤에 그 서비스에서 지운다. 먼저 지우면 새 버전이 올라올 때까지
 그 기능이 멈춘다.
 
-DB 비밀번호를 바꾸면 GitHub의 `FLYWAY_PASSWORD`도 같은 값으로 바꾼다([`DEPLOY.md`](./DEPLOY.md) 16-1 ③). 빠뜨리면 다음에 DB 구조를 바꾸는 배포가
-`password authentication failed`로 멈춘다. 로컬에서 같은 계정으로 운영 DB에 붙고 있었다면 내 컴퓨터의 설정 파일도 바꾼다.
+DB 비밀번호는 계정마다 따로다. 바꿀 때 함께 고칠 곳은 이렇다.
+
+- **`link_sphere_app`(서버)**: Supabase SQL Editor의 `alter role link_sphere_app with password '<새 비밀번호>';`, Parameter Store(위 1번), 내 컴퓨터의
+  `application-secret.yml`.
+- **`postgres`(DB 구조 변경)**: GitHub의 `FLYWAY_PASSWORD`([`DEPLOY.md`](./DEPLOY.md) 16-1 ③). 빠뜨리면 다음에 DB 구조를 바꾸는 배포가
+  `password authentication failed`로 멈춘다.
 
 DB 비밀번호처럼 상대 서비스의 값도 함께 바뀌는 경우, 새 버전이 승격될 때까지 지금 버전은 옛 값으로 연결한다(환경변수에 둘 때도 값이
 버전에 묶여 같았다. 겪어 보지는 않았다).
@@ -356,7 +364,7 @@ DB 비밀번호처럼 상대 서비스의 값도 함께 바뀌는 경우, 새 �
 
 1. CloudShell에서 `/link-sphere-api/<Spring 속성 이름>`으로 값을 넣는다. §8-1의 명령에서 `--name`을 새 이름으로 바꾸고 `--overwrite`를 뺀다.
    앱 역할은 `/link-sphere-api/*`를 읽을 수 있어 권한은 그대로 둔다.
-2. BE에서 `LambdaParameters.kt`의 `PROPERTIES`에 속성 이름을 더한다. 읽은 개수를 적는 로그 문구도 그만큼 바뀐다. `LambdaParametersTest.kt`의 값
+2. BE에서 `LambdaParameters.kt`의 `PARAMETER_NAMES`에 속성 이름과 Parameter Store 이름을 더한다. 읽은 개수를 적는 로그 문구도 그만큼 바뀐다. `LambdaParametersTest.kt`의 값
    목록에도 더한다. 빠지면 테스트가 실패한다.
 3. PR 검사 `serving-path`의 `scripts/serving-path-experiment/run.sh`에서 두 곳에 더한다. 가짜 Parameter Store에 넣는 값과, Tomcat이 환경변수로 받는
    `SECRET_ENV_ARGS`다.

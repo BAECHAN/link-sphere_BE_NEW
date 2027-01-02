@@ -1,6 +1,6 @@
 # AWS Lambda SnapStart 배포 가이드
 
-> 마지막 검토: 2027-01-02 (3장의 함수 생성 명령에서 런타임만 `java17.al2023`으로 고침). 같은 날 앞서 (16-3 "앱이 접속하는 계정"을 더하고 12장·13-2의 4번만 맞춤). 같은 날 앞서 (4장의 비밀값·설정 설명을 `SECRETS-AND-CONFIG.md`로 옮기고 그곳을 가리키던 링크와 13-2의 6번만 고침). 같은 날 앞서 (배포 흐름 그림·배포 단계 표·Secrets 표·16장에 로그인한 사용자의 요청 검증 13-1번만 더함). 같은 날 앞서 (배포 단계 표 14·16번, "수동 개입이 필요한 경우"의 되돌리기 안내, "운영 로그 읽기"의 오류 번호로 찾는 쿼리만 더함). 2026-12-31 (10장의 실패한 건을 다시 시도하는 설명만 고침 — 메일이 오고 Lambda가 바로 다시 시도함). 2026-12-29 (15장에 주소 하나로 한 번만 올리는 것과 배포 순서만 더함). 같은 날 앞서 (4장 표의 `APP_CORS_ALLOWED_ORIGINS`·`APP_ADMIN_URL` 행만 고침 — 관리자 API의 허용 출처를 나눔). 같은 날 앞서 (13장에 백업이 찾지 않는 숨긴 댓글의 사진과, 완전히 지운 사진 때문에 실패했을 때 볼 곳만 더함). 같은 날 앞서 ("운영 로그 읽기"에 로그인과 막힌 요청을 찾는 쿼리만 더함). 같은 날 앞서 (16장 "SQL 파일을 쓸 때"에 새 칸의 통계만 더함). 같은 날 앞서 (5-2의 `CloudFront-Viewer-Address` 값 형식만 고침). 2026-12-28 (4장 표에 `APP_ADMIN_URL`·`APP_ADMIN_NETWORK_RESTRICTION`, Shadow JAR 크기 표에 webauthn4j 행, 17장 "관리자 로그인의 주소와 패스키"만 더함). 2026-12-27 (Shadow JAR 설정 표와 크기 표를 고치고 "jsoup의 버전별 클래스만 루트에 담는 이유"를 더함). 2026-12-26 (아키텍처 개요의 잡 목록과 11장의 룰 대상에 `youtube-refresh`만 더함). 2026-12-24 (8장의 피드 소스 추가 항목만 고침 — SQL 대신 관리자 API로 함). 2026-12-23 (8장의 설명, 소스 추가, 건수 조절 항목만 고침 — 봇이 셋이 되고 AI로 글을 고름). 같은 날 앞서 (8장의 피드 소스 추가 항목에서 관리자 역할이 없다고 적은 말만 고침). 같은 날 앞서 (4-1 "알아채는 길"에 멈춤 알람만 더함). 같은 날 앞서 (4-1의 옛 버전 문장과 백업 비밀번호 절 표의 한 칸에 버전 272 이하를 지운 것만 맞춤). 같은 날 앞서 (4-2에 Google에서 옛 키를 지운 것과 늦은 시각의 알림 확인만 더함). 2026-12-22 (같은 절에 "400이 나는 경로와 지운 뒤의 모습"만 더함). 같은 날 앞서 ("요청 경로를 serverless-java-container로 처리하는 이유"에 다른 방법과의 비교와 다시 볼 조건만 더함). 2026-12-21 (`CommentService`의 줄 번호만 고침). 같은 날 앞서 (배포 단계 표 3번에 캐시를 꺼내기만 한다는 것을 더함). 같은 날 앞서 (4-2를 운영에 켠 것에 맞춰 고치고 Google 등록 명령을 적음. 환경변수 개수를 8개로 맞춤. Secrets 표에서 Firebase 키를 빼고 배포 단계 표 4·5번과 `verifyShadowJar` 확인 목록만 맞춤). 같은 날 앞서 (4장에 4-2 "Firebase에 키 없이 인증하기"를 더함. 그때는 코드만 있고 꺼져 있었다). 2026-12-21 (Spring Boot 4 이동: "요청 경로를 serverless-java-container로 처리하는 이유"에 `ForwardedHeaderFilter` 우회와 로컬 웹 서버 설정을 더하고, 크기 표·의존성 업데이트·"취약점 알림이 오면"의 버전을 맞춤). 같은 날 앞서 ("배포 흐름"에 "배포 전 재검사 건너뛰기"를 더하고 파이프라인 그림과 `test` 행만 맞춤). 같은 날 앞서 ("AWS 초기 설정" 안내, 메모리 변경 순서, 4장 머리말, 4-1 "환경변수에 남은 값"을 환경변수가 `link-sphere-infra` 코드로 옮겨진 것에 맞춤). 2026-12-20 (Shadow JAR 절의 크기 표에 Netty를 뺀 행을 더하고 `verifyShadowJar` 확인 목록·배포 단계 표 5번 칸·"취약점 알림이 오면"의 예시만 맞춤). 2026-12-20 (4장 표에서 비밀값 4개를 빼고 4-1 "비밀값 4개는 Parameter Store에서 읽는다"를 더함. 13-2 복구 6번, 배포 단계 표 11번 칸, "수동 개입" 절, "로컬 개발 환경" 끝 문장, Shadow JAR 크기 표만 맞춤). 2026-12-20 ("취약점 알림이 오면" 절과 "액션 버전 관리" 표의 `dependency-submission.yml` 행만 더함). 2026-12-19 (Shadow JAR 절에 버전별 클래스를 담지 않는 설정과 크기 측정을 더하고 배포 단계 표의 5번 칸만 맞춤). 2026-12-19 (5-1장의 호출 권한 표와 롤백 안내만 고침). 2026-12-17 (13장 백업 범위에 구조만 백업하는 `password_attempts`를 더하고 13-3 행 수 비교에서 뺌). 2026-12-16 (16장 DB 마이그레이션(전과 후 비교 포함)과 구조 비교를 더하고 12장 쓰기 안내, 13장 백업 범위·복구 2~4번·13-4, "배포 흐름", Secrets 표만 맞춤. 11장 `MIN_AGE` 이유와 15장 "지울 때"에 등록하지 않은 이미지를 지우는 API만 더함. `warmUpAwsSdk()` 설명에 이미지 업로드 연습만 더함). 2026-11-25 (14장 og 이미지 사본을 더하고, "Lambda 실행 구조"의 잡 목록과 "SnapStart 동작 흐름"의 데우는 클라이언트만 고침). 2026-11-20 (환경변수 표의 `APP_FRONTEND_URL` 설명만 고침 — 미리보기 봇용 OG HTML의 `og:url`). 2026-11-16 (spring.factories 절에 "`minimize()`를 쓰지 않는 이유"만 더함). 2026-11-12 (13번 검증의 호출 구성만 고침). 2026-11-11 (SES 승인 전 영향 문단의 `PostService`·`CommentService` 줄 번호만 고침). 2026-11-10 (서빙 경로를 serverless-java-container로 옮긴 것에 맞춰 "Lambda 실행 구조", "요청 경로를 serverless-java-container로 처리하는 이유", "SnapStart 동작 흐름", spring.factories 절, 13번 검증, 시행착오 3·5·7의 메모만 고침. 2026-11-07에는 같은 절에 비교 실험 결과와 깨진 주소의 운영 측정만 더함. 2026-11-06에는 AWS 설정 변경 경로와 명령 실행 위치만 다시 봄. 같은 날 "MockMvc 방식을 사용하는 이유", "init 단계에서 워밍업을 실행하는 이유", "메모리 2048MB인 이유"만 다시 봄. 2026-11-05에는 TLS 인자·임시 조회 이메일 제외·덤프 처리·로그 가림·cursor 스모크 테스트·요청 경로·Lambda 실행 역할·백업 보존 설정·CDK 안내만 다시 봄. 전체 검토는 2026-10-30)
+> 마지막 검토: 2027-01-02 (앱이 `link_sphere_app`으로 접속하게 된 것에 12장·13-2의 6번·16-1 ③·16-3·로컬 설정만 맞춤). 같은 날 앞서 (3장의 함수 생성 명령에서 런타임만 `java17.al2023`으로 고침). 같은 날 앞서 (16-3 "앱이 접속하는 계정"을 더하고 12장·13-2의 4번만 맞춤). 같은 날 앞서 (4장의 비밀값·설정 설명을 `SECRETS-AND-CONFIG.md`로 옮기고 그곳을 가리키던 링크와 13-2의 6번만 고침). 같은 날 앞서 (배포 흐름 그림·배포 단계 표·Secrets 표·16장에 로그인한 사용자의 요청 검증 13-1번만 더함). 같은 날 앞서 (배포 단계 표 14·16번, "수동 개입이 필요한 경우"의 되돌리기 안내, "운영 로그 읽기"의 오류 번호로 찾는 쿼리만 더함). 2026-12-31 (10장의 실패한 건을 다시 시도하는 설명만 고침 — 메일이 오고 Lambda가 바로 다시 시도함). 2026-12-29 (15장에 주소 하나로 한 번만 올리는 것과 배포 순서만 더함). 같은 날 앞서 (4장 표의 `APP_CORS_ALLOWED_ORIGINS`·`APP_ADMIN_URL` 행만 고침 — 관리자 API의 허용 출처를 나눔). 같은 날 앞서 (13장에 백업이 찾지 않는 숨긴 댓글의 사진과, 완전히 지운 사진 때문에 실패했을 때 볼 곳만 더함). 같은 날 앞서 ("운영 로그 읽기"에 로그인과 막힌 요청을 찾는 쿼리만 더함). 같은 날 앞서 (16장 "SQL 파일을 쓸 때"에 새 칸의 통계만 더함). 같은 날 앞서 (5-2의 `CloudFront-Viewer-Address` 값 형식만 고침). 2026-12-28 (4장 표에 `APP_ADMIN_URL`·`APP_ADMIN_NETWORK_RESTRICTION`, Shadow JAR 크기 표에 webauthn4j 행, 17장 "관리자 로그인의 주소와 패스키"만 더함). 2026-12-27 (Shadow JAR 설정 표와 크기 표를 고치고 "jsoup의 버전별 클래스만 루트에 담는 이유"를 더함). 2026-12-26 (아키텍처 개요의 잡 목록과 11장의 룰 대상에 `youtube-refresh`만 더함). 2026-12-24 (8장의 피드 소스 추가 항목만 고침 — SQL 대신 관리자 API로 함). 2026-12-23 (8장의 설명, 소스 추가, 건수 조절 항목만 고침 — 봇이 셋이 되고 AI로 글을 고름). 같은 날 앞서 (8장의 피드 소스 추가 항목에서 관리자 역할이 없다고 적은 말만 고침). 같은 날 앞서 (4-1 "알아채는 길"에 멈춤 알람만 더함). 같은 날 앞서 (4-1의 옛 버전 문장과 백업 비밀번호 절 표의 한 칸에 버전 272 이하를 지운 것만 맞춤). 같은 날 앞서 (4-2에 Google에서 옛 키를 지운 것과 늦은 시각의 알림 확인만 더함). 2026-12-22 (같은 절에 "400이 나는 경로와 지운 뒤의 모습"만 더함). 같은 날 앞서 ("요청 경로를 serverless-java-container로 처리하는 이유"에 다른 방법과의 비교와 다시 볼 조건만 더함). 2026-12-21 (`CommentService`의 줄 번호만 고침). 같은 날 앞서 (배포 단계 표 3번에 캐시를 꺼내기만 한다는 것을 더함). 같은 날 앞서 (4-2를 운영에 켠 것에 맞춰 고치고 Google 등록 명령을 적음. 환경변수 개수를 8개로 맞춤. Secrets 표에서 Firebase 키를 빼고 배포 단계 표 4·5번과 `verifyShadowJar` 확인 목록만 맞춤). 같은 날 앞서 (4장에 4-2 "Firebase에 키 없이 인증하기"를 더함. 그때는 코드만 있고 꺼져 있었다). 2026-12-21 (Spring Boot 4 이동: "요청 경로를 serverless-java-container로 처리하는 이유"에 `ForwardedHeaderFilter` 우회와 로컬 웹 서버 설정을 더하고, 크기 표·의존성 업데이트·"취약점 알림이 오면"의 버전을 맞춤). 같은 날 앞서 ("배포 흐름"에 "배포 전 재검사 건너뛰기"를 더하고 파이프라인 그림과 `test` 행만 맞춤). 같은 날 앞서 ("AWS 초기 설정" 안내, 메모리 변경 순서, 4장 머리말, 4-1 "환경변수에 남은 값"을 환경변수가 `link-sphere-infra` 코드로 옮겨진 것에 맞춤). 2026-12-20 (Shadow JAR 절의 크기 표에 Netty를 뺀 행을 더하고 `verifyShadowJar` 확인 목록·배포 단계 표 5번 칸·"취약점 알림이 오면"의 예시만 맞춤). 2026-12-20 (4장 표에서 비밀값 4개를 빼고 4-1 "비밀값 4개는 Parameter Store에서 읽는다"를 더함. 13-2 복구 6번, 배포 단계 표 11번 칸, "수동 개입" 절, "로컬 개발 환경" 끝 문장, Shadow JAR 크기 표만 맞춤). 2026-12-20 ("취약점 알림이 오면" 절과 "액션 버전 관리" 표의 `dependency-submission.yml` 행만 더함). 2026-12-19 (Shadow JAR 절에 버전별 클래스를 담지 않는 설정과 크기 측정을 더하고 배포 단계 표의 5번 칸만 맞춤). 2026-12-19 (5-1장의 호출 권한 표와 롤백 안내만 고침). 2026-12-17 (13장 백업 범위에 구조만 백업하는 `password_attempts`를 더하고 13-3 행 수 비교에서 뺌). 2026-12-16 (16장 DB 마이그레이션(전과 후 비교 포함)과 구조 비교를 더하고 12장 쓰기 안내, 13장 백업 범위·복구 2~4번·13-4, "배포 흐름", Secrets 표만 맞춤. 11장 `MIN_AGE` 이유와 15장 "지울 때"에 등록하지 않은 이미지를 지우는 API만 더함. `warmUpAwsSdk()` 설명에 이미지 업로드 연습만 더함). 2026-11-25 (14장 og 이미지 사본을 더하고, "Lambda 실행 구조"의 잡 목록과 "SnapStart 동작 흐름"의 데우는 클라이언트만 고침). 2026-11-20 (환경변수 표의 `APP_FRONTEND_URL` 설명만 고침 — 미리보기 봇용 OG HTML의 `og:url`). 2026-11-16 (spring.factories 절에 "`minimize()`를 쓰지 않는 이유"만 더함). 2026-11-12 (13번 검증의 호출 구성만 고침). 2026-11-11 (SES 승인 전 영향 문단의 `PostService`·`CommentService` 줄 번호만 고침). 2026-11-10 (서빙 경로를 serverless-java-container로 옮긴 것에 맞춰 "Lambda 실행 구조", "요청 경로를 serverless-java-container로 처리하는 이유", "SnapStart 동작 흐름", spring.factories 절, 13번 검증, 시행착오 3·5·7의 메모만 고침. 2026-11-07에는 같은 절에 비교 실험 결과와 깨진 주소의 운영 측정만 더함. 2026-11-06에는 AWS 설정 변경 경로와 명령 실행 위치만 다시 봄. 같은 날 "MockMvc 방식을 사용하는 이유", "init 단계에서 워밍업을 실행하는 이유", "메모리 2048MB인 이유"만 다시 봄. 2026-11-05에는 TLS 인자·임시 조회 이메일 제외·덤프 처리·로그 가림·cursor 스모크 테스트·요청 경로·Lambda 실행 역할·백업 보존 설정·CDK 안내만 다시 봄. 전체 검토는 2026-10-30)
 
 ## 아키텍처 개요
 
@@ -927,8 +927,8 @@ aws events put-targets \
 ### 12. 운영 DB 임시 조회 전용 읽기 계정 (Supabase) — 적용 완료 (2026-10-20)
 
 사람이나 Claude 세션이 운영 DB를 **임시로 조회**할 때는 SELECT만 되는 `adhoc_readonly` 계정을 쓴다. 앱 계정
-(`application-secret.yml`의 `postgres.<ref>`)이나 트랜잭션 풀러 6543으로 임시 조회하지 않는다. 앱이 쓸 권한이 적은 계정은 따로 만들었고 아직 옮기지 않았다(16-3). `tools/*Runner`의 `--commit`·`--delete` 같은
-쓰기는 사용자가 기존 계정으로 직접 한다(`docs/ACCOUNT-DELETION.md` §10-3). DB 구조 변경은 사용자의 승인을 받아 GitHub Actions가 실행한다(16장).
+(`application-secret.yml`의 `link_sphere_app.<ref>`, 16-3)이나 트랜잭션 풀러 6543으로 임시 조회하지 않는다. `tools/*Runner`의 `--commit`·`--delete` 같은
+쓰기는 사용자가 앱 계정으로 직접 한다(`docs/ACCOUNT-DELETION.md` §10-3). DB 구조 변경은 사용자의 승인을 받아 GitHub Actions가 실행한다(16장).
 
 ```bash
 /opt/homebrew/opt/libpq/bin/psql "service=linksphere-ro" -c "select count(*) from posts"
@@ -1185,7 +1185,7 @@ aws s3 ls s3://link-sphere-db-backup/ --recursive
    `update members set image = replace(image, 'https://<옛 ref>.supabase.co', 'https://<새 ref>.supabase.co');`
    검사를 거친 새 이미지를 잃었으면 `storage/uploads/`의 파일을 FE 버킷 `uploads/`에 `image/webp`로 되돌린다. 주소는 바꾸지 않는다. 사본은
    백업에 없으므로 같은 원본을 `<id>_800.webp`·`<id>_160.webp` 이름으로도 올린다(크기만 크고 화면은 나온다).
-6. **앱 전환** — 값을 있는 자리에서 바꾼다. DB 비밀번호(프로젝트가 바뀌었으면 Supabase 키도)는 Parameter Store에서 바꾼다([`SECRETS-AND-CONFIG.md`](./SECRETS-AND-CONFIG.md)
+6. **앱 전환** — 값을 있는 자리에서 바꾼다. DB 비밀번호(4번에서 만든 `link_sphere_app`의 것. 프로젝트가 바뀌었으면 Supabase 키도)는 Parameter Store에서 바꾼다([`SECRETS-AND-CONFIG.md`](./SECRETS-AND-CONFIG.md)
    §8-1의 1번). `SPRING_DATASOURCE_URL`·`SPRING_DATASOURCE_USERNAME`(프로젝트가 바뀌었으면 `SUPABASE_URL`도, 같은 문서 §6)은 Lambda 콘솔 →
    Configuration → Environment variables에서 바꾼다. 값은 버전에 묶이므로 새 버전을 발행해 `prod`를 옮긴다
    (`docs/LAMBDA-CONFIG-ROLLBACK.md` "롤백 커맨드" 2번 주석과 같은 이유). 환경변수를 하나도 바꾸지 않았으면 아래 `publish-version`이 새
@@ -1477,7 +1477,7 @@ alter default privileges for role postgres in schema flyway grant select on tabl
 | --- | --- |
 | `FLYWAY_URL` | `jdbc:postgresql://<풀러 호스트>:5432/postgres?sslmode=require`. 호스트를 찾는 곳은 13-1 ②의 표와 같다 |
 | `FLYWAY_USER` | `postgres.<ref>`. 표의 주인이라야 구조를 바꿀 수 있다 |
-| `FLYWAY_PASSWORD` | 그 계정의 비밀번호(앱이 쓰는 것과 같다). 비밀번호를 바꾸면 여기도 바꾼다 |
+| `FLYWAY_PASSWORD` | 그 계정의 비밀번호. 앱은 다른 계정을 쓴다(16-3). 비밀번호를 바꾸면 여기도 바꾼다 |
 
 ```bash
 gh secret set FLYWAY_URL --env production-db --repo BAECHAN/link-sphere_BE_NEW
@@ -1535,7 +1535,8 @@ gh workflow run "Schema Drift Check" --repo BAECHAN/link-sphere_BE_NEW --ref mai
 #### 16-3. 앱이 접속하는 계정 (`link_sphere_app`)
 
 앱이 표의 주인 `postgres`로 접속하면, 앱이 뚫렸을 때 표를 지우거나 계정을 만드는 것까지 된다. 그래서 내용만 읽고 쓰는 계정을 따로 둔다.
-**지금은 계정과 권한만 있고 앱은 아직 `postgres`로 접속한다.** 옮기는 순서는 `docs/plans/2027-01-02-app-db-role.md`에 있다.
+**운영 서버와 로컬 서버는 이 계정으로, Flyway는 `postgres`로 접속한다(2027-01-03부터).** 사용자 이름과 비밀번호가 있는 곳은
+[`SECRETS-AND-CONFIG.md`](./SECRETS-AND-CONFIG.md) §5·§6, 옮긴 순서는 `docs/plans/2027-01-02-app-db-role.md`에 있다.
 
 | 할 수 있는 일 | `link_sphere_app` (앱) | `postgres` (Flyway) |
 | --- | --- | --- |
@@ -2024,6 +2025,8 @@ supabase:
   key: <SUPABASE_SERVICE_ROLE_KEY>
   bucket: <BUCKET_NAME>
 ```
+
+운영 DB에 붙을 때 `username`은 `link_sphere_app.<ref>`다(16-3). 표를 만들거나 지우는 SQL은 이 계정으로 되지 않는다.
 
 Lambda에서는 이 파일 없이 비밀값 4개(DB 비밀번호와 키 3개)는 Parameter Store에서 읽고([`SECRETS-AND-CONFIG.md`](./SECRETS-AND-CONFIG.md) §5) 나머지는 환경변수로 받는다. Spring Boot가 `SPRING_DATASOURCE_URL` 형식의 환경변수를 자동으로 `spring.datasource.url`에 바인딩한다.
 

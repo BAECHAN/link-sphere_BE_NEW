@@ -14,13 +14,20 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * 운영 비밀값을 Parameter Store에서 읽어 Spring 속성으로 넣는 규칙을 고정한다. 이름은 infra 저장소의
- * `scripts/copy-secrets-to-parameters.py`가 만드는 `/<함수 이름>/<Spring 속성 이름>`과 같아야 한다
- * (docs/plans/2026-12-19-secrets-config-placement.md).
+ * 운영 비밀값을 Parameter Store에서 읽어 Spring 속성으로 넣는 규칙을 고정한다. 이름은 `/<함수 이름>/<Spring 속성 이름>`이고,
+ * DB 비밀번호만 끝에 접속 계정이 붙는다(docs/SECRETS-AND-CONFIG.md §5, docs/plans/2027-01-02-app-db-role.md).
  */
 class LambdaParametersTest {
 
     private val values =
+        mapOf(
+            "spring.datasource.password.link_sphere_app" to "value-db",
+            "gemini.api.key" to "value-gemini",
+            "youtube.api.key" to "value-youtube",
+            "supabase.key" to "value-supabase",
+        )
+
+    private val expectedProperties =
         mapOf(
             "spring.datasource.password" to "value-db",
             "gemini.api.key" to "value-gemini",
@@ -43,7 +50,7 @@ class LambdaParametersTest {
     }
 
     private fun response(present: Map<String, String>, missing: List<String> = emptyList()): GetParametersResponse = GetParametersResponse.builder()
-        .parameters(present.map { (property, value) -> Parameter.builder().name("/link-sphere-api/$property").value(value).build() })
+        .parameters(present.map { (name, value) -> Parameter.builder().name("/link-sphere-api/$name").value(value).build() })
         .invalidParameters(missing.map { "/link-sphere-api/$it" })
         .build()
 
@@ -54,7 +61,7 @@ class LambdaParametersTest {
 
         LambdaParameters.load("link-sphere-api", client, properties::set)
 
-        assertEquals(values, properties)
+        assertEquals(expectedProperties, properties)
         assertEquals(1, client.requests.size)
         assertEquals(values.keys.map { "/link-sphere-api/$it" }.toSet(), client.requests.single().names().toSet())
         assertTrue(client.requests.single().withDecryption(), "암호화된 값이라 풀어 달라고 요청해야 한다")

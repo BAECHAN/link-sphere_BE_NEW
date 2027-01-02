@@ -562,6 +562,8 @@ supabase:
 
 > ⚠️ 이 파일은 `.gitignore`에 등록되어 있으므로 git에 커밋되지 않습니다.
 
+운영 DB에 붙을 때 `username`은 내용만 읽고 쓰는 `link_sphere_app.<ref>`입니다([docs/DEPLOY.md](docs/DEPLOY.md) 16-3).
+
 FCM을 사용하려면 `src/main/resources/firebase-service-account.json` 파일도 추가해야 합니다.
 로컬에서만 쓰는 파일입니다. 없으면 경고만 남기고 알림이 꺼집니다. 운영은 키 없이 인증합니다([docs/SECRETS-AND-CONFIG.md](docs/SECRETS-AND-CONFIG.md) 7장).
 키는 Firebase Console > 프로젝트 설정 > 서비스 계정 > 새 비공개 키 생성에서 받습니다. 옛 키는 2026-12-23에 지워서 쓸 수 없습니다.
