@@ -11,6 +11,16 @@
 
 ### Added
 
+- `infra` 배포가 끝나면 실행 화면에 직전 버전과 되돌리기 명령을 남김
+  <details><summary>배경·구현</summary>
+
+  배포는 `prod`를 새 버전으로 옮기지만 그 전 버전을 남기지 않아, 급히 되돌릴 때 버전부터 찾아야 했다. 이제 옮기기 바로 전에 버전을 읽어 두고, 끝나면
+  Actions 실행 화면에 직전 버전, 되돌리면 안 되는 경우, CloudShell에 붙여 넣을 명령을 적는다. 되돌리기는 지금처럼 사람이 한다. 읽지 못하거나 안내가
+  실패해도 배포는 그대로 끝난다. 계획은 `docs/plans/2027-01-02-error-reference-and-rollback-summary.md`. (`deploy.yml`,
+  `scripts/rollback-summary.mjs`(신규), `scripts/lib/rollback-summary.mjs`(신규), [PR #380](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/380))
+
+  </details>
+
 - `notification` 신고와 숨기기의 결과를 알리고 다시 봐 달라는 요청을 받는 API 추가
   <details><summary>배경·구현</summary>
 

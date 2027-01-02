@@ -78,6 +78,9 @@ jobs:
       - name: 재검사 건너뛰기 판정 테스트
         run: node --test scripts/lib/verified-code.test.mjs
 
+      - name: 되돌리기 안내 테스트
+        run: node --test scripts/lib/rollback-summary.test.mjs
+
       - name: Set up JDK 17
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
