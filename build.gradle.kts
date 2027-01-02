@@ -279,12 +279,12 @@ dependencies {
     testImplementation("org.flywaydb:flyway-database-postgresql")
 
     // SpringDoc OpenAPI (Swagger) 라이브러리 추가 — UI 에셋 제외한 API 스펙만 포함
-    implementation("org.springdoc:springdoc-openapi-starter-webmvc-api:3.3.0")
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-api:3.3.1")
 
     // Swagger UI 는 로컬 bootRun 전용이다. developmentOnly 는 shadowJar 가 쓰는
     // productionRuntimeClasspath 에 들어가지 않으므로 Lambda 아티팩트는 그대로다.
     // 로컬: http://localhost:8080/api/swagger-ui/index.html
-    developmentOnly("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.0")
+    developmentOnly("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.1")
 
     // Jsoup
     implementation("org.jsoup:jsoup:1.24.1")
@@ -302,9 +302,9 @@ dependencies {
 
     // 관리자 사이트의 패스키 응답(서명·주소·일회용 값)을 확인한다(PasskeyValidator). Spring Security 7.2의 패스키 모듈이 쓰는 버전에
     // 맞춘다 - 0.32부터는 압축을 풀면 14MB인 bcprov가 딸려 와 Lambda의 250MB 한도에 들어가지 않는다(docs/DEPLOY.md)
-    implementation("com.webauthn4j:webauthn4j-core:0.31.11.RELEASE")
+    implementation("com.webauthn4j:webauthn4j-core:0.32.1.RELEASE")
     // 테스트에서 브라우저와 인증기 대신 패스키를 만들고 서명한다
-    testImplementation("com.webauthn4j:webauthn4j-test:0.31.11.RELEASE")
+    testImplementation("com.webauthn4j:webauthn4j-test:0.32.1.RELEASE")
 
     // Lambda RequestStreamHandler 인터페이스
     implementation("com.amazonaws:aws-lambda-java-core:1.4.1")
@@ -320,7 +320,7 @@ dependencies {
     // AI 분석을 별도 Lambda 호출로 위임(self-invoke)하기 위한 클라이언트.
     // url-connection-client는 커넥션 풀을 유지하지 않아(요청마다 새로 열고 닫음) SnapStart
     // 체크포인트 시점에 열린 소켓이 남지 않는다 — Apache/Netty 클라이언트는 풀링 때문에 위험하다.
-    implementation(platform("software.amazon.awssdk:bom:2.61.4"))
+    implementation(platform("software.amazon.awssdk:bom:2.61.8"))
     implementation("software.amazon.awssdk:lambda") {
         exclude(group = "software.amazon.awssdk", module = "netty-nio-client")
         exclude(group = "software.amazon.awssdk", module = "apache-client")
