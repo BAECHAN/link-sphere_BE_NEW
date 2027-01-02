@@ -11,6 +11,17 @@
 
 ### Added
 
+- `infra` 새 버전을 공개하기 전에 로그인한 사용자의 조회도 확인함
+  <details><summary>배경·구현</summary>
+
+  배포는 새 버전을 직접 불러 본 뒤 통과해야 공개하지만 로그인하지 않은 요청만 보냈다. 그래서 북마크 폴더처럼 로그인해야 읽는 표가 깨진 버전도
+  통과했다. 이제 데모 계정으로 로그인해 내 정보, 북마크 폴더와 글, 알림, 내 댓글을 읽고 로그아웃한다. 하나라도 실패하면 공개하지 않고 `prod`는 이전
+  버전을 그대로 가리킨다. 글이나 북마크는 바꾸지 않는다. 저장소 비밀값 `DEMO_PASSWORD`가 있어야 배포가 끝난다. 계획은
+  `docs/plans/2027-01-02-signed-in-release-check.md`. (`deploy.yml`, `scripts/verify-signed-in.mjs`(신규),
+  `scripts/lib/verify-signed-in.mjs`(신규), [PR #384](https://github.com/BAECHAN/link-sphere_BE_NEW/pull/384))
+
+  </details>
+
 - `infra` 배포가 끝나면 실행 화면에 직전 버전과 되돌리기 명령을 남김
   <details><summary>배경·구현</summary>
 
